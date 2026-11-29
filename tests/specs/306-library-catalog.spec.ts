@@ -167,39 +167,41 @@ test('FIDELIO legacy scroll finds and copies its original title with the source 
   expect(await ledger(page)).toEqual(before);
 });
 
-test('KDIGO and STARRT-AKI titles preserve separate discoveries in the reader', async ({ page }) => {
-  const titles = [
-    { work: 'work:kdigo_ckd_2024', key: 'kdigo_ckd', locked: ['kdigo_ckd_2024', '__art_18'],
-      display: 'KDIGO 2024 — Avaliação e manejo da doença renal crônica',
-      original: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
-      legacy: references.kdigo_ckd.label, url: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf' },
-    { work: 'work:starrt_aki_2020', key: '__art_58', locked: ['starrt_aki'],
-      display: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
-      original: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
-      legacy: articles[58].titulo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741' },
-  ];
-  await seed(page, ['kdigo_ckd'], [58], ['__art_58']);
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
-      writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
-    } });
-  });
-  await library(page);
-  const before = await ledger(page);
-  const search = page.locator('#nqDashLibrarySearch');
-  const reader = page.locator('.bib-resumo-modal');
-  for (const item of titles) {
+const localizedDiscoveries = [
+  { name: 'KDIGO 2024', work: 'work:kdigo_ckd_2024', key: 'kdigo_ckd', refs: ['kdigo_ckd'], scrolls: [],
+    locked: ['kdigo_ckd_2024', '__art_18'], display: 'KDIGO 2024 — Avaliação e manejo da doença renal crônica',
+    original: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
+    legacy: references.kdigo_ckd.label, url: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf' },
+  { name: 'STARRT-AKI', work: 'work:starrt_aki_2020', key: '__art_58', refs: [], scrolls: [58],
+    locked: ['starrt_aki'], display: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
+    original: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
+    legacy: articles[58].titulo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741' },
+];
+for (const item of localizedDiscoveries) {
+  test(`${item.name} localized title preserves separate discoveries in the reader`, async ({ page }) => {
+    await seed(page, item.refs, item.scrolls, [item.key]);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
+      } });
+    });
+    await library(page);
+    const before = await ledger(page);
+    const search = page.locator('#nqDashLibrarySearch');
+    const reader = page.locator('.bib-resumo-modal');
     const work = page.locator(`[data-library-work="${item.work}"]`);
     const open = work.locator(`[data-library-read-key="${item.key}"]`);
     for (const query of [item.legacy, item.display, item.original]) {
       await search.fill(query);
       await expect(open).toBeVisible();
+      await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
     }
-    await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
     await expect(work.locator('[data-library-entry]:visible')).toHaveCount(item.locked.length + 1);
     await expect(open).toBeEnabled();
+    await expect(work.locator(`[data-library-key="${item.key}"]`)).toHaveAttribute('aria-pressed', 'true');
     for (const key of item.locked) {
       await expect(work.locator(`[data-library-read-key="${key}"]`)).toBeDisabled();
+      await expect(work.locator(`[data-library-key="${key}"]`)).toHaveCount(0);
     }
     await work.getByRole('button', { name: 'Copiar título' }).click();
     expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(item.original);
@@ -209,9 +211,9 @@ test('KDIGO and STARRT-AKI titles preserve separate discoveries in the reader', 
     await expect(reader.locator('cite[lang="en"]')).toHaveText(item.original);
     await page.keyboard.press('Escape');
     await expect(open).toBeFocused();
-  }
-  expect(await ledger(page)).toEqual(before);
-});
+    expect(await ledger(page)).toEqual(before);
+  });
+}
 
 test('localized titles preserve blocked favorites and the legacy reader contract', async ({ page }) => {
   const [sprint, yun, kdigo] = titlePilot;
