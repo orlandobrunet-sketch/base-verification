@@ -86,6 +86,8 @@
   let _rankingSearchTimer = null;
   let _libraryCache = null;
   let _libraryReadingContext = null;
+  const _libraryCopyResetTimers = new WeakMap();
+  const _libraryCopyNotices = new WeakMap();
   let _tabMediaQuery = null;
   let _dashboardBinding = null;
   const _dashboardBindingCurrent = binding => !window.NQPilot || window.NQPilot.matchesBinding(binding);
@@ -1657,6 +1659,7 @@
           </section></div>
         <div class="nqd-library-collection" id="nqDashLibraryCollection" role="tabpanel" aria-labelledby="nqDashLibraryTab-all">
           <p class="nqd-library-collection-status" id="nqDashLibraryCollectionCount" aria-live="polite"></p>
+          <p class="nqd-sr-only" role="status" data-library-copy-status></p>
           ${!totalUnlocked && !library.adminView ? `<div class="nqd-empty" data-library-empty><strong>Seu Grimório aguarda a primeira descoberta.</strong><p>Uma resposta correta libera as fontes citadas. Baús também podem trazer novos artigos. Os itens bloqueados mostram como descobri-los.</p><button type="button" class="nqd-text-action" data-action="${_dashboardData && _dashboardData.save ? '_dashResumeJourney' : '_dashStartJourney'}"><span>${_dashboardData && _dashboardData.save ? 'Continuar jornada' : 'Começar jornada'}</span>${_svg('arrow')}</button></div>` : ''}
           <div class="nqd-library-list" id="nqDashLibraryList">${_libraryCards(sortedItems)}</div>
           <div class="nqd-empty nqd-library-no-results" id="nqDashLibraryNoResults" hidden><strong>Nada encontrado nesta coleção.</strong><p>Tente outro termo, limpe o filtro ou escolha uma coleção diferente.</p></div>
@@ -2609,18 +2612,50 @@
 
   async function _dashCopyTitle(button) {
     const title = button?.dataset.copyTitle;
-    if (!title || button.disabled) return;
-    button.disabled = true;
+    if (!title || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+    const panel = button.closest('#nqdPane-library');
+    const binding = _dashboardBinding;
+    const authEpoch = typeof _authSessionEpoch === 'number' ? _authSessionEpoch : null;
+    const panelCurrent = () => panel?.isConnected && _dashboardBindingCurrent(binding) &&
+      (authEpoch === null || authEpoch === _authSessionEpoch);
+    const current = () => panelCurrent() && panel.contains(button);
+    if (!current() || !button.getClientRects().length) return;
+
+    window.clearTimeout(_libraryCopyResetTimers.get(button));
+    _libraryCopyResetTimers.delete(button);
+    const status = panel.querySelector('[data-library-copy-status]');
+    const notice = Symbol();
+    _libraryCopyNotices.set(panel, notice);
+    button.setAttribute('aria-disabled', 'true');
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Copiando…';
+    if (status) status.textContent = 'Copiando título.';
+
+    let copied = false;
     try {
       await navigator.clipboard.writeText(title);
-      button.textContent = 'Copiado';
-      if (typeof _toast === 'function') _toast('Título copiado.', 'success');
-    } catch (error) {
-      button.textContent = 'Tentar copiar';
-      if (typeof _toast === 'function') _toast('Não foi possível copiar. Abra o resumo e selecione o título.', 'error');
-    } finally {
-      button.disabled = false;
-      window.setTimeout(() => { if (button.isConnected) button.textContent = 'Copiar título'; }, 2500);
+      copied = true;
+    } catch (_) { /* Keep the same control available for a retry. */ }
+    if (!panelCurrent()) return;
+
+    const attached = panel.contains(button);
+    if (attached) {
+      button.removeAttribute('aria-disabled');
+      button.removeAttribute('aria-busy');
+      button.textContent = copied ? 'Copiado' : 'Tentar copiar';
+    }
+    if (_libraryCopyNotices.get(panel) === notice) {
+      _libraryCopyNotices.delete(panel);
+      const visible = attached && button.getClientRects().length;
+      const message = copied ? 'Título copiado.' : 'Não foi possível copiar o título. Tente novamente.';
+      if (status) status.textContent = visible ? message : '';
+      if (visible && typeof _toast === 'function') _toast(message, copied ? 'success' : 'error');
+    }
+    if (attached && copied) {
+      _libraryCopyResetTimers.set(button, window.setTimeout(() => {
+        _libraryCopyResetTimers.delete(button);
+        if (current()) button.textContent = 'Copiar título';
+      }, 2500));
     }
   }
 

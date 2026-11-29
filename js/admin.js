@@ -523,9 +523,32 @@
     }
 
     // ── Campanha de Push (notificações aos assinantes) ──────────────────────
+    // Uma solicitação por identidade nesta aba, inclusive após reabrir o painel.
+    const _pushCampaignPending = new Map();
+    const _pushCampaignReceipts = new Map();
+    function _showPushCampaignReceipt(view, receipt) {
+      if (!receipt || !view?.current()) return;
+      const status = view.modal.querySelector('#pushCampStatus');
+      status.style.color = receipt.failed ? '#f87171' : '#4ade80';
+      status.textContent = receipt.message;
+    }
+    function _setPushCampaignBusy(view, busy) {
+      if (!view?.current()) return;
+      const button = view.modal.querySelector('#pushCampSend');
+      button.setAttribute('aria-disabled', String(busy));
+      button.setAttribute('aria-busy', String(busy));
+      button.textContent = busy ? 'Enviando…' : '📣 Enviar campanha';
+      if (busy) {
+        const status = view.modal.querySelector('#pushCampStatus');
+        status.style.color = 'var(--txt-dim)';
+        status.textContent = 'Enviando…';
+      }
+    }
     function openPushCampaign() {
       if (!isAdminUser()) return;
-      document.querySelectorAll('.profile-popup.open').forEach(p => p.classList.remove('open'));
+      if (document.activeElement?.closest('.profile-popup.open') && typeof closeProfilePopup === 'function') {
+        closeProfilePopup(true);
+      } else document.querySelectorAll('.profile-popup.open').forEach(p => p.classList.remove('open'));
       document.getElementById('pushCampaignModal')?.remove();
       const modal = document.createElement('div');
       modal.id = 'pushCampaignModal';
@@ -551,7 +574,7 @@
               <span style="font-size:0.66rem;color:var(--txt-dim);font-weight:400;">Para onde o app abre ao clicar. Deixe <code>/jogar/</code> para a tela inicial do jogo.</span>
             </label>
           </div>
-          <div id="pushCampStatus" style="font-size:0.76rem;color:var(--txt-dim);margin-top:12px;min-height:18px;"></div>
+          <div id="pushCampStatus" role="status" aria-atomic="true" style="font-size:0.76rem;color:var(--txt-dim);margin-top:12px;min-height:18px;"></div>
           <div class="modal-actions" style="margin-top:14px;display:flex;gap:10px;">
             <button id="pushCampSend" class="btn gold" style="flex:1;" data-action="_sendPushCampaign">📣 Enviar campanha</button>
             <button data-action="closePushCampaign" style="background:rgba(255,255,255,0.06);color:#c8d8f0;border:1px solid var(--blue-dark);">Fechar</button>
@@ -560,42 +583,58 @@
       document.body.appendChild(modal);
       _adminOpenings.set(modal, {});
       _adminDialogo(modal);
-      setTimeout(() => document.getElementById('pushCampTitle')?.focus(), 60);
+      const view = _captureAdminView('pushCampaignModal');
+      const pending = _pushCampaignPending.get(authUser.id);
+      if (pending) {
+        pending.view = view;
+        modal.querySelector('#pushCampTitle').value = pending.title;
+        modal.querySelector('#pushCampBody').value = pending.body;
+        modal.querySelector('#pushCampUrl').value = pending.url;
+        _setPushCampaignBusy(view, true);
+      } else _showPushCampaignReceipt(view, _pushCampaignReceipts.get(authUser.id));
+      if (view?.current()) modal.querySelector('#pushCampTitle')?.focus();
     }
     function closePushCampaign() { document.getElementById('pushCampaignModal')?.remove(); }
 
     async function _sendPushCampaign() {
       if (!isAdminUser()) return;
       const view = _captureAdminView('pushCampaignModal');
-      if (!view) return;
+      if (!view || _pushCampaignPending.has(authUser.id)) return;
       const title = (view.modal.querySelector('#pushCampTitle')?.value || '').trim();
       const body  = (view.modal.querySelector('#pushCampBody')?.value || '').trim();
       const url   = (view.modal.querySelector('#pushCampUrl')?.value || '').trim() || '/jogar/';
       const statusEl = view.modal.querySelector('#pushCampStatus');
-      const btn = view.modal.querySelector('#pushCampSend');
       if (!title || !body) {
         if (statusEl) { statusEl.style.color = '#fbbf24'; statusEl.textContent = 'Preencha título e mensagem.'; }
         return;
       }
-      if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
-      if (statusEl) { statusEl.style.color = 'var(--txt-dim)'; statusEl.textContent = 'Enviando…'; }
+      const pending = { owner: authUser.id, title, body, url, view };
+      _pushCampaignPending.set(pending.owner, pending);
+      _pushCampaignReceipts.delete(pending.owner);
+      _setPushCampaignBusy(view, true);
       try {
         if (typeof _supaClient === 'undefined' || !_supaClient) throw new Error('Sessão indisponível.');
         // functions.invoke já inclui o token do admin logado no Authorization.
         const { data, error } = await _supaClient.functions.invoke('send-push', { body: { title, body, url } });
-        if (!view.current()) return;
         if (error) throw error;
         const sent = data?.sent ?? 0, failed = data?.failed ?? 0, stale = data?.stale_removed ?? 0;
-        if (statusEl) {
-          statusEl.style.color = '#4ade80';
-          statusEl.textContent = `✅ Enviado para ${sent} dispositivo(s). Falhas: ${failed}${stale ? ` · ${stale} expirada(s) removida(s)` : ''}.`;
-        }
-        if (typeof playSound === 'function') playSound('chest');
+        const receipt = {
+          failed: false,
+          message: `✅ Enviado para ${sent} dispositivo(s). Falhas: ${failed}${stale ? ` · ${stale} expirada(s) removida(s)` : ''}.`,
+        };
+        _pushCampaignReceipts.set(pending.owner, receipt);
+        _showPushCampaignReceipt(pending.view, receipt);
+        if (pending.view.current() && typeof playSound === 'function') playSound('chest');
       } catch (e) {
-        if (!view.current()) return;
-        if (statusEl) { statusEl.style.color = '#f87171'; statusEl.textContent = '❌ Erro: ' + (e?.message || e); }
+        const receipt = {
+          failed: true,
+          message: 'Não foi possível confirmar o envio. Verifique o resultado antes de tentar novamente. ' + (e?.message || e),
+        };
+        _pushCampaignReceipts.set(pending.owner, receipt);
+        _showPushCampaignReceipt(pending.view, receipt);
       } finally {
-        if (view.current() && btn) { btn.disabled = false; btn.textContent = '📣 Enviar campanha'; }
+        _pushCampaignPending.delete(pending.owner);
+        _setPushCampaignBusy(pending.view, false);
       }
     }
     window.openPushCampaign       = openPushCampaign;
