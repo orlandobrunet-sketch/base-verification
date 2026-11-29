@@ -17,7 +17,7 @@
     #status[role="alert"] { color: #f4b9bd; }
     button { min-height: 44px; max-width: 100%; margin-top: 20px; padding: .65rem 1.2rem; border: 1px solid #91dfe3; border-radius: 6px; background: #142638; color: #efe6d2; font: inherit; cursor: pointer; }
     button:focus-visible { outline: 2px solid #f1cf7a; outline-offset: 4px; }
-    button:disabled { opacity: .65; cursor: progress; }
+    button[aria-disabled="true"] { opacity: .65; cursor: progress; }
   </style>
 </head>
 <body>
@@ -32,7 +32,8 @@
     async function clearAll() {
       if (clearing || redirecting) return;
       clearing = true;
-      retryUpdate.disabled = true;
+      // Mantém o foco no botão enquanto a trava impede novas ativações.
+      retryUpdate.setAttribute('aria-disabled', 'true');
       retryUpdate.setAttribute('aria-busy', 'true');
       const s = document.getElementById('status');
       s.setAttribute('role', 'status');
@@ -70,7 +71,7 @@
         retryUpdate.hidden = false;
       } finally {
         clearing = false;
-        retryUpdate.disabled = false;
+        retryUpdate.removeAttribute('aria-disabled');
         retryUpdate.removeAttribute('aria-busy');
       }
     }

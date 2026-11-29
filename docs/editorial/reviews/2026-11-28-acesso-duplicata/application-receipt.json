@@ -1,0 +1,208 @@
+{
+  "base": "2b21fe421fdf1d1fc4689bc4e7bc0964377c7018",
+  "release": "17.41",
+  "proposal": "docs/editorial/reviews/2026-11-28-acesso-duplicata/propostas-A2.json",
+  "proposalSha256": "108329579a554db2d8b9feb90c622488ce946b655f623ac7c30704967a995bc3",
+  "independentReview": "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A2.json",
+  "independentReviewSha256": "02d33010b09507acadde6bbb9561c2855deb550e635d5b8cb2da86359533953e",
+  "activeBefore": 723,
+  "activeAfter": 722,
+  "historyBefore": 507,
+  "historyAfter": 510,
+  "historyPrefixDigest": "sha256:34c6e9d3e9d3c47465ff6edacfec3e0a9d4e9ee37d5ee4cbeebb14f08fe4f65e",
+  "priorBindingsPreserved": 2028,
+  "newBindings": 12,
+  "refsUnchanged": true,
+  "questions": {
+    "c5340427": {
+      "action": "rebuild",
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Regra 7a da autorização LIBERADA no Handbook §18.4. Evidência verificada, pendência nenhuma e veredito de aprovação."
+      },
+      "preserveFSRS": true,
+      "before": {
+        "authorRevision": "sha256:cd48ca532895f4b250f794961bf4e75f46adc8565572a075ec5e979299632eaa",
+        "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213",
+        "sourceRevisions": {
+          "main": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+          "exam": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+          "study": "sha256:cb929b29d3c77ccf0cdf15d5ac66a0abb2e9db93e52372e0b634f613dd409eb0",
+          "offline": "sha256:011fa9f17ccfc5761ea16a8cfed4caf5428afe1af5750542605c14ad88ff845b"
+        },
+        "referenceRevisions": {
+          "lok_kdoqi_2020": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e"
+        }
+      },
+      "after": {
+        "authorRevision": "sha256:2201c518204f99b7b1589c25d304556031b4fc01b992df6e2ff6fa9a7bc7b028",
+        "recordRevision": "sha256:a0b38e5575ab68dc8b596f5a99770ec872ebd443712cb3df320c41c398769469",
+        "sourceRevisions": {
+          "main": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+          "exam": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+          "study": "sha256:79f53c53375cc7d479f9feb3b0c9197764931e4465d98fd9356381036bf562d7",
+          "offline": "sha256:551529e88e2dec66f3b4356e38a063039184d2e2ef8f3ba2ffbaabfda030f5ee"
+        },
+        "referenceRevisions": {
+          "lok_kdoqi_2020": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e"
+        }
+      },
+      "bindings": {
+        "main": {
+          "version": 1,
+          "qid": "c5340427",
+          "profile": "main",
+          "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213"
+        },
+        "exam": {
+          "version": 1,
+          "qid": "c5340427",
+          "profile": "exam",
+          "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213"
+        },
+        "study": {
+          "version": 1,
+          "qid": "c5340427",
+          "profile": "study",
+          "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213"
+        },
+        "offline": {
+          "version": 1,
+          "qid": "c5340427",
+          "profile": "offline",
+          "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213"
+        }
+      }
+    },
+    "54c78982": {
+      "action": "retire",
+      "gate": {
+        "verdict": "fundir",
+        "legacy": null,
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "BLOQUEADA",
+        "derivation": "Veredito FUNDIR por duplicata real (§15 e §19). A Regra 7c de §18.4 bloqueia publicação por veredito sem aprovação. Retirar e arquivar não são atos de publicação."
+      },
+      "preserveFSRS": false,
+      "before": {
+        "authorRevision": "sha256:5a195e53457d8ab248d342edb4b2d94ef86806de7d9916badc19499e7e4c5e6e",
+        "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2",
+        "sourceRevisions": {
+          "main": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+          "exam": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+          "study": "sha256:e92f4d8772c850b8bc35c4d09a9609d014564b9db79dafd098a0daeb00ce1e0a",
+          "offline": "sha256:d4bf050be810a06ddc769f4dba242090b955037825e090d026abad8f05843052"
+        },
+        "referenceRevisions": {
+          "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+          "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+        }
+      },
+      "after": null,
+      "replacement": {
+        "qid": "e4d4db47",
+        "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2"
+      },
+      "bindings": {
+        "main": {
+          "version": 1,
+          "qid": "54c78982",
+          "profile": "main",
+          "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2"
+        },
+        "exam": {
+          "version": 1,
+          "qid": "54c78982",
+          "profile": "exam",
+          "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2"
+        },
+        "study": {
+          "version": 1,
+          "qid": "54c78982",
+          "profile": "study",
+          "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2"
+        },
+        "offline": {
+          "version": 1,
+          "qid": "54c78982",
+          "profile": "offline",
+          "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2"
+        }
+      }
+    },
+    "e4d4db47": {
+      "action": "rebuild",
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Handbook §18.4, Regra 7. Evidência verificada, pendência nenhuma, veredito de aprovação. Vale para a versão A2 exata com título neutro e os cards registrados."
+      },
+      "preserveFSRS": true,
+      "before": {
+        "authorRevision": "sha256:eb9dd7bb19687a604a53f3e9fb085e2c7412470ed31137ca08b4954c0feb08dc",
+        "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319",
+        "sourceRevisions": {
+          "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+          "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+        },
+        "referenceRevisions": {
+          "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+          "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+        }
+      },
+      "after": {
+        "authorRevision": "sha256:538389982fd7e32ba39a11df36ac0ccf8e638f266be4757ab2e6a2c6587466d5",
+        "recordRevision": "sha256:9173a200723f1bacb5b209ebb5c50a0464c9b7fdb7e708296e4b8b6a6e5bce5f",
+        "sourceRevisions": {
+          "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+          "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+        },
+        "referenceRevisions": {
+          "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+          "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+        }
+      },
+      "bindings": {
+        "main": {
+          "version": 1,
+          "qid": "e4d4db47",
+          "profile": "main",
+          "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319"
+        },
+        "exam": {
+          "version": 1,
+          "qid": "e4d4db47",
+          "profile": "exam",
+          "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319"
+        },
+        "study": {
+          "version": 1,
+          "qid": "e4d4db47",
+          "profile": "study",
+          "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319"
+        },
+        "offline": {
+          "version": 1,
+          "qid": "e4d4db47",
+          "profile": "offline",
+          "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319"
+        }
+      }
+    }
+  }
+}

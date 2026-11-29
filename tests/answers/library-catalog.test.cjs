@@ -37,8 +37,18 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['bproad', '__art_31'], 'work:bproad', 'BPROAD — Controle intensivo da pressão arterial no diabetes tipo 2', 'Intensive Blood-Pressure Control in Patients with Type 2 Diabetes', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2412006'],
     [['rave_study', '__art_25'], 'work:rave', 'RAVE — Rituximabe versus ciclofosfamida na vasculite associada a ANCA', 'Rituximab versus Cyclophosphamide for ANCA-Associated Vasculitis', 'https://www.nejm.org/doi/full/10.1056/NEJMoa0909905'],
     [['rituxvas_study', '__art_39'], 'work:rituxvas', 'RITUXVAS — Rituximabe versus ciclofosfamida na vasculite renal associada a ANCA', 'Rituximab versus Cyclophosphamide in ANCA-Associated Renal Vasculitis', 'https://www.nejm.org/doi/full/10.1056/NEJMoa0909169'],
+    [['convince_study', '__art_29'], 'work:convince_2023', 'CONVINCE — Mortalidade com hemodiafiltração ou hemodiálise na falência renal', 'Effect of Hemodiafiltration or Hemodialysis on Mortality in Kidney Failure', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2304820'],
+    [['fhn_daily_2010', '__art_173'], 'work:fhn_daily_2010', 'FHN Daily — Hemodiálise em centro seis versus três vezes por semana', 'In-Center Hemodialysis Six Times per Week versus Three Times per Week', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1001593'],
+    [['testing_study', '__art_32'], 'work:testing_2022', 'TESTING — Metilprednisolona oral na nefropatia por IgA', 'Effect of Oral Methylprednisolone on Decline in Kidney Function or Kidney Failure in Patients With IgA Nephropathy: The TESTING Randomized Clinical Trial', 'https://jamanetwork.com/journals/jama/fullarticle/2792252'],
+    [['aurora_voclosporina', '__art_49'], 'work:aurora1_2021', 'AURORA 1 — Voclosporina versus placebo na nefrite lúpica', 'Efficacy and safety of voclosporin versus placebo for lupus nephritis (AURORA 1): a double-blind, randomised, multicentre, placebo-controlled, phase 3 trial', 'https://doi.org/10.1016/S0140-6736(21)00578-X'],
+    [['fidelio_dkd', '__art_15'], 'work:fidelio_dkd', 'FIDELIO-DKD — Finerenona e desfechos renais no diabetes tipo 2', 'Effect of Finerenone on Chronic Kidney Disease Outcomes in Type 2 Diabetes', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2025845'],
+    [['figaro_dkd', '__art_24'], 'work:figaro_dkd', 'FIGARO-DKD — Finerenona e eventos cardiovasculares em pessoas com doença renal e diabetes tipo 2', 'Cardiovascular Events with Finerenone in Kidney Disease and Type 2 Diabetes', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2110956'],
   ];
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 19);
+  const aliasPairs = new Map([
+    ['__art_14', ['__art_14', '__art_22']],
+    ['__art_15', ['__art_15', '__art_23']],
+  ]);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 31);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -48,7 +58,7 @@ test('verified titles add presentation metadata without replacing catalogue iden
       assert.equal(item.title, contentsByKey.get(key).title);
       assert.equal(item.summary, contentsByKey.get(key).summary);
       assert.equal(item.url, contentsByKey.get(key).url);
-      assert.deepEqual(item.aliases, key === '__art_14' ? ['__art_14', '__art_22'] : [key]);
+      assert.deepEqual(item.aliases, aliasPairs.get(key) || [key]);
       assert.equal(catalog.workKey(item), work);
       assert.equal(item.locked, true);
       assert.equal(item.discovered, false);
@@ -180,8 +190,10 @@ test('one work retains distinct clinical payloads, locks and favorites independe
 test('verified work map groups the current catalog while preserving every nonidentical variant and access state', () => {
   const raw = contents(), before = JSON.stringify(raw);
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
-  assert.equal(catalog.works.length, 33);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, raw.length - 39);
+  assert.equal(raw.length, 597);
+  assert.equal(collapsed.length, 595);
+  assert.equal(catalog.works.length, 36);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 555);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -191,6 +203,50 @@ test('verified work map groups the current catalog while preserving every nonide
   assert.equal(JSON.stringify(raw), before);
   assert.equal(Object.isFrozen(catalog.works), true);
   assert.equal(catalog.works.every(work => Object.isFrozen(work) && Object.isFrozen(work.members)), true);
+});
+
+test('FIDELIO localization follows either scroll index while its source keeps separate access', () => {
+  for (const index of [15, 23]) {
+    const raw = contents(), legacy = raw.find(item => item.key === '__art_' + index);
+    legacy.unlocked = true;
+    legacy.discovered = true;
+    const items = catalog.collapseLibraryItems(raw, { articles, favorites: [legacy.key] });
+    const work = catalog.groupLibraryItems(items).find(group => group.key === 'work:fidelio_dkd');
+    const source = work.variants.find(item => item.key === 'fidelio_dkd');
+    const scroll = work.variants.find(item => item.key === '__art_15');
+    assert.equal(work.variants.length, 2);
+    assert.equal(scroll.title, legacy.title);
+    assert.equal(scroll.summary, legacy.summary);
+    assert.equal(scroll.originalTitle, source.originalTitle);
+    assert.equal(scroll.displayTitle, source.displayTitle);
+    assert.equal(scroll.publicationUrl, source.publicationUrl);
+    assert.deepEqual([scroll.unlocked, scroll.discovered, scroll.favorite], [true, true, true]);
+    assert.deepEqual([source.unlocked, source.discovered, source.favorite], [false, false, false]);
+  }
+});
+
+test('three publication groups keep distinct summaries, locks and favorites on each variant', () => {
+  for (const [work, ids] of [
+    ['work:aurora_rosuvastatin_2009', ['aurora_study', '__art_168']],
+    ['work:illuminate_a_2021', ['lumasiran_trial', '__art_54']],
+    ['work:achanti_szerlip_2023', ['acid_base_achanti_2023', 'achanti_szerlip_acidbase_2023']],
+  ]) {
+    const raw = contents();
+    const original = ids.map(id => raw.find(item => item.key === id));
+    original[0].unlocked = true;
+    original[0].discovered = true;
+    const items = catalog.collapseLibraryItems(raw, { articles, favorites: [ids[1]] });
+    const group = catalog.groupLibraryItems(items).find(group => group.key === work);
+    assert.deepEqual(group.variants.map(item => item.key), ids);
+    assert.deepEqual(group.variants.map(item => item.aliases), ids.map(id => [id]));
+    assert.deepEqual(group.variants.map(item => [item.unlocked, item.discovered, item.favorite]),
+      [[true, true, false], [false, false, true]]);
+    assert.deepEqual(group.variants.map(item => item.summary), original.map(item => item.summary));
+    assert.notEqual(original[0].summary, original[1].summary);
+    assert.deepEqual([...catalog.toggleFavorite(ids[1], ids, articles)], [ids[0]]);
+  }
+  const aurora1 = contents().find(item => item.key === 'aurora_voclosporina');
+  assert.equal(catalog.workKey(aurora1), 'work:aurora1_2021');
 });
 
 test('repaired Captopril/MDRD works group without unlocking variants or conflating distinct experimental papers', () => {

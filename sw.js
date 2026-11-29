@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.40
-const CACHE = 'nefroquest-v17.40';
+// NefroQuest Service Worker — v17.41
+const CACHE = 'nefroquest-v17.41';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -240,13 +240,13 @@ const ASSET_VERSIONS = {
   '/styles/lumen/cinemavictory.css': '16.28',
   '/data/refs.js': '17.28',
   '/data/articles.js': '17.28',
-  '/data/topics.js': '17.40',
-  '/data/question-revision-manifest.js': '17.40',
+  '/data/topics.js': '17.41',
+  '/data/question-revision-manifest.js': '17.41',
   '/data/question-source-positions.js': '17.28',
-  '/data/question-revision-history.js': '17.40',
+  '/data/question-revision-history.js': '17.41',
   '/js/question-revisions.js': '17.27',
   '/data/competencies.js': '17.28',
-  '/style.css': '17.34',
+  '/style.css': '17.41',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '16.18',
   '/styles/lumen/portal.css': '17.15',
@@ -265,7 +265,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/ranking.css': '17.15',
   '/styles/lumen/achievements.css': '17.34',
   '/styles/lumen/oracle.css': '16.25',
-  '/js/library-catalog.js': '17.40',
+  '/js/library-catalog.js': '17.41',
   '/js/utils.js': '17.31',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
@@ -273,7 +273,7 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.15',
   '/js/study-mode.js': '17.37',
-  '/js/game.js': '17.40',
+  '/js/game.js': '17.41',
   '/js/notifications.js': '11.90',
   '/js/auth.js': '17.37',
   '/js/portal.js': '17.15',
@@ -282,7 +282,7 @@ const ASSET_VERSIONS = {
   '/js/account.js': '17.34',
   '/js/boss.js': '17.37',
   '/js/exam.js': '17.34',
-  '/js/admin.js': '17.30',
+  '/js/admin.js': '17.41',
   '/js/minigame.js': '17.34',
   '/js/minigame-acidbase.js': '17.24',
   '/js/achievements.js': '17.34',

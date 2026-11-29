@@ -182,6 +182,50 @@ async function retireOwner(page: Page) {
     (window as any)._stopLocalJourney();
   }, ownerB);
 }
+test('campo do relato recebe foco visível em 320 px com texto ampliado', async ({ page }) => {
+  await answer(page);
+  await page.setViewportSize({ width: 320, height: 592 });
+  await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+  await page.locator('.nql-review-report').click();
+  const comment = page.locator('#flagComment');
+  await expect(comment).toBeFocused();
+  await expect.poll(() => comment.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const reading = element.closest('.nqnarr-reading')!.getBoundingClientRect();
+    return bounds.top >= reading.top - 1 && bounds.bottom <= reading.bottom + 1;
+  })).toBe(true);
+});
+
+test('envio por teclado mantém foco e rascunho enquanto anuncia a tentativa', async ({ page }) => {
+  await openFlag(page);
+  let pending: Route | undefined;
+  let calls = 0;
+  await page.route('**/functions/v1/send-flag', route => { calls++; pending = route; });
+  const comment = page.locator('#flagComment');
+  const send = page.locator('#flagSendBtn');
+  const status = page.getByRole('status').and(page.locator('#flagStatus'));
+  const draft = 'Relato técnico que deve permanecer após falha.';
+  await comment.fill(draft);
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => calls).toBe(1);
+  await expect(send).toBeDisabled();
+  await expect(send).toBeFocused();
+  await expect(status).toContainText('Aguardando confirmação do envio');
+  await page.keyboard.press('Enter');
+  expect(calls).toBe(1);
+
+  await pending!.fulfill({ status: 502, json: { success: false } });
+  await expect(status).toContainText('Falha ao enviar (502)');
+  await expect(send).toBeEnabled();
+  await expect(send).toBeFocused();
+  await expect(comment).toHaveValue(draft);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => calls).toBe(2);
+  await pending!.fulfill({ json: { success: true } });
+  await expect(status).toContainText('Erro enviado');
+});
+
 test('troca de conta enquanto autenticação do relato aguarda não envia o formulário antigo', async ({ page }) => {
   let calls = 0;
   await page.route('**/functions/v1/send-flag', route => { calls++; return route.fulfill({ json: { success: true } }); });

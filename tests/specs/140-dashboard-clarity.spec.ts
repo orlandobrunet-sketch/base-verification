@@ -102,8 +102,8 @@ test('oferece o inventário faltante sem resumo bloqueado nem novas descobertas'
   const before = await page.evaluate(() => [localStorage.getItem('nq-unlocked-refs'), localStorage.getItem('unlockedArticles')]);
   await page.getByRole('tab', {name: 'Grimório', exact: true}).click();
   const library = page.locator('#nqdPane-library');
-  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/558');
-  await expect(library.locator('[data-library-work]:visible')).toHaveCount(558);
+  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/555');
+  await expect(library.locator('[data-library-work]:visible')).toHaveCount(555);
   await expect(library.locator('[data-library-entry]:visible')).toHaveCount(595);
   const locked = library.locator('.nqd-library-locked-item:visible');
   await expect(locked).toHaveCount(595 - 4);
@@ -132,8 +132,8 @@ test('mantém acesso administrativo separado das descobertas pessoais e conserva
   const before = await page.evaluate(() => [localStorage.getItem('nq-unlocked-refs'), localStorage.getItem('unlockedArticles')]);
   await page.getByRole('tab', {name: 'Grimório', exact: true}).click();
   const library = page.locator('#nqdPane-library');
-  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/558');
-  await expect(library.locator('[data-library-work]:visible')).toHaveCount(558);
+  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/555');
+  await expect(library.locator('[data-library-work]:visible')).toHaveCount(555);
   await expect(library.locator('[data-library-item]:visible')).toHaveCount(595);
   await page.locator('[data-library-filter-toggle]').click();
   await library.locator('#nqDashLibraryFilter').selectOption('theme:DRC');

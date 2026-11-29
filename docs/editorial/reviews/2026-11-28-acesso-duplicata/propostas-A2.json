@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "title": "Propostas autorais A1 — acesso vascular e questão duplicada",
+  "reviewedOn": "2026-11-28",
+  "baseRelease": "17.40",
+  "baseCommit": "2b21fe421fdf1d1fc4689bc4e7bc0964377c7018",
+  "status": "PROPOSTA_A2_PARA_PARECER_INDEPENDENTE",
+  "hashMethod": "SHA-256 sobre JSON.stringify do objeto em UTF-8. Versões calculadas pelo construtor canônico do repositório.",
+  "questions": [
+    {
+      "qid": "c5340427",
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "candidate": {
+        "t": "Diálise — Acesso Vascular Básico",
+        "qid": "c5340427",
+        "q": "Uma pessoa com doença renal crônica avançada e progressiva discute as opções de terapia renal substitutiva. Há tempo para planejar um eventual início de hemodiálise. Segundo a diretriz de acesso vascular de 2019 da Kidney Disease Outcomes Quality Initiative (KDOQI), qual princípio orienta o planejamento do acesso?",
+        "refs": [
+          "lok_kdoqi_2020"
+        ],
+        "opts": [
+          "Definir fístula como acesso padrão e usar a anatomia para escolher o local.",
+          "Alinhar o acesso à modalidade, ao quadro clínico e às preferências.",
+          "Priorizar cateter tunelizado pela possibilidade de uso sem maturação.",
+          "Priorizar prótese arteriovenosa pela rapidez esperada até a primeira punção."
+        ],
+        "ans": 1,
+        "exp": "A escolha do acesso acompanha o plano de terapia renal substitutiva e as preferências da pessoa. A KDOQI considera razoável documentar e rever o plano individualizado de cuidado na falência renal, conhecido como ESKD Life-Plan. Essa orientação se baseia em opinião de especialistas. Se a modalidade for hemodiálise, anatomia vascular, tempo até o uso e chance de maturação ajudam a escolher entre fístula, prótese e cateter. O mapeamento vascular informa a escolha. A rapidez do primeiro uso ganha peso quando a diálise é urgente.",
+        "diff": "easy",
+        "cat": "dialise"
+      },
+      "sources": [
+        {
+          "reference": "Lok CE et al. KDOQI Clinical Practice Guideline for Vascular Access: 2019 Update. Am J Kidney Dis. 2020;75(4 Suppl 2):S1–S164.",
+          "doi": "10.1053/j.ajkd.2019.12.001",
+          "pmid": "32778223",
+          "url": "https://www.kidney.org/sites/default/files/2026-07/2019-kdoqi-guideline-vascular-access.pdf",
+          "locator": "Diretriz 1, declarações 1.1 e 1.2, justificativa do ESKD Life-Plan e Figura 1.1. Declarações 2.1, 2.2 e 3.1 para escolha e urgência. Diretriz 7 para avaliação vascular.",
+          "claims": "A diretriz de atualização 2019 publicada em 2020 considera razoável construir, documentar e rever um plano individualizado na doença renal crônica progressiva. A declaração 1.1 é opinião de especialistas. A Figura 1.1 e as declarações 2 e 3 vinculam a escolha à modalidade, duração esperada, urgência, condições clínicas e preferências. A avaliação vascular e a possibilidade de maturação ajudam quando uma modalidade com acesso vascular é prevista. A proposta dispensa a escolha de um tipo específico e não introduz indicação por taxa de filtração, valores-limite ou doses."
+        }
+      ],
+      "original": {
+        "t": "Diálise — Acesso Vascular Básico",
+        "qid": "c5340427",
+        "q": "Ao planejar o acesso vascular de uma pessoa com doença renal avançada que poderá necessitar de hemodiálise, qual princípio está mais alinhado à KDOQI atual?",
+        "refs": [
+          "lok_kdoqi_2020"
+        ],
+        "opts": [
+          "Criar fístula arteriovenosa em todos os pacientes, independentemente de prognóstico, anatomia ou modalidade planejada",
+          "Escolher o acesso com base em um ESKD Life-Plan individualizado, integrando trajetória clínica, modalidades, anatomia vascular, urgência, expectativa de vida e preferências",
+          "Usar cateter tunelizado como acesso permanente de primeira escolha por dispensar maturação",
+          "Escolher sempre prótese arteriovenosa, pois sua patência é superior à da fístula nativa"
+        ],
+        "ans": 1,
+        "exp": "A KDOQI substituiu a regra universal de “fístula primeiro” pela lógica do “acesso certo, para o paciente certo, no momento certo”. A fístula nativa continua apropriada para muitas pessoas, mas a decisão deve ser coerente com o ESKD Life-Plan e considerar modalidade atual e futura, anatomia, tempo até uso, probabilidade de maturação, expectativa de vida, comorbidades, carga de procedimentos e preferências. Prótese ou cateter podem ser escolhas justificadas em cenários específicos, sem se tornarem padrão universal.",
+        "diff": "easy",
+        "cat": "dialise"
+      },
+      "beforeHash": "5e96c10ee7dda7a8d5c092a4bd98ab044a38b8285edc80b470ff85f05564f9df",
+      "afterHash": "7e1daf01f5ffdbfd8d3a4dbd231f8dc68df57e61bffd714100d20c6ca04a6798",
+      "cardHashes": {
+        "lok_kdoqi_2020": "056f436a88ee77defbf789047cb234bbe3d98e97837dd5f0d0bc1c3001dac16c"
+      },
+      "version": {
+        "before": {
+          "authorRevision": "sha256:cd48ca532895f4b250f794961bf4e75f46adc8565572a075ec5e979299632eaa",
+          "recordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213",
+          "sourceRevisions": {
+            "main": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+            "exam": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+            "study": "sha256:cb929b29d3c77ccf0cdf15d5ac66a0abb2e9db93e52372e0b634f613dd409eb0",
+            "offline": "sha256:011fa9f17ccfc5761ea16a8cfed4caf5428afe1af5750542605c14ad88ff845b"
+          },
+          "referenceRevisions": {
+            "lok_kdoqi_2020": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e"
+          }
+        },
+        "after": {
+          "authorRevision": "sha256:2201c518204f99b7b1589c25d304556031b4fc01b992df6e2ff6fa9a7bc7b028",
+          "recordRevision": "sha256:a0b38e5575ab68dc8b596f5a99770ec872ebd443712cb3df320c41c398769469",
+          "sourceRevisions": {
+            "main": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+            "exam": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+            "study": "sha256:79f53c53375cc7d479f9feb3b0c9197764931e4465d98fd9356381036bf562d7",
+            "offline": "sha256:551529e88e2dec66f3b4356e38a063039184d2e2ef8f3ba2ffbaabfda030f5ee"
+          },
+          "referenceRevisions": {
+            "lok_kdoqi_2020": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e"
+          }
+        }
+      },
+      "alternativeLengths": {
+        "before": [
+          117,
+          172,
+          90,
+          87
+        ],
+        "after": [
+          75,
+          67,
+          69,
+          76
+        ]
+      }
+    },
+    {
+      "qid": "54c78982",
+      "action": "retire",
+      "preserveFSRS": false,
+      "replacementQid": "e4d4db47",
+      "candidate": null,
+      "sources": [
+        {
+          "reference": "U.S. FDA Prescribing Information / DailyMed. EMPAVELI, revisão de agosto de 2026.",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c23d89e9-b00b-4520-e053-2995a90a95af",
+          "locator": "Seções 1.2, 12.1, 12.2 e 14.2",
+          "claims": "Em glomerulopatia C3 e glomerulonefrite membranoproliferativa primária por imunocomplexos, o mecanismo regulatório descrito envolve ligação a C3 e C3b, inibição da ativação de C3, diminuição do depósito glomerular de fragmentos de C3 e dos efetores terminais. O texto da questão mantida usa esse mecanismo, com a aplicação restrita às duas condições especificadas. A indicação dos EUA foi ampliada em agosto de 2026 e tem escopo próprio. O item mantido cobra mecanismo e dispensa extrapolação regulatória para o Brasil."
+        },
+        {
+          "reference": "Nester CM et al. Trial of Pegcetacoplan in C3 Glomerulopathy and Immune-Complex MPGN. N Engl J Med. 2025;393:2210–2220.",
+          "doi": "10.1056/NEJMoa2501510",
+          "canonicalUrl": "https://www.nejm.org/doi/10.1056/NEJMoa2501510",
+          "url": "https://discovery.ucl.ac.uk/id/eprint/10218751/1/2025%20Nester%20et%20al%20Pegcetacoplan%20in%20C3G%20and%20IC-MPGN%20NEJM.pdf",
+          "locator": "Introdução, Discussão, Tabela 2, Figura 2 e ordem hierárquica dos desfechos",
+          "claims": "Confirma o racional de inibição proximal de C3/C3b nas duas doenças. A avaliação de imunofluorescência demonstrou redução descritiva de marcação de C3 em biópsias avaliáveis. O teste hierárquico parou no escore histológico, antes dos desfechos de marcação de C3 e função renal. A questão mantida ensina o mecanismo descrito na bula e dispensa afirmações confirmatórias sobre esses desfechos do ensaio."
+        }
+      ],
+      "original": {
+        "t": "Pegcetacoplano — Mecanismo e Indicação",
+        "qid": "54c78982",
+        "q": "O pegcetacoplano (Empaveli) é aprovado para reduzir proteinúria em C3G e IC-MPGN primária. Qual é seu mecanismo de ação?",
+        "opts": [
+          "Inibição do C5, prevenindo diretamente a formação do complexo de ataque à membrana",
+          "Inibição do fator D da via alternativa",
+          "Ligação a C3 e C3b, inibindo a ativação de C3 e a amplificação do complemento",
+          "Bloqueio seletivo do receptor de C3a nos podócitos"
+        ],
+        "ans": 2,
+        "exp": "O pegcetacoplano liga-se ao C3 e ao fragmento C3b, reduzindo a ativação de C3, a deposição glomerular de fragmentos de C3 e a formação de efetores a jusante do complemento. Esse mecanismo é coerente com C3G e IC-MPGN primária, nas quais a desregulação/hiperativação do complemento participa da lesão glomerular. C5 é alvo de eculizumabe/ravulizumabe; fator D é outro alvo da via alternativa; e bloqueio de receptor C3a podocitário não descreve o pegcetacoplano.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      },
+      "beforeHash": "29bba95b14436130620c2556937154892c2379e7d81de6227700f8edea8434e6",
+      "afterHash": null,
+      "cardHashes": {
+        "empaveli_pegcetacoplan_label_2025": "4042072e83b483c9cb33f6c38df08bd97d4923cb4ecc49f3fc5db3aa67d964e6",
+        "c3g_consensus": "8a6dd53db843e288e55a19109f1d809fcc951fa20721d86a539b94a1dfef0829"
+      },
+      "version": {
+        "before": {
+          "authorRevision": "sha256:5a195e53457d8ab248d342edb4b2d94ef86806de7d9916badc19499e7e4c5e6e",
+          "recordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2",
+          "sourceRevisions": {
+            "main": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+            "exam": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+            "study": "sha256:e92f4d8772c850b8bc35c4d09a9609d014564b9db79dafd098a0daeb00ce1e0a",
+            "offline": "sha256:d4bf050be810a06ddc769f4dba242090b955037825e090d026abad8f05843052"
+          },
+          "referenceRevisions": {
+            "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+            "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+          }
+        },
+        "after": null
+      },
+      "replacementRecordRevision": "sha256:9173a200723f1bacb5b209ebb5c50a0464c9b7fdb7e708296e4b8b6a6e5bce5f",
+      "alternativeLengths": {
+        "before": [
+          82,
+          38,
+          77,
+          50
+        ],
+        "after": null
+      }
+    },
+    {
+      "qid": "e4d4db47",
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "sources": [
+        {
+          "reference": "U.S. FDA Prescribing Information / DailyMed. EMPAVELI, revisão de agosto de 2026.",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c23d89e9-b00b-4520-e053-2995a90a95af",
+          "locator": "Seções 1.2, 12.1, 12.2 e 14.2",
+          "claims": "Em glomerulopatia C3 e glomerulonefrite membranoproliferativa primária por imunocomplexos, o mecanismo regulatório descrito envolve ligação a C3 e C3b, inibição da ativação de C3, diminuição do depósito glomerular de fragmentos de C3 e dos efetores terminais. O texto da questão mantida usa esse mecanismo, com a aplicação restrita às duas condições especificadas. A indicação dos EUA foi ampliada em agosto de 2026 e tem escopo próprio. O item mantido cobra mecanismo e dispensa extrapolação regulatória para o Brasil."
+        },
+        {
+          "reference": "Nester CM et al. Trial of Pegcetacoplan in C3 Glomerulopathy and Immune-Complex MPGN. N Engl J Med. 2025;393:2210–2220.",
+          "doi": "10.1056/NEJMoa2501510",
+          "canonicalUrl": "https://www.nejm.org/doi/10.1056/NEJMoa2501510",
+          "url": "https://discovery.ucl.ac.uk/id/eprint/10218751/1/2025%20Nester%20et%20al%20Pegcetacoplan%20in%20C3G%20and%20IC-MPGN%20NEJM.pdf",
+          "locator": "Introdução, Discussão, Tabela 2, Figura 2 e ordem hierárquica dos desfechos",
+          "claims": "Confirma o racional de inibição proximal de C3/C3b nas duas doenças. A avaliação de imunofluorescência demonstrou redução descritiva de marcação de C3 em biópsias avaliáveis. O teste hierárquico parou no escore histológico, antes dos desfechos de marcação de C3 e função renal. A questão mantida ensina o mecanismo descrito na bula e dispensa afirmações confirmatórias sobre esses desfechos do ensaio."
+        },
+        {
+          "reference": "Pickering MC et al. C3 glomerulopathy: consensus report. Kidney Int. 2013;84(6):1079–1089.",
+          "doi": "10.1038/ki.2013.377",
+          "pmid": "24172683",
+          "canonicalUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3842953/",
+          "url": "https://rcastoragev2.blob.core.windows.net/239df1855a0fe38fc8b59e56956744c6/PMC3842953.pdf",
+          "locator": "Pathology—Recommendations, Post-infectious glomerulonephritis e Figura 4",
+          "claims": "O contexto fisiopatológico é a deposição glomerular predominante de fragmentos de C3. A via de causação exige integração clínica e patológica. A imunofluorescência com dominância de C3 também pode ocorrer em mimetizadores. O consenso dá suporte a esse limite diagnóstico, e a bula é a fonte direta do mecanismo de pegcetacoplano."
+        }
+      ],
+      "original": {
+        "t": "Pegcetacoplano (VALIANT) — racional do alvo C3",
+        "qid": "e4d4db47",
+        "q": "Na glomerulopatia C3 e na glomerulonefrite membranoproliferativa primária mediada por imunocomplexos, qual mecanismo fundamenta o uso de pegcetacoplano?",
+        "opts": [
+          "Ligar-se a C3/C3b e reduzir ativação de C3, depósito de fragmentos e efetores a jusante.",
+          "Ligar-se apenas a C5 e bloquear a via terminal, preservando a ativação e os depósitos de C3.",
+          "Bloquear o ligante indutor de proliferação e reduzir a produção de imunoglobulinas patogênicas.",
+          "Antagonizar receptores da angiotensina e reduzir a pressão intraglomerular e a proteinúria."
+        ],
+        "ans": 0,
+        "exp": "Pegcetacoplano liga-se a C3 e ao fragmento C3b, inibindo ativação de C3 e reduzindo depósitos glomerulares de seus fragmentos e a ativação terminal subsequente. Esse é o racional descrito na bula para essas duas doenças. Bloqueio isolado de C5, bloqueio de sinalização para produção de anticorpos e antagonismo da angiotensina são mecanismos de outras estratégias; não descrevem esse fármaco. O racional não torna qualquer biópsia com C3 uma indicação automática: o diagnóstico requer integração clínica e patológica.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      },
+      "candidate": {
+        "t": "Pegcetacoplano (VALIANT) — Mecanismo de ação",
+        "qid": "e4d4db47",
+        "q": "Na glomerulopatia C3 e na glomerulonefrite membranoproliferativa primária mediada por imunocomplexos, qual mecanismo fundamenta o uso de pegcetacoplano?",
+        "opts": [
+          "Ligar-se a C3/C3b e reduzir ativação de C3, depósito de fragmentos e efetores a jusante.",
+          "Ligar-se apenas a C5 e bloquear a via terminal, preservando a ativação e os depósitos de C3.",
+          "Bloquear o ligante indutor de proliferação e reduzir a produção de imunoglobulinas patogênicas.",
+          "Antagonizar receptores da angiotensina e reduzir a pressão intraglomerular e a proteinúria."
+        ],
+        "ans": 0,
+        "exp": "Pegcetacoplano liga-se a C3 e ao fragmento C3b, inibindo ativação de C3 e reduzindo depósitos glomerulares de seus fragmentos e a ativação terminal subsequente. Esse é o racional descrito na bula para essas duas doenças. Bloqueio isolado de C5, bloqueio de sinalização para produção de anticorpos e antagonismo da angiotensina são mecanismos de outras estratégias; não descrevem esse fármaco. O racional não torna qualquer biópsia com C3 uma indicação automática: o diagnóstico requer integração clínica e patológica.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      },
+      "beforeHash": "b511380b01749352231034092f6c372737d4f3badaaa3635d12e76593536454e",
+      "afterHash": "8684ce8509ee863ae5db437b2fdb7dd5088df30fc02f8f483b8ad5b2087517ee",
+      "cardHashes": {
+        "empaveli_pegcetacoplan_label_2025": "4042072e83b483c9cb33f6c38df08bd97d4923cb4ecc49f3fc5db3aa67d964e6",
+        "c3g_consensus": "8a6dd53db843e288e55a19109f1d809fcc951fa20721d86a539b94a1dfef0829"
+      },
+      "version": {
+        "before": {
+          "authorRevision": "sha256:eb9dd7bb19687a604a53f3e9fb085e2c7412470ed31137ca08b4954c0feb08dc",
+          "recordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319",
+          "sourceRevisions": {
+            "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+            "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+            "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+            "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+          },
+          "referenceRevisions": {
+            "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+            "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+          }
+        },
+        "after": {
+          "authorRevision": "sha256:538389982fd7e32ba39a11df36ac0ccf8e638f266be4757ab2e6a2c6587466d5",
+          "recordRevision": "sha256:9173a200723f1bacb5b209ebb5c50a0464c9b7fdb7e708296e4b8b6a6e5bce5f",
+          "sourceRevisions": {
+            "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+            "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+            "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+            "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+          },
+          "referenceRevisions": {
+            "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+            "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+          }
+        }
+      },
+      "alternativeLengths": {
+        "before": [
+          88,
+          92,
+          95,
+          91
+        ],
+        "after": [
+          88,
+          92,
+          95,
+          91
+        ]
+      }
+    }
+  ],
+  "expectedHistory": {
+    "activeBefore": 723,
+    "activeAfter": 722,
+    "archivesBefore": 507,
+    "archivesAdded": 3,
+    "archivesAfter": 510,
+    "bindingsAdded": 12,
+    "profiles": [
+      "main",
+      "exam",
+      "study",
+      "offline"
+    ]
+  },
+  "implementation": "Arquivar as três versões da 17.40. A retirada exige a publicação simultânea do título neutro no destino, com agendamento independente para cada identificador. A versão de acesso vascular é a mesma da proposta A1.",
+  "previousProposal": {
+    "file": "propostas-A1.json",
+    "fileSha256": "3af630d5dc587edf453bd5275e11c9def85fdfc6bd1bdb1e2b444f1b72147d0e",
+    "reason": "O título anterior antecipava a resposta no modo Estudo. A A2 altera somente o título exibido no destino."
+  }
+}

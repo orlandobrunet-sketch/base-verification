@@ -189,52 +189,58 @@ test('a ranking response captured for an old owner cannot paint the new owner co
   expect(writes).toEqual([]);
 });
 
+async function prepareUpdateRecovery(page: Page, fault: 'rejection' | 'incomplete' | 'repeated') {
+  const destination = '/jogar/?auth=login#retorno-local';
+  const protectedStorage = {
+    'nefroquest-save-v7': 'preserved-journey-bytes',
+    'nefroquest-study-state': 'preserved-study-bytes',
+    'nefroquest-exam-state': 'preserved-exam-bytes',
+    'sb-wviutasgroltjuyxpevc-auth-token': 'preserved-auth-bytes',
+    'nq-sw-version': '17.12',
+  };
+  const writes = await localRoutes(page, async (route, url) => {
+    if (url.pathname !== '/jogar/') return false;
+    await route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="pt-BR"><title>Destino local da recuperação</title><h1>Destino preservado</h1></html>' });
+    return true;
+  });
+  await page.clock.install({ time: new Date('2026-11-13T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-13T12:00:01Z'));
+  await page.addInitScript(({ fault, destination, protectedStorage }) => {
+    if (!['/clear-cache.html', '/clear-cache'].includes(location.pathname)) return;
+    for (const [key, value] of Object.entries(protectedStorage)) localStorage.setItem(key, value);
+    sessionStorage.setItem('nq-post-cache-url', destination);
+    const nativeKeys = CacheStorage.prototype.keys;
+    const nativeDelete = CacheStorage.prototype.delete;
+    const probe = { deletes: 0, enumerations: 0, nativeDeletes: 0, release: null as null | (() => void) };
+    (window as any).__recoveryProbe = probe;
+    // Only the platform failure is controlled. Every successful operation
+    // delegates to the real CacheStorage implementation on this local origin.
+    const ready = caches.open('nq-recovery-old-fixture');
+    CacheStorage.prototype.keys = async function () {
+      await ready;
+      probe.enumerations++;
+      return nativeKeys.call(this);
+    };
+    CacheStorage.prototype.delete = async function (key: string) {
+      if (key !== 'nq-recovery-old-fixture') return nativeDelete.call(this, key);
+      probe.deletes++;
+      if (probe.deletes === 1) {
+        if (fault !== 'incomplete') throw new Error('Controlled storage failure');
+        return false; // Resolved, but the old cache remains: not a success.
+      }
+      await new Promise<void>(resolve => { probe.release = resolve; });
+      if (fault === 'repeated' && probe.deletes === 2) throw new Error('Second controlled storage failure');
+      const removed = await nativeDelete.call(this, key);
+      probe.nativeDeletes++;
+      return removed;
+    };
+  }, { fault, destination, protectedStorage });
+  return { destination, protectedStorage, writes };
+}
+
 for (const fault of ['rejection', 'incomplete'] as const) {
   test(`update recovery retries ${fault} without consuming the destination or clearing saved progress`, async ({ page }) => {
-    const destination = '/jogar/?auth=login#retorno-local';
-    const protectedStorage = {
-      'nefroquest-save-v7': 'preserved-journey-bytes',
-      'nefroquest-study-state': 'preserved-study-bytes',
-      'nefroquest-exam-state': 'preserved-exam-bytes',
-      'sb-wviutasgroltjuyxpevc-auth-token': 'preserved-auth-bytes',
-      'nq-sw-version': '17.12',
-    };
-    const writes = await localRoutes(page, async (route, url) => {
-      if (url.pathname !== '/jogar/') return false;
-      await route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="pt-BR"><title>Destino local da recuperação</title><h1>Destino preservado</h1></html>' });
-      return true;
-    });
-    await page.clock.install({ time: new Date('2026-11-13T12:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-11-13T12:00:01Z'));
-    await page.addInitScript(({ fault, destination, protectedStorage }) => {
-      if (!['/clear-cache.html', '/clear-cache'].includes(location.pathname)) return;
-      for (const [key, value] of Object.entries(protectedStorage)) localStorage.setItem(key, value);
-      sessionStorage.setItem('nq-post-cache-url', destination);
-      const nativeKeys = CacheStorage.prototype.keys;
-      const nativeDelete = CacheStorage.prototype.delete;
-      const probe = { deletes: 0, enumerations: 0, nativeDeletes: 0, release: null as null | (() => void) };
-      (window as any).__recoveryProbe = probe;
-      // Only the platform failure is controlled. Every successful operation
-      // delegates to the real CacheStorage implementation on this local origin.
-      const ready = caches.open('nq-recovery-old-fixture');
-      CacheStorage.prototype.keys = async function () {
-        await ready;
-        probe.enumerations++;
-        return nativeKeys.call(this);
-      };
-      CacheStorage.prototype.delete = async function (key: string) {
-        if (key !== 'nq-recovery-old-fixture') return nativeDelete.call(this, key);
-        probe.deletes++;
-        if (probe.deletes === 1) {
-          if (fault === 'rejection') throw new Error('Controlled storage failure');
-          return false; // Resolved, but the old cache remains: not a success.
-        }
-        await new Promise<void>(resolve => { probe.release = resolve; });
-        const removed = await nativeDelete.call(this, key);
-        probe.nativeDeletes++;
-        return removed;
-      };
-    }, { fault, destination, protectedStorage });
+    const { destination, protectedStorage, writes } = await prepareUpdateRecovery(page, fault);
     await page.goto('/clear-cache.html', { waitUntil: 'domcontentloaded' });
     const status = page.locator('#status');
     const retry = page.getByRole('button', { name: 'Tentar novamente', exact: true });
@@ -272,6 +278,58 @@ for (const fault of ['rejection', 'incomplete'] as const) {
     await expect(page.getByRole('heading', { name: 'Destino preservado' })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('nq-post-cache-url'))).toBeNull();
     expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), Object.keys(protectedStorage))).toEqual(protectedStorage);
+    expect(writes).toEqual([]);
+  });
+}
+
+for (const leaveFocus of [false, true]) {
+  test(`update recovery ${leaveFocus ? 'respects leaving the button' : 'keeps keyboard focus'} after consecutive failures`, async ({ page }) => {
+    const { destination, protectedStorage, writes } = await prepareUpdateRecovery(page, 'repeated');
+    await page.goto('/clear-cache.html', { waitUntil: 'domcontentloaded' });
+    const status = page.locator('#status');
+    const retry = page.getByRole('button', { name: 'Tentar novamente', exact: true });
+    const attempts = () => page.evaluate(() => (window as any).__recoveryProbe.deletes);
+    const progress = () => page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])),
+      Object.keys(protectedStorage));
+    const release = () => page.evaluate(() => (window as any).__recoveryProbe.release());
+
+    await expect(status).toHaveAttribute('role', 'alert');
+    await page.keyboard.press('Tab');
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(attempts).toBe(2);
+    await expect(retry).toBeDisabled();
+    await expect(retry).toHaveAttribute('aria-busy', 'true');
+    await page.keyboard.press('Enter');
+    expect(await attempts()).toBe(2);
+    if (leaveFocus) {
+      await page.locator('p').click();
+      await expect(retry).not.toBeFocused();
+    }
+
+    await release();
+    await expect(status).toHaveAttribute('role', 'alert');
+    await expect(status).toContainText('Second controlled storage failure');
+    await expect(retry).toBeEnabled();
+    expect(await page.evaluate(() => sessionStorage.getItem('nq-post-cache-url'))).toBe(destination);
+    expect(await progress()).toEqual(protectedStorage);
+    if (leaveFocus) {
+      await expect(retry).not.toBeFocused();
+      await page.keyboard.press('Enter');
+      expect(await attempts()).toBe(2);
+      await page.keyboard.press('Tab');
+    }
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(attempts).toBe(3);
+    await release();
+    await expect(status).toContainText('Pronto');
+    expect(await page.evaluate(() => (window as any).__recoveryProbe.nativeDeletes)).toBe(1);
+    await expect(retry).toBeHidden();
+    await page.clock.fastForward(1500);
+    await expect(page).toHaveURL(new RegExp('/jogar/\\?auth=login#retorno-local$'));
+    expect(await page.evaluate(() => sessionStorage.getItem('nq-post-cache-url'))).toBeNull();
+    expect(await progress()).toEqual(protectedStorage);
     expect(writes).toEqual([]);
   });
 }

@@ -666,6 +666,63 @@
         "year": 1999
       }
     ]
+  },
+  {
+    "id": "aurora_rosuvastatin_2009",
+    "pmid": "19332456",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/19332456/",
+    "members": [
+      {
+        "key": "aurora_study",
+        "title": "AURORA Trial (Rosuvastatin)",
+        "source": "New England Journal of Medicine",
+        "year": 2009
+      },
+      {
+        "key": "__art_168",
+        "title": "Rosuvastatin and Cardiovascular Events in Hemodialysis (AURORA)",
+        "source": "N Engl J Med 2009;360(14):1395-1407",
+        "year": 2009
+      }
+    ]
+  },
+  {
+    "id": "illuminate_a_2021",
+    "pmid": "33789010",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/33789010/",
+    "members": [
+      {
+        "key": "lumasiran_trial",
+        "title": "Garrelfs et al. — ILLUMINATE-A (Lumasiran, 2021)",
+        "source": "N Engl J Med. 2021;384(13):1216–1226. DOI:10.1056/NEJMoa2021712",
+        "year": 2021
+      },
+      {
+        "key": "__art_54",
+        "title": "Hiperoxalúria Primária e Lumasiran",
+        "source": "N Engl J Med 2021;384(13):1216-1226 (ILLUMINATE-A)",
+        "year": 2021
+      }
+    ]
+  },
+  {
+    "id": "achanti_szerlip_2023",
+    "pmid": "35998977",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/35998977/",
+    "members": [
+      {
+        "key": "acid_base_achanti_2023",
+        "title": "Achanti & Szerlip — Acid-Base Disorders in the Critically Ill Patient",
+        "source": "Clinical Journal of the American Society of Nephrology 2023;18:102–112",
+        "year": 2023
+      },
+      {
+        "key": "achanti_szerlip_acidbase_2023",
+        "title": "Achanti & Szerlip — Distúrbios ácido-base no paciente crítico (2023)",
+        "source": "Clinical Journal of the American Society of Nephrology 2023;18(1):102–112",
+        "year": 2023
+      }
+    ]
   }
 ];
 
@@ -787,6 +844,36 @@
     originalTitle: 'Rituximab versus Cyclophosphamide in ANCA-Associated Renal Vasculitis',
     publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa0909169',
   };
+  const CONVINCE_TITLES = {
+    displayTitle: 'CONVINCE — Mortalidade com hemodiafiltração ou hemodiálise na falência renal',
+    originalTitle: 'Effect of Hemodiafiltration or Hemodialysis on Mortality in Kidney Failure',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2304820',
+  };
+  const FHN_DAILY_TITLES = {
+    displayTitle: 'FHN Daily — Hemodiálise em centro seis versus três vezes por semana',
+    originalTitle: 'In-Center Hemodialysis Six Times per Week versus Three Times per Week',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1001593',
+  };
+  const TESTING_TITLES = {
+    displayTitle: 'TESTING — Metilprednisolona oral na nefropatia por IgA',
+    originalTitle: 'Effect of Oral Methylprednisolone on Decline in Kidney Function or Kidney Failure in Patients With IgA Nephropathy: The TESTING Randomized Clinical Trial',
+    publicationUrl: 'https://jamanetwork.com/journals/jama/fullarticle/2792252',
+  };
+  const AURORA1_TITLES = {
+    displayTitle: 'AURORA 1 — Voclosporina versus placebo na nefrite lúpica',
+    originalTitle: 'Efficacy and safety of voclosporin versus placebo for lupus nephritis (AURORA 1): a double-blind, randomised, multicentre, placebo-controlled, phase 3 trial',
+    publicationUrl: 'https://doi.org/10.1016/S0140-6736(21)00578-X',
+  };
+  const FIDELIO_DKD_TITLES = {
+    displayTitle: 'FIDELIO-DKD — Finerenona e desfechos renais no diabetes tipo 2',
+    originalTitle: 'Effect of Finerenone on Chronic Kidney Disease Outcomes in Type 2 Diabetes',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2025845',
+  };
+  const FIGARO_DKD_TITLES = {
+    displayTitle: 'FIGARO-DKD — Finerenona e eventos cardiovasculares em pessoas com doença renal e diabetes tipo 2',
+    originalTitle: 'Cardiovascular Events with Finerenone in Kidney Disease and Type 2 Diabetes',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2110956',
+  };
   // Display metadata is pinned to the selected content record, not to its
   // publication group or any other variant. The authored identity stays intact.
   const BIBLIOGRAPHIC_TITLES = new Map([
@@ -880,6 +967,58 @@
     ['__art_39', {
       kind: 'scroll', title: 'RITUXVAS Trial', year: 2010, url: '',
       source: 'N Engl J Med 2010;363(3):211-220. DOI: 10.1056/NEJMoa0909169', ...RITUXVAS_TITLES,
+    }],
+    ['convince_study', {
+      kind: 'source', title: 'Blankestijn PJ et al. — CONVINCE (NEJM 2023)', year: 2023, url: CONVINCE_TITLES.publicationUrl,
+      source: 'N Engl J Med 2023;389(8):700-709', ...CONVINCE_TITLES,
+    }],
+    ['__art_29', {
+      kind: 'scroll', title: 'CONVINCE Trial', year: 2023, url: '',
+      source: 'N Engl J Med 2023;389(8):700-709', ...CONVINCE_TITLES,
+    }],
+    ['fhn_daily_2010', {
+      kind: 'source', title: 'FHN Daily Trial — Hemodialysis Six versus Three Times Weekly (2010)', year: 2010, url: 'https://doi.org/10.1056/NEJMoa1001593',
+      source: 'New England Journal of Medicine 2010;363(24):2287-2300', ...FHN_DAILY_TITLES,
+    }],
+    ['__art_173', {
+      kind: 'scroll', title: 'Intensive Hemodialysis and Clinical Outcomes (FHN Trial)', year: 2010, url: '',
+      source: 'N Engl J Med 2010;363(24):2287-2300', ...FHN_DAILY_TITLES,
+    }],
+    ['testing_study', {
+      kind: 'source', title: 'Lv et al. — TESTING: metilprednisolona na nefropatia por IgA (2022)', year: 2022, url: TESTING_TITLES.publicationUrl,
+      source: 'JAMA. 2022;327(19):1888–1898', ...TESTING_TITLES,
+    }],
+    ['__art_32', {
+      kind: 'scroll', title: 'TESTING Trial', year: 2022, url: '',
+      source: 'JAMA. 2022;327(19):1888–1898. DOI: 10.1001/jama.2022.5368', ...TESTING_TITLES,
+    }],
+    ['aurora_voclosporina', {
+      kind: 'source', title: 'Rovin et al. — AURORA 1 (Lancet 2021)', year: 2021, url: 'https://pubmed.ncbi.nlm.nih.gov/33971155/',
+      source: 'Lancet 2021;397(10289):2070-2080', ...AURORA1_TITLES,
+    }],
+    ['__art_49', {
+      kind: 'scroll', title: 'Nefrite Lúpica e Voclosporina (AURORA)', year: 2021, url: '',
+      source: 'Lancet 2021;397(10289):2070-2080. DOI: 10.1016/S0140-6736(21)00578-X', ...AURORA1_TITLES,
+    }],
+    ['fidelio_dkd', {
+      kind: 'source', title: 'FIDELIO-DKD — Finerenona e desfechos renais', year: 2020, url: 'https://pubmed.ncbi.nlm.nih.gov/33264825/',
+      source: 'N Engl J Med 2020;383(23):2219–2229', ...FIDELIO_DKD_TITLES,
+    }],
+    ['__art_15', {
+      kind: 'scroll', title: 'FIDELIO-DKD - Finerenona', year: 2020, url: '',
+      source: 'N Engl J Med 2020;383(23):2219-2229. DOI: 10.1056/NEJMoa2025845', ...FIDELIO_DKD_TITLES,
+    }],
+    ['__art_23', {
+      kind: 'scroll', title: 'FIDELIO-DKD Trial', year: 2020, url: '',
+      source: 'N Engl J Med 2020;383(23):2219-2229. DOI: 10.1056/NEJMoa2025845', ...FIDELIO_DKD_TITLES,
+    }],
+    ['figaro_dkd', {
+      kind: 'source', title: 'FIGARO-DKD Trial (Finerenona)', year: 2021, url: FIGARO_DKD_TITLES.publicationUrl,
+      source: 'N Engl J Med 2021;385(24):2252-2263', ...FIGARO_DKD_TITLES,
+    }],
+    ['__art_24', {
+      kind: 'scroll', title: 'FIGARO-DKD Trial', year: 2021, url: '',
+      source: 'N Engl J Med 2021;385(24):2252-2263. DOI: 10.1056/NEJMoa2110956', ...FIGARO_DKD_TITLES,
     }],
   ]);
   function titlePresentation(item) {
