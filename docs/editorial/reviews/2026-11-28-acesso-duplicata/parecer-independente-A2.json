@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 1,
+  "title": "Parecer independente A2 sobre acesso vascular e duplicidade em glomerulopatias",
+  "reviewedOn": "2026-11-28",
+  "role": "revisor independente da autoria",
+  "baseRelease": "17.40",
+  "baseCommit": "2b21fe421fdf1d1fc4689bc4e7bc0964377c7018",
+  "targetRelease": "17.41",
+  "proposal": {
+    "file": "propostas-A2.json",
+    "fileSha256": "108329579a554db2d8b9feb90c622488ce946b655f623ac7c30704967a995bc3"
+  },
+  "editorialReferences": [
+    "Skill revisar-nefroquest e protocolo operacional de verificação",
+    "NQ Knowledge Model v1 §§3.2, 8 e 10",
+    "NQ Editorial Handbook v1 §§4–7 e 12–19",
+    "Anexo C de Nefrologia §§C.1–C.2 e C.4–C.7"
+  ],
+  "evidence": [
+    {
+      "id": "lok-kdoqi",
+      "citation": "Lok CE et al. KDOQI Clinical Practice Guideline for Vascular Access: 2019 Update. Am J Kidney Dis. 2020;75(4 Suppl 2):S1–S164.",
+      "type": "diretriz original em texto integral no portal da National Kidney Foundation",
+      "url": "https://www.kidney.org/sites/default/files/2026-07/2019-kdoqi-guideline-vascular-access.pdf",
+      "officialIndex": "https://www.kidney.org/professionals/kdoqi/guidelines-and-commentaries/vascular-access",
+      "doi": "10.1053/j.ajkd.2019.12.001",
+      "pmid": "32778223",
+      "locators": [
+        "Declarações 1.1 e 1.2 e justificativa do Life-Plan",
+        "Figura 1.1",
+        "Declarações 2.1–2.5, 3.1 e 7.1–7.4"
+      ],
+      "findings": [
+        "A atualização de 2019 foi publicada no volume de 2020. O portal oficial continua oferecendo a diretriz e as ferramentas de implementação.",
+        "As declarações 1.1 e 1.2 descrevem um plano individualizado, documentado e revisto, com fundamento em opinião de especialistas. A decisão sobre um acesso deve acompanhar a trajetória de modalidades e os objetivos e preferências da pessoa.",
+        "Para pessoas que necessitam de hemodiálise, a diretriz favorece acesso arteriovenoso sobre cateter na maioria dos casos. Entre fístula e prótese, o juízo clínico integra características vasculares, comorbidades, circunstâncias e preferências. Fístula funcional antecede prótese sob as condições da declaração 2.5, que incluem tempo e circunstâncias favoráveis à maturação e ao uso.",
+        "A diretriz trata cenários urgentes, próteses de punção precoce e cateteres em situações justificadas. Mapeamento auxilia a avaliar vasos quando indicado. A declaração 7.3 sugere ultrassom pré-operatório seletivo em pacientes de maior risco, e o candidato não prescreve mapeamento universal."
+      ]
+    },
+    {
+      "id": "empaveli-dailymed",
+      "citation": "EMPAVELI (pegcetacoplan), U.S. Prescribing Information. DailyMed, revisão de agosto de 2026.",
+      "type": "bula profissional oficial em texto integral",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c23d89e9-b00b-4520-e053-2995a90a95af",
+      "locators": [
+        "Seções 1.2, 12.1, 12.2 e 14.2"
+      ],
+      "findings": [
+        "A seção 12.1 descreve ligação de pegcetacoplano a C3 e C3b, inibição da ativação de C3 e diminuição da deposição glomerular de seus fragmentos e dos efetores a jusante, inclusive a formação subsequente do complexo terminal.",
+        "A seção 1.2 identifica as duas doenças presentes nos itens e o escopo aprovado nos Estados Unidos. A afirmação histórica abreviada sobre proteinúria é sustentada nessa jurisdição. A redação proposta para permanecer cobra mecanismo e dispensa generalização regulatória.",
+        "Os achados farmacodinâmicos e o escopo regulatório não são necessários para afirmar superioridade clínica, duração de benefício, decisão individual de tratar ou indicação a partir de um achado isolado de biópsia."
+      ]
+    },
+    {
+      "id": "fakhouri-valiant",
+      "citation": "Fakhouri F et al. Trial of Pegcetacoplan in C3 Glomerulopathy and Immune-Complex MPGN. N Engl J Med. 2025;393(22):2210–2220.",
+      "type": "ensaio original em manuscrito integral aceito, repositório institucional de um coautor",
+      "url": "https://discovery.ucl.ac.uk/id/eprint/10218751/",
+      "fullText": "https://discovery.ucl.ac.uk/id/eprint/10218751/1/2025%20Nester%20et%20al%20Pegcetacoplan%20in%20C3G%20and%20IC-MPGN%20NEJM.pdf",
+      "doi": "10.1056/NEJMoa2501510",
+      "pmid": "41337715",
+      "locators": [
+        "Introdução",
+        "Discussão",
+        "Tabela 2",
+        "Figura 2"
+      ],
+      "findings": [
+        "A análise inclui as duas doenças e confirma o racional de bloqueio proximal de C3/C3b. Redução da marcação de C3 aparece de forma descritiva nas biópsias avaliáveis. A hierarquia parou no escore histológico, antes de testar formalmente a marcação de C3 e a mudança de taxa de filtração glomerular estimada.",
+        "A proposta anterior citava Nester, a autora sênior e correspondente. A2 traz Fakhouri como primeiro autor, em conformidade com o artigo. O identificador do manuscrito e o DOI permanecem os mesmos."
+      ]
+    },
+    {
+      "id": "pickering-c3",
+      "citation": "Pickering MC et al. C3 glomerulopathy: consensus report. Kidney Int. 2013;84(6):1079–1089.",
+      "type": "consenso original em texto integral",
+      "url": "https://rcastoragev2.blob.core.windows.net/239df1855a0fe38fc8b59e56956744c6/PMC3842953.pdf",
+      "canonicalUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3842953/",
+      "doi": "10.1038/ki.2013.377",
+      "pmid": "24172683",
+      "locators": [
+        "Pathology—Recommendations",
+        "Post-infectious glomerulonephritis",
+        "Figura 4"
+      ],
+      "findings": [
+        "Deposição de C3, inclusive dominância de C3, pode ocorrer em mimetizadores como a glomerulonefrite pós-infecciosa. O consenso sustenta o contexto fisiopatológico e a necessidade de integrar achados clínicos e patológicos. A bula sustenta diretamente o mecanismo específico do fármaco."
+      ]
+    }
+  ],
+  "questions": {
+    "c5340427": {
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "version": {
+        "originalAuthorRevision": "sha256:cd48ca532895f4b250f794961bf4e75f46adc8565572a075ec5e979299632eaa",
+        "originalRecordRevision": "sha256:41749397a01e606413f271fdb7e5a8f13ede4152aa755bec3a154b2ac90db213",
+        "originalSourceRevisions": {
+          "main": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+          "exam": "sha256:42d0263e20426070b4c043f58d79435f4d495e87f164a8903151a8567044146d",
+          "study": "sha256:cb929b29d3c77ccf0cdf15d5ac66a0abb2e9db93e52372e0b634f613dd409eb0",
+          "offline": "sha256:011fa9f17ccfc5761ea16a8cfed4caf5428afe1af5750542605c14ad88ff845b"
+        },
+        "afterAuthorRevision": "sha256:2201c518204f99b7b1589c25d304556031b4fc01b992df6e2ff6fa9a7bc7b028",
+        "afterRecordRevision": "sha256:a0b38e5575ab68dc8b596f5a99770ec872ebd443712cb3df320c41c398769469",
+        "afterSourceRevisions": {
+          "main": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+          "exam": "sha256:537980f1a755ae6c3116fe4e03ff4c697d87bb32f403fdb6ba2d1ee457eb9fb4",
+          "study": "sha256:79f53c53375cc7d479f9feb3b0c9197764931e4465d98fd9356381036bf562d7",
+          "offline": "sha256:551529e88e2dec66f3b4356e38a063039184d2e2ef8f3ba2ffbaabfda030f5ee"
+        },
+        "referenceRevisions": {
+          "lok_kdoqi_2020": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e"
+        }
+      },
+      "exactHashes": {
+        "beforeHash": "5e96c10ee7dda7a8d5c092a4bd98ab044a38b8285edc80b470ff85f05564f9df",
+        "afterHash": "7e1daf01f5ffdbfd8d3a4dbd231f8dc68df57e61bffd714100d20c6ca04a6798",
+        "cardHashes": {
+          "lok_kdoqi_2020": "056f436a88ee77defbf789047cb234bbe3d98e97837dd5f0d0bc1c3001dac16c"
+        }
+      },
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Regra 7a da autorização LIBERADA no Handbook §18.4. Evidência verificada, pendência nenhuma e veredito de aprovação."
+      },
+      "objective": "Reconhecer o princípio de planejar o acesso vascular em conjunto com a modalidade renal substitutiva, o quadro clínico e as preferências da pessoa antes do início de hemodiálise.",
+      "classification": {
+        "competency": "Individualizar o planejamento de acesso vascular em hemodiálise",
+        "bloom": "Aplicar",
+        "miller": "Sabe como",
+        "difficulty": "básica, pois se pede o princípio geral em um caso sem urgência e não a seleção de dispositivo",
+        "runtime": {
+          "cat": "dialise",
+          "diff": "easy",
+          "competencyBefore": [
+            "di_hemodialise"
+          ],
+          "competencyAfter": [
+            "di_hemodialise"
+          ]
+        }
+      },
+      "reconstruction": "Pessoa com doença renal crônica avançada e progressiva, com possibilidade de hemodiálise, em discussão prévia de modalidades. Há tempo para planejar. O comando delimita o princípio geral da KDOQI 2019, sem decidir qual procedimento executar, nem quando deve ser iniciada terapia renal substitutiva.",
+      "findings": [
+        "As alternativas agora têm 67–76 caracteres e apresentam escolhas de planejamento. O gabarito preserva o conceito do plano individualizado.",
+        "O texto identifica corretamente opinião de especialistas e os papéis da anatomia, do tempo disponível e da maturação. A frase sobre mapeamento descreve sua utilidade como insumo, sem determinar exame de rotina em toda pessoa."
+      ],
+      "validity": {
+        "content": "Concordância com declarações e justificativa da diretriz.",
+        "construct": "A distinção é entre planejamento individualizado e prioritização de um dispositivo por regra ou por uma dimensão isolada.",
+        "response": "A alternativa correta exige usar preferência, modalidade e situação clínica em conjunto.",
+        "consequential": "Não induz a escolher dispositivo específico nem a atrasar ou antecipar acesso ou diálise."
+      },
+      "duplicateAssessment": {
+        "result": "nenhuma duplicata ativa em decisão, dados, público e língua",
+        "scope": "Questões sobre manejo de estenose, trombose, infecção, isquemia ou seleção técnica partem de casos e decisões diferentes."
+      },
+      "appeal": {
+        "outcome": "Nenhum argumento plausível de anulação.",
+        "tests": [
+          {
+            "alternative": "A",
+            "result": "A preferência por fístula da declaração 2.5 exige circunstâncias específicas favoráveis. Definir um tipo padrão e considerar anatomia apenas para o local não contempla a própria escolha de modalidade nem as condições do plano."
+          },
+          {
+            "alternative": "B",
+            "result": "É o princípio geral que aplica as declarações 1.1, 1.2 e 2.1 e a Figura 1.1 ao caso."
+          },
+          {
+            "alternative": "C",
+            "result": "O cateter tunelizado pode ser indicado em circunstâncias válidas. A possibilidade de uso sem maturação, isoladamente, não o torna prioritário nesse planejamento com tempo disponível."
+          },
+          {
+            "alternative": "D",
+            "result": "Uma prótese pode permitir punção antes em cenários apropriados, mas a velocidade do primeiro uso por si só não determina a escolha."
+          },
+          {
+            "check": "Mapeamento vascular",
+            "result": "A descrição de utilidade da avaliação vascular é coerente com o uso seletivo ou conforme necessidade. A redação não contém um comando de solicitar exame a todos."
+          }
+        ]
+      },
+      "eliminatory": {
+        "triggered": [],
+        "evaluated": [
+          "mais de uma resposta defensável",
+          "referência sem suporte",
+          "deriva de objetivo pedagógico",
+          "conduta insegura",
+          "distrator absurdo",
+          "trivia sem consequência clínica",
+          "explicação contradiz gabarito",
+          "dado decisivo ausente",
+          "dependência de protocolo local",
+          "desatualização científica relevante"
+        ]
+      },
+      "score": {
+        "total": 19,
+        "max": 20,
+        "band": "Excelente",
+        "dimensions": {
+          "alinhamento ao OP": 2,
+          "validade de conteúdo": 2,
+          "validade de construto": 2,
+          "enunciado": 2,
+          "alternativas": 2,
+          "distratores": 2,
+          "explicação": 1,
+          "referências": 2,
+          "naturalidade": 2,
+          "valor pedagógico": 2
+        }
+      },
+      "scoreNote": "A explicação poderia explicitar que a preferência por fístula é condicional e distinguir melhor o papel da avaliação clínica do mapeamento seletivo. O texto atual mantém o princípio correto, discute a velocidade do acesso e evita prescrever um dispositivo.",
+      "decision": "Passo 0 compatível com aprovação. Sem eliminatório, duplicata ou recurso plausível. Aprovada com 19 pontos para a redação exata.",
+      "implementation": "Substituir apenas q, opts e exp. Preservar qid, classificação em di_hemodialise, índice de autoria 1 e estado FSRS. Arquivar e vincular a revisão 17.40 nos quatro perfis.",
+      "exactCandidate": {
+        "t": "Diálise — Acesso Vascular Básico",
+        "qid": "c5340427",
+        "q": "Uma pessoa com doença renal crônica avançada e progressiva discute as opções de terapia renal substitutiva. Há tempo para planejar um eventual início de hemodiálise. Segundo a diretriz de acesso vascular de 2019 da Kidney Disease Outcomes Quality Initiative (KDOQI), qual princípio orienta o planejamento do acesso?",
+        "refs": [
+          "lok_kdoqi_2020"
+        ],
+        "opts": [
+          "Definir fístula como acesso padrão e usar a anatomia para escolher o local.",
+          "Alinhar o acesso à modalidade, ao quadro clínico e às preferências.",
+          "Priorizar cateter tunelizado pela possibilidade de uso sem maturação.",
+          "Priorizar prótese arteriovenosa pela rapidez esperada até a primeira punção."
+        ],
+        "ans": 1,
+        "exp": "A escolha do acesso acompanha o plano de terapia renal substitutiva e as preferências da pessoa. A KDOQI considera razoável documentar e rever o plano individualizado de cuidado na falência renal, conhecido como ESKD Life-Plan. Essa orientação se baseia em opinião de especialistas. Se a modalidade for hemodiálise, anatomia vascular, tempo até o uso e chance de maturação ajudam a escolher entre fístula, prótese e cateter. O mapeamento vascular informa a escolha. A rapidez do primeiro uso ganha peso quando a diálise é urgente.",
+        "diff": "easy",
+        "cat": "dialise"
+      },
+      "original": {
+        "t": "Diálise — Acesso Vascular Básico",
+        "qid": "c5340427",
+        "q": "Ao planejar o acesso vascular de uma pessoa com doença renal avançada que poderá necessitar de hemodiálise, qual princípio está mais alinhado à KDOQI atual?",
+        "refs": [
+          "lok_kdoqi_2020"
+        ],
+        "opts": [
+          "Criar fístula arteriovenosa em todos os pacientes, independentemente de prognóstico, anatomia ou modalidade planejada",
+          "Escolher o acesso com base em um ESKD Life-Plan individualizado, integrando trajetória clínica, modalidades, anatomia vascular, urgência, expectativa de vida e preferências",
+          "Usar cateter tunelizado como acesso permanente de primeira escolha por dispensar maturação",
+          "Escolher sempre prótese arteriovenosa, pois sua patência é superior à da fístula nativa"
+        ],
+        "ans": 1,
+        "exp": "A KDOQI substituiu a regra universal de “fístula primeiro” pela lógica do “acesso certo, para o paciente certo, no momento certo”. A fístula nativa continua apropriada para muitas pessoas, mas a decisão deve ser coerente com o ESKD Life-Plan e considerar modalidade atual e futura, anatomia, tempo até uso, probabilidade de maturação, expectativa de vida, comorbidades, carga de procedimentos e preferências. Prótese ou cateter podem ser escolhas justificadas em cenários específicos, sem se tornarem padrão universal.",
+        "diff": "easy",
+        "cat": "dialise"
+      }
+    },
+    "54c78982": {
+      "action": "retire",
+      "preserveFSRS": false,
+      "version": {
+        "originalAuthorRevision": "sha256:5a195e53457d8ab248d342edb4b2d94ef86806de7d9916badc19499e7e4c5e6e",
+        "originalRecordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2",
+        "originalSourceRevisions": {
+          "main": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+          "exam": "sha256:a57cbfbdba0fcf08d68c3037f2a371cddc2199d6e9fdecd47c7322e362eeaa3a",
+          "study": "sha256:e92f4d8772c850b8bc35c4d09a9609d014564b9db79dafd098a0daeb00ce1e0a",
+          "offline": "sha256:d4bf050be810a06ddc769f4dba242090b955037825e090d026abad8f05843052"
+        },
+        "afterAuthorRevision": null,
+        "afterRecordRevision": null,
+        "afterSourceRevisions": null,
+        "referenceRevisions": {
+          "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+          "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+        }
+      },
+      "exactHashes": {
+        "beforeHash": "29bba95b14436130620c2556937154892c2379e7d81de6227700f8edea8434e6",
+        "afterHash": null,
+        "cardHashes": {
+          "empaveli_pegcetacoplan_label_2025": "4042072e83b483c9cb33f6c38df08bd97d4923cb4ecc49f3fc5db3aa67d964e6",
+          "c3g_consensus": "8a6dd53db843e288e55a19109f1d809fcc951fa20721d86a539b94a1dfef0829"
+        }
+      },
+      "gate": {
+        "verdict": "fundir",
+        "legacy": null,
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "BLOQUEADA",
+        "derivation": "Veredito FUNDIR por duplicata real (§15 e §19). A Regra 7c de §18.4 bloqueia publicação por veredito sem aprovação. Retirar e arquivar não são atos de publicação."
+      },
+      "objective": "Explicar como o bloqueio do complemento em C3/C3b pelo pegcetacoplano se relaciona à glomerulopatia C3 e à glomerulonefrite membranoproliferativa primária mediada por imunocomplexos.",
+      "classification": {
+        "competency": "Interpretar o mecanismo de inibição do complemento em glomerulopatias",
+        "bloom": "Compreender",
+        "miller": "Sabe",
+        "difficulty": "intermediária no banco. A formulação cobra reconhecimento do mecanismo em duas doenças nomeadas.",
+        "runtime": {
+          "cat": "glomerular",
+          "diff": "medium",
+          "competency": [
+            "gl_c3g"
+          ]
+        }
+      },
+      "reconstruction": "O enunciado cita pegcetacoplano, as duas glomerulopatias e a redução de proteinúria. A única decisão pedida é o mecanismo. O texto de aprovação em si não muda a habilidade avaliada.",
+      "findings": [
+        "Gabarito clínico correto no contexto da bula. A apresentação histórica não explicita a jurisdição regulatória e três distratores têm extensões bem distintas. A duplicação é o fundamento da retirada.",
+        "A questão de destino conserva o mesmo mecanismo, fornece uma explicação mais completa e elimina a pista do título na versão A2."
+      ],
+      "duplicateAssessment": {
+        "result": "duplicata nas quatro dimensões do Handbook §15",
+        "decision": "Reconhecer e explicar o bloqueio proximal do complemento pelo pegcetacoplano, que se liga a C3 e C3b.",
+        "dataStructure": "Os dois itens nomeiam o mesmo fármaco e as mesmas duas glomerulopatias, sem vinheta, dados adicionais ou comparação clínica. O status de aprovação mencionado em 54c78982 é contexto e não faz parte da decisão cobrada.",
+        "profile": "Mesmo público de estudantes avançados de medicina e residentes no banco Glomerular. A classificação automática é gl_c3g nas duas questões.",
+        "language": "Português brasileiro.",
+        "keep": "e4d4db47 A2 é o registro que permanece. As alternativas têm extensão equilibrada, a explicação distingue racional farmacológico de diagnóstico e prescrição e o título neutraliza a pista anterior."
+      },
+      "appeal": {
+        "outcome": "Há duplicação comprovada. Nenhum dos mecanismos moleculares alternativos sustenta segunda resposta.",
+        "tests": [
+          {
+            "alternative": "A",
+            "result": "Bloqueio seletivo de C5 descreve outros inibidores. O pegcetacoplano age em C3/C3b."
+          },
+          {
+            "alternative": "B",
+            "result": "Fator D é um alvo distinto da via alternativa."
+          },
+          {
+            "alternative": "C",
+            "result": "A seção 12.1 da bula confirma o mecanismo e a posição proximal."
+          },
+          {
+            "alternative": "D",
+            "result": "Bloquear receptor de C3a não descreve as interações do fármaco."
+          },
+          {
+            "check": "Diferença de dados ou de decisão",
+            "result": "Mencionar aprovação e proteinúria não transforma a questão em avaliação de indicação. Ambas exigem identificar o mecanismo no mesmo contexto."
+          }
+        ]
+      },
+      "eliminatory": {
+        "triggered": [],
+        "evaluated": [
+          "mais de uma resposta defensável",
+          "referência sem suporte",
+          "deriva de objetivo pedagógico",
+          "conduta insegura",
+          "distrator absurdo",
+          "trivia sem consequência clínica",
+          "explicação contradiz gabarito",
+          "dado decisivo ausente",
+          "dependência de protocolo local",
+          "desatualização científica relevante"
+        ]
+      },
+      "score": {
+        "total": null,
+        "max": 20,
+        "band": "Decisão por duplicidade",
+        "dimensions": null
+      },
+      "decision": "Evidência verificada. A coincidência nas quatro dimensões determina FUNDIR e prevalece sobre a pontuação isolada. A versão retirada permanece disponível para consulta histórica. A2 aprova o destino exato e a sucessão explícita vinculada a ele.",
+      "replacement": {
+        "qid": "e4d4db47",
+        "reviewedTargetRecordRevision": "sha256:9173a200723f1bacb5b209ebb5c50a0464c9b7fdb7e708296e4b8b6a6e5bce5f",
+        "retiredRecordRevision": "sha256:62f0ca0fca08533d1704cbdffb76d0fba72e58d6e372d7538e8deb573e28b2c2",
+        "approvedExactDestination": true
+      },
+      "implementation": "Retirar 54c78982 de novas seleções e filas ativas. Arquivar o registro e seus quatro perfis para preservar avaliações anteriores. Oferecer e4d4db47 A2 como sucessor apenas por escolha explícita. O campo recordRevision da política de sucessão aponta para a revisão histórica retirada 17.40, enquanto a revisão corrente de destino consta neste parecer. Não transferir o agendamento FSRS do aposentado para o sucessor.",
+      "exactCandidate": null,
+      "original": {
+        "t": "Pegcetacoplano — Mecanismo e Indicação",
+        "qid": "54c78982",
+        "q": "O pegcetacoplano (Empaveli) é aprovado para reduzir proteinúria em C3G e IC-MPGN primária. Qual é seu mecanismo de ação?",
+        "opts": [
+          "Inibição do C5, prevenindo diretamente a formação do complexo de ataque à membrana",
+          "Inibição do fator D da via alternativa",
+          "Ligação a C3 e C3b, inibindo a ativação de C3 e a amplificação do complemento",
+          "Bloqueio seletivo do receptor de C3a nos podócitos"
+        ],
+        "ans": 2,
+        "exp": "O pegcetacoplano liga-se ao C3 e ao fragmento C3b, reduzindo a ativação de C3, a deposição glomerular de fragmentos de C3 e a formação de efetores a jusante do complemento. Esse mecanismo é coerente com C3G e IC-MPGN primária, nas quais a desregulação/hiperativação do complemento participa da lesão glomerular. C5 é alvo de eculizumabe/ravulizumabe; fator D é outro alvo da via alternativa; e bloqueio de receptor C3a podocitário não descreve o pegcetacoplano.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      }
+    },
+    "e4d4db47": {
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "version": {
+        "originalAuthorRevision": "sha256:eb9dd7bb19687a604a53f3e9fb085e2c7412470ed31137ca08b4954c0feb08dc",
+        "originalRecordRevision": "sha256:fd7c06980091b3a98c82660753be1fc05f9ab5c78fb9399ff56f0b5165131319",
+        "originalSourceRevisions": {
+          "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+          "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+        },
+        "afterAuthorRevision": "sha256:538389982fd7e32ba39a11df36ac0ccf8e638f266be4757ab2e6a2c6587466d5",
+        "afterRecordRevision": "sha256:9173a200723f1bacb5b209ebb5c50a0464c9b7fdb7e708296e4b8b6a6e5bce5f",
+        "afterSourceRevisions": {
+          "main": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "exam": "sha256:852ed9516510f5ccc150879bf0b47fba01106ae5048dab3e4ca4a4ea0a343914",
+          "study": "sha256:757d4237bdf6da61a062925678be6db8adb65f73bdd9b4a3677250754f274b8b",
+          "offline": "sha256:7412320c926859ab58a09798437df4be02e35f4c786c399b6589501d967bf461"
+        },
+        "referenceRevisions": {
+          "empaveli_pegcetacoplan_label_2025": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+          "c3g_consensus": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b"
+        }
+      },
+      "exactHashes": {
+        "beforeHash": "b511380b01749352231034092f6c372737d4f3badaaa3635d12e76593536454e",
+        "afterHash": "8684ce8509ee863ae5db437b2fdb7dd5088df30fc02f8f483b8ad5b2087517ee",
+        "cardHashes": {
+          "empaveli_pegcetacoplan_label_2025": "4042072e83b483c9cb33f6c38df08bd97d4923cb4ecc49f3fc5db3aa67d964e6",
+          "c3g_consensus": "8a6dd53db843e288e55a19109f1d809fcc951fa20721d86a539b94a1dfef0829"
+        }
+      },
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Handbook §18.4, Regra 7. Evidência verificada, pendência nenhuma, veredito de aprovação. Vale para a versão A2 exata com título neutro e os cards registrados."
+      },
+      "objective": "Explicar como o bloqueio do complemento em C3/C3b pelo pegcetacoplano se relaciona à glomerulopatia C3 e à glomerulonefrite membranoproliferativa primária mediada por imunocomplexos.",
+      "classification": {
+        "competency": "Interpretar o mecanismo de inibição do complemento em glomerulopatias",
+        "bloom": "Compreender",
+        "miller": "Sabe",
+        "difficulty": "intermediária no banco. A decisão requer reconhecer o alvo e relacioná-lo ao mecanismo em doenças mediadas pelo complemento. O reconhecimento da primeira parte da alternativa é suficiente para responder, o que reduz a demanda cognitiva.",
+        "runtime": {
+          "cat": "glomerular",
+          "diff": "medium",
+          "competency": [
+            "gl_c3g"
+          ]
+        }
+      },
+      "reconstruction": "As duas doenças e o fármaco estão no enunciado. A decisão é o mecanismo farmacológico específico, sem escolha de tratamento ou definição de elegibilidade. O título exibido antes da resposta identifica medicamento, estudo e tema sem antecipar a resposta.",
+      "findings": [
+        "O gabarito e a explicação são compatíveis com a seção 12.1 da bula. O consenso dá apoio à interpretação da biópsia. O ensaio confirma o racional do bloqueio proximal e fornece análise descritiva da marcação de C3, sem prova hierárquica confirmatória para esse desfecho.",
+        "O modo Estudo exibe o título antes das alternativas. O título A2 é neutro quanto ao alvo farmacológico e elimina a pista que impedia o uso da versão A1 como destino.",
+        "O comando cobra o mecanismo farmacológico no contexto de duas doenças. As alternativas descrevem mecanismos distintos e têm comprimentos próximos. A explicação previne interpretar qualquer depósito de C3 como indicação de tratamento."
+      ],
+      "validity": {
+        "content": "As afirmações mecanísticas são corretas e têm fonte direta. A ressalva diagnóstica tem apoio no consenso.",
+        "construct": "A2 retira a pista do título e volta a exigir reconhecer a farmacologia do pegcetacoplano. Ainda se pode resolver a questão identificando o primeiro alvo de cada mecanismo sem avaliar separadamente todos os efeitos descritos.",
+        "response": "O enunciado permite antecipar o bloqueio proximal. O reconhecimento do mecanismo separa o gabarito de bloqueio terminal, inibição da sinalização de produção de imunoglobulinas e redução da pressão intraglomerular.",
+        "consequential": "O texto ensina uma distinção farmacológica de valor clínico e limita a inferência que se pode fazer de um padrão histológico."
+      },
+      "duplicateAssessment": {
+        "result": "consolidação preserva este qid como única questão ativa desse par",
+        "decision": "Reconhecer e explicar o bloqueio proximal do complemento pelo pegcetacoplano, que se liga a C3 e C3b.",
+        "dataStructure": "Os dois itens nomeiam o mesmo fármaco e as mesmas duas glomerulopatias, sem vinheta, dados adicionais ou comparação clínica. O status de aprovação mencionado em 54c78982 é contexto e não faz parte da decisão cobrada.",
+        "profile": "Mesmo público de estudantes avançados de medicina e residentes no banco Glomerular. A classificação automática é gl_c3g nas duas questões.",
+        "language": "Português brasileiro.",
+        "keep": "e4d4db47 A2 é o registro que permanece. As alternativas têm extensão equilibrada, a explicação distingue racional farmacológico de diagnóstico e prescrição e o título neutraliza a pista anterior.",
+        "with": "54c78982"
+      },
+      "appeal": {
+        "outcome": "Nenhum argumento plausível de anulação remanescente na versão A2.",
+        "tests": [
+          {
+            "alternative": "A",
+            "result": "A única que identifica ligação a C3/C3b e distingue os efeitos secundários na ativação e deposição e no complemento terminal. O texto corresponde à bula."
+          },
+          {
+            "alternative": "B",
+            "result": "Efeito a jusante sobre C5 não se confunde com ligação direta e exclusiva a C5, que é a premissa do distrator."
+          },
+          {
+            "alternative": "C",
+            "result": "O bloqueio do ligante indutor de proliferação age sobre outro alvo. Não explica o mecanismo do pegcetacoplano nas doenças do enunciado."
+          },
+          {
+            "alternative": "D",
+            "result": "A redução de proteinúria por antagonistas de angiotensina pode ser pertinente à nefroproteção, mas tem outro mecanismo."
+          },
+          {
+            "check": "Alvo sugerido pelo título",
+            "result": "O título A2 não cita o alvo. A glomerulopatia C3 no enunciado identifica uma população e não informa se o tratamento atua direta ou indiretamente sobre C3, C3b ou em outro ponto da via."
+          },
+          {
+            "check": "Significância do achado de biópsia",
+            "result": "A redação fala do racional descrito na bula. Não atribui significância hierárquica à análise de C3 do VALIANT nem conclui eficácia em uma biópsia com achado isolado."
+          }
+        ]
+      },
+      "eliminatory": {
+        "triggered": [],
+        "evaluated": [
+          "mais de uma resposta defensável",
+          "referência sem suporte",
+          "deriva de objetivo pedagógico",
+          "conduta insegura",
+          "distrator absurdo",
+          "trivia sem consequência clínica",
+          "explicação contradiz gabarito",
+          "dado decisivo ausente",
+          "dependência de protocolo local",
+          "desatualização científica relevante"
+        ]
+      },
+      "score": {
+        "total": 19,
+        "max": 20,
+        "band": "Excelente",
+        "dimensions": {
+          "alinhamento ao OP": 2,
+          "validade de conteúdo": 2,
+          "validade de construto": 1,
+          "enunciado": 2,
+          "alternativas": 2,
+          "distratores": 2,
+          "explicação": 2,
+          "referências": 2,
+          "naturalidade": 2,
+          "valor pedagógico": 2
+        }
+      },
+      "decision": "Passo 0 compatível com aprovação. A ação conjunta retira a duplicata. No item sobrevivente A2, não há eliminatório ou recurso plausível. Aprovada com 19 pontos para permanecer no mesmo qid e atuar como sucessor.",
+      "implementation": "Alterar somente t para o título A2 e preservar qid, categoria, dificuldade, gabarito, cards e estado FSRS. Arquivar o registro de 17.40 nos quatro perfis. Mesmo com hashes de apresentação iguais, a revisão de autoria e de registro muda. Sessões com vínculo resolvem a revisão exata. O verificador exige escolha quando um registro antigo sem vínculo não permite distinguir revisões.",
+      "exactCandidate": {
+        "t": "Pegcetacoplano (VALIANT) — Mecanismo de ação",
+        "qid": "e4d4db47",
+        "q": "Na glomerulopatia C3 e na glomerulonefrite membranoproliferativa primária mediada por imunocomplexos, qual mecanismo fundamenta o uso de pegcetacoplano?",
+        "opts": [
+          "Ligar-se a C3/C3b e reduzir ativação de C3, depósito de fragmentos e efetores a jusante.",
+          "Ligar-se apenas a C5 e bloquear a via terminal, preservando a ativação e os depósitos de C3.",
+          "Bloquear o ligante indutor de proliferação e reduzir a produção de imunoglobulinas patogênicas.",
+          "Antagonizar receptores da angiotensina e reduzir a pressão intraglomerular e a proteinúria."
+        ],
+        "ans": 0,
+        "exp": "Pegcetacoplano liga-se a C3 e ao fragmento C3b, inibindo ativação de C3 e reduzindo depósitos glomerulares de seus fragmentos e a ativação terminal subsequente. Esse é o racional descrito na bula para essas duas doenças. Bloqueio isolado de C5, bloqueio de sinalização para produção de anticorpos e antagonismo da angiotensina são mecanismos de outras estratégias; não descrevem esse fármaco. O racional não torna qualquer biópsia com C3 uma indicação automática: o diagnóstico requer integração clínica e patológica.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      },
+      "original": {
+        "t": "Pegcetacoplano (VALIANT) — racional do alvo C3",
+        "qid": "e4d4db47",
+        "q": "Na glomerulopatia C3 e na glomerulonefrite membranoproliferativa primária mediada por imunocomplexos, qual mecanismo fundamenta o uso de pegcetacoplano?",
+        "opts": [
+          "Ligar-se a C3/C3b e reduzir ativação de C3, depósito de fragmentos e efetores a jusante.",
+          "Ligar-se apenas a C5 e bloquear a via terminal, preservando a ativação e os depósitos de C3.",
+          "Bloquear o ligante indutor de proliferação e reduzir a produção de imunoglobulinas patogênicas.",
+          "Antagonizar receptores da angiotensina e reduzir a pressão intraglomerular e a proteinúria."
+        ],
+        "ans": 0,
+        "exp": "Pegcetacoplano liga-se a C3 e ao fragmento C3b, inibindo ativação de C3 e reduzindo depósitos glomerulares de seus fragmentos e a ativação terminal subsequente. Esse é o racional descrito na bula para essas duas doenças. Bloqueio isolado de C5, bloqueio de sinalização para produção de anticorpos e antagonismo da angiotensina são mecanismos de outras estratégias; não descrevem esse fármaco. O racional não torna qualquer biópsia com C3 uma indicação automática: o diagnóstico requer integração clínica e patológica.",
+        "diff": "medium",
+        "cat": "glomerular",
+        "refs": [
+          "empaveli_pegcetacoplan_label_2025",
+          "c3g_consensus"
+        ]
+      },
+      "scoreNote": "A primeira parte das alternativas distingue os alvos. A questão mede compreensão da farmacologia, com demanda de integração limitada e sem a pista explícita removida do título."
+    }
+  },
+  "sharedReferences": {
+    "lok_kdoqi_2020": {
+      "id": "lok_kdoqi_2020",
+      "digest": "sha256:3b52ac121391104a64fe490d5f886fc5251cf3417b85073a1def25c1750fc82e",
+      "literal": {
+        "label": "Lok CE et al. — KDOQI Clinical Practice Guideline for Vascular Access (AJKD 2020)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32778223/",
+        "journal": "American Journal of Kidney Diseases",
+        "ano": 2020,
+        "tipo": "Diretriz Clínica",
+        "badge": "GUIDELINE",
+        "badgeColor": "#6366f1",
+        "impacto": "Atualização das diretrizes de acesso vascular com foco no ESKD Life-Plan individualizado",
+        "icon": "📋",
+        "resumo": "Diretriz KDOQI de acesso vascular baseada no ESKD Life-Plan individualizado. Abrange escolha e sequência de acessos, preservação vascular, monitoramento, infecção, disfunção de cateter e isquemia da mão relacionada ao acesso. Para cateter disfuncional por provável trombose, recomenda manobras conservadoras antes de trombolítico intraluminal; alteplase 2 mg por lúmen é sugerida em preferência a 1 mg. Na isquemia da mão, a gravidade, o fluxo, a anatomia e as condições do paciente orientam a intervenção.",
+        "conclusao": "Acesso vascular não deve ser escolhido por uma hierarquia universal: a estratégia é “o acesso certo, para o paciente certo, no momento certo”. Fístula, prótese e cateter têm papéis dependentes da trajetória clínica, anatomia, urgência, expectativa de vida, probabilidade de maturação e preferências.",
+        "curiosidade": "Os materiais de implementação da KDOQI transformam a diretriz em algoritmos separados para ESKD Life-Plan, isquemia da mão, infecção e disfunção de cateter, reforçando que mecanismos diferentes exigem respostas diferentes."
+      },
+      "existingConsumersBefore": 5,
+      "projectedConsumersAfter": 5
+    },
+    "empaveli_pegcetacoplan_label_2025": {
+      "id": "empaveli_pegcetacoplan_label_2025",
+      "digest": "sha256:e95a7284bf61f944fd4d83b608a0089fb3096caefa5fcbe162b3dbd3230188d0",
+      "literal": {
+        "label": "EMPAVELI (pegcetacoplano) — Bula FDA/DailyMed, 2026",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c23d89e9-b00b-4520-e053-2995a90a95af",
+        "journal": "DailyMed / U.S. FDA Prescribing Information",
+        "ano": 2026,
+        "tipo": "Bula profissional aprovada pela FDA",
+        "badge": "BULA",
+        "badgeColor": "#64748b",
+        "impacto": "O bloqueio de C3 exige prevenção e vigilância de infecções por bactérias encapsuladas.",
+        "icon": "📋",
+        "resumo": "Bula de agosto de 2026. Pegcetacoplano liga-se a C3/C3b. Em glomerulopatia C3 ou glomerulonefrite membranoproliferativa primária mediada por imunocomplexos, é indicado a partir de 12 anos para reduzir proteinúria e perda de função renal. A vacinação contra bactérias encapsuladas deve ser atualizada pelo menos duas semanas antes da primeira dose, salvo urgência que justifique antecipar o tratamento.",
+        "conclusao": "Na urgência com vacinas incompletas, oferecer profilaxia antibacteriana e vacinar assim que possível. A vacinação não elimina o risco; sintomas de infecção exigem avaliação imediata. A bula não estabelece o esquema e a duração ótimos da profilaxia.",
+        "curiosidade": "No estudo renal, os participantes receberam vacinas contra pneumococo, meningococo ACWY/B e Haemophilus influenzae tipo b, salvo documentação de vacinação recomendada ou não resposta."
+      },
+      "existingConsumersBefore": 6,
+      "projectedConsumersAfter": 5
+    },
+    "c3g_consensus": {
+      "id": "c3g_consensus",
+      "digest": "sha256:a180f6d149fb68dc258da2d222665cea5b574a8c230852212ba48adf49aa2d2b",
+      "literal": {
+        "label": "Pickering MC et al. — C3 Glomerulopathy Consensus (Kidney Int 2013)",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3842953/",
+        "journal": "Kidney Int 2013;84(6):1079-1089",
+        "ano": 2013,
+        "tipo": "Consenso de especialistas",
+        "badge": "CONSENSO",
+        "badgeColor": "#6366f1",
+        "impacto": "C3 dominante é um padrão de intensidade, não exigência de imunoglobulinas ausentes",
+        "icon": "📋",
+        "resumo": "Consenso internacional de especialistas (Pickering et al., 2013) sobre definição e investigação da glomerulopatia C3. Propõe o termo morfológico glomerulonefrite com C3 dominante quando a intensidade de C3c está pelo menos duas categorias acima de qualquer outro reagente imune na escala de 0 a 3. Pequenos depósitos de imunoglobulinas podem coexistir. Diagnóstico etiológico exige integração com microscopia óptica, eletrônica e história clínica, incluindo possível infecção. Doença de depósitos densos e glomerulonefrite C3 distinguem-se pela ultraestrutura.",
+        "conclusao": "A dominância de C3 levanta C3 glomerulopatia, mas não substitui investigação clínica nem exclui mimetizadores. É orientação de consenso, sem força terapêutica de ensaio randomizado.",
+        "curiosidade": ""
+      },
+      "existingConsumersBefore": 10,
+      "projectedConsumersAfter": 9
+    }
+  },
+  "independentProjection": {
+    "assessment": "Projeção técnica e editorial da proposta A2.",
+    "questionsBefore": 723,
+    "questionsAfter": 722,
+    "changedQuestionRecords": [
+      "c5340427",
+      "54c78982",
+      "e4d4db47"
+    ],
+    "profilesVerified": [
+      "main",
+      "exam",
+      "study",
+      "offline"
+    ],
+    "archivesBefore": 507,
+    "archivesAfter": 510,
+    "bindingsAdded": 12,
+    "verified": "Para os três qids, conferi os objetos, a ordem de autoria, o gabarito, os cards, as revisões de autoria e registro e as quatro revisões de origem. Validei a resolução das três revisões de 17.40 e a sucessão explícita da duplicata usando o verificador real e os três registros de arquivo projetados. Os quatro hashes de origem de e4d4db47 continuam iguais, pois a mudança é no título autoral. Sem vínculo de registro há ambiguidade legítima entre as versões exatas desse qid no verificador. Com vínculo a revisão anterior ou atual é resolvida separadamente."
+  },
+  "priorReview": {
+    "file": "parecer-independente-A1.json",
+    "fileSha256": "f28bdc2ed75236196b59e164c4065cd7d73dca08730f9795be30764a776becc8",
+    "finding": "O título visível “racional do alvo C3” entregava o alvo farmacológico e bloqueava a versão anterior do destino. A proposta A2 troca o título por um rótulo neutro e corrige a autoria de VALIANT para Fakhouri et al. A redação clínica e os cards mantêm os mesmos conteúdos."
+  }
+}

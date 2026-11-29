@@ -189,17 +189,34 @@
       const view = _captureAdminView('analyticsModal', true);
       if (!view) return;
       const find = id => view.modal.querySelector('#' + id);
+      const rankingSummary = ['anTotalPlayers', 'anAvgScore', 'anMaxScore'];
+      const rankingDetails = ['anLevelChart', 'anTop5'];
+      const showLoadError = (sections, message) => {
+        for (const id of sections) {
+          const notice = document.createElement('div');
+          notice.style.cssText = 'color:#fb7185;font-size:0.78rem;';
+          notice.textContent = message;
+          find(id)?.replaceChildren(notice);
+        }
+      };
       try {
         if (!_supaClient) throw new Error('Cliente indisponível.');
-        // Busca dados do leaderboard
-        const { data, error } = await _supaClient
-          .from('leaderboard')
-          .select('player_name, score, level')
-          .order('score', { ascending: false })
-          .limit(200);
+        let data, error;
+        try {
+          ({ data, error } = await _supaClient
+            .from('leaderboard')
+            .select('player_name, score, level')
+            .order('score', { ascending: false })
+            .limit(200));
+        } catch (queryError) {
+          error = queryError;
+        }
         if (!view.current()) return;
-        if (error) throw error;
-        if (!data || data.length === 0) {
+        if (error) {
+          if (typeof _reportError === 'function') _reportError(error, { action: 'loadAnalyticsData', section: 'leaderboard' });
+          rankingSummary.forEach(id => { find(id).textContent = '—'; });
+          showLoadError(rankingDetails, 'Não foi possível carregar o ranking.');
+        } else if (!data || data.length === 0) {
           find('anTotalPlayers').textContent = '0';
           find('anAvgScore').textContent = '0';
           find('anMaxScore').textContent = '0';
@@ -391,17 +408,8 @@
       } catch(e) {
         if (!view.current()) return;
         if (typeof _reportError === 'function') _reportError(e, { action: 'loadAnalyticsData' });
-        ['anTotalPlayers','anAvgScore','anMaxScore'].forEach(id => { find(id).textContent = '—'; });
-        ['anLevelChart','anTop5','anRatingsList','anDifficultyList'].forEach(id => {
-          const el = find(id);
-          if (el) {
-            el.innerHTML = '';
-            const errDiv = document.createElement('div');
-            errDiv.style.cssText = 'color:#fb7185;font-size:0.78rem;';
-            errDiv.textContent = 'Erro ao carregar dados.';
-            el.appendChild(errDiv);
-          }
-        });
+        rankingSummary.forEach(id => { find(id).textContent = '—'; });
+        showLoadError([...rankingDetails, 'anRatingsList', 'anDifficultyList'], 'Erro ao carregar dados.');
       }
     }
     // ─────────────────────────────────────────────────────────────────────────

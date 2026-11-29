@@ -81,6 +81,25 @@ test('Analytics com ranking vazio termina as consultas independentes de avaliaç
   expect(await page.evaluate(() => (window as any).__adminReads)).toEqual(['leaderboard', 'question_ratings', 'question_difficulty_votes']);
 });
 
+test('Analytics mantém avaliações e votos disponíveis após uma falha só no ranking', async ({ page }) => {
+  await controlledDatabase(page, { failFirst: 'leaderboard' });
+  await page.evaluate(() => (window as any).openAnalyticsPanel());
+  const panel = page.getByRole('dialog', { name: /Analytics/ });
+  await expect(panel.locator('#anTotalPlayers')).toHaveText('—');
+  await expect(panel.locator('#anTop5')).toContainText('Não foi possível carregar o ranking');
+  await expect(panel.locator('#anRatingsList')).toContainText('Registro técnico de avaliação');
+  await expect(panel.locator('#anDifficultyList')).not.toContainText(/Carregando|Erro/);
+  const reads = () => page.evaluate(() => (window as any).__adminReads);
+  const tables = ['leaderboard', 'question_ratings', 'question_difficulty_votes'];
+  await expect.poll(reads).toEqual(tables);
+
+  await panel.getByRole('button', { name: /Atualizar/ }).press('Enter');
+  await expect(panel.locator('#anTop5')).toContainText('Registro técnico da conta A');
+  await expect(panel.locator('#anTotalPlayers')).toHaveText('1');
+  await expect(panel.locator('#anRatingsList')).toContainText('Registro técnico de avaliação');
+  await expect.poll(reads).toEqual([...tables, ...tables]);
+});
+
 for (const [table, open, root, title, privateText] of [
   ['leaderboard', 'openAnalyticsPanel', '#analyticsModal', 'Analytics', 'Registro técnico da conta A'],
   ['access_whitelist', 'openAdminPanel', '#adminModal', 'Lista de Acesso', 'acesso-a@example.invalid'],

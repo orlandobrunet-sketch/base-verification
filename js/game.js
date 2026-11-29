@@ -3652,7 +3652,7 @@
         const s = document.createElement('script');
         // The older worker canonicalizes only ?v=; ?release= also bypasses its
         // unversioned data cache during the first visit after an update.
-        s.src = 'data/topics.js?release=17.40';
+        s.src = 'data/topics.js?release=17.41';
         s.onload  = () => {
           questionBank = buildDeck();
           // E1/IRT: expõe o banco para o calculateUserTheta (utils.js está fora
@@ -5316,9 +5316,9 @@
             <label class="nqflag-comment-label" for="flagComment">Descreva o problema</label>
             <textarea id="flagComment" class="nqflag-comment" rows="3" placeholder="Ex: A alternativa B está incorreta pois... / O gabarito deveria ser..." aria-describedby="nqFlagHint"></textarea>
             <p class="nqflag-hint" id="nqFlagHint">Para “Outra”, descreva o problema com pelo menos 10 caracteres.</p>
-            <div id="flagStatus" class="flag-status" role="status" aria-live="polite"></div>
           </div>
           <footer class="nqnarr-footer nqflag-footer">
+            <div id="flagStatus" class="flag-status" role="status" aria-live="polite"></div>
             <button class="nqflag-cancel" data-remove-id="flagPopup">Cancelar</button>
             <button class="nqnarr-primary" data-action="submitFlag" data-arg="${qNum}" id="flagSendBtn">Enviar</button>
           </footer>
@@ -5333,6 +5333,7 @@
             _matchesJourneyBinding(popup._flagBinding) &&
             (document.activeElement === initialFocus || document.activeElement === document.body)) {
           commentInput?.focus({ preventScroll: true });
+          commentInput?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         }
       }, 100);
     }
@@ -5341,7 +5342,7 @@
       const popup = document.getElementById('flagPopup');
       const btn = popup?.querySelector('#flagSendBtn');
       const status = popup?.querySelector('#flagStatus');
-      if (!popup || !btn || !status || btn.disabled) return;
+      if (!popup || !btn || !status || btn.getAttribute('aria-disabled') === 'true') return;
       const isCurrent = () => popup.isConnected && document.getElementById('flagPopup') === popup &&
         _matchesJourneyBinding(popup._flagBinding);
       if (!isCurrent()) return;
@@ -5363,10 +5364,11 @@
         return;
       }
 
-      btn.disabled = true;
+      // Keep the submit action focused while guarding every repeated activation.
+      btn.setAttribute('aria-disabled', 'true');
       btn.textContent = 'Enviando...';
       status.className = 'flag-status flag-status--pending';
-      status.textContent = '';
+      status.textContent = 'Aguardando confirmação do envio…';
 
       const body = {
         subject: `[NefroQuest] ${catLabel} — Questão #${qNum}`,
@@ -5430,7 +5432,7 @@
           else if (code === 502) hint = 'Serviço de e-mail rejeitou o envio.';
           status.className = 'flag-status flag-status--error';
           status.textContent = `❌ Falha ao enviar (${code}). ${hint}`;
-          btn.disabled = false;
+          btn.removeAttribute('aria-disabled');
           btn.textContent = '📧 Enviar';
           _track('error_flag_submit', { status: code, reason });
         }
@@ -5441,7 +5443,7 @@
         status.textContent = controller.signal.aborted
           ? 'Não foi possível confirmar o envio. Seu texto foi mantido. Você pode tentar novamente.'
           : '❌ Falha de conexão com o servidor. Verifique sua rede.';
-        btn.disabled = false;
+        btn.removeAttribute('aria-disabled');
         btn.textContent = '📧 Enviar';
         _track('error_flag_submit', { msg: String(err) });
       } finally {

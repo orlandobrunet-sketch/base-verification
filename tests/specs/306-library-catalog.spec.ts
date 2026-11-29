@@ -131,6 +131,42 @@ test('verified bibliography preserves discovery and searches, sorts, copies and 
   expect(await ledger(page)).toEqual(before);
 });
 
+test('FIDELIO legacy scroll finds and copies its original title with the source still locked', async ({ page }) => {
+  const title = 'FIDELIO-DKD — Finerenona e desfechos renais no diabetes tipo 2';
+  const original = 'Effect of Finerenone on Chronic Kidney Disease Outcomes in Type 2 Diabetes';
+  await seed(page, [], [23], ['__art_23']);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
+    } });
+  });
+  await library(page);
+  const before = await ledger(page);
+  const work = page.locator('[data-library-work="work:fidelio_dkd"]');
+  const scroll = work.locator('[data-library-read-key="__art_15"]');
+  const source = work.locator('[data-library-read-key="fidelio_dkd"]');
+  const search = page.locator('#nqDashLibrarySearch');
+  for (const query of ['FIDELIO-DKD Trial', title, original]) {
+    await search.fill(query);
+    await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
+    await expect(scroll).toBeVisible();
+  }
+  await expect(work.locator('[data-library-entry]:visible')).toHaveCount(2);
+  await expect(scroll).toBeEnabled();
+  await expect(source).toBeDisabled();
+  await expect(work.locator('[data-library-key="__art_15"]')).toHaveAttribute('aria-pressed', 'true');
+  await work.getByRole('button', { name: 'Copiar título' }).click();
+  expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(original);
+  await expect(work.getByRole('link', { name: /Abrir artigo/ })).toHaveAttribute('href', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2025845');
+  await scroll.click();
+  const reader = page.locator('.bib-resumo-modal');
+  await expect(reader).toContainText(articles[23].resumo);
+  await expect(reader.locator('cite[lang="en"]')).toHaveText(original);
+  await page.keyboard.press('Escape');
+  await expect(scroll).toBeFocused();
+  expect(await ledger(page)).toEqual(before);
+});
+
 test('localized titles preserve blocked favorites and the legacy reader contract', async ({ page }) => {
   const [sprint, yun, kdigo] = titlePilot;
   await seed(page, [], [27, 10], [yun.key]);
@@ -215,6 +251,50 @@ test('source and scroll keep separate readers, locks and favorites on desktop an
   expect(await ledger(page)).toEqual(before);
   const overflow = await work.evaluate(node => node.getBoundingClientRect().right > window.innerWidth + 1);
   expect(overflow).toBe(false);
+});
+
+test('three grouped publications preserve independent reading and favorites', async ({ page }) => {
+  const pairs = [
+    { work: 'aurora_rosuvastatin_2009', open: 'aurora_study', locked: '__art_168', summary: references.aurora_study.resumo },
+    { work: 'illuminate_a_2021', open: '__art_54', locked: 'lumasiran_trial', summary: articles[54].resumo },
+    { work: 'achanti_szerlip_2023', open: 'acid_base_achanti_2023', locked: 'achanti_szerlip_acidbase_2023', summary: references.acid_base_achanti_2023.resumo },
+  ];
+  await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
+  await library(page);
+  const before = await ledger(page);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(555);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
+
+  const reader = page.locator('.bib-resumo-modal');
+  for (const pair of pairs) {
+    const work = page.locator(`[data-library-work="work:${pair.work}"]`);
+    await expect(work.locator('[data-library-entry]:visible')).toHaveCount(2);
+    const open = work.locator(`[data-library-read-key="${pair.open}"]`);
+    const blocked = work.locator(`[data-library-read-key="${pair.locked}"]`);
+    await expect(open).toBeEnabled();
+    await expect(blocked).toBeDisabled();
+    await expect(work.locator(`[data-library-key="${pair.open}"]`)).toHaveAttribute('aria-pressed', 'false');
+    await expect(work.locator(`[data-library-key="${pair.locked}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await open.click();
+    await expect(reader).toContainText(pair.summary);
+    await page.keyboard.press('Escape');
+    await expect(reader).toHaveCount(0);
+    await expect(open).toBeFocused();
+  }
+
+  await page.getByRole('tab', { name: 'Favoritos', exact: false }).click();
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(3);
+  for (const pair of pairs) {
+    const work = page.locator(`[data-library-work="work:${pair.work}"]`);
+    await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
+    await expect(work.locator(`[data-library-read-key="${pair.locked}"]`)).toBeVisible();
+    await expect(work.getByRole('button', { name: 'Resumo bloqueado' })).toBeDisabled();
+  }
+  expect(await ledger(page)).toEqual(before);
+
+  await page.locator(`[data-library-key="${pairs[0].locked}"]`).click();
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(2);
+  expect(await ledger(page)).toEqual([before[0], before[1], JSON.stringify(pairs.slice(1).map(pair => pair.locked))]);
 });
 
 test('filter and ordering describe the visible variant while preserving online and print dates', async ({ page }) => {

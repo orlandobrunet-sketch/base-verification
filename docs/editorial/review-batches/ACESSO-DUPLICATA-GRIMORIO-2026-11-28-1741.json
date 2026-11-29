@@ -1,0 +1,130 @@
+{
+  "batch": "ACESSO-DUPLICATA-GRIMORIO-2026-11-28-1741",
+  "change_type": "medical_editorial",
+  "expected_version": "17.41",
+  "allowed_files": [
+    "clear-cache.html",
+    "data/question-replacements.json",
+    "data/question-revision-history.js",
+    "data/question-revision-manifest.js",
+    "data/topics.js",
+    "docs/ROADMAP.md",
+    "docs/editorial/review-batches/ACESSO-DUPLICATA-GRIMORIO-2026-11-28-1741.json",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/application-receipt.json",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-autoral-A1.md",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-autoral-A2.md",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A1.json",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A2.json",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/propostas-A1.json",
+    "docs/editorial/reviews/2026-11-28-acesso-duplicata/propostas-A2.json",
+    "index.html",
+    "jogar/index.html",
+    "js/admin.js",
+    "js/game.js",
+    "js/library-catalog.js",
+    "offline.html",
+    "style.css",
+    "sw.js",
+    "tests/answers/catalog-construction-cache.test.cjs",
+    "tests/answers/exam-question-revisions.test.cjs",
+    "tests/answers/library-catalog.test.cjs",
+    "tests/answers/question-revisions.test.cjs",
+    "tests/specs/136-question-revisions.spec.ts",
+    "tests/specs/138-exam-reference-only-revisions.spec.ts",
+    "tests/specs/140-dashboard-clarity.spec.ts",
+    "tests/specs/182-sensacao-de-jogo.spec.ts",
+    "tests/specs/214-grimorio-refino.spec.ts",
+    "tests/specs/215-grimorio-acesso.spec.ts",
+    "tests/specs/241-grimorio-header.spec.ts",
+    "tests/specs/255-medical-revision-history.spec.ts",
+    "tests/specs/257-medical-continuation-history.spec.ts",
+    "tests/specs/258-study-scheduled-only.spec.ts",
+    "tests/specs/260-exam-orientation.spec.ts",
+    "tests/specs/261-reading-feedback-stability.spec.ts",
+    "tests/specs/262-context-recovery.spec.ts",
+    "tests/specs/264-support-context.spec.ts",
+    "tests/specs/266-question-preparation.spec.ts",
+    "tests/specs/274-rating-report-ownership.spec.ts",
+    "tests/specs/280-admin-continuity.spec.ts",
+    "tests/specs/303-question-objective-replacement.spec.ts",
+    "tests/specs/306-library-catalog.spec.ts",
+    "tests/specs/307-vaptan-consolidation-history.spec.ts",
+    "tests/specs/308-mpgn-consolidation-history.spec.ts",
+    "tests/specs/309-proteinuria-consolidation-history.spec.ts",
+    "tests/specs/310-editorial-identity-history.spec.ts",
+    "tests/specs/57-grimorio-legado-carga.spec.ts",
+    "tests/specs/64-grimorio-integrado.spec.ts",
+    "version.json"
+  ],
+  "expected_question_delta": -1,
+  "refs_policy": "unchanged",
+  "integration_base": "2b21fe421fdf1d1fc4689bc4e7bc0964377c7018",
+  "questions": {
+    "c5340427": {
+      "action": "rebuild",
+      "preserve_fsrs": true,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "before_sha256": "sha256:cd48ca532895f4b250f794961bf4e75f46adc8565572a075ec5e979299632eaa",
+      "independent_review": {
+        "report_path": "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A2.json",
+        "report_sha256": "02d33010b09507acadde6bbb9561c2855deb550e635d5b8cb2da86359533953e",
+        "version_pointer": "/questions/c5340427/version",
+        "gate_pointer": "/questions/c5340427/gate"
+      },
+      "after_sha256": "sha256:2201c518204f99b7b1589c25d304556031b4fc01b992df6e2ff6fa9a7bc7b028"
+    },
+    "54c78982": {
+      "action": "retire",
+      "preserve_fsrs": false,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "fundir",
+      "publicacao": "BLOQUEADA",
+      "before_sha256": "sha256:5a195e53457d8ab248d342edb4b2d94ef86806de7d9916badc19499e7e4c5e6e",
+      "independent_review": {
+        "report_path": "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A2.json",
+        "report_sha256": "02d33010b09507acadde6bbb9561c2855deb550e635d5b8cb2da86359533953e",
+        "version_pointer": "/questions/54c78982/version",
+        "gate_pointer": "/questions/54c78982/gate"
+      },
+      "replacement_qid": "e4d4db47"
+    },
+    "e4d4db47": {
+      "action": "rebuild",
+      "preserve_fsrs": true,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "before_sha256": "sha256:eb9dd7bb19687a604a53f3e9fb085e2c7412470ed31137ca08b4954c0feb08dc",
+      "independent_review": {
+        "report_path": "docs/editorial/reviews/2026-11-28-acesso-duplicata/parecer-independente-A2.json",
+        "report_sha256": "02d33010b09507acadde6bbb9561c2855deb550e635d5b8cb2da86359533953e",
+        "version_pointer": "/questions/e4d4db47/version",
+        "gate_pointer": "/questions/e4d4db47/gate"
+      },
+      "after_sha256": "sha256:538389982fd7e32ba39a11df36ac0ccf8e638f266be4757ab2e6a2c6587466d5",
+      "approval_conditions": {
+        "atomic_retirement": "54c78982"
+      }
+    }
+  },
+  "external_review": {
+    "greptile": "unavailable",
+    "fallback_reviewer": "Parecer clínico independente A2 e revisões focadas de interface e bibliografia",
+    "availability_basis": "O parecer independente identifica as versões, os cartões e a condição de retirada aplicados neste lote."
+  },
+  "history_policy": {
+    "base_release": "17.40",
+    "records_before": 507,
+    "records_added": 3,
+    "records_after": 510,
+    "previous_bindings_preserved": 2028,
+    "new_bindings": 12,
+    "bindings_after": 2040,
+    "application_receipt": "docs/editorial/reviews/2026-11-28-acesso-duplicata/application-receipt.json"
+  }
+}
