@@ -43,12 +43,17 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['aurora_voclosporina', '__art_49'], 'work:aurora1_2021', 'AURORA 1 — Voclosporina versus placebo na nefrite lúpica', 'Efficacy and safety of voclosporin versus placebo for lupus nephritis (AURORA 1): a double-blind, randomised, multicentre, placebo-controlled, phase 3 trial', 'https://doi.org/10.1016/S0140-6736(21)00578-X'],
     [['fidelio_dkd', '__art_15'], 'work:fidelio_dkd', 'FIDELIO-DKD — Finerenona e desfechos renais no diabetes tipo 2', 'Effect of Finerenone on Chronic Kidney Disease Outcomes in Type 2 Diabetes', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2025845'],
     [['figaro_dkd', '__art_24'], 'work:figaro_dkd', 'FIGARO-DKD — Finerenona e eventos cardiovasculares em pessoas com doença renal e diabetes tipo 2', 'Cardiovascular Events with Finerenone in Kidney Disease and Type 2 Diabetes', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2110956'],
+    [['kdigo_ckd_2024', 'kdigo_ckd', '__art_18'], 'work:kdigo_ckd_2024', 'KDIGO 2024 — Avaliação e manejo da doença renal crônica', 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease', 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf'],
+    [['kdigo_gn', '__art_51', '__art_190'], 'work:kdigo_gn_2021', 'KDIGO 2021 — Manejo das doenças glomerulares', 'KDIGO 2021 Clinical Practice Guideline for the Management of Glomerular Diseases', 'https://kdigo.org/wp-content/uploads/2021/10/KDIGO-2021-Guideline-for-the-Management-of-Glomerular-Diseases.pdf'],
+    [['akiki_trial', '__art_57'], 'work:akiki_2016', 'AKIKI — Estratégias para iniciar terapia renal substitutiva na UTI', 'Initiation Strategies for Renal-Replacement Therapy in the Intensive Care Unit', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1603017'],
+    [['elain_trial', '__art_185'], 'work:elain_2016', 'ELAIN — Início precoce ou tardio da terapia renal substitutiva na lesão renal aguda', 'Effect of Early vs Delayed Initiation of Renal Replacement Therapy on Mortality in Critically Ill Patients With Acute Kidney Injury: The ELAIN Randomized Clinical Trial', 'https://jamanetwork.com/journals/jama/fullarticle/2522434'],
+    [['starrt_aki', '__art_58'], 'work:starrt_aki_2020', 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda', 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741'],
   ];
   const aliasPairs = new Map([
     ['__art_14', ['__art_14', '__art_22']],
     ['__art_15', ['__art_15', '__art_23']],
   ]);
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 31);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 43);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -71,6 +76,8 @@ test('localized bibliography applies only to the pinned variant and publication'
   const scroll = raw.find(item => item.key === '__art_27');
   const yun = raw.find(item => item.key === 'hypernatremia_yun_2023');
   const dapa = raw.find(item => item.key === 'dapa');
+  const guideline = raw.find(item => item.key === 'kdigo_ckd');
+  const akiki = raw.find(item => item.key === 'akiki_trial');
   for (const variant of [
     { ...scroll, key: '__art_36', aliases: ['__art_27'] },
     { ...scroll, source: 'N Engl J Med 2021. DOI: 10.1056/NEJMoa1901281' },
@@ -80,6 +87,9 @@ test('localized bibliography applies only to the pinned variant and publication'
     { ...scroll, retired: true },
     { ...yun, url: 'https://pubmed.ncbi.nlm.nih.gov/26551272/' },
     { ...dapa, url: refs.credence.url },
+    { ...guideline, year: 2012 },
+    { ...guideline, url: refs.kdigo_gn.url },
+    { ...akiki, url: refs.starrt_aki.url },
   ]) {
     const [item] = catalog.collapseLibraryItems([variant], { articles });
     assert.equal(item.displayTitle, undefined);
