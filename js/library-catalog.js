@@ -874,6 +874,31 @@
     originalTitle: 'Cardiovascular Events with Finerenone in Kidney Disease and Type 2 Diabetes',
     publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2110956',
   };
+  const KDIGO_CKD_2024_TITLES = {
+    displayTitle: 'KDIGO 2024 — Avaliação e manejo da doença renal crônica',
+    originalTitle: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
+    publicationUrl: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf',
+  };
+  const KDIGO_GN_2021_TITLES = {
+    displayTitle: 'KDIGO 2021 — Manejo das doenças glomerulares',
+    originalTitle: 'KDIGO 2021 Clinical Practice Guideline for the Management of Glomerular Diseases',
+    publicationUrl: 'https://kdigo.org/wp-content/uploads/2021/10/KDIGO-2021-Guideline-for-the-Management-of-Glomerular-Diseases.pdf',
+  };
+  const AKIKI_TITLES = {
+    displayTitle: 'AKIKI — Estratégias para iniciar terapia renal substitutiva na UTI',
+    originalTitle: 'Initiation Strategies for Renal-Replacement Therapy in the Intensive Care Unit',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1603017',
+  };
+  const ELAIN_TITLES = {
+    displayTitle: 'ELAIN — Início precoce ou tardio da terapia renal substitutiva na lesão renal aguda',
+    originalTitle: 'Effect of Early vs Delayed Initiation of Renal Replacement Therapy on Mortality in Critically Ill Patients With Acute Kidney Injury: The ELAIN Randomized Clinical Trial',
+    publicationUrl: 'https://jamanetwork.com/journals/jama/fullarticle/2522434',
+  };
+  const STARRT_AKI_TITLES = {
+    displayTitle: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
+    originalTitle: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741',
+  };
   // Display metadata is pinned to the selected content record, not to its
   // publication group or any other variant. The authored identity stays intact.
   const BIBLIOGRAPHIC_TITLES = new Map([
@@ -1019,6 +1044,54 @@
     ['__art_24', {
       kind: 'scroll', title: 'FIGARO-DKD Trial', year: 2021, url: '',
       source: 'N Engl J Med 2021;385(24):2252-2263. DOI: 10.1056/NEJMoa2110956', ...FIGARO_DKD_TITLES,
+    }],
+    ['kdigo_ckd_2024', {
+      kind: 'source', title: 'KDIGO — Clinical Practice Guideline for CKD 2024', year: 2024, url: KDIGO_CKD_2024_TITLES.publicationUrl,
+      source: 'Kidney Int. 2024;105(Suppl 4S):S117-S314', ...KDIGO_CKD_2024_TITLES,
+    }],
+    ['kdigo_ckd', {
+      kind: 'source', title: 'KDIGO CKD 2024', year: 2024, url: 'https://kdigo.org/guidelines/ckd-evaluation-and-management/',
+      source: 'Kidney International', ...KDIGO_CKD_2024_TITLES,
+    }],
+    ['__art_18', {
+      kind: 'scroll', title: 'KDIGO 2024 CKD Update', year: 2024, url: '',
+      source: 'Kidney Int 2024;105(4S):S117-S314', ...KDIGO_CKD_2024_TITLES,
+    }],
+    ['kdigo_gn', {
+      kind: 'source', title: 'KDIGO Glomerular Diseases 2021', year: 2021, url: KDIGO_GN_2021_TITLES.publicationUrl,
+      source: 'Kidney Int 2021;100(4S):S1-S276', ...KDIGO_GN_2021_TITLES,
+    }],
+    ['__art_51', {
+      kind: 'scroll', title: 'KDIGO Glomerulonefrites 2021', year: 2021, url: '',
+      source: 'Kidney Int 2021;100(4S):S1-S276', ...KDIGO_GN_2021_TITLES,
+    }],
+    ['__art_190', {
+      kind: 'scroll', title: 'KDIGO Glomerular Diseases Guideline 2021', year: 2021, url: '',
+      source: 'Kidney Int 2021;100(4S):S1-S276', ...KDIGO_GN_2021_TITLES,
+    }],
+    ['akiki_trial', {
+      kind: 'source', title: 'Gaudry S et al. — AKIKI (NEJM 2016)', year: 2016, url: AKIKI_TITLES.publicationUrl,
+      source: 'N Engl J Med 2016;375(2):122-133', ...AKIKI_TITLES,
+    }],
+    ['__art_57', {
+      kind: 'scroll', title: 'TRS em LRA Grave — Estudo AKIKI', year: 2016, url: '',
+      source: 'N Engl J Med 2016;375(2):122-133', ...AKIKI_TITLES,
+    }],
+    ['elain_trial', {
+      kind: 'source', title: 'Zarbock A et al. — ELAIN (JAMA 2016)', year: 2016, url: ELAIN_TITLES.publicationUrl,
+      source: 'JAMA 2016;315(20):2190-2199', ...ELAIN_TITLES,
+    }],
+    ['__art_185', {
+      kind: 'scroll', title: 'Early versus Delayed Initiation of RRT in AKI (ELAIN)', year: 2016, url: '',
+      source: 'JAMA 2016;315(20):2190-2199', ...ELAIN_TITLES,
+    }],
+    ['starrt_aki', {
+      kind: 'source', title: 'Wald R et al. — STARRT-AKI (NEJM 2020)', year: 2020, url: STARRT_AKI_TITLES.publicationUrl,
+      source: 'N Engl J Med 2020;383(3):240-251', ...STARRT_AKI_TITLES,
+    }],
+    ['__art_58', {
+      kind: 'scroll', title: 'TRS em LRA — Estudo STARRT-AKI', year: 2020, url: '',
+      source: 'N Engl J Med 2020;383(3):240-251', ...STARRT_AKI_TITLES,
     }],
   ]);
   function titlePresentation(item) {

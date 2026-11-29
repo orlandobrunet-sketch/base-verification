@@ -117,6 +117,53 @@ test('Novidades apresenta 2.0, conserva histórico e retorna o foco após fechar
   await expect(launcher).toBeFocused();
 });
 
+test('Novidades no rodapé da Jornada abre pelo teclado e devolve o foco', async ({ page }) => {
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await injectGameState(page, {}, { asGuest: true });
+
+  const footer = page.locator('#mainApp .game-footer');
+  const version = footer.locator('[data-action="showChangelog"]');
+  const launcher = footer.getByRole('button', { name: /Ver novidades da versão$/ });
+  const dialog = page.getByRole('dialog', { name: 'Novidades' });
+  const privacy = footer.getByRole('button', { name: 'Política de Privacidade' });
+
+  const site = footer.getByRole('link', { name: 'nefroquest.com' });
+  await site.focus();
+  await expect(site).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(version).toBeFocused();
+  const versionLabel = launcher.locator('.version-label-dynamic');
+  await expect(versionLabel).toHaveText(/^v\d+\.\d+/);
+  await expect(launcher).toHaveAccessibleName(`${await versionLabel.innerText()} — Ver novidades da versão`);
+  await expect(launcher).toHaveCSS('outline-style', 'solid');
+
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(privacy).toBeFocused();
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+  const layout = await launcher.evaluate(element => {
+    const button = element.getBoundingClientRect();
+    const controls = element.closest('p')!;
+    return {
+      touchTargetFits: button.width >= 24 && button.height >= 24,
+      noOverflow: controls.scrollWidth <= controls.clientWidth && button.left >= 0 && button.right <= innerWidth,
+    };
+  });
+  expect(layout).toEqual({ touchTargetFits: true, noOverflow: true });
+});
+
 test('dificuldade usa quatro acentos, estado marcado e concordância do motor', async ({ page }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-portal-route="guest"]').click();

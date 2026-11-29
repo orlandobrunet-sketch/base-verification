@@ -167,6 +167,52 @@ test('FIDELIO legacy scroll finds and copies its original title with the source 
   expect(await ledger(page)).toEqual(before);
 });
 
+test('KDIGO and STARRT-AKI titles preserve separate discoveries in the reader', async ({ page }) => {
+  const titles = [
+    { work: 'work:kdigo_ckd_2024', key: 'kdigo_ckd', locked: ['kdigo_ckd_2024', '__art_18'],
+      display: 'KDIGO 2024 — Avaliação e manejo da doença renal crônica',
+      original: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
+      legacy: references.kdigo_ckd.label, url: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf' },
+    { work: 'work:starrt_aki_2020', key: '__art_58', locked: ['starrt_aki'],
+      display: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
+      original: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
+      legacy: articles[58].titulo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741' },
+  ];
+  await seed(page, ['kdigo_ckd'], [58], ['__art_58']);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
+    } });
+  });
+  await library(page);
+  const before = await ledger(page);
+  const search = page.locator('#nqDashLibrarySearch');
+  const reader = page.locator('.bib-resumo-modal');
+  for (const item of titles) {
+    const work = page.locator(`[data-library-work="${item.work}"]`);
+    const open = work.locator(`[data-library-read-key="${item.key}"]`);
+    for (const query of [item.legacy, item.display, item.original]) {
+      await search.fill(query);
+      await expect(open).toBeVisible();
+    }
+    await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
+    await expect(work.locator('[data-library-entry]:visible')).toHaveCount(item.locked.length + 1);
+    await expect(open).toBeEnabled();
+    for (const key of item.locked) {
+      await expect(work.locator(`[data-library-read-key="${key}"]`)).toBeDisabled();
+    }
+    await work.getByRole('button', { name: 'Copiar título' }).click();
+    expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(item.original);
+    await expect(work.getByRole('link', { name: /Abrir artigo/ })).toHaveAttribute('href', item.url);
+    await open.click();
+    await expect(reader.getByRole('heading', { name: item.display })).toBeVisible();
+    await expect(reader.locator('cite[lang="en"]')).toHaveText(item.original);
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+  }
+  expect(await ledger(page)).toEqual(before);
+});
+
 test('localized titles preserve blocked favorites and the legacy reader contract', async ({ page }) => {
   const [sprint, yun, kdigo] = titlePilot;
   await seed(page, [], [27, 10], [yun.key]);

@@ -8,6 +8,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
+**Lote 17.42.** Novidades no rodapé da Jornada ganha navegação por teclado e devolve o foco ao botão ao fechar. O Grimório apresenta as diretrizes KDIGO de DRC (2024) e doenças glomerulares (2021) e os estudos AKIKI, ELAIN e STARRT-AKI com títulos em português. Os títulos originais seguem nas fichas, com os mesmos resumos, favoritos e desbloqueios.
+
 **17.39 publicada em 27/11/2026.** A recuperação dos baús retoma a Jornada protegida quando uma aba da 17.34 gravou em paralelo. A cópia antiga pode ser baixada no aparelho, em Jornadas arquivadas. A conversão dos salvamentos anteriores à 15.92 ocorre localmente, com sincronização após recarregar. [PR 984](https://github.com/orlandobrunet-sketch/base-verification/pull/984).
 
 **17.40 publicada e conferida.** O Grimório recupera o painel de filtros e a posição na lista ao voltar do Átrio. A página 404 mostra os links de retorno antes da ilustração em telas estreitas. FLOW, CANVAS, BPROAD, RAVE e RITUXVAS ganharam títulos em português com os originais nas fichas. Duas questões de hemodiálise receberam alternativas equilibradas com o histórico de respostas preservado. O navegador confirmou a versão ativa no domínio e oito arquivos públicos conferiram com a revisão aprovada. [PR 985](https://github.com/orlandobrunet-sketch/base-verification/pull/985) · [Parecer independente](editorial/reviews/2026-11-27-hemodialise-alternativas/parecer-independente-A1.json).
