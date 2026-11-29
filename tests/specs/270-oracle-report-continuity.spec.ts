@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { injectGameState } from '../helpers/game';
+import { confirmFreePlan, injectGameState } from '../helpers/game';
 import { routeTechnicalQuestionBank } from '../helpers/technical-question-bank';
 
 test.use({ serviceWorkers: 'block' });
@@ -97,4 +97,97 @@ for (const status of [500, 429]) test(`Oráculo conserva a dúvida após recusa$
     expect(bodies).toHaveLength(1);
     await expect(page.locator('#mentorInput')).toHaveValue(draft);
   }
+});
+
+for (const [focusTarget, status] of [
+  ['explanation', 200], ['explanation', 500],
+  ['back', 200], ['back', 500],
+  ['composer', 200], ['send', 200],
+] as const) test(`Oráculo respeita o foco em ${focusTarget} ao concluir a resposta ${status}`, async ({ page }) => {
+  const bodies: unknown[] = [];
+  let pending: Route | undefined;
+  await page.route('**/functions/v1/ai-mentor', route => {
+    bodies.push(route.request().postDataJSON());
+    pending = route;
+  });
+  await page.locator('[data-action="openOraculoFromJourney"]:visible').first().click();
+  const input = page.locator('#mentorInput');
+  const draft = 'Dúvida técnica para testar continuidade do teclado';
+  await input.fill(draft);
+  if (focusTarget === 'send') await page.locator('.mentor-send-btn').press('Enter');
+  else await input.press('Enter');
+  await expect.poll(() => !!pending).toBe(true);
+  await expect(input).toBeDisabled();
+  await page.evaluate(() => (window as any)._sendMentorMessage());
+  expect(bodies).toHaveLength(1);
+
+  let expectedFocus = input;
+  if (focusTarget === 'explanation') {
+    const casePanel = page.locator('#oracleCase');
+    if (!(await casePanel.evaluate(panel => (panel as HTMLDetailsElement).open))) {
+      await casePanel.locator(':scope > summary').press('Enter');
+    }
+    expectedFocus = casePanel.locator('.nq-oracle-explanation > summary');
+    await expectedFocus.press('Enter');
+    await expect(expectedFocus).toBeFocused();
+  } else if (focusTarget === 'back') {
+    expectedFocus = page.locator('#oraclePage [data-action="closeMentorModal"]');
+    await expectedFocus.focus();
+    await expect(expectedFocus).toBeFocused();
+  }
+
+  await pending!.fulfill(status === 200
+    ? { json: { reply: 'Resposta técnica recebida sem mover a leitura.' } }
+    : { status, json: { error: 'unavailable' } });
+  await expect(input).toBeEnabled();
+  await expect(page.locator('#mentorChat')).toContainText(status === 200
+    ? 'Resposta técnica recebida sem mover a leitura.' : 'Oráculo indisponível');
+  await expect(expectedFocus).toBeFocused();
+  await expect(input).toHaveValue(status === 200 ? '' : draft);
+  await expect(page.locator('#mentorQuotaBar')).toContainText(status === 200 ? '4/5' : '5/5');
+  expect(bodies).toHaveLength(1);
+});
+
+for (const useEscape of [false, true]) test(`Oráculo devolve foco à próxima ação do Estudo após gastar a quinta consulta e sair por ${useEscape ? 'Escape' : 'Voltar'}`, async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.authUser = { ...w.authUser, email: 'continuity@example.invalid' };
+  });
+  await confirmFreePlan(page);
+  await page.evaluate(() => {
+    const owner = (window as any).authUser.id;
+    localStorage.setItem('nq-mentor-quota:' + encodeURIComponent(owner), JSON.stringify({
+      date: new Date().toISOString().slice(0, 10), count: 4,
+    }));
+  });
+  let calls = 0;
+  await page.route('**/functions/v1/ai-mentor', route => {
+    calls++;
+    return route.fulfill({ json: { reply: 'Quinta resposta técnica confirmada.' } });
+  });
+  await page.evaluate(() => (window as any).startFreeStudyMode());
+  await expect(page.locator('#studyOptions button')).toHaveCount(4);
+  const wrong = await page.evaluate(() => (0, eval)('(_studyPresentations[studyModeIndex].a + 1) % 4'));
+  await page.locator('#studyOptions button').nth(wrong).click();
+  const trigger = page.locator('#studyFeedback [data-action="openMentorModal"]');
+  const next = page.locator('#studyFeedback .nq-study-feedback-actions [data-action="nextStudyQuestion"]');
+  await expect(trigger).toBeVisible();
+  await trigger.press('Enter');
+  await expect(page.locator('#mentorQuotaBar')).toContainText('1/5');
+  await page.locator('#mentorInput').fill('Quinta dúvida técnica');
+  await page.locator('#mentorInput').press('Enter');
+  await expect(page.locator('#mentorChat')).toContainText('Quinta resposta técnica confirmada.');
+  await expect(page.locator('#mentorQuotaBar')).toContainText('0/5');
+  await expect(trigger).toHaveCount(0);
+  const snapshot = await page.evaluate(() => (0, eval)('JSON.stringify({index:studyModeIndex,answers:_studyAnswers,correct:studyModeCorrect,wrong:studyModeWrong})'));
+  if (useEscape) await page.keyboard.press('Escape');
+  else await page.locator('#oraclePage [data-action="closeMentorModal"]').press('Enter');
+  await expect(page.locator('#oraclePage')).toBeHidden();
+  await expect(next).toBeFocused();
+  expect(await page.evaluate(() => (0, eval)('JSON.stringify({index:studyModeIndex,answers:_studyAnswers,correct:studyModeCorrect,wrong:studyModeWrong})'))).toBe(snapshot);
+  expect(calls).toBe(1);
+  expect(await page.evaluate(() => (0, eval)('_getMentorQuota().count'))).toBe(5);
+  await next.press('Enter');
+  await expect(page.locator('#studyOptions button')).toHaveCount(4);
+  expect(await page.evaluate(() => (0, eval)('studyModeIndex'))).toBe(JSON.parse(snapshot).index + 1);
 });

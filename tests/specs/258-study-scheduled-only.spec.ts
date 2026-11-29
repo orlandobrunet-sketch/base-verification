@@ -130,6 +130,52 @@ test('the native review button starts exactly the two due schedules, excluding u
   expect(await page.evaluate(key => localStorage.getItem(key), SR)).toBe(fixture.raw);
 });
 
+test('concluir uma revisão pelo teclado leva o foco ao resultado e reiniciar devolve a região da questão', async ({page}, info) => {
+  const {selectedDue} = await seedSchedules(page, 'mixed');
+  await page.evaluate(({key, id}) => {
+    const cards = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({[id]: cards[id]}));
+  }, {key: SR, id: selectedDue});
+  if (info.project.name === 'mobile') {
+    await page.setViewportSize({width: 320, height: 800});
+    await page.addStyleTag({content: 'html { font-size: 32px !important; }'});
+  }
+  await openHub(page);
+  await reviewCard(page).getByRole('button', {name: 'Revisar agora', exact: true}).click();
+  await expectActiveQueue(page, [selectedDue]);
+  await page.locator('#studyOptions button').first().press('Enter');
+  await page.getByRole('button', {name: 'Ver Resultados', exact: true}).press('Enter');
+
+  const title = page.getByRole('heading', {name: 'Estudo concluído', exact: true});
+  await expect(title).toBeFocused();
+  const result = page.getByRole('region', {name: 'Estudo concluído', exact: true});
+  await expect(result.getByRole('heading', {name: 'Estudo concluído', exact: true})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Questão atual', exact: true})).toHaveCount(0);
+  await expect.poll(() => title.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    const area = el.closest('section')!;
+    return bounds.top >= 0 && bounds.bottom <= innerHeight && bounds.left >= 0 &&
+      bounds.right <= innerWidth && area.scrollWidth <= area.clientWidth + 1;
+  })).toBe(true);
+
+  await result.getByRole('button', {name: 'Estudar Novamente', exact: true}).press('Enter');
+  await expect(title).toHaveCount(0);
+  await expect(page.getByRole('region', {name: 'Questão atual', exact: true}).locator('#studyOptions button')).toHaveCount(4);
+  await expect(page.getByRole('button', {name: 'Pausar e voltar', exact: true})).toBeFocused();
+});
+
+test('avançar em uma revisão em andamento conserva o foco na região da próxima questão', async ({page}) => {
+  const fixture = await seedSchedules(page, 'mixed');
+  await openHub(page);
+  await reviewCard(page).getByRole('button', {name: 'Revisar agora', exact: true}).click();
+  await expectActiveQueue(page, fixture.due);
+  await page.locator('#studyOptions button').first().press('Enter');
+  await page.getByRole('button', {name: 'Próxima Questão', exact: true}).press('Enter');
+  await expect(page.locator('#studyProgress')).toHaveText('2');
+  await expect(page.getByRole('region', {name: 'Questão atual', exact: true})).toBeFocused();
+  await expect(page.getByRole('heading', {name: 'Estudo concluído', exact: true})).toHaveCount(0);
+});
+
 test('selected-axis review counts and selects only scheduled due questions in that axis', async ({page}) => {
   const fixture = await seedSchedules(page, 'mixed'), before = await progress(page);
   await openHub(page);

@@ -1967,8 +1967,9 @@
       studyModeIndex = nextIndex;
       renderStudyQuestion();
       const area = document.getElementById('studyQuestionArea');
-      area?.setAttribute('tabindex', '-1');
-      area?.focus({ preventScroll: true });
+      const focusTarget = area?.querySelector('#studyResultsTitle') || area;
+      focusTarget?.setAttribute('tabindex', '-1');
+      focusTarget?.focus({ preventScroll: true });
       area?.scrollIntoView({ block: 'start' });
     }
     
@@ -1979,9 +1980,11 @@
 
       document.getElementById("studyProgress").textContent = total;
       const area = document.getElementById('studyQuestionArea');
+      area.removeAttribute('aria-label');
+      area.setAttribute('aria-labelledby', 'studyResultsTitle');
       area.innerHTML = `
         <div class="nq-study-results">
-          <h2>Estudo concluído</h2>
+          <h2 id="studyResultsTitle">Estudo concluído</h2>
           <p class="nq-study-result-intro">Confira seu resultado e os eixos praticados nesta sessão.</p>
           <dl class="nq-study-result-metrics">
             <div><dt>Questões</dt><dd>${total}</dd></div>
@@ -2435,11 +2438,12 @@
         return;
       }
 
+      const sendButton = input.closest('.mentor-panel').querySelector('.mentor-send-btn');
+      const restoreInputFocus = document.activeElement === input || document.activeElement === sendButton;
       _appendMentorMsg(chat, 'user', text);
       chat.querySelector('.nq-oracle-chat-intro')?.remove();
       input.value = '';
       input.disabled = true;
-      const sendButton = input.closest('.mentor-panel').querySelector('.mentor-send-btn');
       if (sendButton) sendButton.disabled = true;
 
       const thinkingEl = _appendMentorMsg(chat, 'assistant', 'O Oráculo está preparando uma resposta…');
@@ -2491,7 +2495,12 @@
 
         // Update the mentor button in feedback if quota exhausted
         if (!_canAskMentor()) {
-          document.querySelector('[data-action="openMentorModal"]')?.remove();
+          const trigger = document.querySelector('[data-action="openMentorModal"]');
+          if (q.source === 'study' && trigger && _mentorOrigemFoco === trigger) {
+            _mentorOrigemFoco = trigger.closest('.nq-study-feedback-actions')
+              ?.querySelector('[data-action="nextStudyQuestion"]') || _mentorOrigemFoco;
+          }
+          trigger?.remove();
         }
       } catch (err) {
         if (!_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || (requestController.signal.aborted && err?.name !== 'TimeoutError')) return;
@@ -2516,7 +2525,10 @@
         input.disabled = false;
         if (sendButton) sendButton.disabled = false;
         if (_studyBindingCurrent(binding) && _mentorContextValid(q) && contextVersion === _mentorContextVersion &&
-            input.isConnected && !document.getElementById('oraclePage')?.hidden) input.focus({ preventScroll: true });
+            input.isConnected && !document.getElementById('oraclePage')?.hidden && restoreInputFocus &&
+            (document.activeElement === document.body || document.activeElement === input || document.activeElement === sendButton)) {
+          input.focus({ preventScroll: true });
+        }
       }
     }
 
