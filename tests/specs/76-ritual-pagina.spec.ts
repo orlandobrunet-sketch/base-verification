@@ -84,16 +84,78 @@ test('a correção diz em texto qual era a certa e qual foi a sua', async ({ pag
   await expect(page.locator('#ritualOpts button').nth(certa).locator('.nq-exam-marca')).toHaveText('Resposta correta');
 });
 
+for (const sairNaEspera of [false, true]) {
+  test(`Ritual com banco pendente mantém o foco e ${sairNaEspera ? 'respeita saída antes da resposta' : 'ignora novos Enter e cliques'}`, async ({ page, baseURL, context }) => {
+    const origin = new URL(baseURL!).origin;
+    let liberar!: () => void;
+    const bancoPendente = new Promise<void>(resolve => { liberar = resolve; });
+    let pedidosBanco = 0;
+    await context.route('**/*', async route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin !== origin || request.method() !== 'GET') return route.abort();
+      if (url.pathname.endsWith('/data/topics.js')) {
+        pedidosBanco++;
+        await bancoPendente;
+      }
+      return route.continue();
+    });
+    await context.routeWebSocket('**/*', socket => socket.close());
+
+    try {
+      await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+      await page.locator('[data-portal-route="guest"]').click();
+      const origem = page.locator('[data-atrium-route="ritual"]');
+      await origem.press('Enter');
+      const ritual = page.getByRole('main', { name: 'Ritual de Iniciação', exact: true });
+      const iniciar = ritual.locator('#ritualStart');
+      await expect(iniciar).toHaveAccessibleName('Começar o Ritual');
+      await iniciar.press('Enter');
+      await expect.poll(() => pedidosBanco).toBe(1);
+      await expect(iniciar).toBeFocused();
+      await expect(iniciar).toHaveAccessibleName('Preparando as questões…');
+      await expect(iniciar).toHaveAttribute('aria-disabled', 'true');
+      await expect(iniciar).toHaveAttribute('aria-busy', 'true');
+      await expect(ritual.getByRole('status')).toHaveText('Preparando as questões…');
+      await expect(ritual.getByRole('button', { name: 'Agora não' })).toBeEnabled();
+
+      if (sairNaEspera) {
+        await page.keyboard.press('Escape');
+        await expect(ritual).toHaveCount(0);
+        await expect(origem).toBeFocused();
+      } else {
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Enter');
+        await iniciar.dispatchEvent('click');
+      }
+      liberar();
+      await page.waitForFunction(() => !!(window as any).questionRevisionCatalog);
+      if (sairNaEspera) {
+        await expect(ritual).toHaveCount(0);
+        await expect(origem).toBeFocused();
+        expect(await page.evaluate(() => localStorage.getItem('nefroquest-recommended-difficulty'))).toBeNull();
+      } else {
+        await expect(ritual.getByRole('heading', { name: 'Questão 1 de 8', exact: true })).toBeFocused();
+        await expect(ritual.getByRole('heading', { name: 'Questão 2 de 8', exact: true })).toHaveCount(0);
+      }
+    } finally {
+      liberar();
+    }
+  });
+}
+
 test('falha ao baixar as questões não vira recomendação, e a nova tentativa funciona', async ({ page }) => {
   const { liberar } = await abrir(page, { bloquearBanco: true });
-  await page.locator('#ritualStart').click();
+  const iniciar = page.locator('#ritualStart');
+  await iniciar.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Não foi possível carregar as questões');
   await expect(page.getByRole('alert')).toContainText('Nada foi registrado');
+  await expect(iniciar).toBeFocused();
+  await expect(iniciar).toBeEnabled();
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-recommended-difficulty'))).toBeNull();
   await expect(page.locator('#ritualPage')).not.toContainText('Ritual concluído');
 
   liberar();
-  await page.locator('#ritualStart').click();
+  await iniciar.press('Enter');
   await expect(page.getByRole('heading', { name: 'Questão 1 de 8' })).toBeVisible({ timeout: 15_000 });
 });
 

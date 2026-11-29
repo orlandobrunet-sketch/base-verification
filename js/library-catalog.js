@@ -723,6 +723,27 @@
         "year": 2023
       }
     ]
+  },
+  {
+    "id": "kdigo_igan_igav_2025",
+    "pmid": "40975564",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/40975564/",
+    "members": [
+      {
+        "key": "kdigo_igan_2025",
+        "title": "KDIGO IgAN 2025 (Guideline Dedicada)",
+        "source": "Kidney International",
+        "year": 2025,
+        "url": "https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf"
+      },
+      {
+        "key": "kdigo_igan_igav_2025",
+        "title": "KDIGO 2025 IgAN/IgAV Guideline",
+        "source": "Kidney International",
+        "year": 2025,
+        "url": "https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf"
+      }
+    ]
   }
 ];
 
@@ -898,6 +919,11 @@
     displayTitle: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
     originalTitle: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
     publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741',
+  };
+  const KDIGO_IGAN_IGAV_2025_TITLES = {
+    displayTitle: 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA',
+    originalTitle: 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)',
+    publicationUrl: 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf',
   };
   // Display metadata is pinned to the selected content record, not to its
   // publication group or any other variant. The authored identity stays intact.
@@ -1093,6 +1119,35 @@
       kind: 'scroll', title: 'TRS em LRA — Estudo STARRT-AKI', year: 2020, url: '',
       source: 'N Engl J Med 2020;383(3):240-251', ...STARRT_AKI_TITLES,
     }],
+    ['kdigo_ckd_mbd_2017', {
+      kind: 'source', title: 'KDIGO — Distúrbio mineral e ósseo da doença renal crônica (2017)', year: 2017,
+      url: 'https://kdigo.org/guidelines/ckd-mbd/', source: 'Kidney Int Suppl 2017;7(1):1-59',
+      displayTitle: 'KDIGO 2017 — Atualização sobre distúrbios minerais e ósseos na doença renal crônica',
+      originalTitle: 'KDIGO 2017 Clinical Practice Guideline Update for the Diagnosis, Evaluation, Prevention, and Treatment of Chronic Kidney Disease–Mineral and Bone Disorder (CKD-MBD)',
+      publicationUrl: 'https://kdigo.org/wp-content/uploads/2017/02/2017-KDIGO-CKD-MBD-GL-Update.pdf',
+    }],
+    ['kdigo_anemia_2026', {
+      kind: 'source', title: 'KDIGO Anemia in CKD 2026', year: 2026,
+      url: 'https://kdigo.org/guidelines/anemia-in-ckd/', source: 'Kidney International',
+      displayTitle: 'KDIGO 2026 — Manejo da anemia na doença renal crônica',
+      originalTitle: 'KDIGO 2026 Clinical Practice Guideline for the Management of Anemia in Chronic Kidney Disease (CKD)',
+      publicationUrl: 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf',
+    }],
+    ['kdigo_igan_2025', {
+      kind: 'source', title: 'KDIGO IgAN 2025 (Guideline Dedicada)', year: 2025,
+      url: KDIGO_IGAN_IGAV_2025_TITLES.publicationUrl, source: 'Kidney International', ...KDIGO_IGAN_IGAV_2025_TITLES,
+    }],
+    ['kdigo_igan_igav_2025', {
+      kind: 'source', title: 'KDIGO 2025 IgAN/IgAV Guideline', year: 2025,
+      url: KDIGO_IGAN_IGAV_2025_TITLES.publicationUrl, source: 'Kidney International', ...KDIGO_IGAN_IGAV_2025_TITLES,
+    }],
+    ['kdigo_adpkd_2025', {
+      kind: 'source', title: 'KDIGO ADPKD 2025 (Rim Policístico Autossômico Dominante)', year: 2025,
+      url: 'https://kdigo.org/guidelines/adpkd/', source: 'Kidney International 2025;107(Suppl 2S):S1-S239',
+      displayTitle: 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante',
+      originalTitle: 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)',
+      publicationUrl: 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf',
+    }],
   ]);
   function titlePresentation(item) {
     const record = BIBLIOGRAPHIC_TITLES.get(itemKey(item));
@@ -1147,9 +1202,11 @@
     const title = item._catalogueTitle || item.title || item.label || '';
     const source = item._catalogueSource || item.source || item.jornal || '';
     const year = item._catalogueYear ?? item.year ?? item.ano ?? '';
+    const url = item._catalogueUrl ?? item.url ?? '';
     for (const work of WORKS) {
       const member = work.members.find(member => member.key === key || (item.aliases || []).includes(member.key));
       // Fail closed when a future edit changes the declared publication identity.
+      if (member?.url !== undefined && url !== member.url) continue;
       if (member && member.title === title && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
       if (member && (item.aliasTitles || []).includes(member.title) && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
     }

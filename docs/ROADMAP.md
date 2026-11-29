@@ -8,6 +8,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
+**Lote 17.45.** O Ritual mantém o foco e anuncia a espera enquanto carrega as questões. O Grimório apresenta em português as diretrizes KDIGO de distúrbios minerais e ósseos, anemia na DRC, doenças por IgA e doença renal policística autossômica dominante, com os títulos originais nas fichas. A diretriz de IgA aparece como uma publicação com duas fichas, cada qual com seu resumo, favoritos e desbloqueio.
+
 **Lote 17.44.** A conclusão do Estudo leva o foco ao título do resultado e identifica a região como “Estudo concluído”. A resposta do Oráculo preserva o controle que o jogador escolheu durante a espera, inclusive ao rever a explicação. Quando a cota esgota e o botão do Oráculo é retirado, voltar leva o foco à ação de avanço da mesma questão.
 
 **Lote 17.43.** Copiar título no Grimório mantém o foco durante a operação, indica o resultado e permite tentar novamente após falha. A Campanha Push mantém o foco, informa a espera e recupera o andamento ou o recibo ao reabrir na mesma aba. Uma segunda ação da mesma conta fica bloqueada enquanto o envio está pendente. Os casos da campanha usam respostas simuladas.

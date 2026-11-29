@@ -30,8 +30,8 @@ test('catálogo inteiro preserva bloqueios e contador pessoal, inclusive no admi
  const stored=await page.evaluate(()=>['nq-unlocked-refs','unlockedArticles','nq-bib-favorites'].map(k=>localStorage.getItem(k)));
  const total = 595;
  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(total);
- await expect(page.locator('[data-library-work]:visible')).toHaveCount(555);
- await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 8/555');
+ await expect(page.locator('[data-library-work]:visible')).toHaveCount(554);
+ await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 8/554');
  await expect(page.locator('#nqDashLibraryDiscovery')).toHaveValue('all');
  await expect(page.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
  expect(await page.locator('.nqd-library-locked-item').count()).toBeGreaterThan(0);
@@ -39,7 +39,7 @@ test('catálogo inteiro preserva bloqueios e contador pessoal, inclusive no admi
  await page.keyboard.press('Escape');await page.evaluate(()=>{(window as any).isAdminUser=()=>true;});
  await page.locator('[data-atrium-route="library"]').click();
  await expect(page.locator('[data-library-item]:visible')).toHaveCount(total);
- await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 8/555');
+ await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 8/554');
  await expect(page.locator('#nqDashLibraryCollectionCount')).not.toContainText('prévia administrativa');
  expect(await page.evaluate(()=>['nq-unlocked-refs','unlockedArticles','nq-bib-favorites'].map(k=>localStorage.getItem(k)))).toEqual(stored);
  const starKey=await page.locator('[data-library-item]:visible .nqd-favorite[aria-pressed="false"]').first().getAttribute('data-library-key');

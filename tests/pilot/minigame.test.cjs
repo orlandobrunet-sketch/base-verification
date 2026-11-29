@@ -49,6 +49,8 @@ function fixture({pilot = false, loadTopics = async () => {}} = {}) {
     constructor(id = '', parent = null) {
       this.id = id; this.parent = parent; this.children = [];
       this.isConnected = true; this.disabled = false; this.dataset = {}; this.listeners = [];
+      this.attributes = new Map();
+      this.textContent = '';
       this.style = {setProperty(name, value) { this[name] = String(value ?? ''); }};
       this.classList = {add() {}, toggle() {}};
       this.lastElementChild = {insertAdjacentHTML() {}};
@@ -64,6 +66,8 @@ function fixture({pilot = false, loadTopics = async () => {}} = {}) {
       }
     }
     get innerHTML() { return this.html || ''; }
+    getAttribute(name) { return this.attributes.get(name) ?? null; }
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
     querySelector(selector) {
       if (selector.startsWith('#')) return nodes.get(selector.slice(1)) || null;
       return new Node('', this);

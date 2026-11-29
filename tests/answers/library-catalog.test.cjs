@@ -48,12 +48,16 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['akiki_trial', '__art_57'], 'work:akiki_2016', 'AKIKI — Estratégias para iniciar terapia renal substitutiva na UTI', 'Initiation Strategies for Renal-Replacement Therapy in the Intensive Care Unit', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1603017'],
     [['elain_trial', '__art_185'], 'work:elain_2016', 'ELAIN — Início precoce ou tardio da terapia renal substitutiva na lesão renal aguda', 'Effect of Early vs Delayed Initiation of Renal Replacement Therapy on Mortality in Critically Ill Patients With Acute Kidney Injury: The ELAIN Randomized Clinical Trial', 'https://jamanetwork.com/journals/jama/fullarticle/2522434'],
     [['starrt_aki', '__art_58'], 'work:starrt_aki_2020', 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda', 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741'],
+    [['kdigo_ckd_mbd_2017'], 'content:kdigo_ckd_mbd_2017', 'KDIGO 2017 — Atualização sobre distúrbios minerais e ósseos na doença renal crônica', 'KDIGO 2017 Clinical Practice Guideline Update for the Diagnosis, Evaluation, Prevention, and Treatment of Chronic Kidney Disease–Mineral and Bone Disorder (CKD-MBD)', 'https://kdigo.org/wp-content/uploads/2017/02/2017-KDIGO-CKD-MBD-GL-Update.pdf'],
+    [['kdigo_anemia_2026'], 'content:kdigo_anemia_2026', 'KDIGO 2026 — Manejo da anemia na doença renal crônica', 'KDIGO 2026 Clinical Practice Guideline for the Management of Anemia in Chronic Kidney Disease (CKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf'],
+    [['kdigo_igan_2025', 'kdigo_igan_igav_2025'], 'work:kdigo_igan_igav_2025', 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA', 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)', 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf'],
+    [['kdigo_adpkd_2025'], 'content:kdigo_adpkd_2025', 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante', 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf'],
   ];
   const aliasPairs = new Map([
     ['__art_14', ['__art_14', '__art_22']],
     ['__art_15', ['__art_15', '__art_23']],
   ]);
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 43);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 48);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -78,6 +82,8 @@ test('localized bibliography applies only to the pinned variant and publication'
   const dapa = raw.find(item => item.key === 'dapa');
   const guideline = raw.find(item => item.key === 'kdigo_ckd');
   const akiki = raw.find(item => item.key === 'akiki_trial');
+  const mineralBone = raw.find(item => item.key === 'kdigo_ckd_mbd_2017');
+  const iga = raw.find(item => item.key === 'kdigo_igan_2025');
   for (const variant of [
     { ...scroll, key: '__art_36', aliases: ['__art_27'] },
     { ...scroll, source: 'N Engl J Med 2021. DOI: 10.1056/NEJMoa1901281' },
@@ -90,6 +96,8 @@ test('localized bibliography applies only to the pinned variant and publication'
     { ...guideline, year: 2012 },
     { ...guideline, url: refs.kdigo_gn.url },
     { ...akiki, url: refs.starrt_aki.url },
+    { ...mineralBone, year: 2009, url: refs.kdigo_ckd_mbd_2009.url },
+    { ...iga, url: 'https://doi.org/10.1016/j.kint.2025.04.003' },
   ]) {
     const [item] = catalog.collapseLibraryItems([variant], { articles });
     assert.equal(item.displayTitle, undefined);
@@ -202,8 +210,8 @@ test('verified work map groups the current catalog while preserving every nonide
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
   assert.equal(raw.length, 597);
   assert.equal(collapsed.length, 595);
-  assert.equal(catalog.works.length, 36);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 555);
+  assert.equal(catalog.works.length, 37);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 554);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -235,11 +243,12 @@ test('FIDELIO localization follows either scroll index while its source keeps se
   }
 });
 
-test('three publication groups keep distinct summaries, locks and favorites on each variant', () => {
+test('grouped publications keep distinct summaries, locks and favorites on each variant', () => {
   for (const [work, ids] of [
     ['work:aurora_rosuvastatin_2009', ['aurora_study', '__art_168']],
     ['work:illuminate_a_2021', ['lumasiran_trial', '__art_54']],
     ['work:achanti_szerlip_2023', ['acid_base_achanti_2023', 'achanti_szerlip_acidbase_2023']],
+    ['work:kdigo_igan_igav_2025', ['kdigo_igan_2025', 'kdigo_igan_igav_2025']],
   ]) {
     const raw = contents();
     const original = ids.map(id => raw.find(item => item.key === id));
@@ -287,6 +296,9 @@ test('future publication metadata edits cannot silently keep an old work binding
   const item = contents().find(item => item.key === 'dapa');
   assert.equal(catalog.workKey(item), 'work:dapa_ckd');
   assert.equal(catalog.workKey({ ...item, source: 'A different publication' }), 'content:dapa');
+  const iga = contents().find(item => item.key === 'kdigo_igan_2025');
+  assert.equal(catalog.workKey(iga), 'work:kdigo_igan_igav_2025');
+  assert.equal(catalog.workKey({ ...iga, url: 'https://doi.org/10.1016/j.kint.2025.04.003' }), 'content:kdigo_igan_2025');
 });
 
 test('collection achievement uses 189 distinct scrolls, rejects duplicate storage credit, and does not write progress', () => {
