@@ -35,6 +35,10 @@ test('cabeçalho e busca aproximam os artigos sem transformar acesso em descober
   await expect(page.locator('[data-library-work]:visible')).toHaveCount(totalWorks);
   await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
   await expect(page.locator('.nqd-library-summary')).toHaveText(`Obras com conteúdo descoberto: 4/${totalWorks}`);
+  const progressMeter = page.locator('.nqd-grimoire-header meter');
+  await expect(progressMeter).toHaveAttribute('value', '4');
+  await expect(progressMeter).toHaveAttribute('max', String(totalWorks));
+  await expect(progressMeter).toHaveAttribute('aria-hidden', 'true'); // o resumo já é anunciado em texto
   await expect(page.locator('#nqDashLibraryTab-all [data-library-count]')).toHaveText(String(totalWorks));
   await expect(page.locator('#nqDashLibraryTab-favorites [data-library-count]')).toHaveText('2');
   await expect(page.locator('#nqDashLibrarySearch')).toBeVisible();
@@ -55,6 +59,11 @@ test('cabeçalho e busca aproximam os artigos sem transformar acesso em descober
   await testInfo.attach('header-geometry', { body: JSON.stringify({ header, firstArticle, totalWorks }), contentType: 'application/json' });
   await expect.soft(page.locator('[data-library-explore]')).toBeHidden();
   if (!isMobile) {
+    const art = page.locator('.nqd-grimoire-art');
+    await expect.poll(() => art.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+    const artBox = await art.boundingBox();
+    expect(artBox).not.toBeNull();
+    expect(artBox!.width).toBeGreaterThanOrEqual(header!.width);
     expect.soft(header!.height).toBeGreaterThanOrEqual(140);
     expect.soft(header!.height).toBeLessThanOrEqual(180);
     expect.soft(firstArticle!.y).toBeLessThanOrEqual(460);

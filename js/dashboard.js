@@ -1626,9 +1626,13 @@
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden>
         <header class="nqd-grimoire-header">
-          <div class="nqd-grimoire-intro"><div class="nqd-grimoire-heading"><h1 class="nqd-title-lg">Grimório</h1><p class="nqd-grimoire-subtitle">Biblioteca Clínica</p></div>
-            <p class="nqd-grimoire-rule">Seu acervo cresce durante a jornada: acerte questões ou abra baús para descobrir novos artigos</p>
-            <p class="nqd-section-copy nqd-library-summary"><span>Obras com conteúdo descoberto:</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
+          <div class="nqd-grimoire-intro">
+            <div class="nqd-grimoire-heading"><p class="nqd-grimoire-subtitle">Biblioteca Clínica</p><h1 class="nqd-title-lg">Grimório</h1></div>
+            <p class="nqd-grimoire-rule">Descubra artigos ao acertar questões ou abrir baús.</p>
+            <div class="nqd-grimoire-progress">
+              <p class="nqd-section-copy nqd-library-summary"><span>Obras com conteúdo descoberto:</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
+              <meter class="nqd-grimoire-meter" min="0" max="${Math.max(1, library.totalWorks)}" value="${totalUnlocked}" aria-hidden="true"></meter>
+            </div>
           </div>
           <div class="nqd-grimoire-art-region" aria-hidden="true"><img class="nqd-grimoire-art" src="/assets/images/grimoire-banner-1711.webp" width="2172" height="724" alt="" aria-hidden="true" decoding="async"></div>
         </header>
