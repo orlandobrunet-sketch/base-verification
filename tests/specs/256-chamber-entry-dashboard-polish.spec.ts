@@ -164,14 +164,21 @@ test('Competências apresenta um único título e mantém a área do diagrama op
   }
 });
 
-test('Grimório mantém livro nativo inteiro e leitura e busca acessíveis no celular e após falha real da arte', async ({ page }) => {
+test('Grimório amplia a arte original sem deformar e mantém leitura e busca após falha da imagem', async ({ page }) => {
   await scale(page, 1440, 16); await dashboard(page, 'library'); const before = await progress(page);
   const image = page.locator('.nqd-grimoire-art'), header = page.locator('.nqd-grimoire-header');
   await expect(image).toHaveAttribute('src', '/assets/images/grimoire-banner-1711.webp');
   expect(await image.evaluate(async (element: HTMLImageElement) => {
     await element.decode();
-    return element.complete && element.naturalWidth === 2172 && element.naturalHeight === 724 && getComputedStyle(element).objectFit === 'contain';
-  })).toBe(true);
+    const { width, height } = element.getBoundingClientRect();
+    const banner = element.closest('.nqd-grimoire-header')!.getBoundingClientRect();
+    return {
+      decoded: element.complete,
+      original: [element.naturalWidth, element.naturalHeight],
+      fit: getComputedStyle(element).objectFit,
+      spansBanner: width >= banner.width && height >= banner.height - 2,
+    };
+  })).toEqual({ decoded: true, original: [2172, 724], fit: 'cover', spansBanner: true });
   const headerCopy = () => header.evaluate(element => element.textContent!.replace(/\s+/g, ' ').trim());
   const copy = await headerCopy();
   await scale(page, 320, 32);

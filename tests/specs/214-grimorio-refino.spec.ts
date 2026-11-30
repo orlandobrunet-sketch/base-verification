@@ -85,7 +85,7 @@ test('estrela conserva Todos, filtros, busca e ordem; favoritos persistem sem co
 
 test('caixa única refluente mantém busca em Favoritos e controles acessíveis sem arte',async({page})=>{
  await expect(page.locator('.nqd-library-controls')).toHaveCount(1);
- await expect(page.getByText('Seu acervo cresce durante a jornada: acerte questões ou abra baús para descobrir novos artigos',{exact:true})).toBeVisible();
+ await expect(page.getByText('Descubra artigos ao acertar questões ou abrir baús.',{exact:true})).toBeVisible();
  await page.getByRole('tab',{name:'Favoritos'}).click();await expect(page.locator('#nqDashLibrarySearch')).toBeVisible();await expect(page.locator('#nqDashLibrarySort')).toBeVisible();
  await page.getByRole('tab',{name:'Todos'}).click();
  await page.setViewportSize({width:320,height:740});await page.evaluate(()=>{document.documentElement.style.fontSize='32px'});
