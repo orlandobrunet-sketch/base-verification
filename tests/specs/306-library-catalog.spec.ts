@@ -176,6 +176,11 @@ const localizedDiscoveries = [
     locked: ['starrt_aki'], display: 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda',
     original: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
     legacy: articles[58].titulo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741' },
+  { name: 'KDIGO IgA 2025', work: 'work:kdigo_igan_igav_2025', key: 'kdigo_igan_igav_2025', refs: ['kdigo_igan_igav_2025'], scrolls: [],
+    locked: ['kdigo_igan_2025'], display: 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA',
+    original: 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)',
+    legacy: references.kdigo_igan_igav_2025.label, lockedLegacy: references.kdigo_igan_2025.label,
+    summary: references.kdigo_igan_igav_2025.resumo, url: 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf' },
 ];
 for (const item of localizedDiscoveries) {
   test(`${item.name} localized title preserves separate discoveries in the reader`, async ({ page }) => {
@@ -191,6 +196,13 @@ for (const item of localizedDiscoveries) {
     const reader = page.locator('.bib-resumo-modal');
     const work = page.locator(`[data-library-work="${item.work}"]`);
     const open = work.locator(`[data-library-read-key="${item.key}"]`);
+    if (item.lockedLegacy) {
+      await search.fill(item.lockedLegacy);
+      const other = work.locator(`[data-library-read-key="${item.locked[0]}"]`);
+      await expect(other).toBeVisible();
+      await expect(other).toBeDisabled();
+      await expect(open).toBeHidden();
+    }
     for (const query of [item.legacy, item.display, item.original]) {
       await search.fill(query);
       await expect(open).toBeVisible();
@@ -209,6 +221,7 @@ for (const item of localizedDiscoveries) {
     await open.click();
     await expect(reader.getByRole('heading', { name: item.display })).toBeVisible();
     await expect(reader.locator('cite[lang="en"]')).toHaveText(item.original);
+    if (item.summary) await expect(reader).toContainText(item.summary);
     await page.keyboard.press('Escape');
     await expect(open).toBeFocused();
     expect(await ledger(page)).toEqual(before);
@@ -310,7 +323,7 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(555);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(554);
   await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
 
   const reader = page.locator('.bib-resumo-modal');

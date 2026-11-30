@@ -1244,6 +1244,7 @@
                 <button type="button" class="btn gold" id="ritualStart">Começar o Ritual</button>
                 <button type="button" class="btn sec" id="ritualSair">Agora não</button>
               </div>
+              <p id="ritualLoadStatus" class="nq-sr-only" role="status"></p>
             </div>
             ${ritualArt()}
           </div>`, erro ? '#ritualStart' : '#ritualTitulo');
@@ -1254,7 +1255,11 @@
       async function comecar() {
         if (!currentPage()) return;
         const botao = pagina.querySelector('#ritualStart');
-        if (botao) { botao.disabled = true; botao.textContent = 'Preparando as questões…'; }
+        if (!botao || botao.getAttribute('aria-disabled') === 'true') return;
+        botao.setAttribute('aria-disabled', 'true');
+        botao.setAttribute('aria-busy', 'true');
+        botao.textContent = 'Preparando as questões…';
+        pagina.querySelector('#ritualLoadStatus').textContent = botao.textContent;
         try {
           if (typeof window._loadTopics === 'function') await window._loadTopics();
         } catch (e) {
