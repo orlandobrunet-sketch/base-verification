@@ -31,7 +31,7 @@ const ledger = (page: Page) => page.evaluate(() => Object.fromEntries(
 
 test('cabeçalho e busca aproximam os artigos sem transformar acesso em descoberta', async ({ page, isMobile }, testInfo) => {
   const before = await ledger(page);
-  const totalWorks = 554;
+  const totalWorks = 552;
   await expect(page.locator('[data-library-work]:visible')).toHaveCount(totalWorks);
   await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
   await expect(page.locator('.nqd-library-summary')).toHaveText(`Obras com conteúdo descoberto: 4/${totalWorks}`);

@@ -52,12 +52,14 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['kdigo_anemia_2026'], 'content:kdigo_anemia_2026', 'KDIGO 2026 — Manejo da anemia na doença renal crônica', 'KDIGO 2026 Clinical Practice Guideline for the Management of Anemia in Chronic Kidney Disease (CKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf'],
     [['kdigo_igan_2025', 'kdigo_igan_igav_2025'], 'work:kdigo_igan_igav_2025', 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA', 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)', 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf'],
     [['kdigo_adpkd_2025'], 'content:kdigo_adpkd_2025', 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante', 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf'],
+    [['kdigo_aki', '__art_20'], 'work:kdigo_aki_2012', 'KDIGO 2012 — Diretriz sobre lesão renal aguda', 'KDIGO Clinical Practice Guideline for Acute Kidney Injury', 'https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf'],
+    [['preserve_study', '__art_56'], 'work:preserve_2018', 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína', 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933'],
   ];
   const aliasPairs = new Map([
     ['__art_14', ['__art_14', '__art_22']],
     ['__art_15', ['__art_15', '__art_23']],
   ]);
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 48);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 52);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -84,6 +86,8 @@ test('localized bibliography applies only to the pinned variant and publication'
   const akiki = raw.find(item => item.key === 'akiki_trial');
   const mineralBone = raw.find(item => item.key === 'kdigo_ckd_mbd_2017');
   const iga = raw.find(item => item.key === 'kdigo_igan_2025');
+  const kidneyInjury = raw.find(item => item.key === 'kdigo_aki');
+  const preserve = raw.find(item => item.key === 'preserve_study');
   for (const variant of [
     { ...scroll, key: '__art_36', aliases: ['__art_27'] },
     { ...scroll, source: 'N Engl J Med 2021. DOI: 10.1056/NEJMoa1901281' },
@@ -98,6 +102,8 @@ test('localized bibliography applies only to the pinned variant and publication'
     { ...akiki, url: refs.starrt_aki.url },
     { ...mineralBone, year: 2009, url: refs.kdigo_ckd_mbd_2009.url },
     { ...iga, url: 'https://doi.org/10.1016/j.kint.2025.04.003' },
+    { ...kidneyInjury, url: refs.kdigo_aki_2026.url },
+    { ...preserve, url: refs.akiki_trial.url },
   ]) {
     const [item] = catalog.collapseLibraryItems([variant], { articles });
     assert.equal(item.displayTitle, undefined);
@@ -210,8 +216,8 @@ test('verified work map groups the current catalog while preserving every nonide
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
   assert.equal(raw.length, 597);
   assert.equal(collapsed.length, 595);
-  assert.equal(catalog.works.length, 37);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 554);
+  assert.equal(catalog.works.length, 39);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 552);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -249,6 +255,8 @@ test('grouped publications keep distinct summaries, locks and favorites on each 
     ['work:illuminate_a_2021', ['lumasiran_trial', '__art_54']],
     ['work:achanti_szerlip_2023', ['acid_base_achanti_2023', 'achanti_szerlip_acidbase_2023']],
     ['work:kdigo_igan_igav_2025', ['kdigo_igan_2025', 'kdigo_igan_igav_2025']],
+    ['work:kdigo_aki_2012', ['kdigo_aki', '__art_20']],
+    ['work:preserve_2018', ['preserve_study', '__art_56']],
   ]) {
     const raw = contents();
     const original = ids.map(id => raw.find(item => item.key === id));
@@ -299,6 +307,12 @@ test('future publication metadata edits cannot silently keep an old work binding
   const iga = contents().find(item => item.key === 'kdigo_igan_2025');
   assert.equal(catalog.workKey(iga), 'work:kdigo_igan_igav_2025');
   assert.equal(catalog.workKey({ ...iga, url: 'https://doi.org/10.1016/j.kint.2025.04.003' }), 'content:kdigo_igan_2025');
+  const kidneyInjury = contents().find(item => item.key === 'kdigo_aki');
+  assert.equal(catalog.workKey(kidneyInjury), 'work:kdigo_aki_2012');
+  assert.equal(catalog.workKey({ ...kidneyInjury, url: refs.kdigo_aki_2026.url }), 'content:kdigo_aki');
+  const preserve = contents().find(item => item.key === '__art_56');
+  assert.equal(catalog.workKey(preserve), 'work:preserve_2018');
+  assert.equal(catalog.workKey({ ...preserve, url: refs.akiki_trial.url }), 'content:__art_56');
 });
 
 test('collection achievement uses 189 distinct scrolls, rejects duplicate storage credit, and does not write progress', () => {

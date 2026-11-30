@@ -369,6 +369,8 @@
         if (_answered || !current()) return; // previne double-click / double-fire por timer
         // O prazo vale também antes do próximo tick ou ao voltar de uma aba suspensa.
         if (tempoRestante() <= 0) userAns = null;
+        const botaoSair = pagina.querySelector('#mgSair');
+        const manterFocoNaSaida = userAns === null && document.activeElement === botaoSair;
         _answered = true;
         if (timerInterval) clearInterval(timerInterval);
         timerInterval = null;
@@ -421,11 +423,11 @@
         }
         currentIdx++;
         const ultimo = currentIdx >= pool.length;
-        pagina.querySelector('#mgSair')?.insertAdjacentHTML('beforebegin',
+        botaoSair?.insertAdjacentHTML('beforebegin',
           `<button type="button" class="btn gold" id="mgProxima">${ultimo ? 'Ver resultado' : 'Próxima afirmação'}</button>`);
         const proxima = pagina.querySelector('#mgProxima');
         proxima.addEventListener('click', _renderMinigameQuestion, { once: true });
-        _minigameFocar(fb);
+        _minigameFocar(manterFocoNaSaida ? botaoSair : fb);
       }
 
       function _getItemReward(score) {
