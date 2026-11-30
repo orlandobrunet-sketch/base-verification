@@ -276,7 +276,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
   <!-- Banco de dados de questões (topics) em cache -->
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script src="/js/answer-presentation.js?v=16.09"></script>
-<script src="/data/question-revision-manifest.js?release=17.45"></script>
+<script src="/data/question-revision-manifest.js?release=17.46"></script>
 <script src="/data/question-revision-history.js?release=17.41"></script>
   <script src="/js/question-revisions.js?v=17.27"></script>
   <script src="/data/topics.js?release=17.41"></script>
@@ -423,7 +423,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
       } catch (e) { return false; }
     }
 
-    function startNewOfflineSession() {
+    function startNewOfflineSession(moveFocus = false) {
       let expectedRaw;
       try { expectedRaw = localStorage.getItem(OFFLINE_STUDY_SAVE_KEY); } catch (_) { return false; }
       sessionQuestions = shuffle([...topics]);
@@ -439,6 +439,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
       offlineSavedRaw = expectedRaw;
       offlineRevisionHold = null;
       renderQuestion();
+      if (moveFocus) focusOfflineTarget('#nqOffQuestionTitle, #nqOffUnavailable');
     }
 
     function consultOfflineRevision(recordRevision) {
@@ -502,7 +503,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
       if (restored === false) {
         const choices = offlineRevisionHold?.status === 'ambiguous' ? '<p>Escolha uma versão publicada para consulta, sem alterar respostas ou progresso.</p>' + offlineRevisionHold.candidates.map(candidate =>
           `<button class="btn-next" onclick="consultOfflineRevision('${candidate.binding.recordRevision}')">${candidate.historical ? 'Consultar versão histórica' : 'Consultar versão atual'} (${escapeHtml(candidate.release)})</button>`).join('') : '';
-        cardContainer.innerHTML = choices + '<p role="alert">Não foi possível conferir a sessão offline salva. Ela foi preservada.</p><button class="btn-next" onclick="startNewOfflineSession()">Iniciar nova sessão offline</button>';
+        cardContainer.innerHTML = choices + '<p role="alert">Não foi possível conferir a sessão offline salva. Ela foi preservada.</p><button class="btn-next" onclick="startNewOfflineSession(true)">Iniciar nova sessão offline</button>';
         return;
       }
       if (restored) renderQuestion(true);
@@ -526,7 +527,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
         if (catalog === null || (catalog && !offlineRevision)) currentPresentation = null;
       }
       if (!currentPresentation) {
-        cardContainer.innerHTML = '<p role="alert">Não foi possível conferir as alternativas desta questão.</p>';
+        cardContainer.innerHTML = '<p id="nqOffUnavailable" role="alert" tabindex="-1">Não foi possível conferir as alternativas desta questão.</p>';
         return;
       }
       const held = offlineConsultationOnly || (offlineRevision?.historical && offlineRevision.policy.pending === 'update-required' && !offlineAnswer);

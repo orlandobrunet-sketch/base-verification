@@ -158,3 +158,76 @@ test('Offline mantém texto longo e controles acessíveis em320px com fonte200%'
   await page.getByRole('button', { name: 'Próxima Questão', exact: true }).click();
   await focusedAndRevealed(page.locator('#nqOffQuestionTitle'));
 });
+
+for (const enlarged of [false, true]) test(`Offline recupera o foco após iniciar nova sessão explícita${enlarged ? ' com texto200%' : ''} e conserva a sessão ao recarregar`, async ({ page }, info) => {
+  await page.setViewportSize(enlarged ? { width: 320, height: 560 }
+    : info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+  await prepare(page, true);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  const invalidSession = JSON.stringify({ version: 1, questionIds: ['missing-technical-question'], index: 0, correctCount: 0 });
+  const normalRecords = {
+    'nefroquest-detailed-stats': JSON.stringify({ questionsAnsweredAllTime: 7, sentinel: 'preservado' }),
+    'nefroquest-mastered-ids': JSON.stringify(['preserved-technical-id']),
+    'nefroquest-all-answered-qids': JSON.stringify(['preserved-technical-id']),
+  };
+  await page.evaluate(({ invalidSession, normalRecords }) => {
+    localStorage.setItem('nefroquest-offline-study-state', invalidSession);
+    for (const [key, value] of Object.entries(normalRecords)) localStorage.setItem(key, value);
+  }, { invalidSession, normalRecords });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const recovery = page.getByRole('button', { name: 'Iniciar nova sessão offline', exact: true });
+  await expect(recovery).toBeVisible();
+  if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBe(invalidSession);
+  await recovery.press('Enter');
+  const heading = page.locator('#nqOffQuestionTitle');
+  await expect(heading).toHaveText('Questão 1');
+  await focusedAndRevealed(heading);
+  await expect(page.locator('.nq-off-btn')).toHaveCount(4);
+  const saved = await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'));
+  const session = JSON.parse(saved!);
+  expect(new Set(session.questionIds)).toEqual(new Set(authors.map(author => author.qid)));
+  expect(session.index).toBe(0);
+  expect(session.correctCount).toBe(0);
+  expect(session.answer).toBeNull();
+  expect(await page.evaluate(() => {
+    const run = (0, eval), saved = JSON.parse(localStorage.getItem('nefroquest-offline-study-state')!);
+    return run('getOfflineRevisionCatalog()').inspect(saved.question, { profile: 'offline', binding: saved.revisionBinding }).status;
+  })).toBe('known');
+  const question = await page.locator('.nq-off-question').textContent();
+  const options = await page.locator('.nq-off-btn').allTextContents();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.nq-off-btn')).toHaveCount(4);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBe(saved);
+  await expect(page.locator('.nq-off-question')).toHaveText(question!);
+  expect(await page.locator('.nq-off-btn').allTextContents()).toEqual(options);
+  expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), Object.keys(normalRecords))).toEqual(normalRecords);
+});
+
+test('Offline revela a falha de conferência ao recuperar com manifesto indisponível e preserva os dados salvos', async ({ page }, info) => {
+  await page.setViewportSize(info.project.name === 'mobile' ? { width: 320, height: 560 } : { width: 1280, height: 800 });
+  await prepare(page, true);
+  const saved = await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'));
+  const stats = JSON.stringify({ questionsAnsweredAllTime: 7, sentinel: 'offline-unavailable' });
+  await page.evaluate(stats => localStorage.setItem('nefroquest-detailed-stats', stats), stats);
+  await page.route('**/data/question-revision-manifest.js*', route => route.abort());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const recovery = page.getByRole('button', { name: 'Iniciar nova sessão offline', exact: true });
+  await expect(recovery).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  if (info.project.name === 'mobile') await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  await recovery.press('Enter');
+  const failure = page.getByRole('alert').filter({ hasText: 'Não foi possível conferir as alternativas desta questão.' });
+  await expect(failure).toBeVisible();
+  await focusedAndRevealed(failure);
+  await expect(page.locator('#nqOffQuestionTitle')).toHaveCount(0);
+  await expect(page.locator('.nq-off-btn')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBe(saved);
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-detailed-stats'))).toBe(stats);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(recovery).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBe(saved);
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-detailed-stats'))).toBe(stats);
+});

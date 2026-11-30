@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.45
-const CACHE = 'nefroquest-v17.45';
+// NefroQuest Service Worker — v17.46
+const CACHE = 'nefroquest-v17.46';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -241,7 +241,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.28',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.41',
-  '/data/question-revision-manifest.js': '17.45',
+  '/data/question-revision-manifest.js': '17.46',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.41',
   '/js/question-revisions.js': '17.27',
@@ -284,7 +284,7 @@ const ASSET_VERSIONS = {
   '/js/exam.js': '17.34',
   '/js/admin.js': '17.43',
   '/js/minigame.js': '17.45',
-  '/js/minigame-acidbase.js': '17.24',
+  '/js/minigame-acidbase.js': '17.46',
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.15',
   '/js/equipment-preview.js': '16.62',
