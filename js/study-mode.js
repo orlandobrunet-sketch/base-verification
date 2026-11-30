@@ -2153,12 +2153,16 @@
     }
 
     function tentarDiagnosticoNovamente() {
-      const binding = _studyCaptureBinding();
       const p = _diagUltimoPedido;
       if (!p) return;
-      _fetchDiagnosis(p.total, p.correct, p.wrong, p.accuracy, { novaTentativa: true })
-        // O botão some ao redesenhar; o foco vai para o cartão, não se perde.
-        .then(() => { if (_studyBindingCurrent(binding)) document.getElementById('aiDiagnosisCard')?.focus({ preventScroll: true }); });
+      const card = document.getElementById('aiDiagnosisCard');
+      const previouslyFocused = document.activeElement;
+      const hadFocusInside = card?.contains(previouslyFocused);
+      void _fetchDiagnosis(p.total, p.correct, p.wrong, p.accuracy, { novaTentativa: true });
+      // O botão some no início do pedido. O cartão permanece no DOM quando a resposta chega.
+      if (hadFocusInside && !previouslyFocused.isConnected && document.activeElement === document.body) {
+        card.focus({ preventScroll: true });
+      }
     }
     window.tentarDiagnosticoNovamente = tentarDiagnosticoNovamente;
 

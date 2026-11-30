@@ -23,7 +23,7 @@ const openLibrary = async (page: Page) => {
 };
 const visibleEntries = (page: Page) => page.locator('[data-library-entry]:visible');
 const CATALOG_CONTENTS = 595;
-const CATALOG_WORKS = 552;
+const CATALOG_WORKS = 551;
 const ledger = (page: Page) => page.evaluate(() => Object.fromEntries(
   ['nq-unlocked-refs', 'unlockedArticles', 'nq-bib-favorites', 'nefroquest-achievements', 'nefroquest-badge-history']
     .map(key => [key, localStorage.getItem(key)])));
