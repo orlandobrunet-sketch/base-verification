@@ -121,3 +121,46 @@ test('trocar o ato antes do prazo descarta o campo antigo e preserva Preferênci
  await expect(preferences(page)).toBeFocused();
  await expect(page.locator('#mobileProfilePopup')).toHaveClass(/open/);
 });
+
+test('revisar o ato anterior conserva o rascunho numérico sem conferir e um novo caso começa vazio', async ({page}) => {
+ const progresso = () => page.evaluate(() => ['nq-acidbase-progress', 'nefroquest-save-v7', 'nefroquest-sr-data']
+   .map(key => localStorage.getItem(key)));
+ const anterior = await progresso();
+ const laudo = () => page.locator('#acidBaseOverlay .ab-context .ab-gas').allTextContents();
+ await reachBoundary(page, 'próximo botão');
+ const leituras = await laudo();
+ const feedback = page.locator('#abFeedback');
+ const correcao = await feedback.innerText();
+ await page.locator('.ab-next').press('Enter');
+ const campo = page.getByRole('spinbutton', {name: 'Valor calculado', exact: true});
+ await campo.fill('27.5');
+ await expect(campo).toHaveValue('27.5');
+
+ await page.getByRole('button', {name: 'Voltar ao Ato 1', exact: true}).press('Enter');
+ await expect(feedback).toHaveText(correcao, {useInnerText: true});
+ await expect(page.locator('[data-ab-pick]').first()).toBeDisabled();
+ await page.locator('.ab-next').press('Enter');
+ await page.clock.runFor(30);
+ await expect(campo).toBeFocused();
+ await expect(campo).toHaveValue('27.5');
+ await expect(campo).toBeEnabled();
+ await expect(feedback).toHaveAttribute('hidden', '');
+ await expect(page.locator('.ab-next')).toHaveCount(0);
+ expect(await progresso()).toEqual(anterior);
+ expect(await laudo()).toEqual(leituras);
+
+ await page.locator('[data-ab-close]').press('Enter');
+ await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
+ // Abra o próximo caso pela interface com uma conclusão sintética no perfil visitante.
+ await page.evaluate(() => localStorage.setItem('nq-acidbase-progress', JSON.stringify({completed: ['aldric']})));
+ const modoCamara = page.locator('[data-mode-route="balance"]:visible');
+ if (!await modoCamara.count()) await page.locator('[data-atrium-route="modes"]').click();
+ await modoCamara.click();
+ const cinema = page.locator('#nqEntryCinema[open]');
+ if (await cinema.count()) await page.keyboard.press('Escape');
+ await page.locator('[data-ab-next="mara"]:visible').click();
+ await page.locator('[data-ab-start-acts]').click();
+ await reachBoundary(page, 'campo numérico');
+ await expect(campo).toHaveValue('');
+ await expect(campo).toBeEnabled();
+});

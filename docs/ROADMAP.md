@@ -8,6 +8,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
+**Lote 17.46.** A Câmara conserva valores numéricos ainda sem confirmação ao rever um ato anterior do mesmo caso. O Estudo Offline leva o foco ao título da primeira questão ao iniciar uma nova sessão pela tela de recuperação. Se as alternativas não puderem ser conferidas, o foco vai para o alerta de falha.
+
 **Lote 17.45.** O Ritual mantém o foco e anuncia a espera enquanto carrega as questões. O Grimório apresenta em português as diretrizes KDIGO de distúrbios minerais e ósseos, anemia na DRC, doenças por IgA e doença renal policística autossômica dominante, com os títulos originais nas fichas. A diretriz de IgA aparece como uma publicação com duas fichas, cada qual com seu resumo, favoritos e desbloqueio.
 
 **Lote 17.44.** A conclusão do Estudo leva o foco ao título do resultado e identifica a região como “Estudo concluído”. A resposta do Oráculo preserva o controle que o jogador escolheu durante a espera, inclusive ao rever a explicação. Quando a cota esgota e o botão do Oráculo é retirado, voltar leva o foco à ação de avanço da mesma questão.

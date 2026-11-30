@@ -2281,7 +2281,7 @@
       title: meta.character
     });
     try { if (typeof _track === 'function') _track('minigame_acid_base_case_started', { case: kase.id }); } catch {}
-    const sess = { actIdx: 0, grimoireUses: 0, wrongAttempts: 0 };
+    const sess = { actIdx: 0, grimoireUses: 0, wrongAttempts: 0, numericDrafts: new Map() };
     overlay.dataset.abTela = 'caso';
     overlay.dataset.abCaseId = meta.id;
     _renderIntro(overlay, kase, sess);
@@ -2505,6 +2505,13 @@
       } else {
         const input = card.querySelector('#abNumInput');
         const submit = card.querySelector('[data-ab-num-submit]');
+        const actIdx = sess.actIdx;
+        input.value = sess.numericDrafts.get(actIdx) ?? '';
+        input.addEventListener('input', () => {
+          if (!_abCurrent(overlay) || !input.isConnected) return;
+          if (Number.isFinite(input.valueAsNumber)) sess.numericDrafts.set(actIdx, input.value);
+          else sess.numericDrafts.delete(actIdx);
+        });
         const go = () => _handleAnswerNum(overlay, kase, sess, parseFloat(input.value));
         submit.onclick = go;
         input.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
