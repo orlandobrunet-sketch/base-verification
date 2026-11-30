@@ -744,6 +744,47 @@
         "url": "https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf"
       }
     ]
+  },
+  {
+    "id": "kdigo_aki_2012",
+    "source": "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf",
+    "members": [
+      {
+        "key": "kdigo_aki",
+        "title": "KDIGO AKI 2012",
+        "source": "Kidney International Supplements",
+        "year": 2012,
+        "url": "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf"
+      },
+      {
+        "key": "__art_20",
+        "title": "KDIGO AKI 2012",
+        "source": "Kidney Int Suppl 2012;2(1):1-138",
+        "year": 2012,
+        "url": ""
+      }
+    ]
+  },
+  {
+    "id": "preserve_2018",
+    "pmid": "29130810",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/29130810/",
+    "members": [
+      {
+        "key": "preserve_study",
+        "title": "PRESERVE Trial",
+        "source": "New England Journal of Medicine",
+        "year": 2018,
+        "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa1710933"
+      },
+      {
+        "key": "__art_56",
+        "title": "Contraste Iodado e LRA (PRESERVE)",
+        "source": "N Engl J Med 2018;378(7):603-614",
+        "year": 2018,
+        "url": ""
+      }
+    ]
   }
 ];
 
@@ -924,6 +965,16 @@
     displayTitle: 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA',
     originalTitle: 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)',
     publicationUrl: 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf',
+  };
+  const KDIGO_AKI_2012_TITLES = {
+    displayTitle: 'KDIGO 2012 — Diretriz sobre lesão renal aguda',
+    originalTitle: 'KDIGO Clinical Practice Guideline for Acute Kidney Injury',
+    publicationUrl: 'https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf',
+  };
+  const PRESERVE_2018_TITLES = {
+    displayTitle: 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína',
+    originalTitle: 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933',
   };
   // Display metadata is pinned to the selected content record, not to its
   // publication group or any other variant. The authored identity stays intact.
@@ -1147,6 +1198,22 @@
       displayTitle: 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante',
       originalTitle: 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)',
       publicationUrl: 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf',
+    }],
+    ['kdigo_aki', {
+      kind: 'source', title: 'KDIGO AKI 2012', year: 2012, url: KDIGO_AKI_2012_TITLES.publicationUrl,
+      source: 'Kidney International Supplements', ...KDIGO_AKI_2012_TITLES,
+    }],
+    ['__art_20', {
+      kind: 'scroll', title: 'KDIGO AKI 2012', year: 2012, url: '',
+      source: 'Kidney Int Suppl 2012;2(1):1-138', ...KDIGO_AKI_2012_TITLES,
+    }],
+    ['preserve_study', {
+      kind: 'source', title: 'PRESERVE Trial', year: 2018, url: PRESERVE_2018_TITLES.publicationUrl,
+      source: 'New England Journal of Medicine', ...PRESERVE_2018_TITLES,
+    }],
+    ['__art_56', {
+      kind: 'scroll', title: 'Contraste Iodado e LRA (PRESERVE)', year: 2018, url: '',
+      source: 'N Engl J Med 2018;378(7):603-614', ...PRESERVE_2018_TITLES,
     }],
   ]);
   function titlePresentation(item) {

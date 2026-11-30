@@ -181,6 +181,15 @@ const localizedDiscoveries = [
     original: 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)',
     legacy: references.kdigo_igan_igav_2025.label, lockedLegacy: references.kdigo_igan_2025.label,
     summary: references.kdigo_igan_igav_2025.resumo, url: 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf' },
+  { name: 'KDIGO LRA 2012', work: 'work:kdigo_aki_2012', key: '__art_20', refs: [], scrolls: [20],
+    locked: ['kdigo_aki'], display: 'KDIGO 2012 — Diretriz sobre lesão renal aguda',
+    original: 'KDIGO Clinical Practice Guideline for Acute Kidney Injury', legacy: articles[20].titulo,
+    summary: articles[20].resumo, url: 'https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf' },
+  { name: 'PRESERVE 2018', work: 'work:preserve_2018', key: '__art_56', refs: [], scrolls: [56],
+    locked: ['preserve_study'], display: 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína',
+    original: 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine',
+    legacy: articles[56].titulo, lockedLegacy: references.preserve_study.label,
+    summary: articles[56].resumo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933' },
 ];
 for (const item of localizedDiscoveries) {
   test(`${item.name} localized title preserves separate discoveries in the reader`, async ({ page }) => {
@@ -323,7 +332,7 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(554);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(552);
   await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
 
   const reader = page.locator('.bib-resumo-modal');

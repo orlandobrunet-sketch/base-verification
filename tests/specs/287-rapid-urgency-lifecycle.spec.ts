@@ -97,7 +97,8 @@ for (const outcome of ['correct', 'wrong', 'timeout'] as const) {
     await expect(page.locator('#mgRelogio')).toHaveText(stopped!);
     expect(await runningClockAnimations(page)).toBe(0);
     await expect(page.locator('#mgQuestao')).toHaveText('Afirmação 1 de 10');
-    await page.locator('#mgProxima').click();
+    if (outcome === 'timeout') await page.keyboard.press('Enter');
+    else await page.locator('#mgProxima').click();
     await expect(page.locator('#mgQuestao')).toHaveText('Afirmação 2 de 10');
     await expect(page.locator('#mgRelogio')).toHaveText('12 s');
     await enterUrgency(page);
@@ -105,6 +106,34 @@ for (const outcome of ['correct', 'wrong', 'timeout'] as const) {
     await expect(page.locator('#rapidQuizPage')).toHaveCount(0);
   });
 }
+
+test('o prazo termina sem tirar o foco de Sair e Enter fecha o Julgamento', async ({ page }) => {
+  await enterUrgency(page);
+  for (const id of ['#mgTrue', '#mgFalse', '#mgSair']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(id)).toBeFocused();
+  }
+  const sair = page.getByRole('button', { name: 'Sair', exact: true });
+  await page.clock.runFor(2999);
+  await expect(sair).toBeFocused();
+  await expect(page.locator('#mgFeedback')).toBeHidden();
+
+  await page.clock.runFor(1);
+  await expect(page.locator('#mgRelogio')).toHaveText('0 s');
+  const feedback = page.locator('#rapidQuizPage').getByRole('status');
+  await expect(feedback).toHaveAttribute('aria-live', 'polite');
+  await expect(feedback).toContainText('Tempo esgotado.');
+  await expect(page.locator('#mgQuestao')).toHaveText('Afirmação 1 de 10');
+  await expect(sair).toBeFocused();
+  await expect(sair).toBeEnabled();
+  await expect.poll(() => sair.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.top >= -1 && rect.bottom <= innerHeight + 1;
+  })).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rapidQuizPage')).toHaveCount(0);
+  await expect(page.locator('[data-atrium-route="modes"]')).toBeFocused();
+});
 
 test('leaving an unanswered urgent question retires its animation and timer', async ({ page }) => {
   await enterUrgency(page);

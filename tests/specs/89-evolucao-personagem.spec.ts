@@ -25,6 +25,54 @@ for(const id of Object.keys(personagens) as (keyof typeof personagens)[])test('e
  if(process.env.NQ_CAPTURE_DIR)await page.screenshot({path:process.env.NQ_CAPTURE_DIR+'/evolucao-integrada-'+test.info().project.name+'-'+id+'.png'});
  if(id==='aquaria')await page.keyboard.press('Escape');else await button.click();await expect(card).toHaveCount(0);await expect(origin).toBeFocused();expect(await page.evaluate(()=>(0,eval)('JSON.stringify(state)'))).toBe(before);
 });
+test('Continuar da evolução permanece estável com o ponteiro na borda inferior', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-portal-route="guest"]').click();
+  const origin = page.locator('[data-atrium-route="modes"]');
+  await origin.focus();
+  const before = await page.evaluate(() => (0, eval)('JSON.stringify(state)'));
+  await page.evaluate(() => (window as any).showEvolutionPopup(2, 'O Estudante dos Glomérulos',
+    'assets/classes-cinema/guerreiro_glomerular/nivel_02.webp'));
+  const card = page.locator('.nqevo-card');
+  const button = card.getByRole('button', { name: 'Continuar', exact: true });
+  await expect(button).toBeFocused();
+  const bounds = (await button.boundingBox())!;
+  const edge = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height - 0.75 };
+  // O hover antigo movia a borda para cima e a retirava debaixo do ponteiro.
+  await page.mouse.move(edge.x, edge.y);
+  const frames = await button.evaluate(async control => {
+    const sample = [];
+    for (let i = 0; i < 8; i++) {
+      await new Promise(requestAnimationFrame);
+      const { x, y, width, height } = control.getBoundingClientRect();
+      sample.push({ x, y, width, height, hovered: control.matches(':hover') });
+    }
+    return sample;
+  });
+  expect(frames).toEqual(Array.from({ length: 8 }, () => ({ ...bounds, hovered: true })));
+  await expect(button).toHaveCSS('background-color', 'rgb(244, 217, 149)');
+  await button.click({ trial: true });
+  await button.evaluate(control => {
+    const events: Array<[string, boolean]> = [];
+    (window as any).__evolutionPointerEvents = events;
+    for (const type of ['pointerdown', 'pointerup', 'click']) {
+      document.addEventListener(type, event => { events.push([type, event.target === control]); }, { capture: true, once: true });
+    }
+  });
+  await page.mouse.down();
+  const pressed = await button.evaluate((control, point) => ({
+    active: control.matches(':active'), y: control.getBoundingClientRect().y,
+    sameTarget: document.elementFromPoint(point.x, point.y) === control,
+  }), edge);
+  expect(pressed).toEqual({ active: true, y: bounds.y + 1, sameTarget: true });
+  await page.mouse.up();
+  expect(await page.evaluate(() => (window as any).__evolutionPointerEvents))
+    .toEqual([['pointerdown', true], ['pointerup', true], ['click', true]]);
+  await expect(card).toHaveCount(0);
+  await expect(origin).toBeFocused();
+  expect(await page.evaluate(() => (0, eval)('JSON.stringify(state)'))).toBe(before);
+});
 test('nível sem narrativa específica conserva o texto de fallback',async({page})=>{const {card}=await abrir(page,'nephros',16);await expect(card.locator('.nqevo-description')).toHaveText('Você evoluiu! Continue sua jornada rumo à maestria nefrológica.');});
 for(const width of [320,390])test('evolução completa e botão acessível a 200% em '+width,async({page})=>{
  await page.setViewportSize({width,height:700});const {card}=await abrir(page,'glomerulus');await page.evaluate(()=>document.documentElement.style.fontSize='32px');

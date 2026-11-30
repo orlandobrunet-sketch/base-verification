@@ -8,6 +8,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
+**Lote 17.47.** O cronômetro do Julgamento Rápido mantém o foco em “Sair” quando o botão já está selecionado. O botão “Continuar” da evolução permanece estável com o ponteiro na borda. No Grimório, KDIGO 2012 sobre lesão renal aguda e PRESERVE aparecem com títulos em português e agrupam suas fichas da mesma publicação, com desbloqueios próprios. As oito seções da Política de Privacidade ficam disponíveis na navegação assistiva por títulos.
+
 **Lote 17.46.** A Câmara conserva valores numéricos ainda sem confirmação ao rever um ato anterior do mesmo caso. O Estudo Offline leva o foco ao título da primeira questão ao iniciar uma nova sessão pela tela de recuperação. Se as alternativas não puderem ser conferidas, o foco vai para o alerta de falha.
 
 **Lote 17.45.** O Ritual mantém o foco e anuncia a espera enquanto carrega as questões. O Grimório apresenta em português as diretrizes KDIGO de distúrbios minerais e ósseos, anemia na DRC, doenças por IgA e doença renal policística autossômica dominante, com os títulos originais nas fichas. A diretriz de IgA aparece como uma publicação com duas fichas, cada qual com seu resumo, favoritos e desbloqueio.

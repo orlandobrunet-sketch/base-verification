@@ -9437,12 +9437,12 @@
           <div class="modal-scroll-body" style="color:#c8d8f0;font-size:0.83rem;line-height:1.75;display:flex;flex-direction:column;gap:16px;">
 
             <div>
-              <div class="nq-section-label">1. Quem somos</div>
+              <h3 class="nq-section-label">1. Quem somos</h3>
               <p style="margin:0;">O NefroQuest é uma plataforma educacional de nefrologia desenvolvida para médicos, residentes e estudantes de medicina. Contato: pelo <a class="nq-text-blue" href="/contato/" target="_blank" rel="noopener" style="display:inline-block;min-height:24px;padding:3px 0;">formulário de contato</a>.</p>
             </div>
 
             <div>
-              <div class="nq-section-label">2. Dados coletados</div>
+              <h3 class="nq-section-label">2. Dados coletados</h3>
               <ul style="margin:0;padding-left:18px;">
                 <li><strong>Conta:</strong> endereço de e-mail para autenticação.</li>
                 <li><strong>Progresso:</strong> nível, XP, questões respondidas, estatísticas de desempenho e revisão espaçada — armazenados localmente e/ou no servidor para sincronização entre dispositivos.</li>
@@ -9451,32 +9451,32 @@
             </div>
 
             <div>
-              <div class="nq-section-label">3. Uso de Inteligência Artificial</div>
+              <h3 class="nq-section-label">3. Uso de Inteligência Artificial</h3>
               <p style="margin:0;">O NefroQuest utiliza <strong style="color:#e9d5ff;">Claude (Anthropic)</strong> para as funcionalidades de <em>Mentor IA</em> (dúvidas sobre questões) e <em>Diagnóstico de Sessão</em>. Ao usar esses recursos, o texto da questão e sua dúvida são enviados à Anthropic para geração da resposta. Não enviamos dados pessoais identificáveis à Anthropic. A Anthropic não usa dados de produção para treinar modelos sem consentimento explícito.</p>
             </div>
 
             <div>
-              <div class="nq-section-label">4. Compartilhamento de dados</div>
+              <h3 class="nq-section-label">4. Compartilhamento de dados</h3>
               <p style="margin:0;">Não vendemos seus dados. Compartilhamos apenas com prestadores de serviços necessários para o funcionamento da plataforma: <strong>Supabase</strong> (autenticação e banco de dados), <strong>Anthropic</strong> (IA, somente conteúdo educacional), <strong>Sentry</strong> (monitoramento de erros) e <strong>Mercado Pago</strong> (processamento de pagamentos, quando aplicável).</p>
             </div>
 
             <div>
-              <div class="nq-section-label">5. Seus direitos</div>
+              <h3 class="nq-section-label">5. Seus direitos</h3>
               <p style="margin:0;">Você pode solicitar a exclusão da sua conta e de todos os dados associados a qualquer momento entrando em contato pelo e-mail acima. O acesso ao app sem conta (modo visitante) não armazena dados no servidor.</p>
             </div>
 
             <div>
-              <div class="nq-section-label">6. Cookies e armazenamento local</div>
+              <h3 class="nq-section-label">6. Cookies e armazenamento local</h3>
               <p style="margin:0;">Utilizamos <code style="background:rgba(255,255,255,0.08);padding:1px 4px;border-radius:3px;">localStorage</code> para salvar seu progresso de jogo localmente. Não utilizamos cookies de rastreamento ou publicidade.</p>
             </div>
 
             <div>
-              <div class="nq-section-label">7. Menores de idade</div>
+              <h3 class="nq-section-label">7. Menores de idade</h3>
               <p style="margin:0;">O NefroQuest é destinado a adultos (estudantes de medicina, residentes e médicos). Não coletamos dados de menores de 18 anos intencionalmente.</p>
             </div>
 
             <div>
-              <div class="nq-section-label">8. Alterações nesta política</div>
+              <h3 class="nq-section-label">8. Alterações nesta política</h3>
               <p style="margin:0;">Podemos atualizar esta política periodicamente. A data de atualização será revisada no topo do documento. O uso continuado após alterações implica aceite das novas condições.</p>
             </div>
 

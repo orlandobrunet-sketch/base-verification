@@ -219,3 +219,53 @@ test('news index navigates the existing reader and returns focus without replaci
   await expect(opener).toBeFocused();
   expect(page.url()).toBe(url);
 });
+
+for (const origin of ['Portal', 'Átrio']) for (const enlarged of [false, true]) {
+  test(`Privacidade interna pelo ${origin} expõe oito seções navegáveis${enlarged ? ' com texto200%' : ''} e devolve o foco`, async ({ page }, info) => {
+    await isolate(page);
+    await page.setViewportSize(enlarged ? { width: 320, height: 560 }
+      : info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+    await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+    if (origin === 'Átrio') {
+      await page.locator('[data-portal-route="guest"]').click();
+      await expect(page.locator('#welcomeScreen')).toBeVisible();
+    }
+    if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    const opener = page.locator(origin === 'Portal'
+      ? '.nql-portal__footer [data-action="showPrivacyPolicy"]'
+      : '#welcomeScreen [data-action="showPrivacyPolicy"]');
+    const url = page.url();
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: '📜 Política de Privacidade', exact: true });
+    const reader = dialog.getByRole('region', { name: 'Política de privacidade', exact: true });
+    await expect(reader).toBeFocused();
+    const sections = reader.getByRole('heading', { level: 3 });
+    await expect(sections).toHaveCount(8);
+    expect(await sections.allTextContents()).toEqual([
+      '1. Quem somos', '2. Dados coletados', '3. Uso de Inteligência Artificial',
+      '4. Compartilhamento de dados', '5. Seus direitos', '6. Cookies e armazenamento local',
+      '7. Menores de idade', '8. Alterações nesta política',
+    ]);
+    const legalText = await reader.textContent();
+    await reader.press('End');
+    await expect.poll(() => reader.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(2);
+    await reader.press('Home');
+    await expect.poll(() => reader.evaluate(element => element.scrollTop)).toBe(0);
+    expect(await reader.textContent()).toBe(legalText);
+    for (let count = 0; count < 3; count++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(page.url()).toBe(url);
+    await opener.press('Enter');
+    await expect(reader).toBeFocused();
+    expect(await reader.textContent()).toBe(legalText);
+    await dialog.getByRole('button', { name: 'Fechar', exact: true }).press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(page.url()).toBe(url);
+  });
+}
