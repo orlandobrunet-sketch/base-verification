@@ -56,7 +56,8 @@ async function boot(page: Page, instrumentAcidBase = false, history: unknown[] =
       const response = await route.fetch();
       let source = await response.text();
       const build = 'const instance = meta.build();';
-      const session = 'const sess = { actIdx: 0, grimoireUses: 0, wrongAttempts: 0 };';
+      // Hook after session creation without binding the fixture to the shape of its fields.
+      const session = "overlay.dataset.abTela = 'caso';";
       const entry = 'window.showAcidBaseMinigame = showAcidBaseMinigame;';
       expect(source.split(build)).toHaveLength(2);
       expect(source.split(session)).toHaveLength(2);
