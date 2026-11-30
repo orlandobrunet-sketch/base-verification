@@ -324,3 +324,149 @@ for (const editWhilePending of [false, true]) test(`resposta de adicionar acesso
   await expect(page.locator('#wlEmailInput')).toHaveValue(editWhilePending ? 'proximo-acesso@example.invalid' : '');
   expect(await page.evaluate(() => (window as any).__liveDraftWrites)).toEqual([{ email: 'primeiro-acesso@example.invalid', added_at: expect.any(String) }]);
 });
+
+async function controlledCampaign(page: Page) {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__campaignCalls = [];
+    w.__campaignReplies = [];
+    w.__campaignClient = { functions: { invoke: (name: string, options: unknown) => {
+      w.__campaignCalls.push({ name, options: structuredClone(options), owner: w.authUser.id });
+      return new Promise(resolve => { w.__campaignReplies.push(resolve); });
+    } } };
+    (0, eval)('_supaClient = window.__campaignClient');
+  });
+}
+
+async function openCampaign(page: Page) {
+  await page.evaluate(() => (window as any).openPushCampaign());
+  const panel = page.locator('#pushCampaignModal');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('#pushCampTitle')).toBeFocused();
+  return panel;
+}
+
+async function fillCampaign(page: Page, title = 'Campanha técnica') {
+  await page.locator('#pushCampTitle').fill(title);
+  await page.locator('#pushCampBody').fill('Mensagem técnica sem envio real');
+}
+
+test('Campanha mantém foco e aviso durante envio, recusa repetição e permite retry manual após erro', async ({ page }) => {
+  await controlledCampaign(page);
+  const panel = await openCampaign(page);
+  await fillCampaign(page);
+  const send = panel.locator('#pushCampSend');
+  const status = panel.locator('#pushCampStatus');
+  await send.press('Enter');
+  await expect(send).toBeFocused();
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await expect(send).toHaveAttribute('aria-busy', 'true');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveText('Enviando…');
+  await send.press('Enter');
+  await send.press('Space');
+  await page.evaluate(() => { (window as any)._sendPushCampaign(); });
+  expect(await page.evaluate(() => (window as any).__campaignCalls)).toEqual([{
+    name: 'send-push', owner: ownerA,
+    options: { body: { title: 'Campanha técnica', body: 'Mensagem técnica sem envio real', url: '/jogar/' } },
+  }]);
+  await page.evaluate(() => (window as any).__campaignReplies[0]({ data: null, error: new Error('Falha técnica simulada') }));
+  await expect(status).toContainText('Falha técnica simulada');
+  await expect(send).toHaveAttribute('aria-disabled', 'false');
+  await expect(send).toHaveAttribute('aria-busy', 'false');
+  await expect(send).toBeFocused();
+  await expect(panel.locator('#pushCampTitle')).toHaveValue('Campanha técnica');
+  await send.press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(2);
+  await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 2, failed: 0 }, error: null }));
+  await expect(status).toContainText('Enviado para 2 dispositivo(s).');
+  await expect(send).toHaveAttribute('aria-busy', 'false');
+  await expect(send).toBeFocused();
+});
+
+test('Campanha reaberta na mesma identidade acompanha o envio pendente sem repetir a solicitação', async ({ page }) => {
+  await controlledCampaign(page);
+  await openCampaign(page);
+  await fillCampaign(page);
+  await page.locator('#pushCampSend').press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+  await page.keyboard.press('Tab');
+  expect(await page.locator('#pushCampaignModal').evaluate(modal => modal.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pushCampaignModal')).toHaveCount(0);
+  const panel = await openCampaign(page);
+  await expect(panel.locator('#pushCampTitle')).toHaveValue('Campanha técnica');
+  const send = panel.locator('#pushCampSend');
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await send.press('Enter');
+  expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+  await page.evaluate(() => (window as any).__campaignReplies[0]({ data: { sent: 3, failed: 0 }, error: null }));
+  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 3 dispositivo(s).');
+  await expect(send).toHaveAttribute('aria-busy', 'false');
+  await expect(send).toBeFocused();
+});
+
+test('Campanha da identidade aposentada não anuncia nem libera o envio pendente da próxima', async ({ page }) => {
+  await controlledCampaign(page);
+  await openCampaign(page);
+  await fillCampaign(page, 'Campanha A');
+  await page.locator('#pushCampSend').press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+  await page.evaluate(owner => {
+    (window as any).authUser = { id: owner, app_metadata: { is_admin: true } };
+    (window as any)._stopLocalJourney();
+  }, ownerB);
+  const panel = await openCampaign(page);
+  await expect(panel.locator('#pushCampTitle')).toHaveValue('');
+  await fillCampaign(page, 'Campanha B');
+  await panel.locator('#pushCampSend').press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(2);
+  await page.evaluate(async () => {
+    (window as any).__campaignReplies[0]({ data: { sent: 99, failed: 0 }, error: null });
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  await expect(panel.locator('#pushCampStatus')).toHaveText('Enviando…');
+  await expect(panel.locator('#pushCampSend')).toHaveAttribute('aria-busy', 'true');
+  await expect(panel.locator('#pushCampTitle')).toHaveValue('Campanha B');
+  await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 4, failed: 0 }, error: null }));
+  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 4 dispositivo(s).');
+  await expect(panel.locator('#pushCampStatus')).not.toContainText('99');
+});
+
+for (const failed of [false, true]) test(`Campanha reaberta apresenta o último ${failed ? 'envio sem confirmação' : 'recibo confirmado'} recebido com o painel fechado`, async ({ page }) => {
+  await controlledCampaign(page);
+  await openCampaign(page);
+  await fillCampaign(page);
+  await page.locator('#pushCampSend').press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pushCampaignModal')).toHaveCount(0);
+  await page.evaluate(async failed => {
+    (window as any).__campaignReplies[0](failed
+      ? { data: null, error: new Error('Falha técnica simulada') }
+      : { data: { sent: 3, failed: 0 }, error: null });
+    await Promise.resolve();
+  }, failed);
+  const panel = await openCampaign(page);
+  await expect(panel.locator('#pushCampStatus')).toContainText(failed ? 'Não foi possível confirmar o envio.' : 'Enviado para 3 dispositivo(s).');
+  await expect(panel.locator('#pushCampTitle')).toHaveValue('');
+  await expect(panel.locator('#pushCampBody')).toHaveValue('');
+  await expect(panel.locator('#pushCampSend')).not.toHaveAttribute('aria-disabled', 'true');
+  expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+});
+
+for (const useEscape of [false, true]) test(`Campanha aberta pelo menu de perfil devolve foco ao menu após ${useEscape ? 'Escape' : 'Fechar'}`, async ({ page }) => {
+  await page.getByRole('button', { name: 'Voltar ao início do NefroQuest', exact: true }).press('Enter');
+  const trigger = page.locator('[data-action="toggleProfilePopup"]:visible').first();
+  await trigger.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const campaign = page.locator('.profile-popup.open [data-action="openPushCampaign"]');
+  await campaign.press('Enter');
+  const panel = page.locator('#pushCampaignModal');
+  await expect(panel.locator('#pushCampTitle')).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  if (useEscape) await page.keyboard.press('Escape');
+  else await panel.getByRole('button', { name: 'Fechar', exact: true }).last().press('Enter');
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});

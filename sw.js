@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.42
-const CACHE = 'nefroquest-v17.42';
+// NefroQuest Service Worker — v17.43
+const CACHE = 'nefroquest-v17.43';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -241,7 +241,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.28',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.41',
-  '/data/question-revision-manifest.js': '17.42',
+  '/data/question-revision-manifest.js': '17.43',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.41',
   '/js/question-revisions.js': '17.27',
@@ -282,7 +282,7 @@ const ASSET_VERSIONS = {
   '/js/account.js': '17.34',
   '/js/boss.js': '17.37',
   '/js/exam.js': '17.34',
-  '/js/admin.js': '17.41',
+  '/js/admin.js': '17.43',
   '/js/minigame.js': '17.34',
   '/js/minigame-acidbase.js': '17.24',
   '/js/achievements.js': '17.34',
@@ -290,7 +290,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '16.62',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.15',
-  '/js/dashboard.js': '17.40',
+  '/js/dashboard.js': '17.43',
 };
 // bump-release:asset-versions:fim
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -172,3 +172,133 @@ test('ações do estudo exibem link e copiam o título sem abrir o resumo', asyn
   const sourceUrl = await direct.getAttribute('href');
   expect(await page.evaluate(url => (0, eval)('Object.values(refsDB)').some((ref: any) => ref.url === url), sourceUrl)).toBe(true);
 });
+
+const flowOriginal = 'Effects of Semaglutide on Chronic Kidney Disease in Patients with Type 2 Diabetes';
+
+async function openCopyFixture(page: Page, blocked = false) {
+  await page.locator('[data-portal-route="guest"]').click();
+  await page.evaluate(blocked => {
+    if (blocked) (window as any).isAdminUser = () => true;
+    else localStorage.setItem('nq-unlocked-refs', '["flow_study"]');
+    const writes: string[] = [];
+    let finish: ((success: boolean) => void) | undefined;
+    (window as any).__libraryClipboard = {
+      writes,
+      async settle(success: boolean) {
+        if (!finish) throw new Error('Sem cópia pendente');
+        const complete = finish;
+        finish = undefined;
+        complete(success);
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      },
+    };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText(title: string) {
+        writes.push(title);
+        return new Promise<void>((resolve, reject) => {
+          finish = success => success ? resolve() : reject(new Error('clipboard denied'));
+        });
+      },
+    } });
+  }, blocked);
+  const opener = page.locator('[data-atrium-route="library"]');
+  await opener.click();
+  await page.locator('#nqDashLibrarySearch').fill(flowOriginal);
+  if (blocked) {
+    await page.locator('[data-library-filter-toggle]').click();
+    await page.locator('#nqDashLibraryDiscovery').selectOption('locked');
+  }
+  const summary = page.locator('[data-library-read-key="flow_study"]');
+  const card = page.locator('[data-library-entry]').filter({ has: summary });
+  if (blocked) await expect(summary).toBeDisabled();
+  const copy = card.locator('[data-action="_dashCopyTitle"]');
+  await expect(copy).toBeVisible();
+  return {
+    copy,
+    opener,
+    article: card.getByRole('link', { name: /Abrir artigo/ }),
+    status: page.locator('[data-library-copy-status]'),
+    writes: () => page.evaluate<string[]>(() => (window as any).__libraryClipboard.writes),
+    settle: (success: boolean) => page.evaluate(success => (window as any).__libraryClipboard.settle(success), success),
+  };
+}
+
+test('cópia do título mantém foco, anuncia falha e permite tentar novamente em ficha bloqueada', async ({ page }) => {
+  const { copy, article, status, writes, settle } = await openCopyFixture(page, true);
+  await page.clock.install();
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(writes).toEqual([flowOriginal]);
+  await expect(copy).toBeFocused();
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(copy).toHaveAttribute('aria-busy', 'true');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveText('Copiando título.');
+  await page.keyboard.press('Enter');
+  expect(await writes()).toEqual([flowOriginal]);
+
+  await settle(false);
+  await expect(copy).toBeFocused();
+  await expect(copy).toBeEnabled();
+  await expect(copy).toHaveText('Tentar copiar');
+  await expect(status).toHaveText('Não foi possível copiar o título. Tente novamente.');
+  await expect(page.locator('.nq-toast.error')).toHaveText('Não foi possível copiar o título. Tente novamente.');
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(article).toBeFocused();
+  await settle(true);
+  await expect(copy).toHaveText('Copiado');
+  await expect(status).toHaveText('Título copiado.');
+  await expect(article).toBeFocused();
+
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await page.clock.fastForward(2600);
+  await expect(copy).toHaveText('Copiando…');
+  await settle(true);
+  await expect(copy).toHaveText('Copiado');
+  expect(await writes()).toEqual([flowOriginal, flowOriginal, flowOriginal]);
+});
+
+test('cópia tardia limpa a espera quando a busca oculta a ficha', async ({ page }) => {
+  const { copy, status, writes, settle } = await openCopyFixture(page);
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(writes).toEqual([flowOriginal]);
+  await expect(status).toHaveText('Copiando título.');
+
+  const search = page.locator('#nqDashLibrarySearch');
+  await search.fill('ficha inexistente no teste de cópia');
+  await expect(copy).toBeHidden();
+  await settle(true);
+  await expect(status).toHaveText('');
+  await expect(page.locator('.nq-toast', { hasText: 'Título copiado.' })).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await search.fill(flowOriginal);
+  await expect(copy).toBeVisible();
+  await expect(copy).toBeEnabled();
+});
+
+for (const leave of ['fecha o Grimório', 'muda a sessão']) {
+  test(`cópia tardia não publica confirmação depois que o usuário ${leave}`, async ({ page }) => {
+    const { copy, opener, writes, settle } = await openCopyFixture(page);
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(writes).toEqual([flowOriginal]);
+    if (leave === 'fecha o Grimório') {
+      await page.locator('#nqDashboard .nqd-brand-close').click();
+      await expect(page.locator('#nqDashboard')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    } else {
+      await page.evaluate(() => {
+        const app = window as any;
+        const previous = app.NQPilot.captureBinding();
+        app.authUser = { id: 'library-copy-fixture' };
+        if (app.NQPilot.matchesBinding(previous)) throw new Error('Sessão de teste não mudou');
+      });
+    }
+    await settle(true);
+    await expect(page.locator('.nq-toast', { hasText: 'Título copiado.' })).toHaveCount(0);
+  });
+}
