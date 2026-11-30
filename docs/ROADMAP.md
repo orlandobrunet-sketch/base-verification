@@ -8,7 +8,9 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
-**Lote 17.43.** Copiar título no Grimório mantém o foco durante a operação, indica o resultado e permite tentar novamente após falha. A Campanha Push mantém o foco, informa a espera e recupera o andamento ou o recibo ao reabrir na mesma aba. Uma segunda ação da mesma conta fica bloqueada enquanto o envio está pendente. Os casos da campanha usam respostas simuladas.
+**Lote 17.44.** A conclusão do Estudo leva o foco ao título do resultado e identifica a região como “Estudo concluído”. A resposta do Oráculo preserva o controle que o jogador escolheu durante a espera, inclusive ao rever a explicação. Quando a cota esgota e o botão do Oráculo é retirado, voltar leva o foco à ação de avanço da mesma questão.
+
+**17.43 publicada e conferida.** Copiar título no Grimório mantém o foco durante a operação, indica o resultado e permite tentar novamente após falha. A Campanha Push mantém o foco, informa a espera e recupera o andamento ou o recibo ao reabrir na mesma aba. Uma segunda ação da mesma conta fica bloqueada enquanto o envio está pendente. A versão e o cache foram confirmados no navegador. Os oito arquivos públicos conferidos correspondem à revisão aprovada. Os testes de envio usaram respostas simuladas. [PR 988](https://github.com/orlandobrunet-sketch/base-verification/pull/988) · [CI 1130](https://github.com/orlandobrunet-sketch/base-verification/actions/runs/46297692619).
 
 **17.42 publicada e conferida.** Novidades no rodapé da Jornada ganha navegação por teclado e devolve o foco ao botão ao fechar. O Grimório apresenta as diretrizes KDIGO de DRC (2024) e doenças glomerulares (2021) e os estudos AKIKI, ELAIN e STARRT-AKI com títulos em português. Os títulos originais seguem nas fichas, com os mesmos resumos, favoritos e desbloqueios. A versão e o cache foram confirmados no navegador. Os oito arquivos públicos conferidos correspondem à revisão aprovada. [PR 987](https://github.com/orlandobrunet-sketch/base-verification/pull/987) · [CI 1129](https://github.com/orlandobrunet-sketch/base-verification/actions/runs/46285226633).
 
