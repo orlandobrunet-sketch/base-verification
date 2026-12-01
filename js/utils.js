@@ -986,10 +986,11 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
 
     async function _bibSubmitSuggest(e) {
       e.preventDefault();
-      const urlVal    = (document.getElementById('bibSuggestUrl')?.value || '').trim();
-      const reasonVal = (document.getElementById('bibSuggestReason')?.value || '').trim();
-      const nomeVal   = (document.getElementById('bibSuggestName')?.value || '').trim();
-      const emailVal  = (document.getElementById('bibSuggestEmail')?.value || '').trim();
+      const form = e.currentTarget;
+      const campos = ['bibSuggestUrl', 'bibSuggestReason', 'bibSuggestName', 'bibSuggestEmail']
+        .map(id => form.querySelector(`#${id}`));
+      const valoresBrutos = campos.map(campo => campo?.value ?? '');
+      const [urlVal, reasonVal, nomeVal, emailVal] = valoresBrutos.map(valor => valor.trim());
       const msgEl     = document.getElementById('bibSuggestMsg');
       const recusar = (texto) => {
         if (msgEl) { msgEl.textContent = texto; msgEl.className = 'bib-suggest-msg err'; msgEl.style.display = ''; }
@@ -1003,7 +1004,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
        * Recusar aqui, com o motivo, evita a viagem inútil e diz o que fazer. */
       if (!nomeVal) { recusar('Informe seu nome para enviarmos a sugestão.'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { recusar('Informe um e-mail válido — é como respondemos sobre a sugestão.'); return; }
-      const btn = e.target.querySelector('.bib-submit-btn');
+      const btn = form.querySelector('.bib-submit-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
       try {
         // SUPA_URL é definida em auth.js no escopo global (plain script).
@@ -1033,7 +1034,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
         });
         if (res.ok) {
           if (msgEl) { msgEl.textContent = 'Sugestão enviada! Obrigado pela contribuição.'; msgEl.className = 'bib-suggest-msg ok'; msgEl.style.display = ''; }
-          e.target.reset();
+          if (campos.every((campo, i) => (campo?.value ?? '') === valoresBrutos[i])) form.reset();
         } else {
           throw new Error('HTTP ' + res.status);
         }

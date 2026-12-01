@@ -174,7 +174,8 @@ function offlineIntegrity() {
   if (urls.length !== 5 || new Set(urls.map(url => url.split('?')[0])).size !== 5)
     throw new Error('Estudo Offline requer cinco scripts locais versionados e distintos.');
   const rows = ['/offline.html', ...urls].map(url => {
-    const bytes = readFileSync(resolve(raiz, '.' + url.split('?')[0]));
+    // Os arquivos publicados usam LF. Uma troca de branch pode deixar CRLF na cópia local.
+    const bytes = ler(url.split('?')[0].slice(1)).replace(/\r\n/g, '\n');
     return '  ' + JSON.stringify([url, createHash('sha256').update(bytes).digest('hex')]) + ',';
   });
   return 'const OFFLINE_FILES = [\n' + rows.join('\n') + '\n];';
