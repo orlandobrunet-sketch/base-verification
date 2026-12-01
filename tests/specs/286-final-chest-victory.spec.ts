@@ -75,12 +75,15 @@ test('o 90º acerto leva da jornada ao primeiro ato do chefe pelos controles do 
   const cinema = page.locator('#nqEntryCinema[open]');
   const native = page.locator('#bossIntroPopup');
   await expect.poll(() => page.evaluate(() => (0, eval)('state.bossIntroShown'))).toBe(true);
-  // A suíte bloqueia mídia. No desktop o filme pode já ter encerrado pelo fallback.
-  if (!battle.cinematic) await expect(native).toBeVisible();
-  if (await cinema.isVisible()) {
-    await cinema.getByRole('button', { name: 'Pular introdução', exact: true }).click();
-    await expect(cinema).toBeHidden();
-  } else if (await native.isVisible()) {
+  if (battle.cinematic) {
+    // A mídia bloqueada encerra a introdução por conta própria. Exercite
+    // esse retorno em vez de disputar um clique com o fechamento do filme.
+    const inspection = () => page.evaluate(() => (window as any).NQEntryCinema.inspection);
+    await expect.poll(async () => (await inspection()).kind).toBe('battle');
+    await expect(cinema).toHaveCount(0);
+    expect(['media-error', 'media-unavailable']).toContain((await inspection()).reason);
+  } else {
+    await expect(native).toBeVisible();
     await native.getByRole('button', { name: 'Avançar', exact: true }).click();
     await native.getByRole('button', { name: 'Iniciar batalha final', exact: true }).click();
     await expect(native).toHaveCount(0);
