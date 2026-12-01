@@ -1567,11 +1567,40 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
 #welcomeScreen .wsaved-top { flex-wrap: wrap; }
 #cloudSyncStatus { flex-basis: 100%; text-align: right; }
 #cloudProgressConflict,
-#authorityArchiveDialog { z-index: 10002; padding: 1rem; }
-.cloud-conflict-card { width: min(100%, 34rem); max-height: calc(100dvh - 2rem); overflow: auto; overflow-wrap: anywhere; }
-.cloud-conflict-summary { margin: 1rem 0; padding: .75rem; border: 1px solid var(--blue-dark); border-radius: .5rem; }
+#authorityArchiveDialog {
+  z-index: 10002;
+  padding: 1rem;
+  background: var(--nql-overlay);
+  overscroll-behavior: contain;
+}
+.cloud-conflict-card {
+  width: min(100%, 34rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-block: .5rem;
+  color: var(--nql-text);
+  background: var(--nql-surface-solid);
+  border: 1px solid var(--nql-line-strong);
+  border-radius: var(--nql-radius-dialog);
+  box-shadow: var(--nql-shadow-dialog);
+}
+.cloud-conflict-card > h2 {
+  margin: 0;
+  font: 600 var(--nql-type-title)/1.15 var(--nql-font-display);
+}
+.cloud-conflict-card > p { color: var(--nql-text-soft); line-height: 1.5; }
+.cloud-conflict-summary {
+  margin: .75rem 0;
+  padding: .75rem;
+  background: var(--nql-surface-raised);
+  border: 1px solid var(--nql-line-strong);
+  border-radius: .5rem;
+}
 .cloud-conflict-card .modal-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.cloud-conflict-card button { min-height: 44px; white-space: normal; flex: 1 1 12rem; }
+.cloud-conflict-card button { min-width: 0; min-height: 44px; white-space: normal; flex: 1 1 12rem; }
 
 /* First access is established by local history and settled authentication. */
 #welcomeScreen[data-nq-ui="lumen"][data-first-access="true"] .welcome-stats.nql-mastery-rail {
