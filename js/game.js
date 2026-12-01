@@ -2130,7 +2130,9 @@
           }
         }
         if (checkpoint && remote.version<checkpoint.version) throw Error('Leitura de progresso desatualizada');
-        if (authority.load().source.cloudSyncHold?.reason==='restored-archive' || !_mergeCloudProgress(remote.progress)) {
+        const confirmedMigratedUpload = _matchesMigratedFirstUpload(authority, remote, checkpoint);
+        if (authority.load().source.cloudSyncHold?.reason==='restored-archive' ||
+            !_mergeCloudProgress(remote.progress, {allowMigratedFirstUpload:remote.version===1, confirmedMigratedUpload})) {
           if (remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQAuthorityCloudDecision) {
             try {
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
@@ -2165,6 +2167,7 @@
         binding.progressEpoch=_progressEpoch;
         if (!_cloudBindingCurrent(binding)) return false;
         _rememberCloudProgress(binding.owner,remote,{confirmedRead:true});
+        if (confirmedMigratedUpload) _toast('Jornada recuperada e salva na nuvem.', 'success', 6000);
         return true;
       }
       const local = _buildCloudProgress();
@@ -2201,6 +2204,18 @@
       }
       _refreshWelcomeStats();
       return true;
+    }
+    function _matchesMigratedFirstUpload(authority, remote, checkpoint) {
+      // A successful read at the expected revision can confirm a lost response.
+      if ((checkpoint?.version ?? 0) >= remote.version ||
+          window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true) return false;
+      const outbound = remote.progress.ownerAuthority;
+      const local = authority.load();
+      const pending = local.source.migratedFirstUpload;
+      if (pending?.version !== remote.version || local.source.cloudSyncHold || local.resetEpoch !== 1 || !local.save?.journeyId ||
+          outbound?.format !== 'nq-owner-authority-v1' || outbound.state?.owner !== local.owner ||
+          outbound.state.resetEpoch !== local.resetEpoch || outbound.state.save?.journeyId !== local.save.journeyId) return false;
+      return pending.digest === window.NQQuestionRevisions.digest(outbound);
     }
     function _closeCloudProgressConflict(restoreFocus = true) {
       _cloudConflictFocus?.(restoreFocus);
@@ -2542,6 +2557,17 @@
       if (progress.save?.classBenefits && !_normalCharacterSaveValid(progress.save, binding.owner)) {
         throw new Error('Jornada local inválida');
       }
+      const outbound = progress.ownerAuthority;
+      const transition = outbound?.transitionPath?.length && window.NQNormalProgress?.envelope().source.transitionJournal?.[0];
+      const migratedUpload = transition?.migratedFirstUpload === true && outbound.state.resetEpoch === 1 &&
+        outbound.state.save?.journeyId === transition.after.save?.journeyId &&
+        outbound.base === window.NQCloudAuthority.fingerprint(transition.before);
+      if (migratedUpload) {
+        const checkpoint = _cloudCheckpoint(binding.owner);
+        if (checkpoint?.version !== version || checkpoint.authorityBase !== outbound.base) return 'conflict';
+        const frozen = window.NQNormalProgress.authority.freezeMigratedFirstUpload(version + 1, outbound, window.NQQuestionRevisions.digest);
+        progress = {...progress, ownerAuthority:frozen};
+      }
       const { data, error } = await binding.client.from('profiles')
         .update({ game_progress: progress, game_progress_version: version + 1 })
         .eq('id', binding.owner).eq('game_progress_version', version)
@@ -2551,6 +2577,7 @@
       if (error || data.game_progress_version !== version + 1) throw new Error('Gravação do progresso não confirmada');
       _rememberCloudProgress(binding.owner, { version: data.game_progress_version, progress });
       _cloudStatus('Salvo na nuvem');
+      if (migratedUpload) _toast('Jornada recuperada e salva na nuvem.', 'success', 6000);
       if (_cloudFingerprint(_buildCloudProgress()) !== _cloudFingerprint(progress)) _scheduleCloudSync();
       return 'saved';
     }
@@ -2690,7 +2717,8 @@
     }
     window._mergeDetailedStats = _mergeDetailedStats;
 
-    function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false } = {}) {
+    function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false, allowMigratedFirstUpload = false,
+      confirmedMigratedUpload = false } = {}) {
       if (isCharacterPilot()) return false;
       if (!cloud || typeof cloud !== 'object' || _saveCleanupBlocked) return false;
       if (window.NQNormalProgress && !window.NQNormalProgress.writable) return false;
@@ -2711,13 +2739,15 @@
             // Only a verified identical legacy ancestor can be upgraded. No union
             // or timestamp selection is allowed for this first authority push.
             cloud={...cloud};delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
-          } else if ((known && remoteFingerprint===known) ||
-              (!known && _matchesFirstJourneyCloudAncestor(remote, remoteFingerprint))) {
+          } else if (confirmedMigratedUpload || (known && remoteFingerprint===known) ||
+              (!known && _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, allowMigratedFirstUpload))) {
             // Keep the newer local journey so the normal versioned write can send it.
             cloud={...cloud};delete cloud.ownerAuthority;delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
-          } else cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true}).remaining;
-          if (window.NQNormalProgress.authority.fingerprint() !== before) {
-            _stopLocalJourney();_reloadJourneyCollections();refreshWelcomeSave();
+          } else {
+            cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true}).remaining;
+            if (window.NQNormalProgress.authority.fingerprint() !== before) {
+              _stopLocalJourney();_reloadJourneyCollections();refreshWelcomeSave();
+            }
           }
         }
         catch(error){_cloudStatus('Conflito no progresso · dados locais preservados');return false;}
@@ -2901,7 +2931,7 @@
       return persisted;
     }
 
-    function _matchesFirstJourneyCloudAncestor(remote, remoteFingerprint) {
+    function _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, allowMigratedFirstUpload) {
       const owner = _currentSaveOwner();
       if (!owner || window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true ||
           remote.format !== 'nq-owner-authority-v1') return false;
@@ -2915,9 +2945,12 @@
       // its response. Only reuse an ancestor proved by the original local transition.
       const progress = window.NQNormalProgress;
       const first = progress.envelope().source.transitionJournal?.[0];
-      if (first?.after?.tombstone?.reason !== 'journey' || fingerprint(first.before) !== remoteFingerprint) return false;
-      const {transitionPath} = progress.exportCloud({base:remoteFingerprint});
-      return Array.isArray(transitionPath) && transitionPath.length > 0;
+      if (first?.after?.tombstone?.reason === 'journey' && fingerprint(first.before) === remoteFingerprint) {
+        const {transitionPath} = progress.exportCloud({base:remoteFingerprint});
+        return Array.isArray(transitionPath) && transitionPath.length > 0;
+      }
+      return allowMigratedFirstUpload && remote.base === null && !progress.inTransaction &&
+        progress.authority.prepareMigratedJourneyUpload(remote.state);
     }
     window._mergeCloudProgress = _mergeCloudProgress;
 
