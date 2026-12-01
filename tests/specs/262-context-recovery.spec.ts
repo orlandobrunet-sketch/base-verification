@@ -47,6 +47,48 @@ async function rankingProtectedState(page: Page) {
   }));
 }
 
+test('Membros honorários consulta a lista verificada e permite retomar após falha', async ({ page }) => {
+  let honoraryRequests = 0;
+  const writes = await localRoutes(page, async (route, url) => {
+    if (url.pathname === '/rest/v1/leaderboard') {
+      await route.fulfill({ json: recordRows });
+      return true;
+    }
+    if (url.pathname !== '/rest/v1/hardcore_honor_roll') return false;
+    expect(url.searchParams.get('select')).toBe('display_name,completed_at');
+    honoraryRequests++;
+    if (honoraryRequests === 1) await route.fulfill({ status: 503, json: {} });
+    else if (honoraryRequests === 2) {
+      await route.fulfill({ json: [{ display_name: '<em>Jogadora da Ordem</em>', completed_at: '2026-11-25T12:00:00Z' }] });
+    } else await route.fulfill({ json: [] });
+    return true;
+  });
+  await enterGuestAtrium(page);
+  await page.evaluate(() => localStorage.setItem('nefroquest-hardcore-completed', '1'));
+  const before = await rankingProtectedState(page);
+  await page.locator('[data-atrium-route="ranking"]').click();
+  await expect(page.locator('#boardBody')).toContainText('Ana da coleção');
+  expect(honoraryRequests).toBe(0);
+  const roll = page.locator('#boardModal details', { hasText: 'Membros honorários' });
+  await roll.getByText('Membros honorários', { exact: true }).click();
+  const retry = roll.getByRole('button', { name: 'Tentar novamente' });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(roll).toContainText('<em>Jogadora da Ordem</em>');
+  await expect(roll.locator('em')).toHaveCount(0);
+  await expect(roll).not.toContainText('Ana da coleção');
+  expect(honoraryRequests).toBe(2);
+  await page.locator('#closeBoard').click();
+  await page.locator('[data-atrium-route="ranking"]').click();
+  await expect(roll).not.toHaveAttribute('open');
+  await roll.getByText('Membros honorários', { exact: true }).click();
+  await expect(roll).toContainText('Nenhuma vitória verificada foi publicada.');
+  await expect(roll).not.toContainText('Jogadora da Ordem');
+  expect(honoraryRequests).toBe(3);
+  expect(writes).toEqual([]);
+  expect(await rankingProtectedState(page)).toEqual(before);
+});
+
 test('ranking retries beside the error, preserves the filter and makes one real request', async ({ page }) => {
   let records = 0;
   let releaseRetry: (() => void) | undefined;

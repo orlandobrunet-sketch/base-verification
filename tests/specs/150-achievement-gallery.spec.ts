@@ -60,6 +60,48 @@ test('categoria, lupa e teclado preservam requisito, bloqueio e foco',async({pag
  expect(await snapshot(page)).toEqual(before);
 });
 
+test('Meus Troféus conserva a seleção de itens conquistados ao reabrir a vitrine', async ({ page }) => {
+  const pane = await open(page, 'few');
+  const before = await snapshot(page);
+  const showcase = pane.getByRole('region', { name: 'Meus Troféus' });
+  const toggle = showcase.getByRole('button', { name: 'Escolher troféus', exact: true });
+  const choices = showcase.getByRole('checkbox');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(choices).toHaveCount(0);
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(choices).toHaveCount(4);
+  expect(await choices.evaluateAll(inputs => inputs.every(input => input.getBoundingClientRect().height >= 44))).toBe(true);
+  const name = await choices.first().evaluate(el => (el as HTMLInputElement).labels![0].textContent!.trim());
+  const preview = showcase.getByRole('button', { name: `${name} — conquistado — ampliar arte e requisito`, exact: true });
+  await expect(preview).toBeVisible();
+  const hiddenTrophy = await choices.first().getAttribute('data-trophy-choice');
+  await choices.first().uncheck();
+  await expect(preview).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-trophy-showcase:normal:visitor')!))).toEqual([hiddenTrophy]);
+  expect(await snapshot(page)).toEqual(before);
+
+  await page.evaluate(() => {
+    (window as any).closeDashboard();
+    return (window as any).openDashboard();
+  });
+  await page.getByRole('tab', { name: 'Conquistas', exact: true }).click();
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await expect(choices.first()).not.toBeChecked();
+  const otherTrophy = await choices.nth(1).getAttribute('data-trophy-choice');
+  await page.evaluate(id => {
+    // Another tab saved its own choice while this panel was open.
+    const key = 'nq-trophy-showcase:normal:visitor';
+    const hidden = JSON.parse(localStorage.getItem(key) ?? '[]');
+    localStorage.setItem(key, JSON.stringify([...hidden, id]));
+  }, otherTrophy);
+  await choices.first().check();
+  await expect(preview).toBeVisible();
+  await expect(choices.nth(1)).not.toBeChecked();
+  expect(await snapshot(page)).toEqual(before);
+});
+
 test('emblemas sem placa CSS e texto200% permanecem íntegros sem overflow',async({page})=>{
  const pane=await open(page);
  expect(await pane.locator('.nqd-badge-art').evaluateAll(els=>els.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'))).toBe(true);

@@ -306,6 +306,85 @@
     function boardGet() { return _boardCache || []; }
     function boardSave() {} // no-op, Supabase é o storage
 
+    function mountHardcoreHonorRoll(host) {
+      if (!host || host.childElementCount) return;
+      host.innerHTML = `
+        <details class="nq-honor-roll">
+          <summary>Membros honorários</summary>
+          <p>Jogadores com uma jornada Hardcore completa e vitória sobre o Arqui-Nefromante verificadas.</p>
+          <p class="nq-honor-roll-status" role="status" tabindex="-1"></p>
+          <ol class="nq-honor-roll-list" hidden></ol>
+        </details>`;
+      const details = host.firstElementChild;
+      const status = details.querySelector('[role="status"]');
+      const list = details.querySelector('ol');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'nq-honor-roll-retry';
+      retry.textContent = 'Tentar novamente';
+      const formatDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'America/Sao_Paulo' });
+      let activeRequest = null;
+
+      async function load() {
+        if (activeRequest || !details.open) return;
+        const request = new AbortController();
+        activeRequest = request;
+        const timeout = setTimeout(() => request.abort(), 8000);
+        const hadFocus = document.activeElement === retry;
+        if (hadFocus) status.focus({ preventScroll: true });
+        retry.remove();
+        list.hidden = true;
+        status.textContent = 'Carregando membros honorários…';
+        try {
+          const result = await fetch(
+            `${SUPA_URL}/rest/v1/hardcore_honor_roll?select=display_name,completed_at&order=completed_at.desc,display_name.asc&limit=50`,
+            { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` }, cache: 'no-store', signal: request.signal }
+          );
+          if (!result.ok) throw new Error('Lista indisponível');
+          const rows = await result.json();
+          if (activeRequest !== request || !details.open || !details.isConnected) return;
+          list.replaceChildren();
+          for (const row of rows) {
+            const time = new Date(row.completed_at);
+            const item = document.createElement('li');
+            const name = document.createElement('strong');
+            const date = document.createElement('time');
+            name.textContent = row.display_name;
+            date.dateTime = time.toISOString();
+            date.textContent = formatDate.format(time);
+            item.append(name, date);
+            list.append(item);
+          }
+          list.hidden = !rows.length;
+          status.textContent = rows.length
+            ? `${rows.length} ${rows.length === 1 ? 'vitória verificada' : 'vitórias verificadas mais recentes'}.`
+            : 'Nenhuma vitória verificada foi publicada.';
+        } catch {
+          if (activeRequest !== request || !details.open || !details.isConnected) return;
+          status.textContent = 'Não foi possível carregar os membros honorários.';
+          list.before(retry);
+        } finally {
+          clearTimeout(timeout);
+          if (activeRequest === request) activeRequest = null;
+        }
+      }
+
+      details.addEventListener('toggle', () => {
+        if (details.open) {
+          load();
+          return;
+        }
+        activeRequest?.abort();
+        activeRequest = null;
+        list.replaceChildren();
+        list.hidden = true;
+        status.textContent = '';
+        retry.remove();
+      });
+      retry.addEventListener('click', load);
+    }
+    window.mountHardcoreHonorRoll = mountHardcoreHonorRoll;
+
     let _lastBoardFetch = 0;
     let _boardFullData = [];
     let _boardDataMode = null;
@@ -685,9 +764,13 @@
     const root = document.getElementById('boardModal');
     const panel = root?.querySelector('.board-modal');
     if (!root || !panel) return;
+      mountHardcoreHonorRoll(panel.querySelector('[data-hardcore-honor-roll]'));
     const visible = el => el.isConnected && !el.classList.contains('hidden');
     const sync = () => {
-      if (!visible(root)) _invalidateBoardView();
+      if (!visible(root)) {
+        panel.querySelector('.nq-honor-roll')?.removeAttribute('open');
+        _invalidateBoardView();
+      }
       else if (typeof nqDialogo === 'function') nqDialogo(root, { painel: panel, visivel: visible });
     };
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });

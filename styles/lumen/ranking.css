@@ -200,3 +200,47 @@
 #nqDashboard[data-nq-ui="lumen"] .nqd-ranking-player strong,
 #nqDashboard[data-nq-ui="lumen"] .nqd-ranking-player small { display: block; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-ranking-table tbody tr.is-user td { border-color: rgba(var(--nqh-ouro-rgb), .55); background: rgba(var(--nqh-ouro-rgb), .1); }
+.nq-honor-roll {
+  margin:.65rem 0;
+  padding:0 .8rem;
+  border:1px solid #9eb4bf45;
+  border-radius:10px;
+  overflow-wrap:anywhere;
+}
+#boardModal .nq-honor-roll { margin-inline:1rem; }
+.nq-honor-roll summary {
+  min-height:44px;
+  padding:.62rem 0;
+  color:#e4cb86;
+  font-weight:650;
+  cursor:pointer;
+}
+.nq-honor-roll p { margin:0 0 .55rem; color:var(--txt, #e7e9ed); }
+.nq-honor-roll p:empty { display:none; }
+.nq-honor-roll-retry {
+  min-height:44px;
+  margin-bottom:.65rem;
+  padding:.4rem .65rem;
+  color:inherit;
+  background:transparent;
+  border:1px solid #9eb4bf75;
+  border-radius:6px;
+  cursor:pointer;
+}
+.nq-honor-roll-list {
+  max-height:min(12rem, 28dvh);
+  margin:.25rem 0 .7rem;
+  padding:0;
+  overflow:auto;
+  list-style:none;
+}
+.nq-honor-roll-list li {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:.25rem .75rem;
+  padding:.45rem .2rem;
+  border-top:1px solid #9eb4bf35;
+}
+.nq-honor-roll-list time { color:#b9c5ce; font-size:.85em; }

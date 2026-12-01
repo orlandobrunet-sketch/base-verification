@@ -5,7 +5,7 @@ import { chamberCatalog } from '../helpers/chamber-catalog';
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
 async function open(page: Page, id = 'aldric') {
-  await page.route('**/*', route => route.request().method() === 'GET' && new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
+  await page.route('**/*', route => route.request().method() === 'GET' && ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   await page.addInitScript(() => Math.random = () => 0.5);
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-portal-route="guest"]').click();
@@ -34,8 +34,12 @@ async function finish(page: Page, id = 'aldric', refuseSave = false) {
   }
 }
 
-test('resultado segue ao próximo caso salvo sem voltar ao catálogo nem pular com clique duplicado', async ({ page }) => {
+test('resultado segue ao próximo caso salvo sem voltar ao catálogo nem pular com clique duplicado', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   await open(page); await finish(page);
+  const result = page.locator('.ab-summary-title');
+  await expect(result).toBeFocused();
+  await expect(result).toBeInViewport();
   const next = page.locator('[data-ab-continue-case="mara"]');
   await expect(next).toBeVisible();
   const saved = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));

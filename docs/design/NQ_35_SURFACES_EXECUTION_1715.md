@@ -1,5 +1,7 @@
 # Execução das 35 superfícies — candidata 17.15
 
+**Consulta atual** · [Conferência reconciliada até a 17.53](NQ_35_SUPERFICIES_CONFERENCIA_1753.md). O registro abaixo preserva o estado da candidata em 13/11/2026.
+
 13/11/2026. O proprietário autorizou implementar o relatório e delegou a ordem das prioridades. Este ledger conserva os 35 fluxos do inventário e distingue mudanças aplicadas de trabalho ainda necessário. Uma linha não equivale a uma melhoria entregue ou a uma página integralmente certificada.
 
 Base publicada: 17.12, merge 06f27f1a6e77c58f8cbe5481d16a6adeae62bfaf. A candidata 17.13 não foi publicada após a CI1075. Os dois primeiros lotes foram reunidos na 17.14, HEAD bc2eec760e72e3e50b25ba13a182a647b20ecaca; sua CI1076 concluiu RED com duas falhas do seletor antigo109, quatro flaky e 265 skips. A publicação da 17.14 foi segurada pelo overflow real do rótulo Acertos na Derrota em 320 px/fonte raiz de 32 px. A continuidade passa à candidata 17.15 no mesmo PR967, ainda sem publicação. O CSS mínimo foi integrado após 2/2 percursos completos, com bump 17.15 aplicado; os gates do HEAD final permanecem pendentes. As seis provas anteriores do menu R3 continuam válidas apenas para seu recorte e condições registrados.

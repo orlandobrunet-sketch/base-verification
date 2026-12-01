@@ -5,6 +5,50 @@
   <script>
     // Decide before the first paint: a returning session must not visit the Portal on its way to the Atrium.
     (function () {
+      // O Portal aparece antes dos scripts deferidos. Conserva a escolha feita nesse intervalo.
+      var pendingRoute = null;
+      var pendingMessage = 'Preparando o acesso…';
+      function portalRouteAvailable(button) {
+        return button && button.isConnected && !button.disabled &&
+          !button.closest('[hidden], [inert]') && button.getClientRects().length &&
+          getComputedStyle(button).visibility === 'visible';
+      }
+      function takePendingPortalRoute() {
+        var route = pendingRoute;
+        pendingRoute = null;
+        portalObserver.disconnect();
+        if (route?.status?.textContent === pendingMessage) route.status.textContent = route.previous;
+        return route;
+      }
+      var portalObserver = new MutationObserver(function () {
+        if (pendingRoute && !portalRouteAvailable(pendingRoute.button)) takePendingPortalRoute();
+      });
+      function rememberPortalRoute(event) {
+        var button = event.target.closest?.('button, a[href], [role="button"]');
+        if (!button?.closest('#landingScreen') || !portalRouteAvailable(button)) return;
+        if (!button.matches('#portalMain button[data-portal-route]')) {
+          if (pendingRoute) takePendingPortalRoute();
+          return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        var status = document.getElementById('portalRouteStatus');
+        pendingRoute = { button: button, status: status, previous: pendingRoute?.previous ?? status?.textContent };
+        portalObserver.observe(button.closest('#landingScreen'), { attributes: true, attributeFilter: ['class', 'hidden', 'inert', 'style'] });
+        if (status) status.textContent = pendingMessage;
+      }
+      document.addEventListener('click', rememberPortalRoute, true);
+      document.addEventListener('DOMContentLoaded', function () {
+        document.removeEventListener('click', rememberPortalRoute, true);
+        var route = takePendingPortalRoute();
+        if (!portalRouteAvailable(route?.button)) return;
+        if (typeof window[route.button.dataset.action] === 'function') {
+          route.button.click();
+        } else if (route.status) {
+          route.status.textContent = 'O acesso não carregou. Recarregue a página para tentar novamente.';
+        }
+      }, { once: true });
+
       var query = new URLSearchParams(location.search);
       var callback = query.has('code') || query.has('token_hash') || query.has('error') ||
         /(?:^#|&)(?:access_token|refresh_token|error)=/.test(location.hash);
@@ -95,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.53',
+          release: 'nefroquest@17.55',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -179,8 +223,8 @@
   <link rel="stylesheet" href="styles/lumen/cinemamotion.css?v=16.42">
   <link rel="stylesheet" href="styles/lumen/bossfinishing.css?v=17.17">
   <link rel="stylesheet" href="styles/lumen/ritual.css?v=17.24">
-  <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.34">
+  <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.55">
+  <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.55">
   <link rel="stylesheet" href="styles/lumen/oracle.css?v=16.25">
   <link rel="stylesheet" href="styles/lumen/chamber-desktop.css?v=17.03">
   <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.16">
@@ -1536,6 +1580,7 @@
           <tbody id="boardBody"></tbody>
         </table>
       </div>
+      <div data-hardcore-honor-roll></div>
       <div class="board-footer">
         <span id="boardLastUpdate" class="board-update-time"></span>
         <button type="button" id="boardRefresh" class="btn-board-refresh" title="Atualizar ranking">
@@ -1897,14 +1942,14 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.53"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.55"></script>
   <script defer src="data/question-revision-history.js?release=17.53"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
   <script defer src="js/utils.js?v=17.52"></script>
   <script defer src="js/audio.js?v=16.28"></script>
-  <script defer src="js/leaderboard.js?v=17.15"></script>
+  <script defer src="js/leaderboard.js?v=17.55"></script>
   <script defer src="js/study-mode.js?v=17.52"></script>
   <script defer src="js/game.js?v=17.53"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BEShig3Nuyd6QFD3pFk4H01-yy17a9gDc3XCpVFRphmVI9HxXlTZRxypO8icYfqjV0-BUQoFbLVrxpn1c4pZItQ';</script>
@@ -1932,7 +1977,7 @@
   <script defer src="js/chamber-art.js?v=17.03"></script>
   <script defer src="js/chamber-expansion.js?v=17.06"></script>
   <script defer src="js/chamber-workspace.js?v=17.16"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.46"></script>
+  <script defer src="js/minigame-acidbase.js?v=17.55"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=16.43"></script>
@@ -1941,7 +1986,7 @@
   <script defer src="js/changelog.js?v=17.15"></script>
   <script defer src="js/equipment-preview.js?v=16.62"></script>
   <script defer src="js/dashboard-skills.js?v=17.15"></script>
-  <script defer src="js/dashboard.js?v=17.50"></script>
+  <script defer src="js/dashboard.js?v=17.55"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

@@ -1281,6 +1281,59 @@
     `;
   }
 
+  function _trophyShowcaseKey() {
+    const domain = _dashboardBinding?.domain || 'normal';
+    const owner = _dashboardBinding?.owner ?? (typeof _currentSaveOwner === 'function' ? _currentSaveOwner() : null);
+    return `nq-trophy-showcase:${domain}:${owner || 'visitor'}`;
+  }
+
+  function _hiddenTrophies(key) {
+    const saved = _readJson(key, [], true);
+    return new Set(Array.isArray(saved) ? saved.filter(item => typeof item === 'string') : []);
+  }
+
+  function _wireTrophyShowcase(root) {
+    const showcase = root.querySelector('.nqd-trophy-showcase');
+    if (!showcase) return;
+    const binding = _dashboardBinding;
+    const choices = [...showcase.querySelectorAll('input[data-trophy-choice]')];
+    if (!choices.length) return;
+    const key = _trophyShowcaseKey();
+    const notice = showcase.querySelector('[role="status"]');
+    const editor = showcase.querySelector('#nqdTrophyChoices');
+    const toggle = showcase.querySelector('[aria-controls="nqdTrophyChoices"]');
+    toggle.addEventListener('click', () => {
+      const expanded = editor.hidden;
+      editor.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+    });
+    showcase.addEventListener('change', event => {
+      if (!choices.includes(event.target)) return;
+      const choice = event.target;
+      if (!_dashboardBindingCurrent(binding) || window.isProgressSandbox?.()) {
+        choice.checked = !choice.checked;
+        return;
+      }
+      const hidden = _hiddenTrophies(key);
+      if (choice.checked) hidden.delete(choice.dataset.trophyChoice);
+      else hidden.add(choice.dataset.trophyChoice);
+      try {
+        localStorage.setItem(key, JSON.stringify([...hidden]));
+      } catch {
+        choice.checked = !choice.checked;
+        notice.textContent = 'Não foi possível salvar sua seleção neste aparelho.';
+        return;
+      }
+      choices.forEach(item => { item.checked = !hidden.has(item.dataset.trophyChoice); });
+      showcase.querySelectorAll('[data-trophy-item]').forEach(item => {
+        item.hidden = hidden.has(item.dataset.trophyItem);
+      });
+      notice.textContent = choices.every(item => !item.checked)
+        ? 'Vitrine vazia. Marque um troféu para exibi-lo.'
+        : 'Seleção salva neste aparelho.';
+    });
+  }
+
   function _tabAchievements(data) {
     const achievements = typeof ACHIEVEMENTS_LIST !== 'undefined' && Array.isArray(ACHIEVEMENTS_LIST) ? ACHIEVEMENTS_LIST : [];
     const achievementIds = new Set(achievements.map(achievement => achievement.id));
@@ -1326,8 +1379,9 @@
     const ownedBadges = BADGE_MILESTONES.filter(badge => correctTotal >= badge.required ||
       (badgeHistory && typeof badgeHistory === 'object' && !Array.isArray(badgeHistory) && badgeHistory[badge.id]));
     const ownedTrophies = cardModels.filter(model => model.isUnlocked);
-    const showcase = [...ownedBadges.map(badge => ({ name: badge.name, source: `assets/badges/badge${badge.id}.webp`, attribute: `data-badge-preview="${badge.id}"`, kind: 'Selo da jornada' })),
-      ...ownedTrophies.map(({achievement}) => ({ name: achievement.name, source: `assets/achievements/${ACHIEVEMENT_ART[achievement.id]}.webp`, attribute: `data-achievement-preview="${achievement.id}"`, kind: 'Conquista do perfil' }))];
+    const showcase = [...ownedBadges.map(badge => ({ id: `badge-${badge.id}`, name: badge.name, source: `assets/badges/badge${badge.id}.webp`, attribute: `data-badge-preview="${badge.id}"`, kind: 'Selo da jornada' })),
+      ...ownedTrophies.map(({achievement}) => ({ id: `achievement-${achievement.id}`, name: achievement.name, source: `assets/achievements/${ACHIEVEMENT_ART[achievement.id]}.webp`, attribute: `data-achievement-preview="${achievement.id}"`, kind: 'Conquista do perfil' }))];
+    const hiddenShowcase = _hiddenTrophies(_trophyShowcaseKey());
     const categories = [...new Set(achievements.map(achievement => _achievementCategory(achievement.id)))];
 
     return `
@@ -1347,8 +1401,18 @@
         </section>
 
         <section class="nqd-trophy-showcase" aria-labelledby="nqdTrophyShowcaseTitle">
-          <header><div><span class="nqd-eyebrow nqd-eyebrow--reward">O que você já conquistou</span><h2 id="nqdTrophyShowcaseTitle">Sua vitrine</h2></div><span>${ownedBadges.length} de 5 selos · ${unlocked.size} de ${achievements.length} conquistas</span></header>
-          ${showcase.length ? `<ul>${showcase.map(trophy => `<li><button type="button" data-action="_dashAchievementDetail" data-pass-this="1" ${trophy.attribute} aria-label="${_escape(trophy.name)} — conquistado — ampliar arte e requisito"><img src="${_escape(trophy.source)}" alt="" width="512" height="512" decoding="async"><span>${_escape(trophy.name)}</span><small>${trophy.kind}</small></button></li>`).join('')}</ul>` : '<p class="nqd-trophy-empty">Seu primeiro troféu terá lugar aqui. O próximo selo começa com 20 acertos na mesma jornada.</p>'}
+          <header>
+            <h2 id="nqdTrophyShowcaseTitle">Meus Troféus</h2>
+            <span>${ownedBadges.length} de 5 selos · ${unlocked.size} de ${achievements.length} conquistas</span>
+            ${showcase.length ? '<button type="button" class="nqd-trophy-edit" aria-expanded="false" aria-controls="nqdTrophyChoices">Escolher troféus</button>' : ''}
+          </header>
+          ${showcase.length ? `
+            <div id="nqdTrophyChoices" class="nqd-trophy-choices" hidden>
+              ${showcase.map(trophy => `<label><input type="checkbox" data-trophy-choice="${trophy.id}"${hiddenShowcase.has(trophy.id) ? '' : ' checked'}> ${_escape(trophy.name)}</label>`).join('')}
+            </div>
+            <p class="nqd-trophy-selection-status" role="status">${showcase.every(trophy => hiddenShowcase.has(trophy.id)) ? 'Vitrine vazia. Marque um troféu para exibi-lo.' : ''}</p>
+            <ul>${showcase.map(trophy => `<li data-trophy-item="${trophy.id}"${hiddenShowcase.has(trophy.id) ? ' hidden' : ''}><button type="button" data-action="_dashAchievementDetail" data-pass-this="1" ${trophy.attribute} aria-label="${_escape(trophy.name)} — conquistado — ampliar arte e requisito"><img src="${_escape(trophy.source)}" alt="" width="512" height="512" decoding="async"><span>${_escape(trophy.name)}</span><small>${trophy.kind}</small></button></li>`).join('')}</ul>
+          ` : '<p class="nqd-trophy-empty">Seu primeiro troféu terá lugar aqui. O próximo selo começa com 20 acertos na mesma jornada.</p>'}
         </section>
 
         <div class="nqd-badge-path-header"><h2>Caminho dos 100 acertos</h2><span>na jornada atual</span></div>
@@ -1696,6 +1760,7 @@
           <label class="nqd-search">${_svg('search')}<span class="nqd-sr-only">Buscar jogador</span><input id="nqDashLbSearch" type="search" placeholder="Buscar jogador" autocomplete="off"></label>
         </div>
         <div class="nqd-ranking-wrap nqd-ranking-table-wrap" id="nqDashLbWrap"><div class="nqd-ranking-state">O ranking será carregado ao abrir esta área.</div></div>
+        <div data-hardcore-honor-roll></div>
       </section>
     `;
   }
@@ -1810,6 +1875,7 @@
       });
     }
     if (tabId === 'ranking' && !_rankingLoaded) _loadRanking(false);
+    if (tabId !== 'ranking') root.querySelector('.nq-honor-roll')?.removeAttribute('open');
     if (tabId === 'skills') window.NQDashboardSkills.activate(root);
     window.prepareAchievementCollectionLayout?.(tabId === 'achievements' ? root.querySelector('.nqd-achievement-grid') : null);
   }
@@ -1965,6 +2031,8 @@
   }
 
   function _wireDashboard(root) {
+    _wireTrophyShowcase(root);
+    window.mountHardcoreHonorRoll?.(root.querySelector('[data-hardcore-honor-roll]'));
     const suggestion = document.querySelector('#bibliotecaModal .bib-suggest-section');
     const suggestionHost = root.querySelector('[data-library-suggestion]');
     if (suggestion && suggestionHost) {

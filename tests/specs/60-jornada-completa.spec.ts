@@ -89,8 +89,12 @@ const visivel = async (page: Page, sel: string) =>
   ).catch(() => false));
 
 /** Percorre a jornada inteira, parando em cada emenda. */
-async function percorrer(page: Page, aoChegar?: (etapa: string) => Promise<void>) {
-  await page.goto('/jogar/', { waitUntil: 'load' });
+async function percorrer(
+  page: Page,
+  aoChegar?: (etapa: string) => Promise<void>,
+  portalAberto = false,
+) {
+  if (!portalAberto) await page.goto('/jogar/', { waitUntil: 'load' });
   await expect(page.locator(PASSOS.portal)).toBeVisible({ timeout: 20000 });
   await aoChegar?.('portal');
 
@@ -128,6 +132,38 @@ async function percorrer(page: Page, aoChegar?: (etapa: string) => Promise<void>
 }
 
 test.describe('A jornada completa, do portal à retomada', () => {
+  test('Home responde à dúvida do visitante e o CTA leva à primeira questão', async ({ page, baseURL }) => {
+    test.setTimeout(180000);
+    const portalPublico = 'https://nefroquest.com/jogar/';
+    const portalDoTeste = new URL('/jogar/', baseURL).href;
+    if (portalDoTeste !== portalPublico) {
+      // Mantém o href público e usa a mesma cópia local servida no restante do teste.
+      await page.route(portalPublico, route => route.fulfill({
+        status: 302,
+        headers: { location: portalDoTeste },
+      }));
+    }
+    await page.goto('/');
+    const ajuda = page.locator('#duvidas details').filter({
+      hasText: 'Posso testar sem criar uma conta?',
+    });
+    const pergunta = ajuda.locator('summary');
+    await pergunta.focus();
+    await page.keyboard.press('Enter');
+    await expect(ajuda).toHaveAttribute('open', '');
+    await expect(ajuda.getByText(/O modo visitante permite experimentar/)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(ajuda).not.toHaveAttribute('open', '');
+    await expect(pergunta).toBeFocused();
+
+    const comecar = page.getByRole('link', { name: 'Começar grátis', exact: true }).first();
+    await expect(comecar).toHaveAttribute('href', portalPublico);
+    await comecar.click();
+    await expect(page).toHaveURL(portalDoTeste);
+    await percorrer(page, undefined, true);
+    await expect(page.locator('#options .option')).toHaveCount(4);
+  });
+
   for (const [nome, largura] of [['desktop', 1280], ['celular', 390]] as const) {
     test(`chega ao jogo pelo caminho do usuário — ${nome}`, async ({ page }) => {
       test.setTimeout(180000);
@@ -170,19 +206,26 @@ test.describe('A jornada completa, do portal à retomada', () => {
     expect(semVolta, `etapas sem saída visível: ${semVolta.join(', ')}`).toEqual([]);
   });
 
-  test('responder leva a feedback, e a Central abre de dentro do jogo', async ({ page }) => {
+  test('responder leva ao feedback e o Painel devolve o foco à jornada', async ({ page }) => {
     test.setTimeout(180000);
     await percorrer(page);
 
+    const questao = await page.locator('#question').textContent();
     await page.locator('#options .option').first().click();
-    await expect(page.locator('#feedback, .feedback')).toBeVisible({ timeout: 15000 });
+    const feedback = page.locator('#feedback, .feedback');
+    await expect(feedback).toBeVisible({ timeout: 15000 });
 
-    await page.evaluate(() => (window as any).openDashboard());
+    const painel = page.locator('.dock-btn[data-action="openDashboard"]:visible, .mdock-btn[data-action="openDashboard"]:visible');
+    // Um toque nem sempre dá foco por padrão. Define a origem também para teclado.
+    await painel.focus();
+    await painel.click();
     await expect(page.locator('#nqDashboard[data-dashboard-state="ready"]')).toBeVisible({ timeout: 25000 });
-    await page.locator('#nqDashboard [data-action="closeDashboard"]').first().click();
+    await page.locator('#nqDashboard').getByRole('button', { name: 'Voltar à questão', exact: true }).first().click();
     await expect(page.locator('#nqDashboard')).toHaveCount(0);
-    // Fechar a Central devolve ao jogo, não ao portal.
     await expect(page.locator(PASSOS.jogo)).toBeVisible();
+    await expect(page.locator('#question')).toHaveText(questao ?? '');
+    await expect(feedback).toBeVisible();
+    await expect(painel).toBeFocused();
   });
 
   test('recarregar no meio devolve ao Átrio com a jornada retomável', async ({ page }) => {
@@ -235,6 +278,58 @@ test.describe('A jornada completa, do portal à retomada', () => {
  * que a jornada precisa ter para ser percorrível sem mouse e sem animação.
  */
 test.describe('A jornada sem mouse e sem animação', () => {
+  for (const caso of ['visitante', 'email', 'oculto', 'privacidade'] as const) test(
+    `Portal com autenticação atrasada respeita a intenção de ${caso}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      (window as any).__guestEntries = 0;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (this === localStorage && key === 'nq_guest_mode' && value === '1') (window as any).__guestEntries++;
+        return setItem.call(this, key, value);
+      };
+    });
+    let liberarAuth!: () => void;
+    const bloqueio = new Promise<void>(resolve => { liberarAuth = resolve; });
+    await page.route('**/js/auth.js?*', async route => {
+      await bloqueio;
+      await route.continue();
+    });
+    const privacidade = page.getByRole('region', { name: 'Política de privacidade' });
+    try {
+      await page.goto('/jogar/', { waitUntil: 'commit' });
+      const visitante = page.locator('[data-portal-route="guest"]');
+      await expect(visitante).toBeEnabled();
+      await visitante.click();
+      if (caso === 'visitante') await visitante.press('Enter');
+      if (caso === 'email') await page.locator('[data-portal-route="email"]').click();
+      if (caso === 'oculto') {
+        const portal = page.locator('#landingScreen');
+        await portal.evaluate(el => el.classList.add('hidden'));
+        await expect(visitante).toBeHidden();
+        await portal.evaluate(el => el.classList.remove('hidden'));
+        await expect(visitante).toBeVisible();
+      }
+      if (caso === 'privacidade') {
+        await page.waitForFunction(() => typeof (window as any).showPrivacyPolicy === 'function');
+        await page.locator('#landingScreen .nql-portal__footer [data-action="showPrivacyPolicy"]').click();
+        await expect(privacidade).toBeFocused();
+      }
+      expect(await page.evaluate(() => typeof (window as any).playAsGuest)).toBe('undefined');
+    } finally {
+      liberarAuth();
+    }
+    await page.waitForLoadState('domcontentloaded');
+    if (caso === 'visitante') {
+      await expect(page.locator(PASSOS.atrio)).toBeVisible();
+      await expect(page.locator(PASSOS.portal)).toBeHidden();
+    } else {
+      await expect(page.locator(PASSOS.atrio)).toBeHidden();
+      if (caso === 'email') await expect(page.locator('#authEmail')).toBeFocused();
+      if (caso === 'privacidade') await expect(privacidade).toBeFocused();
+    }
+    expect(await page.evaluate(() => (window as any).__guestEntries)).toBe(caso === 'visitante' ? 1 : 0);
+  });
+
   test('dá para sair do Portal só com o teclado', async ({ page }) => {
     test.setTimeout(180000);
     await page.goto('/jogar/', { waitUntil: 'load' });
