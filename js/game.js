@@ -2699,6 +2699,7 @@
           const before=window.NQNormalProgress.authority.fingerprint();
           const remote=cloud.ownerAuthority;
           const known=_cloudCheckpoint(_currentSaveOwner())?.authorityBase;
+          const remoteFingerprint=remote ? window.NQCloudAuthority.fingerprint(remote.state) : null;
           if (!remote) {
             if (window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true) throw Error('CLOUD_GUARD_REQUIRED');
             const source=window.NQNormalProgress.envelope().source;
@@ -2710,8 +2711,9 @@
             // Only a verified identical legacy ancestor can be upgraded. No union
             // or timestamp selection is allowed for this first authority push.
             cloud={...cloud};delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
-          } else if (remote && known && window.NQCloudAuthority.fingerprint(remote.state)===known) {
-            // Remote ancestor is unchanged: preserve newer local work for CAS push.
+          } else if ((known && remoteFingerprint===known) ||
+              (!known && _matchesFirstJourneyCloudAncestor(remote, remoteFingerprint))) {
+            // Keep the newer local journey so the normal versioned write can send it.
             cloud={...cloud};delete cloud.ownerAuthority;delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
           } else cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true}).remaining;
           if (window.NQNormalProgress.authority.fingerprint() !== before) {
@@ -2897,6 +2899,25 @@
         try { localStorage.setItem('nefroquest-sr-data', JSON.stringify(mergedSR)); } catch(e) { persisted = false; console.error('[NQ] saveSRData (cloud merge) failed', e); }
       }
       return persisted;
+    }
+
+    function _matchesFirstJourneyCloudAncestor(remote, remoteFingerprint) {
+      const owner = _currentSaveOwner();
+      if (!owner || window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true ||
+          remote.format !== 'nq-owner-authority-v1') return false;
+
+      const fingerprint = window.NQCloudAuthority.fingerprint;
+      const empty = {protocol:1, owner, resetEpoch:0, save:null, collections:{articles:[], knowledge:0},
+        receipts:[], tombstone:{reason:'empty', epoch:0}};
+      if (remoteFingerprint !== fingerprint(empty)) return false;
+
+      // The empty write can reach the server after starting a journey invalidates
+      // its response. Only reuse an ancestor proved by the original local transition.
+      const progress = window.NQNormalProgress;
+      const first = progress.envelope().source.transitionJournal?.[0];
+      if (first?.after?.tombstone?.reason !== 'journey' || fingerprint(first.before) !== remoteFingerprint) return false;
+      const {transitionPath} = progress.exportCloud({base:remoteFingerprint});
+      return Array.isArray(transitionPath) && transitionPath.length > 0;
     }
     window._mergeCloudProgress = _mergeCloudProgress;
 

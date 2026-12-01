@@ -122,6 +122,103 @@ test('real game rereads the cloud checkpoint after PT409 before retrying local p
  } finally { await f.n.release(); }
 });
 
+test('a fresh account can upload its first journey after the empty cloud write outlives its binding', async () => {
+ const f = await fixture({canonicalRaw: 'null'});
+ try {
+  let row = {game_progress_version: 0, game_progress: null};
+  let confirmEmptyWrite;
+  const guardedVersions = [];
+  const writes = [];
+  const statuses = [];
+  let conflicts = 0;
+  const client = {from(table) {
+   assert.equal(table, 'profiles');
+   let candidate, expectedVersion;
+   return {
+    update(value) { candidate = copy(value); return this; },
+    eq(field, value) {
+     if (field === 'id') assert.equal(value, 'u');
+     else { assert.equal(field, 'game_progress_version'); expectedVersion = value; }
+     return this;
+    },
+    select() { return this; },
+    async single() { return {data: copy(row), error: null}; },
+    maybeSingle() {
+     assert.equal(expectedVersion, row.game_progress_version);
+     assert.equal(candidate.game_progress_version, expectedVersion + 1);
+     guardedVersions.push(expectedVersion);
+     writes.push(candidate);
+     row = candidate;
+     const result = {data: {game_progress_version: candidate.game_progress_version}, error: null};
+     return expectedVersion === 0 ? new Promise(resolve => { confirmEmptyWrite = () => resolve(result); }) : Promise.resolve(result);
+    }
+   };
+  }};
+  Object.assign(f.ctx, {_supaClient: client, _authSessionEpoch: 1, _normalJourneyStaging: false,
+   _pilotAnswerTransaction: null, _characterCloudConflict: false, _cloudReadFlight: null, _cloudConflict: null,
+   _authorityCloudDeferred: new Map(), _scheduleCloudSync() {}, _cloudStatus: text => statuses.push(text),
+   _showCloudProgressConflict() { conflicts++; }, NQAuthorityCloudDecision: require('../../js/authority-cloud-decision.js')});
+  for (const [start, end] of [
+   ['    function _cloudBinding()', '    function _cloudStatus('],
+   ['    function _canSyncLocalProgress(', '    function _writeSaveTombstone('],
+   ['    async function _readCloudProgress(', '    function _reconcileCloudProgress('],
+   ['    async function _loadProgressFromCloud(', '    // Atualiza o bloco']
+  ]) vm.runInContext(section(start, end), f.ctx);
+
+  assert.equal(await f.ctx._loadProgressFromCloud({forSync: true}), true);
+  const firstWrite = f.ctx._commitCloudProgress(f.ctx._cloudBinding(), 0, f.build());
+  assert.equal(row.game_progress.ownerAuthority.state.save, null);
+  f.ctx._progressEpoch++;
+  f.n.startJourney({...f.initial, journeyId: 'first-journey', difficulty: 'easy', correctTotal: 0, xp: 0});
+  const continued = {...f.n.loadSave(), correctTotal: 1, xp: 31, gold: 44, currentQuestionId: 'next-question'};
+  f.n.save(continued);
+  confirmEmptyWrite();
+  assert.equal(await firstWrite, 'obsolete');
+  assert.equal(f.ctx._cloudCheckpoint('u').authorityBase, null);
+  assert.doesNotMatch(statuses.join(' '), /Salvo na nuvem/);
+
+  await f.n.release();
+  await f.n.bootstrap();
+  assert.equal(await f.ctx._pushCloudProgress(f.ctx._cloudBinding()), true);
+  assert.equal(conflicts, 0);
+  assert.deepEqual(guardedVersions, [0, 1]);
+  const uploaded = writes[1].game_progress.ownerAuthority;
+  const empty = writes[0].game_progress.ownerAuthority.state;
+  assert.equal(uploaded.base, cloud.fingerprint(empty));
+  assert.equal(cloud.fingerprint(uploaded.transitionPath[0]), cloud.fingerprint(empty));
+  assert.deepEqual(uploaded.transitionPath.at(-1).save, continued);
+  assert.deepEqual(f.n.loadSave(), continued);
+  assert.equal(f.ctx._cloudCheckpoint('u').version, 2);
+  assert.equal(statuses.at(-1), 'Salvo na nuvem');
+ } finally { await f.n.release(); }
+});
+
+test('first journey recovery leaves distinct or previously synchronized branches untouched', async () => {
+ const variants = [
+  ['intentional reset', state => { state.resetEpoch = 1; state.tombstone = {reason: 'reset', epoch: 1}; }],
+  ['another owner', state => { state.owner = 'other'; }],
+  ['existing collection', state => { state.collections.articles = [3]; }],
+  ['independent journey', (state, f) => {
+   state.save = {...f.initial, journeyId: 'another-journey'};
+   state.resetEpoch = 1;
+   state.tombstone = {reason: 'journey', epoch: 1};
+  }],
+  ['a different known cloud ancestor', (_state, f) => f.remember({version: 1, progress: f.build()})]
+ ];
+ for (const [name, change] of variants) {
+  const f = await fixture({canonicalRaw: 'null'});
+  try {
+   const remote = {version: 2, progress: f.build()};
+   f.n.startJourney({...f.initial, journeyId: 'local-journey'});
+   f.n.save({...f.n.loadSave(), xp: 31});
+   change(remote.progress.ownerAuthority.state, f);
+   const before = [...f.map];
+   assert.equal(f.reconcile(remote), false, name);
+   assert.deepEqual([...f.map], before, name);
+  } finally { await f.n.release(); }
+ }
+});
+
 test('raw-null migration cannot use unowned source collections to overwrite legacy cloud',async()=>{const f=await fixture({canonicalRaw:'null'});try{const before=[...f.map];assert.equal(f.reconcile({version:4,progress:{save:null,unlockedArticles:[3]}}),false,'Unowned source articles are not proof of an identical cloud ancestor');assert.deepEqual([...f.map],before);}finally{await f.n.release();}});
 test('real game cloud guard remains fail-closed when deployment gate is off',async()=>{const f=await fixture();try{const remote=f.build(),before=[...f.map];f.ctx.NQ_OWNER_CLOUD_GUARD_VERIFIED=false;assert.throws(()=>f.build(),e=>e.code==='CLOUD_GUARD_REQUIRED');assert.equal(f.reconcile({version:1,progress:remote}),false);assert.deepEqual([...f.map],before);}finally{await f.n.release();}});
 test('real cloud loader acquires retired authority before any legacy reconcile or empty marker write',async()=>{

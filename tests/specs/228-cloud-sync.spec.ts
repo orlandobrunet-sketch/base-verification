@@ -292,8 +292,34 @@ test('gravações concorrentes preservam cada jornada até resolver o conflito',
     expect(await saved(losingPage)).toMatchObject({ xp: loser.xp, gold: loser.gold, correctTotal: loser.correctTotal });
     const dialog = losingPage.getByRole('dialog', { name: 'Sincronização da jornada' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Usar jornada deste aparelho', exact: true })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Usar jornada da nuvem', exact: true }).click();
+    await losingPage.setViewportSize(isMobile ? { width: 375, height: 420 } : { width: 580, height: 500 });
+    await expect(dialog.locator('[data-cloud-summary="local"]')).toContainText(`${loser.correctTotal} acertos`);
+    await expect(dialog.locator('[data-cloud-summary="remote"]')).toContainText(`${winner.correctTotal} acertos`);
+    const layout = await dialog.evaluate(overlay => {
+      const card = overlay.querySelector<HTMLElement>('.cloud-conflict-card')!;
+      const bounds = card.getBoundingClientRect();
+      return {
+        opaqueCard: getComputedStyle(card).backgroundColor.startsWith('rgb('),
+        dimmedBackdrop: getComputedStyle(overlay).backgroundColor !== 'rgba(0, 0, 0, 0)',
+        coversBackground: document.elementFromPoint(1, 1) === overlay,
+        fits: bounds.left > 0 && bounds.right < innerWidth && bounds.top > 0 && bounds.bottom < innerHeight,
+        noHorizontalScroll: card.scrollWidth <= card.clientWidth,
+      };
+    });
+    expect(layout).toEqual({ opaqueCard: true, dimmedBackdrop: true, coversBackground: true, fits: true, noHorizontalScroll: true });
+    const chooseLocal = dialog.getByRole('button', { name: 'Usar jornada deste aparelho', exact: true });
+    const chooseRemote = dialog.getByRole('button', { name: 'Usar jornada da nuvem', exact: true });
+    await expect(chooseLocal).toBeVisible();
+    if (isMobile) {
+      await losingPage.setViewportSize({ width: 375, height: 270 });
+      const card = dialog.locator('.cloud-conflict-card');
+      expect(await card.evaluate(panel => panel.scrollHeight > panel.clientHeight)).toBe(true);
+    }
+    await chooseLocal.focus();
+    await expect(chooseLocal).toBeInViewport();
+    await losingPage.keyboard.press('Tab');
+    await expect(chooseRemote).toBeFocused();
+    await chooseRemote.click();
     await expect(dialog).toBeHidden();
     const resume = losingPage.getByRole('button', { name: /Retomar jornada/ });
     await expect(resume).toBeVisible();
