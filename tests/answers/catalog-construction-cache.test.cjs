@@ -179,8 +179,24 @@ test('async and sync published catalogs retain every current and historical valu
     historicalProfiles++;
   }
   assert.equal(authors.length, 722); assert.equal(currentProfiles, 2888);
-  assert.equal(history.length, 510); assert.equal(historicalProfiles, 2040);
+  assert.equal(history.length, 512); assert.equal(historicalProfiles, 2048);
   assert.equal(Object.keys(references).length, 406);
   assert.deepEqual(history.filter(archived => archived.release === '17.25').map(archived => archived.qid).sort(),
     ['b35be598', 'e0853fac', 'ebea50d5']);
+});
+
+test('FGF23 retains its competency and previous wording after removing the title and length cues', () => {
+  const {readFileSync} = require('node:fs');
+  const {runInNewContext} = require('node:vm');
+  const builder = require('../../tools/build-question-revision-manifest.cjs');
+  const history = require('../../data/question-revision-history.js');
+  const current = builder.load('data/topics.js', 'topics').find(question => question.qid === 'efba1640');
+  const previous = history.find(record => record.release === '17.50' && record.qid === current.qid).author;
+  const taxonomy = readFileSync(require.resolve('../../data/competencies.js'), 'utf8');
+  const bucket = question => Array.from(runInNewContext(taxonomy + '\nnqBuildCompIndex(); nqGetCompIds(topics[0].qid);', {topics: [question]}));
+  assert.deepEqual(bucket(previous), ['el_mineral_osseo']);
+  assert.deepEqual(bucket(current), bucket(previous));
+  assert.equal(current.ans, previous.ans);
+  assert.equal(current.opts[current.ans], 'Elevação do FGF23');
+  assert.equal(previous.opts[previous.ans].length, 59);
 });

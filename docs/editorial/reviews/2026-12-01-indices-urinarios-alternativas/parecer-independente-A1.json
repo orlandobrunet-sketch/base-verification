@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 1,
+  "title": "Parecer independente A1 sobre índices urinários na LRA pós-operatória",
+  "reviewedOn": "2026-12-01",
+  "role": "revisor independente da autoria",
+  "baseRelease": "17.53",
+  "baseCommit": "10e02c8ba3bbdcefc8d34c883951849a6790e79c",
+  "basePullRequest": 999,
+  "baseTree": "71921aa9a003d8859795b28d39bac91608ea0edc",
+  "proposal": {
+    "qid": "3a199ab0",
+    "afterHash": "bd90d2883b37cce3b2319725042164889cab56f07dc703a2187aaf7b4e17d9aa",
+    "exactChangedFields": [
+      "q",
+      "opts",
+      "exp"
+    ],
+    "hashMethod": "SHA-256 de JSON.stringify em UTF-8. Revisões de autoria, registro, origem e referência foram calculadas pelo construtor canônico."
+  },
+  "editorialReferences": [
+    "Skill revisar-nefroquest, contrato de saída e protocolo operacional de verificação",
+    "NQ Editorial Handbook v1 §§4–10 e 12–19, incluindo §18.5",
+    "NQ Knowledge Model v1 §§3.2, 8 e 10–11",
+    "Anexo C de Nefrologia §§C.1–C.2 e C.4–C.7"
+  ],
+  "evidence": [
+    {
+      "id": "abdelhafez-fena-2022",
+      "citation": "Abdelhafez M et al. Diagnostic Performance of Fractional Excretion of Sodium for the Differential Diagnosis of Acute Kidney Injury: A Systematic Review and Meta-Analysis. Clin J Am Soc Nephrol. 2022;17(6):785–797.",
+      "doi": "10.2215/CJN.14561121",
+      "pmid": "35545442",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9269645/",
+      "fullTextAccess": "https://dspace.alquds.edu/server/api/core/bitstreams/8bede281-607a-444e-a35d-c2a2af212c7d/content",
+      "locators": [
+        "Synthesis of Results",
+        "Results of Subgroup Analysis",
+        "Table 3",
+        "Discussion"
+      ],
+      "findings": [
+        "O limiar de 1% foi analisado especificamente. O desempenho piorou sob diuréticos. A especificidade agrupada foi de 54% entre pacientes em uso de diuréticos, em cinco estudos com 238 pessoas. O índice obtido após furosemida não basta para diagnosticar lesão tubular."
+      ]
+    },
+    {
+      "id": "abdelhafez-feurea-2024",
+      "citation": "Abdelhafez MO et al. Utility of fractional excretion of urea in acute kidney injury with comparison to fractional excretion of sodium: A systematic review and meta-analysis. Am J Med Sci. 2024;368(3):224–234.",
+      "doi": "10.1016/j.amjms.2024.04.021",
+      "pmid": "38768779",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38768779/",
+      "locators": [
+        "Resumo estruturado do artigo original, Methods, Results e Conclusions"
+      ],
+      "findings": [
+        "Para FEureia acima de 35%, as estimativas agrupadas em oito estudos com 915 pessoas foram 66% de sensibilidade e 75% de especificidade para LRA intrínseca. A análise de usuários de diuréticos encontrou menor sensibilidade e maior especificidade da FEureia em comparação à FENa. A variação e o desempenho incompleto sustentam a interpretação do candidato."
+      ]
+    },
+    {
+      "id": "cox-diureticos-2020",
+      "citation": "Cox ZL et al. Effect of Loop Diuretics on the Fractional Excretion of Urea in Decompensated Heart Failure. J Card Fail. 2020;26(5):402–409.",
+      "doi": "10.1016/j.cardfail.2020.01.019",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7798124/",
+      "type": "coorte prospectiva primária, texto integral",
+      "locators": [
+        "Results, Change in FEUrea during diuresis",
+        "Figures 1 and 2"
+      ],
+      "findings": [
+        "FENa e FEureia variaram durante a diurese. A FEureia atravessou o limiar de 35% em parte dos participantes. As mudanças dos índices se correlacionaram, o que dá suporte contra presumir independência e cancelamento da interferência quando concordam. A população era de insuficiência cardíaca descompensada, de modo que suas estimativas não representam taxas pós-revascularização."
+      ]
+    },
+    {
+      "id": "darmon-uti-2011",
+      "citation": "Darmon M et al. Diagnostic performance of fractional excretion of urea in the evaluation of critically ill patients with acute kidney injury: a multicenter cohort study. Crit Care. 2011;15(4):R178.",
+      "doi": "10.1186/cc10327",
+      "pmid": "21794161",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3387621/",
+      "type": "estudo multicêntrico primário, texto integral",
+      "locators": [
+        "Results",
+        "Discussion"
+      ],
+      "findings": [
+        "A FEureia discriminou mal LRA transitória de persistente em pacientes críticos. O subgrupo em uso de diuréticos teve resultados semelhantes. Transitória e persistente são classificações operacionais do estudo, sem equivalência obrigatória a diagnósticos de hipoperfusão e lesão tubular."
+      ]
+    }
+  ],
+  "questions": {
+    "3a199ab0": {
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "version": {
+        "originalAuthorRevision": "sha256:62689435581d13854a42227895fc8a1da5611d9bca17959331f34af601ed7c7f",
+        "originalRecordRevision": "sha256:efd0438e65c20f609cd3afa2305af35528b192883ae52c302c97ca97450170f3",
+        "originalSourceRevisions": {
+          "main": "sha256:215dc0f7978dd065a251d3267faeb0399676e004e5e061f03cdbce13c6dcaad4",
+          "exam": "sha256:215dc0f7978dd065a251d3267faeb0399676e004e5e061f03cdbce13c6dcaad4",
+          "study": "sha256:037c7e1a84edb5fd1eb23414ca25e04d59c6961d9e8bf5b28fb31cb321e9dede",
+          "offline": "sha256:b68ebb60f971ca4011d8dc884502c1aa91ad82e292369113080d5c0c47004f65"
+        },
+        "afterAuthorRevision": "sha256:f5bc7d8dbb2ba650f7e75bf4433c90602d8471d5db2499bc664902471585eddb",
+        "afterRecordRevision": "sha256:b4d40a7d7f921ec0c032b26b8cb3b5ba5edfc906003383b393f992a62843b8e7",
+        "afterSourceRevisions": {
+          "main": "sha256:94926d66e70d9c8f0dbe5c676f345012abcf64e3fe4aaf05061290f51d971005",
+          "exam": "sha256:94926d66e70d9c8f0dbe5c676f345012abcf64e3fe4aaf05061290f51d971005",
+          "study": "sha256:25a6aa9109e735135718e4b363c66e982b1e1d92674e4a5803f9c69661998f53",
+          "offline": "sha256:1dfd52100cd5d835c40a72c7d6042b1ea9d78d56cb358ab71ad11722b46abd9c"
+        },
+        "referenceRevisions": {
+          "fena_meta_2022": "sha256:6ff272865ef75d205326cdb18113a72669cbd31dbca48ab30ffab3600f97ce4c",
+          "feurea_meta_2024": "sha256:b299ad1770853344798774fdeb859662d60db61ded3722b2c89265a8a7ce2b64"
+        }
+      },
+      "exactHashes": {
+        "beforeHash": "d530e9653b614bb221365e11fbe939fa7a6b5ff30b9000e956b3299e134e25c2",
+        "afterHash": "bd90d2883b37cce3b2319725042164889cab56f07dc703a2187aaf7b4e17d9aa",
+        "cardHashes": {
+          "fena_meta_2022": "9ac99fd5ef6fdf20118f14560b68a65d0358dc59031b4eb76f60d038ecbde0c8",
+          "feurea_meta_2024": "069683b83ba4037047673b46b864d0ab9691a6b636f5cef5d842ed1f4fb5ba04"
+        }
+      },
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Regra 7 do Handbook §18.4. Veredito de aprovação com evidência verificada e pendência nenhuma, para a candidata literal e os dois cards exatos."
+      },
+      "objective": "Interpretar a concordância aparente de FENa e FEureia após furosemida na LRA pós-operatória cardíaca e reconhecer que a etiologia exige dados clínicos e urinários adicionais.",
+      "classification": {
+        "competency": "Interpretar índices urinários sob interferência farmacológica na avaliação da lesão renal aguda em pacientes críticos",
+        "bloom": "Analisar",
+        "miller": "Sabe como",
+        "difficulty": "avançada pelo cenário pós-operatório, janela de coleta pós-dose e interpretação de índices com limitação de acurácia. A formulação categórica dos distratores reduz a demanda efetiva.",
+        "runtime": {
+          "cat": "uti",
+          "diff": "hard",
+          "competencyBefore": [
+            "uti_lra"
+          ],
+          "competencyAfter": [
+            "uti_lra"
+          ]
+        }
+      },
+      "case": "Paciente com LRA após revascularização miocárdica. Sangue e urina foram colhidos nas horas seguintes à administração de furosemida. FENa de 1,9% e FEureia de 38% estão ambas acima dos cortes citados. O sedimento ainda não está disponível. O comando pede interpretação dos índices, sem pedir que se decida a etiologia, estágio, estratégia de fluidos ou tratamento.",
+      "originalAssessment": "A alternativa correta era a única com 139 caracteres, diante de distratores entre 71 e 93. A opção de obstrução mencionava uma discordância ausente nos cortes empregados. A candidata explicita a coleta após furosemida e substitui a opção de obstrução por uma inferência errada de que a concordância elimina a interferência.",
+      "validity": {
+        "content": "Os cortes citados são os que constam dos estudos apresentados. Os valores do caso são plausíveis, sem atribuir risco individual, acurácia específica do pós-operatório nem nexo causal entre furosemida e LRA.",
+        "construct": "Exige reconhecer os limites dos dois índices no período após furosemida. A linguagem categórica dos distratores facilita eliminação.",
+        "response": "C é a única alternativa coerente com o fato de que os dois resultados podem sofrer efeito da mesma exposição farmacológica.",
+        "consequential": "O gabarito evita classificar apressadamente LRA intrínseca e orienta a integração com perfusão, congestão, sedimento e evolução."
+      },
+      "explanationAssessment": "Começa pela conclusão. Distingue a natriurese após furosemida do diagnóstico de lesão tubular e descreve a acurácia variável da FEureia. Trata concordância como concordância em relação aos cortes citados e recupera os dados clínicos relevantes para a decisão pós-operatória.",
+      "problems": [
+        "MENOR — A, B e D usam afirmações categóricas, enquanto C exprime a conclusão cautelosa. Isso reduz parte do esforço necessário, embora D represente um erro real na integração de índices sujeitos a um confundidor comum."
+      ],
+      "duplicateAssessment": {
+        "result": "variação legítima em relação a 028f2492 pelo teste das quatro dimensões",
+        "decision": "Os dois itens têm a mesma família de raciocínio. 3a199ab0 testa falsa certeza pela concordância de dois índices elevados após furosemida. 028f2492 testa classificação e risco de expansão pela FEureia baixa apesar da discordância com a FENa.",
+        "dataStructure": "Aqui há cirurgia cardíaca, coleta nas horas seguintes à dose e concordância em 1,9% e 38%. A outra questão apresenta oligúria, volemia incerta, FENa de 1,8% e FEureia de 24%. Ambas carecem de sedimento revisado, mas a relação entre os testes e o erro que induzem são diferentes.",
+        "profile": "Estudantes avançados de medicina e residentes nos dois itens.",
+        "language": "Português brasileiro nos dois itens.",
+        "comparison": {
+          "qid": "028f2492",
+          "competency": [
+            "lra_tubular"
+          ],
+          "recordRevision": "sha256:9795b7c4f4e3b7176e5d6c30c37a660ba1b5c35625cdeb3819b484e2f2c3f5aa",
+          "literalHash": "868b08abdbbe8f5ccde912b6d044e63fb1cabacf502b798c0fbb8cea90c6f465",
+          "action": "preservar sem alterações"
+        }
+      },
+      "appeal": {
+        "outcome": "Nenhum argumento plausível de anulação.",
+        "tests": [
+          {
+            "alternative": "A",
+            "result": "FENa acima de 1% após furosemida pode decorrer de natriurese e tem especificidade insuficiente para definir lesão tubular isoladamente."
+          },
+          {
+            "alternative": "B",
+            "result": "FEureia acima de 35% tem desempenho variável, inclusive após diurético. Pode ser um dado de apoio sem classificar por si só a etiologia."
+          },
+          {
+            "alternative": "C",
+            "result": "Recupera a única inferência defensável. A concordância em relação aos cortes apresentados não estabelece a causa da LRA."
+          },
+          {
+            "alternative": "D",
+            "result": "Concordância não elimina um confundidor que pode afetar ambas as medições. A coorte de Cox documentou que suas mudanças podem acompanhar a diurese."
+          },
+          {
+            "check": "Possíveis limites diferentes para FENa",
+            "result": "O item explicita 1% e 35% como os pontos de comparação discutidos. Alterar o ponto de corte não transforma a concordância em um diagnóstico etioló­gico ou torna correta outra afirmação."
+          },
+          {
+            "check": "Sedimento ausente",
+            "result": "A ausência temporária faz parte do problema. Como a pergunta pede o alcance dos testes, a falta de sedimento não impede responder. Ela impede ir além da interpretação limitada."
+          }
+        ]
+      },
+      "eliminatory": {
+        "triggered": [],
+        "evaluated": [
+          "mais de uma resposta defensável",
+          "referência sem suporte",
+          "deriva de objetivo pedagógico",
+          "conduta insegura",
+          "distrator absurdo",
+          "trivia sem consequência clínica",
+          "contradição da explicação com o gabarito",
+          "dado decisivo ausente",
+          "dependência de protocolo local",
+          "desatualização científica relevante"
+        ]
+      },
+      "score": {
+        "total": 18,
+        "max": 20,
+        "band": "Excelente",
+        "dimensions": {
+          "alinhamento ao OP": 2,
+          "validade de conteúdo": 2,
+          "validade de construto": 1,
+          "enunciado": 2,
+          "alternativas": 2,
+          "distratores": 2,
+          "explicação": 2,
+          "referências": 2,
+          "naturalidade": 1,
+          "valor pedagógico": 2
+        }
+      },
+      "figures": {
+        "originalAlternativeLengths": [
+          71,
+          75,
+          139,
+          93
+        ],
+        "candidateAlternativeLengths": [
+          63,
+          66,
+          58,
+          70
+        ],
+        "correctAuthoredIndex": 2
+      },
+      "decision": "Passo 0 compatível com aprovação. Passo 1 sem eliminatório ou duplicata. Passo 2 sem recurso plausível. Passo 3 com escore 18. Aprovada para aplicação autorizada da versão exata.",
+      "exactCandidate": {
+        "t": "Índices Urinários na LRA Pós-Operatória",
+        "qid": "3a199ab0",
+        "q": "No pós-operatório de revascularização miocárdica, um paciente com lesão renal aguda (LRA) teve sangue e urina colhidos nas horas seguintes à administração de furosemida. A fração de excreção de sódio (FENa) foi de 1,9% e a fração de excreção de ureia (FEureia), de 38%. O sedimento urinário ainda não está disponível. Qual interpretação é mais adequada?",
+        "refs": [
+          "fena_meta_2022",
+          "feurea_meta_2024"
+        ],
+        "opts": [
+          "A FENa acima de 1% é suficiente para identificar lesão tubular.",
+          "A FEureia acima de 35% classifica a LRA como intrínseca por si só.",
+          "Mesmo concordantes, os índices não definem a causa da LRA.",
+          "A concordância entre os índices elimina a interferência da furosemida."
+        ],
+        "ans": 2,
+        "exp": "Os índices urinários ajudam na avaliação, mas não confirmam a etiologia neste caso. A furosemida pode elevar a FENa sem lesão tubular. A FEureia tem acurácia variável após o uso de diuréticos. Valores acima de 1% e 35%, mesmo concordantes, não estabelecem lesão tubular. No pós-operatório cardíaco, integre hemodinâmica, sinais de congestão, sedimento urinário quando disponível e evolução da função renal.",
+        "diff": "hard",
+        "cat": "uti"
+      },
+      "implementation": "Substituir somente q, opts e exp. Manter título, categoria, dificuldade, gabarito de autoria, referências e qid. O mesmo qid preserva o agendamento FSRS, pois a competência e o conceito correto continuam. Arquivar a revisão 17.53 e seus quatro vínculos com os cards exatos. Preservar a revisão histórica 17.27 e a questão 028f2492."
+    }
+  },
+  "sharedReferences": {
+    "fena_meta_2022": {
+      "id": "fena_meta_2022",
+      "digest": "sha256:6ff272865ef75d205326cdb18113a72669cbd31dbca48ab30ffab3600f97ce4c",
+      "literal": {
+        "label": "FENa na LRA — Meta-análise 2022",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/35545442/",
+        "journal": "Clinical Journal of the American Society of Nephrology",
+        "ano": 2022,
+        "tipo": "Metanálise",
+        "badge": "META",
+        "badgeColor": "#0ea5e9",
+        "impacto": "19 estudos e 1.287 pacientes; quantifica quando a FENa ajuda e quando perde acurácia na diferenciação da LRA",
+        "icon": "🔬",
+        "resumo": "Metanálise de 19 estudos com 1.287 pacientes sobre fração de excreção de sódio (FENa). Nos 15 estudos, 872 pacientes, com limiar de 1%, sensibilidade e especificidade agrupadas foram 90% e 82%. Em seis estudos com doença renal crônica ou uso de diurético, foram 83% e 66%; em cinco estudos só de usuários de diurético, 80% e 54%. No subgrupo de oligúria sem doença renal crônica nem diurético, foram 95% e 91%.",
+        "conclusao": "A FENa é um dado de apoio, mais útil na oligúria sem DRC nem diurético; isoladamente, não confirma hipoperfusão nem exclui lesão tubular.",
+        "curiosidade": "O desempenho muito diferente entre os subgrupos explica por que o mesmo corte de 1% pode ser informativo em um paciente e enganoso em outro."
+      },
+      "existingConsumersBefore": 6,
+      "expectedConsumersAfter": 6
+    },
+    "feurea_meta_2024": {
+      "id": "feurea_meta_2024",
+      "digest": "sha256:b299ad1770853344798774fdeb859662d60db61ded3722b2c89265a8a7ce2b64",
+      "literal": {
+        "label": "FEureia na LRA — Meta-análise 2024",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38768779/",
+        "journal": "The American Journal of the Medical Sciences",
+        "ano": 2024,
+        "tipo": "Metanálise",
+        "badge": "META",
+        "badgeColor": "#0ea5e9",
+        "impacto": "11 estudos e 1.108 pacientes; compara FEureia e FENa, inclusive sob uso de diuréticos",
+        "icon": "🔬",
+        "resumo": "Metanálise de 11 estudos com 1.108 hospitalizados sobre fração de excreção de ureia (FEureia) e de sódio (FENa). Em oito estudos, 915 pacientes, FEureia acima de 35% para lesão renal aguda intrínseca teve sensibilidade 66% (IC 95% 49–79) e especificidade 75% (IC 95% 60–85). Em quatro estudos, 244 usuários de diuréticos, a FEureia teve menor sensibilidade e maior especificidade que a FENa, sem superioridade diagnóstica global.",
+        "conclusao": "A FEureia tem utilidade limitada e não deve ser tratada como substituta infalível da FENa em pacientes que receberam diuréticos; ambas precisam ser integradas ao contexto e ao sedimento urinário.",
+        "curiosidade": "No subgrupo sob diuréticos, FEureia e FENa trocaram sensibilidade por especificidade, mostrando que nenhum dos dois índices resolve sozinho a etiologia da LRA."
+      },
+      "existingConsumersBefore": 2,
+      "expectedConsumersAfter": 2
+    }
+  },
+  "independentProjection": {
+    "questionsBefore": 722,
+    "questionsAfter": 722,
+    "changedQuestionRecords": [
+      "3a199ab0"
+    ],
+    "profilesVerified": [
+      "main",
+      "exam",
+      "study",
+      "offline"
+    ],
+    "historyEntriesBefore": 511,
+    "historyEntriesAfter": 512,
+    "bindingsAdded": 4,
+    "priorHistoryForQid": [
+      {
+        "release": "17.27",
+        "recordRevision": "sha256:3d0f5ab8ef7bc19c2db2ecfe78d75d9fc8d67cd7807de5cbd8cba5fa790ec2cd"
+      }
+    ],
+    "verified": "Conferi a questão e os cards da árvore de origem do PR #999. A projeção em memória com o construtor canônico alterou somente o registro do qid revisado. O verificador resolveu a versão anterior como histórica e a nova como corrente, com a mesma resposta de autoria, nos quatro perfis. O índice real manteve uti_lra. O registro e a forma literal de 028f2492 ficaram iguais."
+  }
+}
