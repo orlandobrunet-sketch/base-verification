@@ -596,7 +596,7 @@ test.describe('Central de Comando do aprendizado', () => {
 
     await page.getByRole('tab', { name: 'Conquistas', exact: true }).click();
     const pane = page.getByRole('tabpanel', { name: 'Conquistas', exact: true });
-    await expect(pane.locator('details:not(.nqd-trophy-edit), summary:not(.nqd-trophy-edit > summary), .nqd-achievement-detail')).toHaveCount(0);
+    await expect(pane.locator('details, summary, .nqd-achievement-detail')).toHaveCount(0);
     const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').map((item: any) => ({ id: item.id, description: item.description })));
     await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(requirements.length);
     for (const requirement of requirements) {
@@ -914,7 +914,7 @@ test.describe('Central de Comando do aprendizado', () => {
     const paneBox = await pane.boundingBox();
     const titleBox = await title.boundingBox();
     expect(titleBox!.width, 'a arte não pode comprimir a leitura em uma coluna estreita').toBeGreaterThan(paneBox!.width * .7);
-    await expect(pane.locator('.nqd-achievement-detail, details:not(.nqd-trophy-edit)')).toHaveCount(0);
+    await expect(pane.locator('.nqd-achievement-detail, details')).toHaveCount(0);
     const requirement = longCard.locator('.nqd-achievement-copy');
     const originalRequirement = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').find((item: any) => item.id === 'grimoire_master').description);
     await expect(requirement).toHaveText(originalRequirement);

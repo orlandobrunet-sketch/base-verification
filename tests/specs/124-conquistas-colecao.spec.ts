@@ -47,8 +47,8 @@ test('coleção começa completa, reconhece posses e mostra progresso real sem c
   await expect(hd.locator('.nqd-state')).toHaveText('Em progresso');
   await expect(pane.locator('[data-achievement-id="century_club"] .nqd-state')).toContainText('Conquistada');
   await expect(pane.getByRole('button', { name: 'Objetivos', exact: true })).toHaveCount(0);
-  await expect(pane.locator('.nqd-achievement-detail, details:not(.nqd-trophy-edit)')).toHaveCount(0);
-  await expect(pane.locator('.nqd-trophy-showcase > details.nqd-trophy-edit > summary')).toHaveText('Escolher troféus');
+  await expect(pane.locator('.nqd-achievement-detail, details')).toHaveCount(0);
+  await expect(pane.getByRole('button', { name: 'Escolher troféus', exact: true })).toHaveAttribute('aria-expanded', 'false');
   const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').map((item: any) => ({ id: item.id, description: item.description })));
   for (const requirement of requirements) {
     await expect(pane.locator(`[data-achievement-id="${requirement.id}"] .nqd-achievement-copy`)).toHaveText(requirement.description);

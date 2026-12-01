@@ -64,9 +64,14 @@ test('Meus Troféus conserva a seleção de itens conquistados ao reabrir a vitr
   const pane = await open(page, 'few');
   const before = await snapshot(page);
   const showcase = pane.getByRole('region', { name: 'Meus Troféus' });
-  await showcase.getByText('Escolher troféus', { exact: true }).click();
+  const toggle = showcase.getByRole('button', { name: 'Escolher troféus', exact: true });
   const choices = showcase.getByRole('checkbox');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(choices).toHaveCount(0);
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(choices).toHaveCount(4);
+  expect(await choices.evaluateAll(inputs => inputs.every(input => input.getBoundingClientRect().height >= 44))).toBe(true);
   const name = await choices.first().evaluate(el => (el as HTMLInputElement).labels![0].textContent!.trim());
   const preview = showcase.getByRole('button', { name: `${name} — conquistado — ampliar arte e requisito`, exact: true });
   await expect(preview).toBeVisible();
@@ -82,7 +87,7 @@ test('Meus Troféus conserva a seleção de itens conquistados ao reabrir a vitr
   });
   await page.getByRole('tab', { name: 'Conquistas', exact: true }).click();
   await expect(preview).toBeHidden();
-  await showcase.getByText('Escolher troféus', { exact: true }).click();
+  await toggle.click();
   await expect(choices.first()).not.toBeChecked();
   const otherTrophy = await choices.nth(1).getAttribute('data-trophy-choice');
   await page.evaluate(id => {

@@ -1300,6 +1300,13 @@
     if (!choices.length) return;
     const key = _trophyShowcaseKey();
     const notice = showcase.querySelector('[role="status"]');
+    const editor = showcase.querySelector('#nqdTrophyChoices');
+    const toggle = showcase.querySelector('[aria-controls="nqdTrophyChoices"]');
+    toggle.addEventListener('click', () => {
+      const expanded = editor.hidden;
+      editor.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+    });
     showcase.addEventListener('change', event => {
       if (!choices.includes(event.target)) return;
       const choice = event.target;
@@ -1394,14 +1401,15 @@
         </section>
 
         <section class="nqd-trophy-showcase" aria-labelledby="nqdTrophyShowcaseTitle">
-          <header><h2 id="nqdTrophyShowcaseTitle">Meus Troféus</h2><span>${ownedBadges.length} de 5 selos · ${unlocked.size} de ${achievements.length} conquistas</span></header>
+          <header>
+            <h2 id="nqdTrophyShowcaseTitle">Meus Troféus</h2>
+            <span>${ownedBadges.length} de 5 selos · ${unlocked.size} de ${achievements.length} conquistas</span>
+            ${showcase.length ? '<button type="button" class="nqd-trophy-edit" aria-expanded="false" aria-controls="nqdTrophyChoices">Escolher troféus</button>' : ''}
+          </header>
           ${showcase.length ? `
-            <details class="nqd-trophy-edit">
-              <summary>Escolher troféus</summary>
-              <div class="nqd-trophy-choices">
-                ${showcase.map(trophy => `<label><input type="checkbox" data-trophy-choice="${trophy.id}"${hiddenShowcase.has(trophy.id) ? '' : ' checked'}> ${_escape(trophy.name)}</label>`).join('')}
-              </div>
-            </details>
+            <div id="nqdTrophyChoices" class="nqd-trophy-choices" hidden>
+              ${showcase.map(trophy => `<label><input type="checkbox" data-trophy-choice="${trophy.id}"${hiddenShowcase.has(trophy.id) ? '' : ' checked'}> ${_escape(trophy.name)}</label>`).join('')}
+            </div>
             <p class="nqd-trophy-selection-status" role="status">${showcase.every(trophy => hiddenShowcase.has(trophy.id)) ? 'Vitrine vazia. Marque um troféu para exibi-lo.' : ''}</p>
             <ul>${showcase.map(trophy => `<li data-trophy-item="${trophy.id}"${hiddenShowcase.has(trophy.id) ? ' hidden' : ''}><button type="button" data-action="_dashAchievementDetail" data-pass-this="1" ${trophy.attribute} aria-label="${_escape(trophy.name)} — conquistado — ampliar arte e requisito"><img src="${_escape(trophy.source)}" alt="" width="512" height="512" decoding="async"><span>${_escape(trophy.name)}</span><small>${trophy.kind}</small></button></li>`).join('')}</ul>
           ` : '<p class="nqd-trophy-empty">Seu primeiro troféu terá lugar aqui. O próximo selo começa com 20 acertos na mesma jornada.</p>'}
