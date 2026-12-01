@@ -94,13 +94,14 @@ async function boundary(page: Page, surface: Surface, phase: Phase, status = 200
       state.requests.push(JSON.parse(init.body));
       init.signal.addEventListener('abort', () => { state.aborts++; }, {once: true});
       const mode = state.mode;
+      const status = state.status;
       if (mode === 'headers' || mode === 'pipeline') {
         state.entered = 'headers';
         return new Promise<Response>(resolve => {
-          holds.headers = () => resolve(response(lateReply, mode === 'pipeline'));
+          holds.headers = () => resolve(response(lateReply, mode === 'pipeline', status));
         });
       }
-      return response(mode === 'json' ? lateReply : reply, mode === 'json', state.status);
+      return response(mode === 'json' ? lateReply : reply, mode === 'json', status);
     }) as typeof fetch;
     w.__aiRecovery = {state, release: (stage: string) => { const release = holds[stage]; delete holds[stage]; release?.(); },
       mode: (mode: string, code = 200) => { state.mode = mode; state.status = code; }};
@@ -144,6 +145,39 @@ async function ready(page: Page, surface: Surface) {
     await expect(page.locator('#mentorChat')).toContainText(reply);
     await expect(page.locator('#mentorInput')).toBeEnabled();
   } else await expect(page.locator('#aiDiagnosisCard')).toHaveAttribute('data-estado', 'pronto');
+}
+
+for (const status of [200, 500]) {
+  test(`diagnosis retry keeps the keyboard at the card and respects navigation on HTTP ${status}`, async ({page}) => {
+    await prepare(page, 'diagnosis');
+    await boundary(page, 'diagnosis', 'error', 500);
+    await send(page, 'diagnosis');
+    await failed(page, 'diagnosis');
+    expect(await quota(page, 'diagnosis')).toBe(0);
+
+    await page.evaluate(status => (window as any).__aiRecovery.mode('headers', status), status);
+    const retry = page.getByRole('button', {name: 'Tentar novamente', exact: true});
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await entered(page, 'headers');
+    await busy(page, 'diagnosis');
+    const card = page.getByRole('region', {name: 'Diagnóstico da sessão'});
+    await expect.soft(card).toBeFocused({timeout: 800});
+
+    const back = page.locator('.nq-study-results').getByRole('button', {name: /Voltar/});
+    await page.keyboard.press('Tab');
+    await expect.soft(back).toBeFocused({timeout: 800});
+    const restart = page.getByRole('button', {name: 'Estudar Novamente', exact: true});
+    await restart.focus();
+    await release(page, 'headers');
+    if (status === 200) {
+      await ready(page, 'diagnosis');
+      await expect(card).toContainText(lateReply);
+    } else await failed(page, 'diagnosis');
+    await expect(restart).toBeFocused({timeout: 800});
+    expect((await calls(page)).fetchCalls).toBe(2);
+    expect(await quota(page, 'diagnosis')).toBe(status === 200 ? 1 : 0);
+  });
 }
 
 for (const surface of ['oracle', 'diagnosis'] as const) {
