@@ -1,0 +1,71 @@
+# Conferência das 35 superfícies do NefroQuest
+
+Base pública 17.53, integração `04e1e78c3bf30908110bdb25880f455ebef6c3cd`. [Publicação](https://github.com/orlandobrunet-sketch/base-verification/pull/999) · [CI 1145](https://github.com/orlandobrunet-sketch/base-verification/actions/runs/46633093946).
+
+Este inventário reconcilia o [plano das 35 superfícies](NQ_INTERNAL_PAGES_PLAN_2026-11-13.md) e seu [registro de execução inicial](NQ_35_SURFACES_EXECUTION_1715.md) com as mudanças integradas até a 17.53. A coluna de evidência identifica o que os percursos exercitam. As verificações locais usam Chromium de desktop e Pixel 7 emulado, dados de teste quando necessário e bloqueio de serviços externos.
+
+## Inventário reconciliado
+
+| Nº | Superfície | Entrega até a 17.53 | Evidência funcional e limites |
+|---:|---|---|---|
+| 1 | Home pública | A demonstração pausa fora de vista e respeita movimento reduzido. O CTA mantém o destino canônico. | 01 e 271 verificam proposta, arte e movimento. 60 acrescenta a navegação por FAQ, CTA e início real da primeira questão com visitante. |
+| 2 | Portal | Preserva a rota de autenticação escolhida durante a carga. Os formulários de login, recuperação e cadastro mantêm seus estados próprios. | 17, 224, 229 e 234 cobrem formulários e transições com respostas controladas. 60 percorre a entrada visitante e verifica teclado e movimento reduzido. Cadastro e recuperação por e-mail reais seguem na validação operacional. |
+| 3 | Átrio | Rotas estáveis, movimentação do menu e retomada da jornada com retorno à origem. | 60 percorre Portal → Átrio → nova jornada e recarrega uma jornada existente. 239 verifica retorno do Ponto Fraco. 251 e 265 cobrem as rotas e a orientação do primeiro acesso. |
+| 4 | Seleção de personagem | Retrato, estágios, bônus e história são apresentados antes de iniciar. A prévia preserva o save. | 60 usa os controles de escolha e confirmação. 219–221 e 259 cobrem prévia, foco, recarga, retrato e leitura móvel. Filmes em aparelhos físicos são decisão e validação próprias. |
+| 5 | Dificuldade | Os painéis comparam vidas, distribuição e metas. A escolha e a volta mantêm as regras da jornada. | 20, 218 e 60 exercitam os cartões, estados de progresso e transição para personagem. |
+| 6 | Jornada e perguntas | Posição da questão no desktop, XP e ganhos sem sobreposição e avanço sem repetição ao segurar tecla. | 60 verifica primeira resposta, feedback, painel e retomada. 19, 216, 238, 261 e 266 cobrem apresentação, XP, leitura e preparo do banco. |
+| 7 | Fase final e chefe | Colunas em continuidade com a campanha e HUD do combate legível com texto ampliado. | 120, 152, 172, 175 e 275 cobrem entrada, dano, arte e reflow. 286 exercita o fim real do confronto a partir de estado preparado. |
+| 8 | Vitória e derrota | A vitória aguarda o baú final. Resultados e nova tentativa preservam o foco, o crédito único e a retomada. | 45, 92 e 173 cobrem encerramentos e continuidade. 286 verifica manter ou trocar o equipamento antes do resultado. |
+| 9 | Painel e Visão Geral | Ícones, uma ação de revisão por estado, calendário adaptável e retorno ao percurso anterior. | 60 fecha o Painel após responder. 251, 263 e 282 verificam retomada, contexto e ação principal. 239 cobre a volta depois do Ponto Fraco. |
+| 10 | Competências | Diagrama e detalhe selecionado respondem em conjunto, com título único e transição curta. | 246 e 263 cobrem teclado, seleção, estabilidade do gráfico e passagem ao estudo. O vínculo curado de competência continua no roadmap. |
+| 11 | Mapa clínico | Mostra histórico por tema, filtro de atividade, resultados e tamanho de uma sessão de até 20 questões. | 21, 205 e 263 cobrem troca de categoria, busca, filtro e ação de estudo. |
+| 12 | Como você erra | Registros acumulados e reflexão recente aparecem com a origem dos dados. A ação de estudo conserva o contexto. | 223 e 263 validam estados com e sem registros. 239 cobre plano, estudo direto e cancelamento nas duas origens. |
+| 13 | Estudo e Revisão | Revisões vencidas e estudo livre separados, sessão retomável e diagnóstico com nova tentativa. | 258 e 263 cobrem agenda e rotas. 302 cobre as respostas controladas do diagnóstico e o foco no cartão durante nova tentativa. |
+| 14 | Questão do Estudo | Correção mantém leitura e foco. `Próxima Questão` ganhou área estável na borda na 17.53. | 236, 249, 261 e 268 cobrem foco, reflow, clique, leitura, ordem das respostas e avanço. A causa de episódios antigos de visibilidade permanece em observação. |
+| 15 | Prova | Quantidade e prazo escolhidos na prévia, relógio com prazo absoluto, pontuação total separada do acerto nas respondidas. Saída cancela a retomada indevida. | 70, 225, 227, 232 e 260 exercitam o fluxo, o tempo com relógio controlado e os atalhos sem interferência na Jornada. |
+| 16 | Ritual de Iniciação | Carregamento anunciado com foco preservado. A borda da ação permanece estável durante a entrada e resposta. | 76, 199, 292 e 304 cobrem abertura, seleção e recomendação com banco e entradas controlados. |
+| 17 | Julgamento Rápido | Cronômetro e feedback respeitam quem já focou em Sair ou concluiu uma resposta. Prêmio entregue no fluxo de encerramento. | 77, 231, 273 e 287 cobrem prazo, urgência, foco, encerramento e recompensa. |
+| 18 | Câmara e catálogo | A abertura usa cenário, progresso e próximo caso na mesma composição. As 20 cenas têm arte e estado próprios. | 193, 240, 247 e 256 cobrem catálogo, abertura, movimento e apresentação. [Conferência dos 20 casos](NQ_CHAMBER_20_CASES_1753.md). |
+| 19 | Câmara, atos e resultado | Exames em laudo vertical. Campos numéricos permanecem ao revisar ato anterior. Resultado leva ao próximo caso. | 222, 242, 267 e 291 cobrem etapas, consulta de exames, retorno e foco tardio. [Conferência dos 20 casos](NQ_CHAMBER_20_CASES_1753.md). |
+| 20 | Grimório, resumo e referências | Busca e filtros compactos, retorno à posição, títulos localizados e fichas agrupadas por publicação. Cadastro de sugestão preserva edição durante envio. | 64–65, 215, 241, 245 e 306 cobrem lista, leitores, origem do resumo, bloqueios, catálogo e formulários simulados. Revisão editorial das fontes permanece em fila. |
+| 21 | Forja | Resultado com arte maior, comparação e decisão própria, retorno após compra e opção de manter equipamento. | 69, 107, 187 e 237 exercitam gasto de ouro local, comparação, falha de gravação de teste e retomada. |
+| 22 | Inventário e equipamentos | Inspeção dos seis espaços, diferenças de atributos claras e substituição da arte que falhar pelo nome e símbolo do item. | 73, 139 e 237 cobrem o equipamento atual, candidato, efeitos e retorno. |
+| 23 | Baús e evolução | Prêmio vinculado à jornada. A recuperação conserva os dois saves quando havia aba antiga. O baú final precede o resultado. | 235, 285 e 286 cobrem leitura e continuidade, inclusive as opções de manter e trocar. Os cenários duráveis 997–999 verificam as bases controladas da recuperação. |
+| 24 | Conquistas e objetivos | Vitrine diferencia conquistadas, próximas e ocultas, preservando critérios e históricos. | 124, 150, 204 e 207 cobrem catálogo, detalhe e trajetória publicada. Meus Troféus é a evolução pedida da mesma área. |
+| 25 | Classificação | Ranking preserva filtro e foco durante nova consulta e distingue indisponibilidade de lista vazia. | 62, 126, 131 e 230 cobrem modos, posição, falha e resposta tardia com dados remotos controlados. Membros honorários ficam na frente de recompensas. |
+| 26 | Oráculo | Preserva contexto e texto em erro. Resposta tardia respeita o controle escolhido pelo jogador e a cota corresponde à sessão. | 61, 91, 270, 272, 288 e 302 exercitam fila, erro, recuperação, foco e cota com respostas simuladas. |
+| 27 | Avaliação e reporte | Estrelas e relato próximos da pergunta. Rascunho e foco se preservam após falha e confirmação. | 274, 281, 283 e 289 simulam falha, nova tentativa, atraso e troca de conta. |
+| 28 | Conta e plano | Consulta expõe plano atual e operações de edição e exclusão no contexto da sessão. Falha na edição fica legível. | 79, 108, 277 e `account-owner-deletion` verificam espera, foco, validação local, troca de titular e confirmação simulada. |
+| 29 | Preços, checkout e pagamento | A preparação pode voltar ao plano, ocorrer apenas uma vez por tentativa e recuperar erro ou demora. A confirmação aguarda o servidor. | 80, 227 e 277 cobrem interface, cancelamento, retorno, prazo e respostas tardias simuladas. Compra e estorno reais continuam na validação operacional. |
+| 30 | Preferências | Recursos de leitura, som e movimento mantêm seleção e prévia no menu. | 192, 254 e 265 verificam estado, seleção e adaptação, inclusive a 320 px e com texto ampliado. |
+| 31 | Histórico, ajuda e novidades | Perguntas frequentes na Home, registro das respostas no Painel e leitor de Novidades com índice e devolução de foco. | 60 cobre FAQ por teclado e retorno ao caminho do jogo. 21 e 263 cobrem histórico e contexto. 123, 264 e 290 verificam índice, fechamento e `End`. |
+| 32 | Estudo Offline | Um pacote incompleto deixa o último íntegro disponível. Questão, ordem e respostas permanecem durante a recuperação. | 43, 232 e 264 exercitam cache e recuperação. O navegador aberto em 17.52 recebeu a 17.53 e respondeu ao caminho Offline sem rede na conferência pública. |
+| 33 | Contato e privacidade | Formulário mantém o texto em falha. O índice de privacidade mantém suas oito seções e devolve o foco. | 82, 109 e 264 cobrem validação local, falha e sucesso simulados, leitura ampliada e retorno pelo Portal e Átrio. |
+| 34 | Administração | Analytics conserva avaliações e votos quando ranking falha. Lista de acesso pode tentar novamente. Campanha mantém recibo e deduplica o envio. | 81 e 280 exercitam fila, erro, retorno, permissão revogada, resposta antiga e nova tentativa em conta simulada. Galeria tem cobertura de abertura e erro de SDK. |
+| 35 | Página não encontrada e recuperação de atualização | A 404 põe as duas saídas antes da arte em tela curta. A atualização permite nova tentativa sem anunciar limpeza antes de confirmar. | 109 e 262 cobrem foco, texto ampliado, caminhos de volta e recuperação. A troca 17.52 → 17.53 foi conferida publicamente no mesmo navegador. |
+
+## Conferência dos percursos de interface
+
+O cenário novo da spec 60 verifica o FAQ por teclado, clica no link canônico da Home e chega à primeira questão pelos controles da página. O teste local redireciona o destino do CTA para a cópia servida no mesmo computador.
+
+Na 17.53, uma repetição sob carga revelou que o Portal já mostrava o botão de visitante cerca de 200 ms antes de `auth.js` terminar de chegar. O clique nativo foi entregue ao navegador, mas não havia uma ação registrada para ele. O atraso controlado da resposta de `auth.js` reproduziu a perda em desktop e Pixel 7 emulado. A correção registra a última rota escolhida durante a carga, informa a espera e a aciona uma única vez quando os scripts terminam. Ocultar o Portal ou usar outro controle da tela descarta a escolha pendente. A segunda regressão reproduziu nos dois perfis a entrada indesejada no Átrio depois de abrir Privacidade pelo rodapé.
+
+A verificação de fechamento do Painel na mesma spec usa o botão visível da Jornada. Ela exige retorno ao enunciado com o feedback preservado e devolução de foco ao botão que abriu o Painel.
+
+A spec 286 confere a transição pelos controles do jogo a partir de um save preparado em 89 acertos. Os três cenários de encerramento usam a demonstração isolada no último acerto. Exercitam o pergaminho do baú ou a escolha de manter ou trocar o equipamento antes dos resultados, com crédito único dentro do cenário e progresso normal preservado.
+
+As specs 239, 264, 277, 280 e 286 passaram de primeira nos recortes já existentes. Elas exercitam retorno do Ponto Fraco, apoio, espera e erro em Conta, checkout e Administração, e os três encerramentos com recompensa. A primeira rodada, que incluiu a spec 60, teve 113 aprovações. Uma execução de Painel foi invalidada porque o teste foi atualizado enquanto o navegador ainda rodava a lista original. O cenário nativo que o substituiu passou nos dois perfis.
+
+Na rodada final, os 12 cenários focais passaram sem repetição. Cada perfil executou Home → primeira questão, volta do Painel e quatro variantes com o arquivo de autenticação retido. As variantes são visitante uma única vez, troca de visitante para e-mail, descarte mesmo após ocultar e reexibir o Portal e preservação da leitura de Privacidade. O limite de 89 para 90 acertos passou em dois cenários próprios.
+
+Novidades e Histórico preservaram navegação, rolagem por teclado e devolução de foco. Nos percursos complementares das specs 109, 123 e 290, os três casos em 320 px e texto ampliado rodam pelo projeto desktop por previsão da suíte. A verificação do Portal, com respostas de autenticação simuladas, inclui login por e-mail, recuperação, clique visitante antecipado, troca de escolha e descarte quando a página é ocultada.
+
+Na rodada auxiliar do Portal (17, 224, 229 e 234), foram 63 aprovações de 68. Cinco execuções foram interrompidas pelo fechamento de um contexto do navegador ou pelo prazo do próprio ensaio em paralelo. Cache em segundo plano, entrada visitante, formulário por e-mail e callback antecipado do Turnstile passaram em oito verificações seriadas, quatro por perfil.
+
+O [acompanhamento das intermitências na 17.53](NQ_INTERMITENCIAS_ESTUDO_1753.md) retomou os episódios de novembro. A rodada focal passou nos 18 cenários das specs 191, 239 e 279, sem repetição. O replay dos dois registros históricos de correção do Estudo passou em mais seis cenários. Algumas ocorrências antigas de visibilidade e tempo ainda não têm causa atribuída.
+
+## O que ainda exige validação operacional
+
+- Repetir os percursos de entrada, retomada, toque, teclado virtual e leitores de tela em aparelhos físicos.
+- Exercitar e-mail de confirmação e recuperação, mensagens, serviços de IA, ranking, sincronização, compra e estorno com contas e ambientes autorizados.
+- Usar os registros de falha para acompanhar as intermitências históricas. Aprovações atuais demonstram os contratos dos cenários executados. A causa de um evento anterior exige reprodução própria.

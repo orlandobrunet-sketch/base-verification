@@ -2823,12 +2823,14 @@
       continueButton.disabled = true;
       _startCase(overlay, nextCase);
     };
-    _abFocar(card, '.ab-summary-title');
     card.querySelector('[data-ab-replay]').onclick = () => {
       const meta = CASES.find(c => c.id === kase.id);
       if (meta) _startCase(overlay, meta);
     };
     window.NQChamberWorkspace?.mount(overlay);
+    // O layout recolhe os exames em telas pequenas. Só então a posição
+    // do título corresponde à que o jogador verá ao concluir o caso.
+    _abFocar(card, '.ab-summary-title');
     if (sess.showSourcesOnSummary) {
       card.querySelectorAll('.nql-summary-nav [role=tab]')[1]?.click();
       const firstSource = card.querySelector('[data-ab-source-id] a, [data-ab-sources-retry]');

@@ -55,6 +55,46 @@ test.afterEach(async ({ page }, info) => {
   expect(audit).toEqual({ errors: [], nonGET: [], sockets: 0 });
 });
 
+test('o 90º acerto leva da jornada ao primeiro ato do chefe pelos controles do jogo', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.evaluate(save => localStorage.setItem('nefroquest-save', JSON.stringify(save)),
+    saveBase({
+      correctTotal: 89, level: 9, xp: 0, narrativeShown: 85, streak: 0,
+      chestCorrectCount: 0, chestTarget: 5,
+    }));
+  await page.reload({ waitUntil: 'load' });
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  await page.locator('#welcomeContinueBtn').click();
+  await page.waitForFunction(() => (0, eval)('!!state.current && !_loadingNextQuestion'));
+  const before = await page.evaluate(() => (0, eval)('({ correct: state.correctTotal, answer: state.current.a })'));
+  expect(before.correct).toBe(89);
+  const battle = await bossPresentation(page);
+  await expect(battle.root).toBeHidden();
+  await page.locator(`#options .option[data-idx="${before.answer}"]`).click();
+
+  const cinema = page.locator('#nqEntryCinema[open]');
+  const native = page.locator('#bossIntroPopup');
+  await expect.poll(() => page.evaluate(() => (0, eval)('state.bossIntroShown'))).toBe(true);
+  // A suíte bloqueia mídia. No desktop o filme pode já ter encerrado pelo fallback.
+  if (!battle.cinematic) await expect(native).toBeVisible();
+  if (await cinema.isVisible()) {
+    await cinema.getByRole('button', { name: 'Pular introdução', exact: true }).click();
+    await expect(cinema).toBeHidden();
+  } else if (await native.isVisible()) {
+    await native.getByRole('button', { name: 'Avançar', exact: true }).click();
+    await native.getByRole('button', { name: 'Iniciar batalha final', exact: true }).click();
+    await expect(native).toHaveCount(0);
+  }
+  await expect(cinema.or(native)).toHaveCount(0);
+  await expect(battle.stage).toHaveText(battle.stageText(0));
+  await expect(page.getByRole('progressbar', { name: 'Vida do Arqui-Nefromante' })).toHaveAttribute('aria-valuenow', '100');
+  await page.locator('#nextBtn').click();
+  await page.waitForFunction(() => (0, eval)('!!state.current && !state.answered && !_loadingNextQuestion'));
+  await expect(page.locator('#options .option')).toHaveCount(4);
+  expect(await page.evaluate(() => (0, eval)('({ intro: state.bossIntroShown, sandbox: isProgressSandbox() })')))
+    .toEqual({ intro: true, sandbox: false });
+});
+
 for (const reward of ['article', 'keep', 'replace'] as const) {
   const title = reward === 'article'
     ? 'the final earned chest claims once and preserves victory and normal progress'
