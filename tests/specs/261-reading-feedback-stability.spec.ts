@@ -204,7 +204,29 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       await expect(page.locator('#studyCorrect')).toHaveText('0');
       await opacityOnly(page, '.nq-study-feedback-card', motion === 'reduce');
       await snapshot(page, info, 'study-wrong-correction-real-fonts');
-      await page.locator('[data-action="nextStudyQuestion"]').click();
+      const next = page.locator('[data-action="nextStudyQuestion"]');
+      if (motion === 'reduce') {
+        await page.mouse.move(4, 4);
+        await next.scrollIntoViewIfNeeded();
+        const bounds = (await next.boundingBox())!;
+        const edge = {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height - 0.5};
+        await page.mouse.move(edge.x, edge.y);
+        const frames = await next.evaluate(async (button, point) => {
+          const samples = [];
+          for (let frame = 0; frame < 8; frame++) {
+            await new Promise(requestAnimationFrame);
+            samples.push({
+              top: button.getBoundingClientRect().top,
+              hit: button.contains(document.elementFromPoint(point.x, point.y)),
+            });
+          }
+          return samples;
+        }, edge);
+        expect(frames).toEqual(Array.from({length: 8}, () => ({top: bounds.y, hit: true})));
+        await page.mouse.click(edge.x, edge.y);
+      } else {
+        await next.click();
+      }
       await expect(page.locator('#studyQuestionArea')).toBeFocused();
       await expect(page.locator('#studyProgress')).toHaveText('2');
       const correct = await page.evaluate(() => (0, eval)('_studyPresentations[studyModeIndex].a'));

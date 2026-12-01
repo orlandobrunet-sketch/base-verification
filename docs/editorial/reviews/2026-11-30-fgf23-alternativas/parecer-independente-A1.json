@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 1,
+  "title": "Parecer independente A1 sobre a questão de adaptação ao fosfato na DRC",
+  "reviewedOn": "2026-11-30",
+  "role": "revisor independente da autoria",
+  "baseRelease": "17.51",
+  "baseCommit": "8b69834683a35fb34f1898c2a0ca50bac21a162e",
+  "proposal": {
+    "qid": "efba1640",
+    "afterHash": "bbd02395d2c21f7baa1b39c63687918a100de7e12253fbe5d922ec258a96cc7e",
+    "exactChanges": {
+      "t": "DRC — Metabolismo mineral ósseo",
+      "opts[3]": "Elevação do FGF23"
+    },
+    "hashMethod": "SHA-256 da serialização JSON.stringify em UTF-8. Identidades de registro, origem e referência produzidas pelo construtor canônico do repositório."
+  },
+  "editorialReferences": [
+    "Skill revisar-nefroquest, contrato de saída e protocolo de verificação",
+    "NQ Knowledge Model v1 §§3.2, 8 e 10",
+    "NQ Editorial Handbook v1 §§4–7 e 12–19, incluindo §18.5",
+    "Anexo C de Nefrologia §§C.1–C.2 e C.4–C.7"
+  ],
+  "evidence": [
+    {
+      "id": "isakova-cric-2011",
+      "citation": "Isakova T et al. Fibroblast growth factor 23 is elevated before parathyroid hormone and phosphate in chronic kidney disease. Kidney Int. 2011;79(12):1370–1378.",
+      "doi": "10.1038/ki.2011.47",
+      "pmid": "21389978",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3134393/",
+      "type": "análise transversal de amostras basais de uma coorte multicêntrica, texto integral",
+      "locators": [
+        "Results, Mineral Metabolites in Relation to GFR",
+        "Table 2",
+        "Figure 1",
+        "Discussion"
+      ],
+      "findings": [
+        "Na amostra basal da coorte, o FGF23 estava elevado em estratos de função renal em que fósforo e paratormônio ainda podiam estar normais. A prevalência de hiperfosfatemia aumentou em estágios mais avançados.",
+        "O paratormônio também pode aumentar antes da hiperfosfatemia. Os resultados da análise transversal não estabelecem ordem hormonal obrigatória no mesmo indivíduo nem benefício de decisão clínica guiada pelo FGF23."
+      ]
+    },
+    {
+      "id": "shimada-fgf23-2004",
+      "citation": "Shimada T et al. Targeted ablation of Fgf23 demonstrates an essential physiological role of FGF23 in phosphate and vitamin D metabolism. J Clin Invest. 2004;113(4):561–568.",
+      "doi": "10.1172/JCI19081",
+      "url": "https://jci.org/articles/view/19081",
+      "type": "estudo experimental primário, texto integral",
+      "locators": [
+        "Results, Altered expressions of key molecules for mineral homeostasis",
+        "Figures 4a–c",
+        "Discussion"
+      ],
+      "findings": [
+        "A ablação de Fgf23 em camundongos aumentou a reabsorção renal de fosfato e elevou o calcitriol, com maior expressão renal de 1α-hidroxilase. A reintrodução experimental de FGF23 reduziu o calcitriol.",
+        "Sustenta o mecanismo de menor reabsorção proximal de fosfato e menor síntese de calcitriol sob ação de FGF23. É evidência de mecanismo, não ensaio de conduta clínica em DRC humana."
+      ]
+    },
+    {
+      "id": "gohil-imel-2019",
+      "citation": "Gohil A, Imel EA. FGF23 and Associated Disorders of Phosphate Wasting. Pediatr Endocrinol Rev. 2019;17(1):17–34.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7040960/",
+      "type": "revisão fisiológica, texto integral do card existente",
+      "locators": [
+        "FGF23 in Phosphorus Homeostasis",
+        "Figure 2"
+      ],
+      "findings": [
+        "A modulação dos cotransportadores proximais de sódio-fosfato diminui a reabsorção tubular, enquanto a regulação de CYP27B1 e CYP24A1 limita o calcitriol. A resposta interpreta excreção fosfatúrica pelos néfrons remanescentes, sem prometer aumento absoluto de fosfato urinário em todas as fases da DRC."
+      ]
+    },
+    {
+      "id": "kdigo-ckd-mbd-2017",
+      "citation": "KDIGO CKD-MBD Update Work Group. KDIGO 2017 Clinical Practice Guideline Update for CKD-MBD. Kidney Int Suppl. 2017;7:1–59.",
+      "url": "https://kdigo.org/wp-content/uploads/2017/02/2017-KDIGO-CKD-MBD-GL-Update.pdf",
+      "type": "diretriz oficial, texto integral",
+      "locators": [
+        "3.1.1",
+        "4.1.1",
+        "4.1.5 e justificativa"
+      ],
+      "findings": [
+        "A lista de acompanhamento bioquímico recomendado não inclui dosagem rotineira de FGF23. A decisão de reduzir a fosfatemia na DRC G3a–G5D deve usar elevação progressiva ou persistente do fósforo sérico. Isso sustenta o limite clínico da explicação."
+      ]
+    },
+    {
+      "id": "kdigo-ckd-mbd-conference-2025",
+      "citation": "Ketteler M et al. Chronic kidney disease-mineral and bone disorder: conclusions from a KDIGO Controversies Conference. Kidney Int. 2025;107:405–423.",
+      "doi": "10.1016/j.kint.2024.11.013",
+      "url": "https://kdigo.org/wp-content/uploads/2025/02/KDIGO-2025-CKD-MBD-Controversies-Conference-Report_Final.pdf",
+      "type": "relatório oficial de conferência, texto integral",
+      "locators": [
+        "Resumo",
+        "Maintenance of phosphate and calcium homeostasis"
+      ],
+      "findings": [
+        "Atualização contextual de vigência. Os participantes consideraram as recomendações de 2017 amplamente consistentes com a evidência. O documento discute potenciais biomarcadores, sem converter o mecanismo do item em indicação de tratar apenas pela elevação de FGF23."
+      ]
+    },
+    {
+      "id": "calcitonin-appeal",
+      "citation": "Renal effects of calcitonin and parathyroid extract in man. Studies in hypoparathyroidism. PMID 5166965.",
+      "pmid": "5166965",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/5166965/",
+      "type": "estudo fisiológico primário, resumo depositado",
+      "locators": [
+        "Resumo, exposição farmacológica em participantes com hipoparatireoidismo"
+      ],
+      "findings": [
+        "Calcitonina administrada experimentalmente pode aumentar fosfatúria. Essa situação não demonstra que elevação da calcitonina seja a adaptação hormonal precoce habitual em DRC. A explicação limita a rejeição do distrator ao cenário perguntado."
+      ]
+    }
+  ],
+  "questions": {
+    "efba1640": {
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "version": {
+        "originalAuthorRevision": "sha256:bc4b115af4930ddf36c21b5ea11187ab72125eaf648e79c4b8fd7e64e17c302f",
+        "originalRecordRevision": "sha256:9400febf2c89cab2ec1f37bfb314812712a66d658265e8235962f503b409c45b",
+        "originalSourceRevisions": {
+          "main": "sha256:7f2475cd277fbf51e85a83b91eb13402197423bee4e8bdd7fc9e0b7c4a886de7",
+          "exam": "sha256:7f2475cd277fbf51e85a83b91eb13402197423bee4e8bdd7fc9e0b7c4a886de7",
+          "study": "sha256:18dd0af0c6c789de96b2339f94b131bac76baed356c5007cbda89045128c1da7",
+          "offline": "sha256:613e8c22c28d8aa18e1408d0ee7ecd491615615a7c5be45374b3057ed5a886a6"
+        },
+        "afterAuthorRevision": "sha256:209aba4384e2a7c5c14aecb1750cf8fe2e29b5ddf275ea56100c87a55f8d5a47",
+        "afterRecordRevision": "sha256:c475f5764994021ce359a5753bec2ca828956ffbb9d1d337e187aff6ebf8da3e",
+        "afterSourceRevisions": {
+          "main": "sha256:72b6232053ebecfbdfa5494e02dbf2dfd85ee28386ecbc032467f5ea787b2e3a",
+          "exam": "sha256:72b6232053ebecfbdfa5494e02dbf2dfd85ee28386ecbc032467f5ea787b2e3a",
+          "study": "sha256:7db209d95dda36eb89467362dd34460bbcda06800fb4b56497240e09488c3c3f",
+          "offline": "sha256:7be3e88d6ae0f637c724e23d4a8dfa88589abdff3761d62dd7f3da735fec51f4"
+        },
+        "referenceRevisions": {
+          "kdigo_ckd_mbd_2017": "sha256:4f2ebdc80ce2154f9826f465160a813ddccb963d6d1cfc9b36b94e732c3033f4",
+          "gohil_imel_fgf23_phosphate_2019": "sha256:4ac5adf267128eb15d1cb2963230a13d42a089a5892e6fc76deb390bac5fdb7d",
+          "isakova_cric_fgf23_2011": "sha256:0580f03dc488a37f2fdf307debbbba3e7630278d22c3fafe4d5570a78c9d47fa"
+        }
+      },
+      "exactHashes": {
+        "beforeHash": "a1644807e65b1505a787b704430478e81b0046a6c170ecb8e050dacee42748fc",
+        "afterHash": "bbd02395d2c21f7baa1b39c63687918a100de7e12253fbe5d922ec258a96cc7e",
+        "cardHashes": {
+          "kdigo_ckd_mbd_2017": "70bc669c6301b5e0de6852304071e607370fd02287b86d0f4ea66122138df6a4",
+          "gohil_imel_fgf23_phosphate_2019": "07fb842469aaa9827a0cde908090356b506692ea9f2aaad170b4744f568b6048",
+          "isakova_cric_fgf23_2011": "1c6e0592cb364741c6fd852e818db3cd418d85434cbb13de36d36683dc9b5cbd"
+        }
+      },
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Regra 7 do Handbook §18.4. Evidência verificada, pendência nenhuma e veredito de aprovação. Liberação restrita a esta revisão exata com as referências identificadas."
+      },
+      "objective": "Reconhecer a elevação precoce de FGF23 como componente adaptativo que ajuda a manter a fosfatemia na DRC.",
+      "classification": {
+        "competency": "Fisiologia adaptativa do metabolismo mineral na doença renal crônica",
+        "bloom": "Compreender",
+        "miller": "Sabe",
+        "difficulty": "básica",
+        "runtime": {
+          "cat": "eletrólitos",
+          "diff": "easy",
+          "competencyBefore": [
+            "el_mineral_osseo"
+          ],
+          "competencyAfter": [
+            "el_mineral_osseo"
+          ]
+        }
+      },
+      "case": "Pessoa com DRC antes de hiperfosfatemia franca. O comando pergunta qual alteração hormonal costuma contribuir para manter o fósforo sérico normal. A decisão é fisiológica, sem exigir estágio específico, diagnóstico de complicação ou tratamento.",
+      "originalAssessment": "A expansão exclusiva do gabarito produzia uma opção de 59 caracteres ante 22 a 26 nas demais. O modo Estudo exibia o título com FGF23 antes da resposta e entregava o alvo. O título neutro e a nomenclatura curta removem as duas pistas mais fortes.",
+      "explanationAssessment": "A explicação começa pelo nome completo e descreve dois efeitos do FGF23: maior excreção de fosfato pelos néfrons remanescentes e redução de calcitriol. Separa associação observacional de sequência individual obrigatória e limita a aplicação para que a fisiologia não vire indicação de dosagem de FGF23 ou de quelante com fósforo normal.",
+      "problems": [
+        "MENOR — A eritropoietina é um contraste menos próximo ao controle da fosfatemia, embora explore a confusão entre dois eixos endócrinos da DRC.",
+        "MENOR — FGF23 continua sendo a única sigla alfanumérica entre as opções. É nomenclatura consolidada para o público. O feedback expande o nome na primeira frase e o título não antecipa o hormônio."
+      ],
+      "duplicateAssessment": {
+        "result": "nenhuma duplicata ativa nas quatro dimensões",
+        "decision": "Reconhecer qual hormônio participa precocemente da manutenção da fosfatemia. Casos próximos perguntam a ação de FGF23 já identificado, o efeito sobre PTH ou a sequência de eventos.",
+        "dataStructure": "Enunciado de mecanismo geral na DRC com fósforo ainda normal, sem três achados laboratoriais ou intervenção.",
+        "profile": "Estudantes avançados de medicina e residentes.",
+        "language": "Português brasileiro."
+      },
+      "appeal": {
+        "outcome": "Nenhum argumento plausível de anulação.",
+        "tests": [
+          {
+            "alternative": "A",
+            "result": "A eritropoietina está ligada à adaptação da eritropoiese, sem explicar a resposta fosfatúrica em questão."
+          },
+          {
+            "alternative": "B",
+            "result": "Calcitonina pode causar fosfatúria em experimentos, mas não caracteriza a resposta hormonal precoce habitual da DRC."
+          },
+          {
+            "alternative": "C",
+            "result": "A ação do FGF23 reduz calcitriol. A elevação de calcitriol, que favorece absorção intestinal de fosfato, não explica o ajuste cobrado."
+          },
+          {
+            "alternative": "D",
+            "result": "A elevação de FGF23 pode ocorrer antes da hiperfosfatemia franca e ajuda a explicar a excreção adaptativa de fosfato pelos néfrons remanescentes."
+          },
+          {
+            "check": "PTH e temporalidade",
+            "result": "O PTH também pode participar e não está entre as opções. O comando descreve uma participação frequente, sem declarar que FGF23 precede obrigatoriamente qualquer outro achado."
+          },
+          {
+            "check": "Sigla e título",
+            "result": "O título identifica o domínio de metabolismo mineral ósseo. A sigla é reconhecível e aparece por extenso na explicação, que é mostrada após a resposta. Identificar a opção como sigla não dá uma razão fisiológica para escolhê-la."
+          }
+        ]
+      },
+      "eliminatory": {
+        "triggered": [],
+        "evaluated": [
+          "mais de uma resposta defensável",
+          "referência sem suporte",
+          "deriva de objetivo pedagógico",
+          "conduta insegura",
+          "distrator absurdo",
+          "trivia sem consequência clínica",
+          "contradição da explicação com o gabarito",
+          "dado decisivo ausente",
+          "dependência de protocolo local",
+          "desatualização científica relevante"
+        ]
+      },
+      "score": {
+        "total": 18,
+        "max": 20,
+        "band": "Excelente",
+        "dimensions": {
+          "alinhamento ao OP": 2,
+          "validade de conteúdo": 2,
+          "validade de construto": 2,
+          "enunciado": 2,
+          "alternativas": 2,
+          "distratores": 1,
+          "explicação": 2,
+          "referências": 2,
+          "naturalidade": 1,
+          "valor pedagógico": 2
+        }
+      },
+      "figures": {
+        "originalAlternativeLengths": [
+          26,
+          23,
+          22,
+          59
+        ],
+        "candidateAlternativeLengths": [
+          26,
+          23,
+          22,
+          17
+        ],
+        "correctAuthoredIndex": 3
+      },
+      "decision": "Passo 0 compatível com aprovação. Passo 1 sem eliminatório ou duplicata. Passo 2 sem recurso plausível. Passo 3 com escore 18. Aprovada para publicação após aplicação autorizada da versão exata.",
+      "exactCandidate": {
+        "t": "DRC — Metabolismo mineral ósseo",
+        "qid": "efba1640",
+        "q": "Na doença renal crônica (DRC), qual alteração hormonal costuma participar precocemente da manutenção do fósforo sérico normal, antes da hiperfosfatemia franca?",
+        "refs": [
+          "kdigo_ckd_mbd_2017",
+          "gohil_imel_fgf23_phosphate_2019",
+          "isakova_cric_fgf23_2011"
+        ],
+        "opts": [
+          "Elevação da eritropoietina",
+          "Elevação da calcitonina",
+          "Elevação do calcitriol",
+          "Elevação do FGF23"
+        ],
+        "ans": 3,
+        "exp": "O fator de crescimento de fibroblastos 23 (FGF23) participa da adaptação inicial à menor capacidade de excretar fosfato, aumentando sua excreção pelos néfrons remanescentes e reduzindo calcitriol. Estudos da coorte CRIC encontraram FGF23 elevado em categorias de função renal nas quais fósforo e paratormônio (PTH) ainda podiam ser normais; isso não demonstra uma ordem temporal obrigatória em cada pessoa. Elevação de calcitriol, calcitonina ou eritropoietina não explica essa adaptação fosfatúrica. O achado não constitui indicação de dosar FGF23 rotineiramente ou iniciar quelante com fósforo normal.",
+        "diff": "easy",
+        "cat": "eletrólitos"
+      },
+      "implementation": "Alterar somente t e opts[3]. Manter gabarito de autoria, qid, categoria, dificuldade e os três cards. Guardar o registro anterior e os vínculos main, exam, study e offline. O objetivo, a competência e o conceito correto permanecem e justificam conservar o agendamento FSRS indexado pelo mesmo qid. A revisão histórica anterior continua disponível para preservar a avaliação de sessões já respondidas."
+    }
+  },
+  "sharedReferences": {
+    "kdigo_ckd_mbd_2017": {
+      "id": "kdigo_ckd_mbd_2017",
+      "digest": "sha256:4f2ebdc80ce2154f9826f465160a813ddccb963d6d1cfc9b36b94e732c3033f4",
+      "literal": {
+        "label": "KDIGO — Distúrbio mineral e ósseo da doença renal crônica (2017)",
+        "url": "https://kdigo.org/guidelines/ckd-mbd/",
+        "journal": "Kidney Int Suppl 2017;7(1):1-59",
+        "ano": 2017,
+        "tipo": "Diretriz",
+        "badge": "GUIDELINE",
+        "badgeColor": "#6366f1",
+        "impacto": "Avaliar tendências de cálcio, fósforo e paratormônio; evitar tratamento por um valor isolado",
+        "icon": "📋",
+        "resumo": "Atualização KDIGO 2017 para distúrbio mineral e ósseo da doença renal crônica. Antes da diálise, paratormônio (PTH) progressivamente elevado exige avaliar hiperfosfatemia, hipocalcemia, ingestão de fósforo e deficiência de vitamina D (2C). Calcitriol e análogos não são de rotina em adultos não dialíticos; podem ser reservados a hiperparatireoidismo grave e progressivo em G4–G5. Em diálise, sugere PTH aproximadamente 2–9 vezes o limite do ensaio e seleção da terapia conforme cálcio/fósforo. Hiperparatireoidismo grave refratário pode exigir paratireoidectomia (2B).",
+        "conclusao": "O manejo deve seguir tendências de PTH, cálcio e fósforo, corrigir fatores modificáveis e reservar cirurgia ao hiperparatireoidismo grave refratário, sem transformar um limiar isolado de PTH em indicação automática.",
+        "curiosidade": "A diretriz baseia tratamento redutor de fósforo em elevação progressiva ou persistente, e não apenas em um mecanismo hormonal compensatório."
+      },
+      "existingConsumersBefore": 24,
+      "expectedConsumersAfter": 24
+    },
+    "gohil_imel_fgf23_phosphate_2019": {
+      "id": "gohil_imel_fgf23_phosphate_2019",
+      "digest": "sha256:4ac5adf267128eb15d1cb2963230a13d42a089a5892e6fc76deb390bac5fdb7d",
+      "literal": {
+        "label": "Gohil & Imel — Fator de crescimento de fibroblastos 23 (2019)",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7040960/",
+        "journal": "Pediatr Endocrinol Rev. 2019;17(1):17–34",
+        "ano": 2019,
+        "tipo": "Revisão",
+        "badge": "REVIEW",
+        "badgeColor": "#8b5cf6",
+        "impacto": "Hormônios regulam a reabsorção renal de fosfato e a ativação da vitamina D",
+        "icon": "🔬",
+        "resumo": "Revisão narrativa fisiológica e clínica sobre fator de crescimento de fibroblastos 23 (FGF23) e distúrbios da regulação de fosfato. FGF23 e paratormônio (PTH) reduzem a expressão apical dos cotransportadores sódio-fosfato NaPi-IIa/IIc, diminuindo a reabsorção proximal. FGF23 reduz a ativação e aumenta a inativação da vitamina D, diminuindo calcitriol. A regulação recíproca de PTH/FGF23 é complexa, e achados experimentais e humanos podem variar. É fonte de mecanismo, não diretriz terapêutica da doença renal crônica.",
+        "conclusao": "Sustenta os mecanismos renais de fosfato e vitamina D; não demonstra benefício clínico de manipular FGF23 em pessoas com DRC.",
+        "curiosidade": "A revisão distingue evidência experimental de resultados humanos, que podem variar conforme o tempo de exposição ao PTH."
+      },
+      "existingConsumersBefore": 7,
+      "expectedConsumersAfter": 7
+    },
+    "isakova_cric_fgf23_2011": {
+      "id": "isakova_cric_fgf23_2011",
+      "digest": "sha256:0580f03dc488a37f2fdf307debbbba3e7630278d22c3fafe4d5570a78c9d47fa",
+      "literal": {
+        "label": "Isakova et al. — FGF23 precoce na coorte CRIC (2011)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21389978/",
+        "journal": "Kidney International 2011;79(12):1370–1378",
+        "ano": 2011,
+        "tipo": "Coorte",
+        "badge": "COHORT",
+        "badgeColor": "#f59e0b",
+        "icon": "🔬",
+        "impacto": "FGF23 pode estar elevado enquanto fósforo e paratormônio permanecem normais",
+        "resumo": "Análise transversal de amostras basais de 3.879 participantes da Chronic Renal Insufficiency Cohort (CRIC), com doença renal crônica predominantemente nos estágios 2–4. Fator de crescimento de fibroblastos 23 (FGF23) estava elevado em estratos de função renal nos quais fósforo e paratormônio ainda eram normais. A elevação foi mais frequente em diferentes estratos de filtração do que hiperparatireoidismo ou hiperfosfatemia. O desenho basal da coorte não demonstra sequência obrigatória em cada indivíduo nem benefício de intervenção sobre FGF23.",
+        "conclusao": "Sustenta adaptação hormonal precoce em nível populacional; não autoriza prever evolução individual nem prescrever tratamento pelo biomarcador isolado.",
+        "curiosidade": ""
+      },
+      "existingConsumersBefore": 1,
+      "expectedConsumersAfter": 1
+    }
+  },
+  "independentProjection": {
+    "questionsBefore": 722,
+    "questionsAfter": 722,
+    "changedQuestionRecords": [
+      "efba1640"
+    ],
+    "profilesVerified": [
+      "main",
+      "exam",
+      "study",
+      "offline"
+    ],
+    "historyEntriesBefore": 510,
+    "historyEntriesAfter": 511,
+    "bindingsAdded": 4,
+    "existingHistoryForQid": [
+      {
+        "release": "17.09",
+        "recordRevision": "sha256:083db2cfb856e93f749511776c10b828c71c16a0cb2f7412dd70fb072a64c03f"
+      },
+      {
+        "release": "17.27",
+        "recordRevision": "sha256:19893454beed26f18949171d35617a8b296bd90954f81bd2ece89d45c01fefcd"
+      }
+    ],
+    "verified": "Projeção em memória com o construtor canônico e inspeção com o verificador do aplicativo. O material anterior vinculado resolve como histórico e o novo como corrente nos quatro perfis. As referências e a posição de autoria da resposta foram conferidas. A classificação el_mineral_osseo foi testada pelo índice real antes e depois."
+  }
+}

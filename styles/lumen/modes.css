@@ -251,6 +251,7 @@ dialog.nq-weak-plan[open] { display:flex; flex-direction:column; }
 #studyModePage .nq-study-source-link { color:var(--nql-lumen); font-size:.85rem; line-height:1.5; text-decoration:underline; text-underline-offset:3px; padding:4px 0; }
 #studyModePage .nq-study-feedback-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:20px; }
 #studyModePage .nq-study-feedback-actions .btn { min-height:48px; padding:12px 20px; }
+#studyModePage .nq-study-feedback-actions [data-action="nextStudyQuestion"]:hover:not(:active) { transform:none; }
 @media (prefers-reduced-motion:no-preference) {
   body.nq-studying #studyModePage:not([hidden]):not([inert]) .nq-study-feedback-card { animation:fadeIn .2s ease-out both; }
 }

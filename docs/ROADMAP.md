@@ -8,6 +8,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 ## Estado operacional
 
+**Lote 17.53.** A questão sobre adaptação mineral na DRC ganha um título que evita revelar o hormônio e quatro alternativas de três palavras. A revisão de índices urinários após diurético encurta a resposta correta e corrige a falsa discordância entre os valores. As duas questões conservam gabarito, competência, histórico nos quatro modos e agendamento. No Estudo, o botão “Próxima Questão” fica estável quando o ponteiro entra pela borda. [Parecer FGF23](editorial/reviews/2026-11-30-fgf23-alternativas/parecer-independente-A1.json) · [Parecer índices urinários](editorial/reviews/2026-12-01-indices-urinarios-alternativas/parecer-independente-A1.json).
+
 **Lote 17.52.** Ao tentar novamente o diagnóstico do Estudo, o foco permanece no cartão durante a espera. A resposta respeita a escolha de quem já avançou pelo teclado. O formulário de sugestão do Grimório preserva os campos editados enquanto um envio anterior ainda está em andamento. A verificação do pacote Offline passa a usar o formato dos arquivos publicados mesmo quando a versão é preparada no Windows. O lote recupera as correções remanescentes da candidata [17.49](https://github.com/orlandobrunet-sketch/base-verification/pull/995).
 
 **Lote 17.51.** No Grimório, as fichas de Beck 2009 sobre PLA₂R aparecem juntas, com acesso independente, e as diretrizes KDIGO sobre pressão arterial e lipídios têm títulos em português. [PR 997](https://github.com/orlandobrunet-sketch/base-verification/pull/997).

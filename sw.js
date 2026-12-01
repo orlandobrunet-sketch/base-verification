@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.52
-const CACHE = 'nefroquest-v17.52';
+// NefroQuest Service Worker — v17.53
+const CACHE = 'nefroquest-v17.53';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -240,10 +240,10 @@ const ASSET_VERSIONS = {
   '/styles/lumen/cinemavictory.css': '16.28',
   '/data/refs.js': '17.28',
   '/data/articles.js': '17.28',
-  '/data/topics.js': '17.41',
-  '/data/question-revision-manifest.js': '17.52',
+  '/data/topics.js': '17.53',
+  '/data/question-revision-manifest.js': '17.53',
   '/data/question-source-positions.js': '17.28',
-  '/data/question-revision-history.js': '17.41',
+  '/data/question-revision-history.js': '17.53',
   '/js/question-revisions.js': '17.27',
   '/data/competencies.js': '17.28',
   '/style.css': '17.47',
@@ -255,7 +255,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/difficulty.css': '17.06',
   '/styles/lumen/dashboard.css': '17.50',
   '/styles/lumen/charselect.css': '17.15',
-  '/styles/lumen/modes.css': '17.34',
+  '/styles/lumen/modes.css': '17.53',
   '/styles/lumen/exam.css': '17.15',
   '/styles/lumen/forge.css': '16.85',
   '/styles/lumen/header.css': '15.91',
@@ -273,7 +273,7 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.15',
   '/js/study-mode.js': '17.52',
-  '/js/game.js': '17.47',
+  '/js/game.js': '17.53',
   '/js/notifications.js': '11.90',
   '/js/auth.js': '17.37',
   '/js/portal.js': '17.15',
@@ -296,12 +296,12 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","4b42c3f58b75290d6269d9e410399dd677eaf12c2db2f4d15d96b5373de768e0"],
+  ["/offline.html","b258e9fed390dbe3bdb8fc283f55e4c70af5a48b74ff42f7066bf124ecb3a951"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.52","377783c37df4d30a56e34cfc933b5d949c7b39f0ceac4c4d1f28fc95986ff1a3"],
-  ["/data/question-revision-history.js?release=17.41","0c183289aa4131b4c816142ab006d8a039b9d11ba012eca6d48d06e641328c06"],
+  ["/data/question-revision-manifest.js?release=17.53","bfea99cf859831dc3edee4eb7088f38580cda6fe8b37225ad7132e0b598074bc"],
+  ["/data/question-revision-history.js?release=17.53","b05ba9e43384b73fc1961cce7852cc6f9e3fc4341957978b1fb054f4009a2c68"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
-  ["/data/topics.js?release=17.41","694a47016a118167ae3a9f5d5afae816ddf3d8321530e354f75f988d782de2dd"],
+  ["/data/topics.js?release=17.53","b24fa0607a46b41f4f61e5e24719b33e39cac9883725e71c4a5c683f4d988d3d"],
 ];
 // bump-release:offline-integrity:fim
 
