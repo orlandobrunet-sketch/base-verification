@@ -785,6 +785,27 @@
         "url": ""
       }
     ]
+  },
+  {
+    "id": "beck_pla2r_2009",
+    "pmid": "19571279",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/19571279/",
+    "members": [
+      {
+        "key": "membranous_pla2r",
+        "title": "Beck LH et al. — Anti-PLA2R e Nefropatia Membranosa (NEJM 2009)",
+        "source": "New England Journal of Medicine",
+        "year": 2009,
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19571279/"
+      },
+      {
+        "key": "__art_34",
+        "title": "Anticorpo Anti-PLA2R na NM",
+        "source": "N Engl J Med 2009;361(1):11-21",
+        "year": 2009,
+        "url": ""
+      }
+    ]
   }
 ];
 
@@ -975,6 +996,11 @@
     displayTitle: 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína',
     originalTitle: 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine',
     publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933',
+  };
+  const BECK_PLA2R_2009_TITLES = {
+    displayTitle: 'PLA₂R como antígeno-alvo na nefropatia membranosa idiopática',
+    originalTitle: 'M-Type Phospholipase A2 Receptor as Target Antigen in Idiopathic Membranous Nephropathy',
+    publicationUrl: 'https://www.nejm.org/doi/full/10.1056/NEJMoa0810457',
   };
   // Display metadata is pinned to the selected content record, not to its
   // publication group or any other variant. The authored identity stays intact.
@@ -1214,6 +1240,28 @@
     ['__art_56', {
       kind: 'scroll', title: 'Contraste Iodado e LRA (PRESERVE)', year: 2018, url: '',
       source: 'N Engl J Med 2018;378(7):603-614', ...PRESERVE_2018_TITLES,
+    }],
+    ['membranous_pla2r', {
+      kind: 'source', title: 'Beck LH et al. — Anti-PLA2R e Nefropatia Membranosa (NEJM 2009)', year: 2009,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/19571279/', source: 'New England Journal of Medicine', ...BECK_PLA2R_2009_TITLES,
+    }],
+    ['__art_34', {
+      kind: 'scroll', title: 'Anticorpo Anti-PLA2R na NM', year: 2009, url: '',
+      source: 'N Engl J Med 2009;361(1):11-21', ...BECK_PLA2R_2009_TITLES,
+    }],
+    ['kdigo_bp_ckd_2021', {
+      kind: 'source', title: 'KDIGO Blood Pressure in CKD 2021', year: 2021,
+      url: 'https://kdigo.org/guidelines/blood-pressure-in-ckd/', source: 'Kidney International. 2021;99(3 Suppl):S1-S87',
+      displayTitle: 'KDIGO 2021 — Manejo da pressão arterial na doença renal crônica',
+      originalTitle: 'KDIGO 2021 Clinical Practice Guideline for the Management of Blood Pressure in Chronic Kidney Disease',
+      publicationUrl: 'https://kdigo.org/wp-content/uploads/2023/12/KDIGO-2021-BP-Guideline.pdf',
+    }],
+    ['kdigo_lipids_ckd_2013', {
+      kind: 'source', title: 'KDIGO Lipids in CKD 2013', year: 2013,
+      url: 'https://kdigo.org/guidelines/lipids-in-ckd/', source: 'KDIGO / Kidney International Supplements',
+      displayTitle: 'KDIGO 2013 — Manejo dos lipídios na doença renal crônica',
+      originalTitle: 'KDIGO Clinical Practice Guideline for Lipid Management in Chronic Kidney Disease',
+      publicationUrl: 'https://kdigo.org/wp-content/uploads/2017/02/KDIGO-2013-Lipids-Guideline-English.pdf',
     }],
   ]);
   function titlePresentation(item) {

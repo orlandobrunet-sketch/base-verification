@@ -58,7 +58,7 @@ async function conferirCatalogoRecuperado(page: Page) {
   await expect(pane.locator('[data-library-item]:visible')).toHaveCount(0);
   const locked = pane.locator('[data-library-entry]:visible');
   await expect(locked).toHaveCount(595);
-  await expect(pane.locator('[data-library-work]:visible')).toHaveCount(552);
+  await expect(pane.locator('[data-library-work]:visible')).toHaveCount(551);
   await expect(locked.first().locator('h3')).toBeVisible();
   await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(595);
   await expect(locked.locator('button:enabled, .nqd-library-impact')).toHaveCount(0);

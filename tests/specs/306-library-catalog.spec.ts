@@ -190,6 +190,23 @@ const localizedDiscoveries = [
     original: 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine',
     legacy: articles[56].titulo, lockedLegacy: references.preserve_study.label,
     summary: articles[56].resumo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933' },
+  { name: 'Beck PLA2R 2009', work: 'work:beck_pla2r_2009', key: '__art_34', refs: [], scrolls: [34],
+    locked: ['membranous_pla2r'], display: 'PLA₂R como antígeno-alvo na nefropatia membranosa idiopática',
+    original: 'M-Type Phospholipase A2 Receptor as Target Antigen in Idiopathic Membranous Nephropathy',
+    legacy: articles[34].titulo, lockedLegacy: references.membranous_pla2r.label,
+    summary: articles[34].resumo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa0810457' },
+  { name: 'KDIGO pressão arterial 2021', work: 'content:kdigo_bp_ckd_2021', key: 'kdigo_bp_ckd_2021',
+    refs: ['kdigo_bp_ckd_2021'], scrolls: [], locked: [],
+    display: 'KDIGO 2021 — Manejo da pressão arterial na doença renal crônica',
+    original: 'KDIGO 2021 Clinical Practice Guideline for the Management of Blood Pressure in Chronic Kidney Disease',
+    legacy: references.kdigo_bp_ckd_2021.label,
+    summary: references.kdigo_bp_ckd_2021.resumo, url: 'https://kdigo.org/wp-content/uploads/2023/12/KDIGO-2021-BP-Guideline.pdf' },
+  { name: 'KDIGO lipídios 2013', work: 'content:kdigo_lipids_ckd_2013', key: 'kdigo_lipids_ckd_2013',
+    refs: ['kdigo_lipids_ckd_2013'], scrolls: [], locked: [],
+    display: 'KDIGO 2013 — Manejo dos lipídios na doença renal crônica',
+    original: 'KDIGO Clinical Practice Guideline for Lipid Management in Chronic Kidney Disease',
+    legacy: references.kdigo_lipids_ckd_2013.label,
+    summary: references.kdigo_lipids_ckd_2013.resumo, url: 'https://kdigo.org/wp-content/uploads/2017/02/KDIGO-2013-Lipids-Guideline-English.pdf' },
 ];
 for (const item of localizedDiscoveries) {
   test(`${item.name} localized title preserves separate discoveries in the reader`, async ({ page }) => {
@@ -323,6 +340,49 @@ test('source and scroll keep separate readers, locks and favorites on desktop an
   expect(overflow).toBe(false);
 });
 
+test('Beck 2009 retains independent favorites and summaries in Todos and Favoritos', async ({ page }) => {
+  const keys = ['membranous_pla2r', '__art_34'];
+  await seed(page, [keys[0]], [34], []);
+  await library(page);
+  const before = await ledger(page), work = page.locator('[data-library-work="work:beck_pla2r_2009"]');
+  await page.locator('#nqDashLibrarySearch').fill('M-Type Phospholipase A2 Receptor as Target Antigen');
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
+  const cards = work.locator('[data-library-entry]:visible');
+  const star = (key: string) => work.locator(`[data-library-key="${key}"]`);
+  const read = (key: string) => work.locator(`[data-library-read-key="${key}"]`);
+  const reader = page.locator('.bib-resumo-modal');
+  const todos = page.getByRole('tab', { name: 'Todos', exact: false });
+  const favorites = page.getByRole('tab', { name: 'Favoritos', exact: false });
+
+  await expect(cards).toHaveCount(2);
+  for (const [key, summary] of [[keys[0], references.membranous_pla2r.resumo], [keys[1], articles[34].resumo]]) {
+    await expect(read(key)).toBeEnabled();
+    await read(key).click();
+    await expect(reader).toContainText(summary);
+    await page.keyboard.press('Escape');
+    await expect(reader).toHaveCount(0);
+  }
+  await star(keys[0]).click();
+  await expect(star(keys[0])).toHaveAttribute('aria-pressed', 'true');
+  await expect(star(keys[1])).toHaveAttribute('aria-pressed', 'false');
+  await expect(cards).toHaveCount(2);
+  await favorites.click();
+  await expect(cards).toHaveCount(1);
+  await expect(read(keys[0])).toBeVisible();
+  await expect(read(keys[1])).toBeHidden();
+  await todos.click();
+  await star(keys[1]).click();
+  await expect(cards).toHaveCount(2);
+  await favorites.click();
+  await expect(cards).toHaveCount(2);
+  await star(keys[0]).click();
+  await expect(cards).toHaveCount(1);
+  await expect(read(keys[1])).toBeVisible();
+  await todos.click();
+  await expect(cards).toHaveCount(2);
+  expect(await ledger(page)).toEqual([before[0], before[1], JSON.stringify([keys[1]])]);
+});
+
 test('three grouped publications preserve independent reading and favorites', async ({ page }) => {
   const pairs = [
     { work: 'aurora_rosuvastatin_2009', open: 'aurora_study', locked: '__art_168', summary: references.aurora_study.resumo },
@@ -332,7 +392,7 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(552);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(551);
   await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
 
   const reader = page.locator('.bib-resumo-modal');

@@ -54,12 +54,15 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['kdigo_adpkd_2025'], 'content:kdigo_adpkd_2025', 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante', 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf'],
     [['kdigo_aki', '__art_20'], 'work:kdigo_aki_2012', 'KDIGO 2012 — Diretriz sobre lesão renal aguda', 'KDIGO Clinical Practice Guideline for Acute Kidney Injury', 'https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf'],
     [['preserve_study', '__art_56'], 'work:preserve_2018', 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína', 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933'],
+    [['membranous_pla2r', '__art_34'], 'work:beck_pla2r_2009', 'PLA₂R como antígeno-alvo na nefropatia membranosa idiopática', 'M-Type Phospholipase A2 Receptor as Target Antigen in Idiopathic Membranous Nephropathy', 'https://www.nejm.org/doi/full/10.1056/NEJMoa0810457'],
+    [['kdigo_bp_ckd_2021'], 'content:kdigo_bp_ckd_2021', 'KDIGO 2021 — Manejo da pressão arterial na doença renal crônica', 'KDIGO 2021 Clinical Practice Guideline for the Management of Blood Pressure in Chronic Kidney Disease', 'https://kdigo.org/wp-content/uploads/2023/12/KDIGO-2021-BP-Guideline.pdf'],
+    [['kdigo_lipids_ckd_2013'], 'content:kdigo_lipids_ckd_2013', 'KDIGO 2013 — Manejo dos lipídios na doença renal crônica', 'KDIGO Clinical Practice Guideline for Lipid Management in Chronic Kidney Disease', 'https://kdigo.org/wp-content/uploads/2017/02/KDIGO-2013-Lipids-Guideline-English.pdf'],
   ];
   const aliasPairs = new Map([
     ['__art_14', ['__art_14', '__art_22']],
     ['__art_15', ['__art_15', '__art_23']],
   ]);
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 52);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 56);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -88,6 +91,9 @@ test('localized bibliography applies only to the pinned variant and publication'
   const iga = raw.find(item => item.key === 'kdigo_igan_2025');
   const kidneyInjury = raw.find(item => item.key === 'kdigo_aki');
   const preserve = raw.find(item => item.key === 'preserve_study');
+  const beck = raw.find(item => item.key === 'membranous_pla2r');
+  const bloodPressure = raw.find(item => item.key === 'kdigo_bp_ckd_2021');
+  const lipids = raw.find(item => item.key === 'kdigo_lipids_ckd_2013');
   for (const variant of [
     { ...scroll, key: '__art_36', aliases: ['__art_27'] },
     { ...scroll, source: 'N Engl J Med 2021. DOI: 10.1056/NEJMoa1901281' },
@@ -104,6 +110,9 @@ test('localized bibliography applies only to the pinned variant and publication'
     { ...iga, url: 'https://doi.org/10.1016/j.kint.2025.04.003' },
     { ...kidneyInjury, url: refs.kdigo_aki_2026.url },
     { ...preserve, url: refs.akiki_trial.url },
+    { ...beck, url: refs.rituxvas_study.url },
+    { ...bloodPressure, source: 'Executive Summary' },
+    { ...lipids, year: 2024 },
   ]) {
     const [item] = catalog.collapseLibraryItems([variant], { articles });
     assert.equal(item.displayTitle, undefined);
@@ -216,8 +225,8 @@ test('verified work map groups the current catalog while preserving every nonide
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
   assert.equal(raw.length, 597);
   assert.equal(collapsed.length, 595);
-  assert.equal(catalog.works.length, 39);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 552);
+  assert.equal(catalog.works.length, 40);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 551);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -257,6 +266,7 @@ test('grouped publications keep distinct summaries, locks and favorites on each 
     ['work:kdigo_igan_igav_2025', ['kdigo_igan_2025', 'kdigo_igan_igav_2025']],
     ['work:kdigo_aki_2012', ['kdigo_aki', '__art_20']],
     ['work:preserve_2018', ['preserve_study', '__art_56']],
+    ['work:beck_pla2r_2009', ['membranous_pla2r', '__art_34']],
   ]) {
     const raw = contents();
     const original = ids.map(id => raw.find(item => item.key === id));
@@ -313,6 +323,9 @@ test('future publication metadata edits cannot silently keep an old work binding
   const preserve = contents().find(item => item.key === '__art_56');
   assert.equal(catalog.workKey(preserve), 'work:preserve_2018');
   assert.equal(catalog.workKey({ ...preserve, url: refs.akiki_trial.url }), 'content:__art_56');
+  const beck = contents().find(item => item.key === 'membranous_pla2r');
+  assert.equal(catalog.workKey(beck), 'work:beck_pla2r_2009');
+  assert.equal(catalog.workKey({ ...beck, url: refs.rituxvas_study.url }), 'content:membranous_pla2r');
 });
 
 test('collection achievement uses 189 distinct scrolls, rejects duplicate storage credit, and does not write progress', () => {
