@@ -21,12 +21,14 @@ class SharedAccount {
   row = { game_progress: null as any, game_progress_version: 0 };
   writes: Query[] = [];
   emptyResponse: (() => void) | null = null;
+  readGate: Promise<void> | null = null;
 
   async query(query: Query): Promise<Result> {
     if (query.table !== 'profiles') return { data: [], error: null };
-    if (!query.payload) return {
-      data: query.columns.includes('game_progress') ? copy(this.row) : { is_premium: false }, error: null,
-    };
+    if (!query.payload) {
+      if (query.columns.includes('game_progress')) await this.readGate;
+      return { data: query.columns.includes('game_progress') ? copy(this.row) : { is_premium: false }, error: null };
+    }
     if (!Object.hasOwn(query.payload, 'game_progress')) return { data: null, error: null };
     this.writes.push(copy(query));
     if (query.filters.id !== OWNER) return { data: null, error: { code: '42501' } };
@@ -64,7 +66,9 @@ test.afterAll(async () => {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
-async function device(browser: Browser, account: SharedAccount, mobile: boolean) {
+type LegacySeed = { save: Record<string, unknown>; articles: number[]; knowledge: number };
+
+async function device(browser: Browser, account: SharedAccount, mobile: boolean, legacySeed: LegacySeed | null = null) {
   const context = await browser.newContext({
     ...(mobile ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }),
     baseURL: origin, serviceWorkers: 'block', reducedMotion: 'reduce',
@@ -82,11 +86,19 @@ async function device(browser: Browser, account: SharedAccount, mobile: boolean)
   });
   await context.routeWebSocket('**/*', socket => socket.close());
   await context.exposeBinding('__accountQuery', (_source, query: Query) => account.query(query));
-  await context.addInitScript(owner => {
+  await context.addInitScript(({ owner, legacySeed }) => {
     if (location.protocol !== 'http:') return;
     const win = window as any;
     win.NQ_DURABLE_PROGRESS = true;
     win.NQ_OWNER_CLOUD_GUARD_VERIFIED = true;
+    if (legacySeed && !sessionStorage.getItem('roundtrip-legacy-seeded')) {
+      sessionStorage.setItem('roundtrip-legacy-seeded', '1');
+      const raw = JSON.stringify(legacySeed.save);
+      localStorage.setItem('nefroquest-save-v7', raw);
+      localStorage.setItem('nefroquest-save', raw);
+      localStorage.setItem('unlockedArticles', JSON.stringify(legacySeed.articles));
+      localStorage.setItem('nefroquest_total_accumulated_knowledge', String(legacySeed.knowledge));
+    }
     const user = { id: owner, email: 'roundtrip@example.test', user_metadata: { nickname: 'Teste' }, app_metadata: {} };
     const from = (table: string) => {
       const query: any = { table, columns: '', filters: {} };
@@ -110,7 +122,7 @@ async function device(browser: Browser, account: SharedAccount, mobile: boolean)
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       },
     }) };
-  }, OWNER);
+  }, { owner: OWNER, legacySeed });
   const page = await context.newPage();
   await routeTechnicalQuestionBank(page, bank);
   await page.clock.install({ time: CLOCK });
@@ -192,6 +204,101 @@ test('a confirmação vazia atrasada preserva o avanço e permite ida e volta en
           saved: query.payload.game_progress_version, correct: query.payload.game_progress.ownerAuthority.state.save?.correctTotal })) }) });
   } finally {
     account.emptyResponse?.();
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});
+
+test('a primeira migração de uma jornada ativa conserva o progresso ao publicar na conta vazia e trocar de aparelho', async ({ browser, isMobile }, info) => {
+  const account = new SharedAccount();
+  const virgin = { format: 'nq-owner-authority-v1', base: null, state: {
+    protocol: 1, owner: OWNER, resetEpoch: 0, save: null,
+    collections: { articles: [], knowledge: 0 }, receipts: [], tombstone: { reason: 'empty', epoch: 0 },
+  } };
+  account.row = { game_progress: { ownerAuthority: virgin }, game_progress_version: 1 };
+  let releaseRead = () => {};
+  account.readGate = new Promise<void>(resolve => { releaseRead = resolve; });
+  const seed: LegacySeed = {
+    save: {
+      schemaVersion: 7, saveOwner: OWNER, journeyId: 'migrated-roundtrip-309',
+      character: 'nephros', difficulty: 'easy', level: 1, xp: 31, xpToNext: 200,
+      correctTotal: 1, score: 100, gold: 10, lives: 5, maxLives: 5,
+      gameStarted: true, gameOver: false, answered: false, classBenefits: null,
+      currentQuestionId: bank[0].qid, queueIds: bank.map(question => question.qid), idx: 1,
+      recentIds: [bank[0].qid], chestsOpened: 0, timestamp: CLOCK - 1000,
+    },
+    articles: [3], knowledge: 5,
+  };
+  const contexts: BrowserContext[] = [];
+  try {
+    const first = await device(browser, account, isMobile, seed);
+    contexts.push(first.context);
+    await first.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
+    const migrated = await envelope(first.page);
+    expect(migrated.resetEpoch).toBe(0);
+    expect(migrated.source.transitionJournal).toBeUndefined();
+    expect(migrated.save).toMatchObject(seed.save);
+    expect(migrated.collections).toEqual({ articles: [3], knowledge: 5 });
+    releaseRead();
+    await first.page.waitForFunction(() => (0, eval)('_cloudReadFlight === null'));
+    await expect(first.page.locator('#cloudProgressConflict')).toHaveCount(0);
+    const normalized = await envelope(first.page);
+    expect(normalized.resetEpoch).toBe(1);
+    expect(normalized.tombstone).toEqual({ reason: 'journey', epoch: 1 });
+    expect(normalized.save).toEqual(migrated.save);
+    expect(await first.page.evaluate(() => {
+      const authority = (window as any).NQNormalProgress.authority;
+      return JSON.parse(localStorage.getItem(authority.key)!).resetEpoch;
+    })).toBe(1);
+    await first.page.clock.fastForward(2200);
+    await expect.poll(() => account.row.game_progress_version).toBe(2);
+    const uploaded = account.row.game_progress.ownerAuthority;
+    expect(account.writes[0].filters.game_progress_version).toBe(1);
+    expect(uploaded.base).toBe(fingerprint(virgin.state));
+    expect(uploaded.state).toMatchObject({ resetEpoch: 1, tombstone: { reason: 'journey', epoch: 1 } });
+    expect(uploaded.state.save).toEqual(migrated.save);
+    expect(uploaded.state.collections).toEqual(migrated.collections);
+    expect(uploaded.transitionPath[0]).toEqual(virgin.state);
+    expect(uploaded.transitionPath[1]).toMatchObject({ resetEpoch: 1, save: migrated.save,
+      collections: { articles: [], knowledge: 0 }, receipts: [] });
+    expect(uploaded.transitionPath.at(-1)).toEqual(uploaded.state);
+
+    await first.page.reload({ waitUntil: 'load' });
+    await first.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
+    const reloaded = await envelope(first.page);
+    expect(reloaded.resetEpoch).toBe(1);
+    expect(reloaded.save).toEqual(migrated.save);
+    expect(reloaded.collections).toEqual(migrated.collections);
+    const earned = await envelope(first.page);
+    const second = await device(browser, account, !isMobile);
+    contexts.push(second.context);
+    await expect(second.page.locator('#welcomeContinueBtn')).toBeVisible();
+    await second.page.locator('#welcomeContinueBtn').click();
+    await expect(second.page.locator('#mainApp')).toBeVisible();
+    expect((await envelope(second.page)).save).toMatchObject({ journeyId: seed.save.journeyId, correctTotal: 1 });
+    await answerThroughUI(second.page);
+    await second.page.clock.fastForward(10500);
+    await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(2);
+    const advanced = await envelope(second.page);
+    await first.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect.poll(async () => (await envelope(first.page)).save.correctTotal).toBe(2);
+    await expect(first.page.locator('#cloudProgressConflict')).toHaveCount(0);
+    await first.page.locator('#welcomeContinueBtn').click();
+    await expect(first.page.locator('#mainApp')).toBeVisible();
+    const returned = await envelope(first.page);
+    for (const field of ['journeyId', 'saveOwner', 'character', 'correctTotal', 'gold', 'score', 'xp', 'lives', 'currentQuestionId']) {
+      expect(returned.save[field], field).toEqual(advanced.save[field]);
+    }
+    expect(returned.collections).toEqual(advanced.collections);
+    expect(returned.collections).toEqual({ articles: [3], knowledge: 5 });
+    expect(returned.receipts).toEqual(advanced.receipts);
+    await expect(first.page.locator('#score')).toHaveText(String(advanced.save.score));
+    await expect(first.page.locator('#gold')).toHaveText(String(advanced.save.gold));
+    expect(first.errors).toEqual([]);
+    expect(second.errors).toEqual([]);
+    await info.attach('migrated-two-device-roundtrip', { contentType: 'application/json',
+      body: JSON.stringify({ firstMobile: isMobile, seed, migrated, uploaded, earned, advanced, returned }) });
+  } finally {
+    releaseRead();
     await Promise.all(contexts.map(context => context.close()));
   }
 });

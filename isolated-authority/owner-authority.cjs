@@ -281,8 +281,10 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
  function acknowledgeCloud(state){
   const current=checkedCurrent();
   if(stable(state)!==stable(snapshot(current.value)))return false;
-  if(!current.value.source.transitionJournal?.length)return true;
-  const draft=clone(current.value);draft.source.transitionJournal=[];replace(draft,current);return true;
+  if(!current.value.source.transitionJournal?.length&&!current.value.source.migratedFirstUpload)return true;
+  const draft=clone(current.value);draft.source.transitionJournal=[];
+  delete draft.source.migratedFirstUpload;
+  replace(draft,current);return true;
  }
  const auxiliaryKeys=['nefroquest-stats','nefroquest-achievements','nefroquest-mastered','nq-unlocked-refs','nefroquest-arqui-defeated','nefroquest-hardcore-completed','nefroquest-detailed-stats','nq-acidbase-progress','nefroquest-sr-data','nefroquest-gold-milestone-shown'];
  function projectionValues(target){
@@ -355,6 +357,58 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   if(!object(save))throw error('INVALID','A new journey requires a save');
   draft.resetEpoch=nextEpoch(draft);draft.save=clone(save);draft.receipts=[];
   draft.tombstone={reason:'journey',epoch:draft.resetEpoch};journalTransition(draft,current);return replace(draft,current);
+ }
+
+ function prepareMigratedJourneyUpload(remote) {
+  const current=checkedCurrent(),local=current.value,source=local.source;
+  if(!owner||local.resetEpoch!==0||local.tombstone||!local.save?.journeyId||source.transitionJournal?.length||
+   source.cloudSyncHold||source.legacySelection||source.authoritySelections?.length) return false;
+  const empty={protocol:1,owner,resetEpoch:0,save:null,collections:{articles:[],knowledge:0},
+   receipts:[],tombstone:{reason:'empty',epoch:0}};
+  if(stable(remote)!==stable(empty)) return false;
+
+  const original=JSON.parse(source.saveRaw||'null');
+  if(!object(original)||original.saveOwner!==owner||![7,9].includes(original.schemaVersion)||
+   !validateSave(clone(original),owner)||local.receipts.some(receipt=>receipt.journeyId!==local.save.journeyId)) return false;
+  const originalJourney={...original,journeyId:original.journeyId||original.classBenefits?.journeyId||local.save.journeyId};
+  if(journeyIdentity(originalJourney)!==journeyIdentity(local.save)) return false;
+
+  // Migration already kept the owned save bytes. Journal a first upload without
+  // changing the save itself or replaying its rewards. The normal first-journey
+  // transition has empty collections and receipts; the next snapshot adds them.
+  const draft=clone(local);
+  draft.resetEpoch=nextEpoch(local);
+  draft.tombstone={reason:'journey',epoch:draft.resetEpoch};
+  const initialJourney={...snapshot(draft),collections:clone(remote.collections),receipts:[]};
+  validateStep(remote,initialJourney);
+  validateStep(initialJourney,snapshot(draft));
+  draft.source.transitionJournal=[{before:clone(remote),after:initialJourney,migratedFirstUpload:true}];
+  replace(draft,current);
+  return true;
+ }
+
+ function freezeMigratedFirstUpload(version,outbound,digest) {
+  const current=checkedCurrent(),source=current.value.source;
+  const first=source.transitionJournal?.[0],pending=source.migratedFirstUpload;
+  if(!Number.isSafeInteger(version)||version<2||version<(pending?.version??2)||current.value.resetEpoch!==1||
+   typeof digest!=='function'||first?.migratedFirstUpload!==true||source.cloudSyncHold||
+   outbound?.format!=='nq-owner-authority-v1'||outbound.base!==stable(first.before)||
+   stable(outbound.state)!==stable(snapshot(current.value))) throw error('INVALID','Invalid migrated upload');
+
+  // Retry the same owner state until confirmed. The journal already owns both
+  // roots; persist only the end state when it differs from the first journey.
+  const end=pending ? pending.end??first.after : outbound.state;
+  const sameEnd=stable(end)===stable(first.after);
+  const proof={format:outbound.format,base:outbound.base,state:clone(end),
+   transitionPath:clone(sameEnd?[first.before,end]:[first.before,first.after,end])};
+  const hash=digest(proof);
+  if(!/^sha256:[a-f0-9]{64}$/.test(hash)||hash!==(pending?.digest??digest(outbound)))
+   throw error('INVALID','Migrated upload proof changed');
+  if(pending?.version===version) return proof;
+  const draft=clone(current.value);
+  draft.source.migratedFirstUpload={version,digest:hash,end:sameEnd?null:clone(end)};
+  replace(draft,current);
+  return proof;
  }
  // Only for explicit first migration choice, after matching remote CAS confirmation.
  // Never call this to resolve an already-authoritative cloud branch.
@@ -441,6 +495,6 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   }else validateStep(local,remote);
   return replace(draft,current);
  }
- return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
+ return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,prepareMigratedJourneyUpload,freezeMigratedFirstUpload,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
 }
 module.exports={createAuthority};

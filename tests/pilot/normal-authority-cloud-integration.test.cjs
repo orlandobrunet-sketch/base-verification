@@ -12,7 +12,7 @@ async function fixture({canonicalRaw}={}){
  const n=create({storage,locks,createAuthority,owner:'u',currentOwner:()=> 'u',validateSave:s=>s.character==='nephros',newJourneyId:()=> 'j'});await n.bootstrap();
  const counts={stopped:0,reloaded:0,refreshed:0};
  const ctx={console,clearTimeout,Date,JSON,Map,Set,Math,Number,NQNormalProgress:n,NQCloudAuthority:cloud,NQ_OWNER_CLOUD_GUARD_VERIFIED:true,
- NQQuestionRevisions:{digest:cloud.fingerprint},localStorage:storage,authUser:{id:'u'},state:{gameStarted:true},_progressEpoch:1,_saveTimer:null,_autoSaveTimer:null,_saveCleanupBlocked:false,
+ NQQuestionRevisions:require('../../js/question-revisions.js'),localStorage:storage,authUser:{id:'u'},state:{gameStarted:true},_progressEpoch:1,_saveTimer:null,_autoSaveTimer:null,_saveCleanupBlocked:false,
  CANONICAL_SAVE_KEY:'nefroquest-save-v7',SAVE_KEY:'nefroquest-save',MASTERED_KEY:'mastered',STATS_KEY:'stats',STATS_STORAGE_KEY:'details',
  isCharacterPilot:()=>false,_currentSaveOwner:()=> 'u',_migrateSave:copy,_isSaveTombstone:r=>r===null||r?.save===null,_canonicalSaveRecord:()=>JSON.parse(storage.getItem('nefroquest-save-v7')),
  _cloudBindingCurrent:b=>b.owner==='u'&&b.progressEpoch===ctx._progressEpoch,_cloudStatus:()=>{},_readQuestionSaveExtras:()=>({}),
@@ -217,6 +217,171 @@ test('first journey recovery leaves distinct or previously synchronized branches
    assert.deepEqual([...f.map], before, name);
   } finally { await f.n.release(); }
  }
+});
+
+test('a migrated local journey uses the untouched protected cloud root without losing local progress', async () => {
+ const legacySave = {schemaVersion:7, saveOwner:'u', journeyId:'migrated-journey', character:'nephros', difficulty:'easy',
+  xp:31, correctTotal:1, gold:44, currentQuestionId:'next-question', answered:false};
+ const originalBytes = JSON.stringify(legacySave);
+ const local = await fixture({canonicalRaw:originalBytes});
+ const fresh = await fixture({canonicalRaw:'null'});
+ try {
+  const remote = {version:1, progress:fresh.build()};
+  assert.equal(local.n.envelope().resetEpoch, 0);
+  assert.equal(local.n.envelope().source.transitionJournal, undefined);
+  assert.equal(local.n.beginTransaction(), true);
+  const receipt = local.n.stageChest();
+  local.n.commit({...legacySave, xp:52, currentQuestionId:'later-question'});
+  const before = local.n.envelope();
+  const raw = [...local.map];
+
+  assert.equal(local.reconcile({...remote, version:2}), false, 'a later empty cloud revision needs review');
+  assert.deepEqual([...local.map], raw);
+  const changedBase = copy(remote);
+  changedBase.progress.ownerAuthority.base = 'another-known-state';
+  assert.equal(local.reconcile(changedBase), false, 'the first protected root has no ancestor of its own');
+  assert.deepEqual([...local.map], raw);
+
+  const writes = [];
+  const notices = [];
+  const client = {from() { return {
+   update(candidate) { writes.push(candidate); return this; },
+   eq(field, value) { if (field === 'game_progress_version') assert.equal(value, 1); return this; },
+   select() { return this; }, async maybeSingle() { return {data:{game_progress_version:2}, error:null}; }
+  }; }};
+  const binding = () => ({...local.binding(), authEpoch:1, client});
+  Object.assign(local.ctx, {_authSessionEpoch:1, _characterCloudConflict:false, _canSyncLocalProgress:()=>true,
+   _scheduleCloudSync() {}, _cloudBinding:binding, _loadProgressFromCloud:async () => local.reconcile(remote),
+   _toast: message => notices.push(message)});
+  assert.equal(await local.ctx._pushCloudProgress(binding()), true);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].game_progress_version, 2);
+  const uploaded = writes[0].game_progress.ownerAuthority;
+  assert.equal(uploaded.base, cloud.fingerprint(remote.progress.ownerAuthority.state));
+  assert.equal(uploaded.state.resetEpoch, 1);
+  assert.deepEqual(uploaded.state.save, before.save);
+  assert.deepEqual(uploaded.state.collections, before.collections);
+  assert.deepEqual(uploaded.state.receipts, [receipt]);
+  assert.equal(local.counts.stopped, 0, 'moving upload metadata does not close the live journey');
+  assert.equal(local.n.envelope().source.saveRaw, originalBytes);
+  assert.equal(local.storage.getItem('nefroquest-save-v7'), originalBytes);
+  assert.deepEqual(local.n.envelope().save, before.save);
+  assert.equal(local.ctx._cloudCheckpoint('u').version, 2);
+  assert.deepEqual(notices, ['Jornada recuperada e salva na nuvem.']);
+  assert.equal(local.reconcile({version:2, progress:writes[0].game_progress}), true);
+  assert.equal(local.n.envelope().source.migratedFirstUpload, undefined);
+  assert.deepEqual(notices, ['Jornada recuperada e salva na nuvem.']);
+ } finally { await Promise.all([local.n.release(), fresh.n.release()]); }
+});
+
+test('a lost first upload confirmation does not turn a later answer into a cloud conflict', async () => {
+ const save = {schemaVersion:7, saveOwner:'u', journeyId:'migrated', character:'nephros', difficulty:'easy',
+  xp:31, correctTotal:1, gold:44, currentQuestionId:'first'};
+ const local = await fixture({canonicalRaw:JSON.stringify(save)});
+ const fresh = await fixture({canonicalRaw:'null'});
+ try {
+  const empty = {version:1, progress:fresh.build()};
+  assert.equal(local.reconcile(empty), true);
+  let cloudRow;
+  const notices = [];
+  const client = {from() { return {
+   update(candidate) {
+    cloudRow = {version:candidate.game_progress_version, progress:copy(candidate.game_progress)};
+    return this;
+   },
+   eq() { return this; }, select() { return this; },
+   async maybeSingle() { throw new Error('lost confirmation after commit'); }
+  }; }};
+  Object.assign(local.ctx, {_canSyncLocalProgress:()=>true, _toast:message=>notices.push(message)});
+  await assert.rejects(local.ctx._commitCloudProgress({...local.binding(),client}, 1, local.build()), /lost confirmation/);
+  assert.equal(local.ctx._cloudCheckpoint('u').version, 1);
+  const advanced = {...save, xp:52, correctTotal:2, currentQuestionId:'second'};
+  local.n.save(advanced);
+  await local.n.release();
+  await local.n.bootstrap();
+
+  const variants = [
+   {...cloudRow, version:3},
+   {...cloudRow, progress:copy(cloudRow.progress)},
+   {...cloudRow, progress:copy(cloudRow.progress)}
+  ];
+  variants[1].progress.ownerAuthority.state.receipts.push({id:'different-receipt', journeyId:'migrated', phase:'earned'});
+  variants[1].progress.ownerAuthority.transitionPath.at(-1).receipts = variants[1].progress.ownerAuthority.state.receipts;
+  variants[2].progress.ownerAuthority.state.save.journeyId = 'independent';
+  variants[2].progress.ownerAuthority.transitionPath.at(-1).save.journeyId = 'independent';
+  const before = [...local.map];
+  for (const variant of variants) {
+   assert.equal(local.reconcile(variant), false);
+   assert.deepEqual([...local.map], before);
+  }
+
+  assert.equal(local.reconcile(cloudRow), true);
+  const receipt = local.n.envelope().source.migratedFirstUpload;
+  assert.equal(receipt.version, 2);
+  assert.equal(receipt.digest, local.ctx.NQQuestionRevisions.digest(cloudRow.progress.ownerAuthority));
+  assert.deepEqual(local.n.loadSave(), advanced);
+  assert.equal(local.ctx._cloudCheckpoint('u').version, 2);
+  assert.equal(local.build().ownerAuthority.base, cloud.fingerprint(cloudRow.progress.ownerAuthority.state));
+  assert.deepEqual(local.build().ownerAuthority.state.save, advanced);
+  assert.equal(local.counts.stopped, 0);
+  assert.deepEqual(notices, ['Jornada recuperada e salva na nuvem.']);
+  assert.equal(local.reconcile(cloudRow), true);
+  assert.deepEqual(notices, ['Jornada recuperada e salva na nuvem.']);
+ } finally { await Promise.all([local.n.release(), fresh.n.release()]); }
+});
+
+test('the migrated first upload stays retryable after repeated network failures and a newer empty checkpoint', async () => {
+ const save = {schemaVersion:7, saveOwner:'u', journeyId:'migrated', character:'nephros', difficulty:'easy',
+  xp:31, correctTotal:1, currentQuestionId:'first'};
+ const local = await fixture({canonicalRaw:JSON.stringify(save)});
+ const fresh = await fixture({canonicalRaw:'null'});
+ try {
+  let cloudRow = {version:1, progress:fresh.build()};
+  assert.equal(local.reconcile(cloudRow), true);
+  const attempts = [], notices = [];
+  let shouldCommit = false, loseConfirmation = false;
+  const client = {from() {
+   let request;
+   return {
+    update(candidate) { request = copy(candidate); attempts.push(request); return this; },
+    eq(field, value) { if (field === 'game_progress_version') assert.equal(value, cloudRow.version); return this; },
+    select() { return this; },
+    async maybeSingle() {
+     if (!shouldCommit) throw new Error('network failed before commit');
+     cloudRow = {version:request.game_progress_version, progress:request.game_progress};
+     if (loseConfirmation) throw new Error('confirmation lost');
+     return {data:{game_progress_version:cloudRow.version}, error:null};
+    }
+   };
+  }};
+  const send = () => local.ctx._commitCloudProgress({...local.binding(),client}, cloudRow.version, local.build());
+  Object.assign(local.ctx, {_canSyncLocalProgress:()=>true, _scheduleCloudSync() {}, _toast:message=>notices.push(message)});
+  for (let index=0; index<6; index++) {
+   await assert.rejects(send(), /network failed before commit/);
+   local.n.save({...save, xp:52+index, correctTotal:2+index, currentQuestionId:`later-${index}`});
+  }
+  await local.n.release();
+  await local.n.bootstrap();
+  const newest = local.n.loadSave();
+  cloudRow.version = 2;
+  assert.equal(local.reconcile(cloudRow), true);
+  shouldCommit = true;
+  loseConfirmation = true;
+  await assert.rejects(send(), /confirmation lost/);
+  assert.equal(cloudRow.version, 3);
+  assert.equal(local.reconcile(cloudRow), true);
+  assert.deepEqual(local.n.loadSave(), newest);
+  assert.equal(notices.length, 1);
+  assert.equal(attempts.length, 7);
+  for (const attempt of attempts) assert.deepEqual(attempt.game_progress.ownerAuthority, attempts[0].game_progress.ownerAuthority);
+  assert.equal(cloudRow.progress.ownerAuthority.state.save.xp, 31);
+
+  loseConfirmation = false;
+  assert.equal(await send(), 'saved');
+  assert.equal(cloudRow.version, 4);
+  assert.deepEqual(cloudRow.progress.ownerAuthority.state.save, newest);
+  assert.equal(notices.length, 1);
+ } finally { await Promise.all([local.n.release(), fresh.n.release()]); }
 });
 
 test('raw-null migration cannot use unowned source collections to overwrite legacy cloud',async()=>{const f=await fixture({canonicalRaw:'null'});try{const before=[...f.map];assert.equal(f.reconcile({version:4,progress:{save:null,unlockedArticles:[3]}}),false,'Unowned source articles are not proof of an identical cloud ancestor');assert.deepEqual([...f.map],before);}finally{await f.n.release();}});
