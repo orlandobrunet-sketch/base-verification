@@ -215,6 +215,29 @@
 .acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view > .ab-ornament { color: #b8d5d9; font-size: .9rem; letter-spacing: 0; margin-bottom: 14px; }
 .acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-title { font-size: clamp(1.8rem, 2.6vw, 2.4rem); font-weight: 500; line-height: 1.15; }
 .acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-stats > div { border: 0; border-top: 1px solid #b9c7b13b; border-radius: 0; background: none; padding: 14px 0; }
+.acid-base-page.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-content: start;
+  column-gap: clamp(12px,2vw,20px);
+}
+.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > * { grid-column: 1 / -1; min-width: 0; }
+.acid-base-page.nq-chamber-expansion .ab-summary-view > .abx-chapter-seal {
+  grid-column: 1; grid-row: 1 / 4; align-self: start;
+  width: clamp(40px,6vw,58px); height: auto; aspect-ratio: 1; margin: 0;
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view:has(> .abx-chapter-seal) > .ab-ornament {
+  grid-column: 2; grid-row: 1; margin: 0 0 5px;
+  text-align: start; overflow-wrap: anywhere;
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view:has(> .abx-chapter-seal) > .ab-summary-title {
+  grid-column: 2; grid-row: 2; margin: 0; padding: 0;
+  text-align: start; overflow-wrap: anywhere;
+}
+.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > .ab-summary-title::after { content: none; }
+.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > .abx-finish-track {
+  grid-column: 2; grid-row: 3; width: min(100%,9rem); margin: 9px 0 16px;
+}
 
 /* The introduction already tells the story. On compact act pages it stays one tap away. */
 .nq-chamber-expansion .abx-context-fold { min-width: 0; margin: 14px 0 0; border: 1px solid #a4ced349; border-radius: 7px 16px 7px 7px; background: #0b1e2b; }

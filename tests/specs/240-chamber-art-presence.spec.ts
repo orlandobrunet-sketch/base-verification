@@ -89,8 +89,8 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
     });
     expect(copyGap).toBeGreaterThanOrEqual(8); expect(copyGap).toBeLessThanOrEqual(20);
   }
-  for (const [width, font] of [[1440, 16], [1440, 32], [390, 16], [320, 32]]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const [width, font, height] of [[1440, 16, 900], [1440, 32, 900], [390, 16, 640], [320, 32, 900]]) {
+    await page.setViewportSize({ width, height });
     await page.evaluate(font => document.documentElement.style.fontSize = font + 'px', font);
     await page.waitForFunction(font => Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - font) < .01, font);
     await page.evaluate(() => scrollTo(0, 0));
@@ -100,13 +100,22 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
       const picture = root.querySelector<HTMLImageElement>('.ab-lab-art')!, scene = picture.closest('[data-ab-lab]')!;
       const frame = stage.getBoundingClientRect(), art = scene.getBoundingClientRect(), rendered = picture.getBoundingClientRect();
       const title = root.querySelector('.ab-title')!.getBoundingClientRect();
-      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(stage, '::after');
+      const progress = root.querySelector('.ab-hub-progress')!.getBoundingClientRect();
+      const next = root.querySelector('.ab-next-case')!.getBoundingClientRect();
+      const action = root.querySelector('[data-ab-next]')!.getBoundingClientRect();
+      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(scene, '::after');
+      const flasks = [...scene.querySelectorAll('.ab-hub-flask')].map(el => el.getBoundingClientRect());
       return {
-        // The approved composition deliberately paints behind the title. Verify
-        // full coverage and undistorted native imagery rather than separation.
-        fullBleed: Math.abs(art.left - frame.left) <= 2 && Math.abs(art.top - frame.top) <= 2 &&
-          Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2,
-        titleOverScene: title.left >= art.left && title.right <= art.right && title.top >= art.top && title.bottom <= art.bottom,
+        // The illuminated scale has a dedicated pane alongside desktop copy
+        // and a full-width strip between progress and the case on mobile.
+        composition: !matchMedia('(max-width:960px), (pointer:coarse)').matches
+          ? title.right <= art.left + 1 && next.right <= art.left + 1 && Math.abs(art.top - frame.top) <= 2 &&
+            Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2
+          : progress.bottom <= art.top + 1 && art.bottom <= next.top + 1 &&
+            Math.abs(art.left - frame.left) <= 2 && Math.abs(art.right - frame.right) <= 2,
+        flasksInFrame: flasks.length === 2 && flasks.every(flask => flask.left >= art.left && flask.right <= art.right &&
+          flask.top >= art.top && flask.bottom <= art.bottom),
+        actionBottom: action.bottom,
         covers: rendered.left <= art.left + 1 && rendered.top <= art.top + 1 && rendered.right >= art.right - 1 && rendered.bottom >= art.bottom - 1,
         fit: style.objectFit, scaleX: Math.hypot(transform.a, transform.b), scaleY: Math.hypot(transform.c, transform.d),
         mask: mask.backgroundImage.includes('gradient(') && mask.pointerEvents === 'none',
@@ -115,7 +124,11 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       };
     });
-    expect(layout.fullBleed).toBe(true); expect(layout.titleOverScene).toBe(true); expect(layout.covers).toBe(true);
+    const dimensions = `${width} × ${height}, fonte ${font}px`;
+    expect(layout.composition, `alinhamento em ${dimensions}`).toBe(true);
+    expect(layout.flasksInFrame, `frascos no enquadramento em ${dimensions}`).toBe(true);
+    expect(layout.covers, `cobertura da imagem em ${dimensions}`).toBe(true);
+    if (height === 640) expect(layout.actionBottom).toBeLessThanOrEqual(600);
     expect(layout.fit).toBe('cover'); expect(layout.scaleX).toBeCloseTo(layout.scaleY, 5);
     expect(layout.mask).toBe(true); expect(layout.decorative).toBe('true'); expect(layout.native).toBe(true);
     expect(layout.overflow).toBe(false); expect(layout.width).toBeGreaterThan(180);

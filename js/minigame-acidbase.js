@@ -2865,20 +2865,20 @@
       <div class="ab-scroll">
         ${_contextHeaderHTML(kase)}
         <div class="ab-body ab-summary-view">
-          <div class="ab-ornament">${kase.chapter} — Concluído</div>
-          <h3 class="ab-summary-title">${flawless ? '🏆 Diagnóstico Impecável' : '✓ Caso Concluído'}</h3>
+          <div class="ab-ornament">${kase.chapter}</div>
+          <h3 class="ab-summary-title">${flawless ? 'Diagnóstico Impecável' : 'Caso concluído'}</h3>
           <div class="ab-summary-text">${kase.summary}</div>
           <div class="ab-summary-stats">
             <div><span>Erros</span><strong>${sess.wrongAttempts}</strong></div>
             <div><span>Grimório</span><strong>${sess.grimoireUses}×</strong></div>
           </div>
           ${_reviewDecisionsHTML(kase, sess)}
-          ${refsHTML}
           <div class="ab-summary-actions">
             ${canContinue ? `<button type="button" class="ab-btn-primary ab-continue-case" data-ab-continue-case="${nextCase.id}">Próximo caso — ${nextCase.character}</button>` : ''}
             <button type="button" class="${canContinue ? 'ab-btn-secondary' : 'ab-btn-primary'}" data-ab-back>${allCompleted ? 'Ver percurso concluído' : '← Voltar à Câmara'}</button>
             <button type="button" class="ab-btn-secondary" data-ab-replay>↻ Jogar novamente (novos valores)</button>
           </div>
+          ${refsHTML}
         </div>
       </div>`, kase.id);
     card.querySelector('[data-ab-close]').onclick = () => _abFechar(overlay);

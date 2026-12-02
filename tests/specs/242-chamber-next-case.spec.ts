@@ -43,6 +43,13 @@ test('resultado segue ao próximo caso salvo sem voltar ao catálogo nem pular c
   await expect(page.getByRole('region', { name: 'Rever decisões' })).toHaveCount(0);
   const next = page.locator('[data-ab-continue-case="mara"]');
   await expect(next).toBeVisible();
+  if (isMobile) {
+    const beforeReferences = await next.evaluate(button => {
+      const references = button.closest('.ab-summary-view')?.querySelector('.ab-refs');
+      return !!references && !!(button.compareDocumentPosition(references) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(beforeReferences).toBe(true);
+  }
   const saved = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   expect(JSON.parse(saved!).completed).toContain('aldric');
   await next.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
