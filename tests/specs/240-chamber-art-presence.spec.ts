@@ -170,7 +170,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await control.focus(); await page.keyboard.press('Space');
   await expect(control).toHaveAttribute('aria-pressed', 'false');
   await expect(art).toHaveAttribute('data-motion', 'paused');
-  await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'paused' });
+  await expect.poll(async () => (await readFlask()).name).toBe('none');
   expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
   expect(await page.evaluate(() => [...document.querySelectorAll('[data-action="toggleChamberMotion"]')].every(el => el.getAttribute('aria-pressed') === 'false') &&
     (document.getElementById('profilePopupItems') as HTMLTemplateElement).content.querySelector('[data-action="toggleChamberMotion"]')!.getAttribute('aria-pressed') === 'false')).toBe(true);

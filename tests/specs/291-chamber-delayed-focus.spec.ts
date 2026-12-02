@@ -136,7 +136,7 @@ test('revisar o ato anterior conserva o rascunho numérico sem conferir e um nov
  await campo.fill('27.5');
  await expect(campo).toHaveValue('27.5');
 
- await page.getByRole('button', {name: 'Voltar ao Ato 1', exact: true}).press('Enter');
+ await page.getByRole('button', {name: /^Rever Ato 1\b/}).press('Enter');
  await expect(feedback).toHaveText(correcao, {useInnerText: true});
  await expect(page.locator('[data-ab-pick]').first()).toBeDisabled();
  await page.locator('.ab-next').press('Enter');
