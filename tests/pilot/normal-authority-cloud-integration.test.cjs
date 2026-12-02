@@ -274,6 +274,63 @@ test('a migrated local journey uses the untouched protected cloud root without l
  } finally { await Promise.all([local.n.release(), fresh.n.release()]); }
 });
 
+test('a migrated first upload recognizes an identical empty root republished at revision two', async () => {
+ const save = {schemaVersion:7, saveOwner:'u', journeyId:'migrated', character:'nephros', difficulty:'easy',
+  xp:31, correctTotal:1, gold:44, currentQuestionId:'first'};
+ const originalBytes = JSON.stringify(save);
+ const local = await fixture({canonicalRaw:originalBytes});
+ const fresh = await fixture({canonicalRaw:'null'});
+ const otherCheckpoint = await fixture({canonicalRaw:originalBytes});
+ try {
+  const remote = {version:2, progress:fresh.build()};
+  const root = remote.progress.ownerAuthority.state;
+  remote.progress.ownerAuthority.base = JSON.stringify(root);
+  otherCheckpoint.remember({version:1, progress:otherCheckpoint.build()});
+  assert.equal(otherCheckpoint.reconcile(remote), false, 'a known different cloud ancestor must remain a conflict');
+  assert.deepEqual(otherCheckpoint.n.loadSave(), save);
+
+  const before = [...local.map];
+  for (const change of [
+   cloud => { cloud.base = null; },
+   cloud => { cloud.base = 'not a JSON state'; },
+   cloud => { cloud.base = JSON.stringify({...root, collections:{articles:[3], knowledge:0}}); },
+   cloud => { cloud.transitionPath = []; }
+  ]) {
+   const incompatible = copy(remote);
+   change(incompatible.progress.ownerAuthority);
+   assert.equal(local.reconcile(incompatible), false);
+   assert.deepEqual([...local.map], before);
+  }
+  const forgedFirstRoot = copy(remote);
+  forgedFirstRoot.version = 1;
+  forgedFirstRoot.progress.ownerAuthority.base = null;
+  forgedFirstRoot.progress.ownerAuthority.transitionPath = [];
+  assert.equal(local.reconcile(forgedFirstRoot), false, 'even a first publication must have no transition history');
+  assert.deepEqual([...local.map], before);
+
+  assert.equal(local.reconcile(remote), true);
+  let accepted;
+  const notices = [];
+  const client = {from() { return {
+   update(candidate) { accepted = {version:candidate.game_progress_version, progress:copy(candidate.game_progress)}; return this; },
+   eq(field, value) { if (field === 'game_progress_version') assert.equal(value, 2); return this; },
+   select() { return this; }, async maybeSingle() { throw new Error('response lost'); }
+  }; }};
+  Object.assign(local.ctx, {_canSyncLocalProgress:()=>true, _toast:message=>notices.push(message)});
+  await assert.rejects(local.ctx._commitCloudProgress({...local.binding(),client}, 2, local.build()), /response lost/);
+  assert.equal(accepted.version, 3);
+  assert.equal(local.n.envelope().source.migratedFirstUpload.version, 3);
+  assert.equal(accepted.progress.ownerAuthority.base, cloud.fingerprint(root));
+  assert.deepEqual(accepted.progress.ownerAuthority.state.save, save);
+  const newerSave = {...save, xp:52, correctTotal:2, currentQuestionId:'second'};
+  local.n.save(newerSave);
+  assert.equal(local.reconcile(accepted), true);
+  assert.deepEqual(local.n.loadSave(), newerSave);
+  assert.equal(local.n.envelope().source.saveRaw, originalBytes);
+  assert.deepEqual(notices, ['Jornada recuperada e salva na nuvem.']);
+ } finally { await Promise.all([local.n.release(), fresh.n.release(), otherCheckpoint.n.release()]); }
+});
+
 test('a lost first upload confirmation does not turn a later answer into a cloud conflict', async () => {
  const save = {schemaVersion:7, saveOwner:'u', journeyId:'migrated', character:'nephros', difficulty:'easy',
   xp:31, correctTotal:1, gold:44, currentQuestionId:'first'};
