@@ -477,6 +477,33 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   }
   return true;
  }
+ // A brand-new browser has no branch to merge. Only the guarded account
+ // reader may use this bootstrap path; ordinary imports still need a local parent.
+ function adoptFreshCloud(payload,projection){
+  const current=checkedCurrent(),local=current.value,source=local.source;
+  if(!owner || local.revision!==0 || local.resetEpoch!==0 || local.save!==null ||
+     stable(local.tombstone)!==stable({reason:'empty',epoch:0}) || local.receipts.length ||
+     local.collections.articles.length || local.collections.knowledge!==0 ||
+     Object.keys(source).some(key=>!['saveRaw','legacyRaw','articlesRaw','knowledgeRaw','keys'].includes(key)) ||
+     ['saveRaw','legacyRaw','articlesRaw','knowledgeRaw'].some(key=>source[key]!==null) ||
+     Object.values(captureAuxiliary()).some(raw=>raw!==null)) return false;
+  const remote=payload?.state;
+  if(payload?.format!=='nq-owner-authority-v1'||typeof payload.base!=='string'||payload.transitionPath!==undefined||
+     remote?.protocol!==1||remote.owner!==owner||!Number.isSafeInteger(remote.resetEpoch)||remote.resetEpoch<1||
+     !remote.save?.journeyId||remote.tombstone?.reason!=='journey'||remote.tombstone.epoch!==remote.resetEpoch) return false;
+  let prior;
+  try{prior=JSON.parse(payload.base);}catch(_){return false;}
+  // Verify a same-journey step from the server's confirmed prior revision,
+  // not a reset, unsupported migration or transition across cloud epochs.
+  if(!object(prior)||stable(prior)!==payload.base||prior.resetEpoch!==remote.resetEpoch||!prior.save||
+     stable(snapshot(remote))!==stable(remote)||stable(snapshot(prior))!==stable(prior)) return false;
+  validateStep(prior,prior);
+  validateStep(prior,remote);
+  const draft={...clone(local),...snapshot(remote)};
+  attachProjection(draft,projection);
+  replace(draft,current);
+  return resumeAuxiliaryProjection();
+ }
  function importCloud(payload){
   const current=checkedCurrent(),local=current.value;
   if(!object(payload)||payload.format!=='nq-owner-authority-v1'||!object(payload.state))throw error('CLOUD_FORMAT','Unsupported cloud format');
@@ -495,6 +522,6 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   }else validateStep(local,remote);
   return replace(draft,current);
  }
- return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,prepareMigratedJourneyUpload,freezeMigratedFirstUpload,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
+ return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,prepareMigratedJourneyUpload,freezeMigratedFirstUpload,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,adoptFreshCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
 }
 module.exports={createAuthority};

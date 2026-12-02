@@ -22,7 +22,7 @@ async function fixture({canonicalRaw}={}){
  for(const [start,end] of [
  ['    const _hardcoreCorrect =', '    function _persistHardcoreBest('],
  ['    function _cloudJourneyFingerprint(', '    async function _readCloudProgress('],
- ['    function _reconcileCloudProgress(', '    function _closeCloudProgressConflict('],
+ ['    function _adoptFreshCloudProgress(', '    function _closeCloudProgressConflict('],
  ['    function _buildCloudProgress()', '    async function _commitCloudProgress('],
  ['    async function _commitCloudProgress(', '    async function _syncProgressToCloud('],
  ['    function _mergeCloudProgress(', '    window._mergeCloudProgress =']])vm.runInContext(section(start,end),ctx);
