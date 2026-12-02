@@ -68,7 +68,8 @@ test.afterAll(async () => {
 
 type LegacySeed = { save: Record<string, unknown>; articles: number[]; knowledge: number };
 
-async function device(browser: Browser, account: SharedAccount, mobile: boolean, legacySeed: LegacySeed | null = null) {
+async function device(browser: Browser, account: SharedAccount, mobile: boolean, legacySeed: LegacySeed | null = null,
+  cloudReadGate: Promise<void> | null = null) {
   const context = await browser.newContext({
     ...(mobile ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }),
     baseURL: origin, serviceWorkers: 'block', reducedMotion: 'reduce',
@@ -85,7 +86,10 @@ async function device(browser: Browser, account: SharedAccount, mobile: boolean,
     return route.continue();
   });
   await context.routeWebSocket('**/*', socket => socket.close());
-  await context.exposeBinding('__accountQuery', (_source, query: Query) => account.query(query));
+  await context.exposeBinding('__accountQuery', async (_source, query: Query) => {
+    if (!query.payload && query.columns.includes('game_progress')) await cloudReadGate;
+    return account.query(query);
+  });
   await context.addInitScript(({ owner, legacySeed }) => {
     if (location.protocol !== 'http:') return;
     const win = window as any;
@@ -208,15 +212,18 @@ test('a confirmação vazia atrasada preserva o avanço e permite ida e volta en
   }
 });
 
-test('a primeira migração de uma jornada ativa conserva o progresso ao publicar na conta vazia e trocar de aparelho', async ({ browser, isMobile }, info) => {
+for (const remoteVersion of [1, 2]) test(`a primeira migração de uma jornada ativa conserva o progresso ao publicar na conta vazia e trocar de aparelho${remoteVersion === 2 ? ' (raiz vazia repetida, revisão 2)' : ''}`, async ({ browser, isMobile }, info) => {
   const account = new SharedAccount();
-  const virgin = { format: 'nq-owner-authority-v1', base: null, state: {
+  const virgin = { format: 'nq-owner-authority-v1', base: null as string | null, state: {
     protocol: 1, owner: OWNER, resetEpoch: 0, save: null,
     collections: { articles: [], knowledge: 0 }, receipts: [], tombstone: { reason: 'empty', epoch: 0 },
   } };
-  account.row = { game_progress: { ownerAuthority: virgin }, game_progress_version: 1 };
+  if (remoteVersion === 2) virgin.base = JSON.stringify(virgin.state);
+  account.row = { game_progress: { ownerAuthority: virgin }, game_progress_version: remoteVersion };
   let releaseRead = () => {};
   account.readGate = new Promise<void>(resolve => { releaseRead = resolve; });
+  let releaseMobileRead = () => {};
+  const mobileReadGate = new Promise<void>(resolve => { releaseMobileRead = resolve; });
   const seed: LegacySeed = {
     save: {
       schemaVersion: 7, saveOwner: OWNER, journeyId: 'migrated-roundtrip-309',
@@ -230,6 +237,14 @@ test('a primeira migração de uma jornada ativa conserva o progresso ao publica
   };
   const contexts: BrowserContext[] = [];
   try {
+    let second: Awaited<ReturnType<typeof device>> | undefined;
+    if (remoteVersion === 2) {
+      second = await device(browser, account, !isMobile, null, mobileReadGate);
+      contexts.push(second.context);
+      await second.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
+      expect(await second.page.evaluate(() => (window as any).NQNormalProgress.exportCloud().state)).toEqual(virgin.state);
+      await expect(second.page.locator('#welcomeContinueBtn')).toBeHidden();
+    }
     const first = await device(browser, account, isMobile, seed);
     contexts.push(first.context);
     await first.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
@@ -250,9 +265,9 @@ test('a primeira migração de uma jornada ativa conserva o progresso ao publica
       return JSON.parse(localStorage.getItem(authority.key)!).resetEpoch;
     })).toBe(1);
     await first.page.clock.fastForward(2200);
-    await expect.poll(() => account.row.game_progress_version).toBe(2);
+    await expect.poll(() => account.row.game_progress_version).toBe(remoteVersion + 1);
     const uploaded = account.row.game_progress.ownerAuthority;
-    expect(account.writes[0].filters.game_progress_version).toBe(1);
+    expect(account.writes[0].filters.game_progress_version).toBe(remoteVersion);
     expect(uploaded.base).toBe(fingerprint(virgin.state));
     expect(uploaded.state).toMatchObject({ resetEpoch: 1, tombstone: { reason: 'journey', epoch: 1 } });
     expect(uploaded.state.save).toEqual(migrated.save);
@@ -269,12 +284,15 @@ test('a primeira migração de uma jornada ativa conserva o progresso ao publica
     expect(reloaded.save).toEqual(migrated.save);
     expect(reloaded.collections).toEqual(migrated.collections);
     const earned = await envelope(first.page);
-    const second = await device(browser, account, !isMobile);
-    contexts.push(second.context);
+    if (!second) {
+      second = await device(browser, account, !isMobile);
+      contexts.push(second.context);
+    }
+    releaseMobileRead();
     await expect(second.page.locator('#welcomeContinueBtn')).toBeVisible();
     await second.page.locator('#welcomeContinueBtn').click();
     await expect(second.page.locator('#mainApp')).toBeVisible();
-    expect((await envelope(second.page)).save).toMatchObject({ journeyId: seed.save.journeyId, correctTotal: 1 });
+    expect((await envelope(second.page)).save).toMatchObject({ journeyId: seed.save.journeyId, correctTotal: 1, xp: 31 });
     await answerThroughUI(second.page);
     await second.page.clock.fastForward(10500);
     await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(2);
@@ -296,9 +314,10 @@ test('a primeira migração de uma jornada ativa conserva o progresso ao publica
     expect(first.errors).toEqual([]);
     expect(second.errors).toEqual([]);
     await info.attach('migrated-two-device-roundtrip', { contentType: 'application/json',
-      body: JSON.stringify({ firstMobile: isMobile, seed, migrated, uploaded, earned, advanced, returned }) });
+      body: JSON.stringify({ firstMobile: isMobile, remoteVersion, seed, migrated, uploaded, earned, advanced, returned }) });
   } finally {
     releaseRead();
+    releaseMobileRead();
     await Promise.all(contexts.map(context => context.close()));
   }
 });

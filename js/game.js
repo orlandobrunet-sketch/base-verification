@@ -2132,7 +2132,7 @@
         if (checkpoint && remote.version<checkpoint.version) throw Error('Leitura de progresso desatualizada');
         const confirmedMigratedUpload = _matchesMigratedFirstUpload(authority, remote, checkpoint);
         if (authority.load().source.cloudSyncHold?.reason==='restored-archive' ||
-            !_mergeCloudProgress(remote.progress, {allowMigratedFirstUpload:remote.version===1, confirmedMigratedUpload})) {
+            !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload})) {
           if (remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQAuthorityCloudDecision) {
             try {
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
@@ -2717,7 +2717,7 @@
     }
     window._mergeDetailedStats = _mergeDetailedStats;
 
-    function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false, allowMigratedFirstUpload = false,
+    function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false, remoteVersion = null,
       confirmedMigratedUpload = false } = {}) {
       if (isCharacterPilot()) return false;
       if (!cloud || typeof cloud !== 'object' || _saveCleanupBlocked) return false;
@@ -2740,7 +2740,7 @@
             // or timestamp selection is allowed for this first authority push.
             cloud={...cloud};delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
           } else if (confirmedMigratedUpload || (known && remoteFingerprint===known) ||
-              (!known && _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, allowMigratedFirstUpload))) {
+              (!known && _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, remoteVersion))) {
             // Keep the newer local journey so the normal versioned write can send it.
             cloud={...cloud};delete cloud.ownerAuthority;delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
           } else {
@@ -2931,7 +2931,7 @@
       return persisted;
     }
 
-    function _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, allowMigratedFirstUpload) {
+    function _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, remoteVersion) {
       const owner = _currentSaveOwner();
       if (!owner || window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true ||
           remote.format !== 'nq-owner-authority-v1') return false;
@@ -2949,8 +2949,14 @@
         const {transitionPath} = progress.exportCloud({base:remoteFingerprint});
         return Array.isArray(transitionPath) && transitionPath.length > 0;
       }
-      return allowMigratedFirstUpload && remote.base === null && !progress.inTransaction &&
-        progress.authority.prepareMigratedJourneyUpload(remote.state);
+      if (!Number.isSafeInteger(remoteVersion) || remoteVersion < 1 || progress.inTransaction ||
+          Object.prototype.hasOwnProperty.call(remote, 'transitionPath')) return false;
+
+      // Publishing other progress can advance the row revision without starting
+      // a journey. A later empty state must name the same untouched root as its base.
+      const fromEmptyRoot = remoteVersion === 1 ? remote.base === null :
+        typeof remote.base === 'string' && fingerprint(JSON.parse(remote.base)) === remoteFingerprint;
+      return fromEmptyRoot && progress.authority.prepareMigratedJourneyUpload(remote.state);
     }
     window._mergeCloudProgress = _mergeCloudProgress;
 
