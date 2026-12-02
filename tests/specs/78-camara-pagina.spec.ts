@@ -134,6 +134,8 @@ for (const largura of [320, 390]) {
         const w = document.createTreeWalker(document.getElementById('acidBaseOverlay')!, NodeFilter.SHOW_TEXT);
         for (let n = w.nextNode(); n; n = w.nextNode()) {
           if (!(n.textContent || '').trim()) continue;
+          // Rótulos exclusivos do leitor de tela são intencionalmente recortados.
+          if (n.parentElement?.closest('.nq-sr-only')) continue;
           const g = document.createRange(); g.selectNodeContents(n);
           for (const x of g.getClientRects()) if (x.width && (x.right > innerWidth + 1 || x.left < -1)) { fora.push((n.textContent || '').trim().slice(0, 25)); break; }
         }
