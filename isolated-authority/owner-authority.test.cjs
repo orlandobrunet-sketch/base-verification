@@ -28,3 +28,54 @@ test('autosave and cloud cannot replace journey identity without epoch transitio
 test('cloud transition to next journey preserves collections and rejects resurrection payload',async()=>{const f=fixture(),m=f.make();await m.acquire();m.migrate({});const p=m.exportCloud({base:m.fingerprint()});p.state.resetEpoch=1;p.state.tombstone={reason:'journey',epoch:1};p.state.save.journeyId='next';const invalid=structuredClone(p);invalid.state.collections.articles.push(999);a.throws(()=>m.importCloud(invalid),e=>e.code==='CLOUD_CONFLICT');a.equal(m.importCloud(p).save.journeyId,'next');await m.release();});
 test('migration binds explicit journey identity without changing source bytes',async()=>{const f=fixture(),m=f.make();await m.acquire();const result=m.migrate({journeyId:'stable'});a.equal(result.save.journeyId,'stable');a.equal(result.source.saveRaw,f.raw);a.equal(f.map.get('nefroquest-save-v7'),f.raw);await m.release();});
 test('empty initialization reserves owner before character choice',async()=>{const f=fixture(),m=f.make();f.map.delete('nefroquest-save-v7');await m.acquire();const empty=m.initialize(null);a.equal(empty.save,null);a.deepEqual(empty.tombstone,{reason:'empty',epoch:0});const started=m.startJourney({...f.save,journeyId:'first'});a.equal(started.resetEpoch,1);a.equal(started.save.journeyId,'first');await m.release();});
+
+test('guarded fresh-device adoption preserves cloud and rejects nonpristine or malformed input',async()=>{
+ const {project}=require('../js/auxiliary-progress.js');
+ const f=fixture(7);
+ const opened=[];
+ const empty=async(seed)=>{
+  const d=fixture(7);d.map.clear();if(seed)seed(d.map);
+  const m=d.make();await m.acquire();opened.push(m);m.initialize(null);return {m,map:d.map};
+ };
+ try{
+  const sender=f.make();await sender.acquire();opened.push(sender);sender.migrate({});
+  sender.startJourney({...f.save,journeyId:'fresh-device',correctTotal:1,xp:31});
+  const parent=sender.fingerprint();
+  sender.commit(d=>{d.save.correctTotal=2;d.save.xp=62;d.save.currentQuestionId='next-fixture';d.receipts.push({id:'r',journeyId:'fresh-device',phase:'earned'});});
+  const payload=sender.exportCloud({base:parent});
+  const projection=project({stats:{bestScore:22}});
+  const fresh=await empty();
+  a.throws(()=>fresh.m.importCloud(payload),{code:'CLOUD_CONFLICT'});
+  for (const edit of [
+   p=>p.state.owner='other',
+   p=>p.state.tombstone.reason='reset',
+   p=>p.state.source={cloudSyncHold:{reason:'bad'}},
+   p=>p.state.save.journeyId='different',
+   p=>p.state.collections.knowledge=0,
+   p=>p.base='invalid',
+   p=>p.transitionPath=[],
+  ]) {
+   const candidate=structuredClone(payload);edit(candidate);
+   const before=[...fresh.map];
+   try{a.equal(fresh.m.adoptFreshCloud(candidate,projection),false);}catch(e){if(e.code!=='CLOUD_CONFLICT')throw e;}
+   a.deepEqual([...fresh.map],before);
+  }
+  for (const dirty of [
+   async()=>{const x=await empty();x.m.startJourney({...f.save,journeyId:'other'});return x;},
+   async()=>{const x=await empty();x.m.resetProgress();return x;},
+   async()=>empty(map=>map.set('nefroquest-stats','{"bestScore":50}')),
+   async()=>empty(map=>map.set('unlockedArticles','[3]')),
+  ]) {
+   const x=await dirty(),before=[...x.map];
+   a.equal(x.m.adoptFreshCloud(payload,projection),false);
+   a.deepEqual([...x.map],before);
+  }
+  const selected=fresh.m.adoptFreshCloud(payload,projection);
+  a.deepEqual(fresh.m.exportCloud().state,payload.state);
+  a.equal(selected.source.cloudSyncHold,undefined);
+  a.equal(selected.source.authoritySelections,undefined);
+  a.equal(fresh.m.writable,true);
+  a.equal(JSON.parse(fresh.map.get('nefroquest-stats')).bestScore,22);
+  a.equal(fresh.m.adoptFreshCloud(payload,projection),false);
+ } finally {await Promise.all(opened.map(a=>a.release()));}
+});

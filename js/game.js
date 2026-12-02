@@ -2105,6 +2105,26 @@
       }
       return { version: data.game_progress_version, progress: { ...progress, save: progress.save ?? null } };
     }
+    function _adoptFreshCloudProgress(binding, remote, authority) {
+      if (!_cloudBindingCurrent(binding) || state.gameStarted || _cloudConflict || _cloudCheckpoint(binding.owner) ||
+          !Number.isSafeInteger(remote.version) || remote.version < 2 || window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true || !window.NQAuxiliaryProgress?.project ||
+          !authority.adoptFreshCloud) return false;
+      try {
+        const projection = window.NQAuxiliaryProgress.project(remote.progress);
+        if (!authority.adoptFreshCloud(remote.progress.ownerAuthority, projection)) return false;
+      } catch (error) {
+        if (authority.load().source.auxiliaryProjection) {
+          _cloudStatus('Jornada da nuvem preservada · recarregue para concluir a recuperação');
+          return null;
+        }
+        return false;
+      }
+      _stopLocalJourney();binding.progressEpoch = _progressEpoch;
+      _rememberCloudProgress(binding.owner, remote, {confirmedRead:true});
+      _reloadJourneyCollections();refreshWelcomeSave();_invalidateStatsCache();
+      binding.adoptedFreshCloud = true;
+      return true;
+    }
     function _reconcileCloudProgress(binding, remote, preferLocal = false) {
       if (!_cloudBindingCurrent(binding)) return false;
       if ((_saveTimer || _autoSaveTimer) && state.gameStarted) {
@@ -2133,6 +2153,10 @@
         const confirmedMigratedUpload = _matchesMigratedFirstUpload(authority, remote, checkpoint);
         if (authority.load().source.cloudSyncHold?.reason==='restored-archive' ||
             !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload})) {
+          if (!preferLocal && !checkpoint && remote.progress.ownerAuthority) {
+            const adopted = _adoptFreshCloudProgress(binding, remote, authority);
+            if (adopted !== false) return adopted === true;
+          }
           if (remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQAuthorityCloudDecision) {
             try {
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
@@ -2989,7 +3013,7 @@
         if (!window.NQNormalProgress && after?.save === null && after.resetReason === 'logout' && !remote.progress.save?.character) {
           _writeSaveTombstone('empty', binding.owner);
         }
-        if (!forSync) {
+        if (!forSync && !binding.adoptedFreshCloud) {
           clearTimeout(_cloudLoadSyncTimer);
           _cloudLoadSyncTimer = setTimeout(() => {
             _cloudLoadSyncTimer = null;
