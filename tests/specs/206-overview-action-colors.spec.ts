@@ -77,9 +77,12 @@ for (const kind of ['study', 'review', 'gap']) test(`keyboard opens the real ${k
   const ids = [...STUDY_ACTION_IDS];
   const button = list.locator(`[data-action-kind="${kind}"] button`);
   await button.focus(); await page.keyboard.press('Enter');
-  if (kind === 'gap') {
+  if (kind === 'review' || kind === 'gap') {
     const replace = page.getByRole('button', { name: 'Iniciar nova sessão', exact: true });
-    await expect(replace).toBeVisible(); await replace.focus(); await page.keyboard.press('Enter');
+    await expect(replace).toBeVisible();
+    await expect(page.locator('#studyModePage')).not.toBeVisible();
+    await replace.focus();
+    await page.keyboard.press('Enter');
   }
   await expect(page.locator('#studyModePage')).toBeVisible();
   await expect(page.locator('#studyOptions button')).toHaveCount(4);

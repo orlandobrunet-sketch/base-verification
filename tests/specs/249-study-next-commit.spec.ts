@@ -35,7 +35,7 @@ test.afterEach(async ({ context }, info) => {
   if (info.status === info.expectedStatus) expect(runtimeErrors.get(context)).toEqual([]);
 });
 
-async function startStudy(page: Page, prefix: string, count: number) {
+async function startStudy(page: Page, prefix: string, count: number, { replaceSavedSession = false } = {}) {
   await routeTechnicalQuestionBank(page, authors(prefix, count));
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   const guest = page.locator('[data-portal-route="guest"]');
@@ -45,6 +45,12 @@ async function startStudy(page: Page, prefix: string, count: number) {
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="study"]:visible').click();
   await page.locator('[data-action="startFreeStudyMode"]').click();
+  if (replaceSavedSession) {
+    const replace = page.locator('[data-study-confirm-start]');
+    await expect(replace).toBeVisible();
+    await expect(page.locator('#studyOptions button:not(:disabled)')).toHaveCount(0);
+    await replace.click();
+  }
   await expect(page.locator('#studyOptions button:not(:disabled)')).toHaveCount(4);
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
@@ -128,7 +134,7 @@ test('Próxima na aba antiga conserva a correção e a sessão respondida na out
   await answer(page);
   const originalA = await snapshot(page);
   const other = await context.newPage();
-  await startStudy(other, 'study-next-b', 2);
+  await startStudy(other, 'study-next-b', 2, { replaceSavedSession: true });
   await answer(other);
   const before = await snapshot(page);
   const savedB = JSON.parse(before.raw!);

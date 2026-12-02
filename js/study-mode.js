@@ -90,11 +90,7 @@
         _toast('Sem revisões pendentes hoje. Volte amanhã ou use o Estudo Livre.', 'info', 4000);
         return;
       }
-      studyModeQuestions = shuffle(due);
-      studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
-      _studyAxisStats = {};
-      document.querySelectorAll('.study-mode-popup').forEach(el => el.remove());
-      showStudyModePage('revisão agendada');
+      _requestStudyStart({questions: shuffle(due), label: 'revisão agendada', title: 'Revisão agendada'});
     }
 
     const NEFRO_AXES = [
@@ -1105,9 +1101,9 @@
       }
     }
 
-    function _loadStudyState(includeRaw = false) {
+    function _loadStudyState(includeRaw = false, inspectedRaw = undefined) {
       try {
-        const raw = _studyProgressStorage().getItem(STUDY_SAVE_KEY);
+        const raw = inspectedRaw === undefined ? _studyProgressStorage().getItem(STUDY_SAVE_KEY) : inspectedRaw;
         if (!raw) return null;
         const s = JSON.parse(raw);
         if (!s || typeof s !== 'object' || Array.isArray(s) || !Array.isArray(s.questions)) return null;
@@ -1116,7 +1112,10 @@
         if (!questions.length || !Number.isFinite(savedAt) || savedAt <= 0) return null;
         const expired = Date.now() - savedAt > STUDY_TTL_MS;
         const requiresRevisions = _studyRequiresQuestionRevisions();
-        if (expired && !requiresRevisions) { _studyProgressStorage().removeItem(STUDY_SAVE_KEY); return null; }
+        if (expired && !requiresRevisions) {
+          if (inspectedRaw === undefined) _studyProgressStorage().removeItem(STUDY_SAVE_KEY);
+          return null;
+        }
 
         const rawIndex = Number(s.index);
         const index = Number.isFinite(rawIndex)
@@ -1235,7 +1234,7 @@
         studyModeActive = false;
         return false;
       }
-      showStudyModePage(undefined, true);
+      showStudyModePage();
       return true;
     }
     function _showStudyRevisionHold(checked, savedIndex) {
@@ -1343,86 +1342,77 @@
 
     async function startFreeStudyMode() {
       const binding = _studyCaptureBinding();
+      const origin = document.querySelector('.study-mode-popup, #nqDashboard');
+      const current = () => _studyBindingCurrent(binding) && (!origin || origin.isConnected);
       if (typeof topics === 'undefined' || _studyCatalogPending()) {
         _toast('Carregando questões…', 'info', 30000);
         try {
           await window._loadTopics();
-          if (!_studyBindingCurrent(binding)) return;
+          if (!current()) return;
           if (_studyCatalogPending()) throw new Error('Published question catalog is not ready.');
           document.querySelector('.nq-toast')?.remove();
         } catch {
-          if (_studyBindingCurrent(binding)) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
+          if (current()) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
           return;
         }
       }
-      if (!_studyBindingCurrent(binding)) return;
+      if (!current()) return;
       // Estudo Livre: 20 questões aleatórias de TODOS os temas, sem precisar selecionar eixos
-      _studySelectedAxes.clear();
-      NEFRO_AXES.forEach(a => _studySelectedAxes.add(a.id));
-      document.querySelectorAll('.study-mode-popup').forEach(el => el.remove());
-      studyModeQuestions = shuffle([...topics]).slice(0, 20);
-      studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
-      _studyAxisStats = {};
-      showStudyModePage();
+      _requestStudyStart({questions: shuffle([...topics]).slice(0, 20), title: 'Estudo livre',
+        axes: NEFRO_AXES.map(a => a.id), binding});
     }
 
     async function startSRStudyAllMode() {
       const binding = _studyCaptureBinding();
+      const origin = document.querySelector('.study-mode-popup, #nqDashboard');
+      const current = () => _studyBindingCurrent(binding) && (!origin || origin.isConnected);
       if (typeof topics === 'undefined' || _studyCatalogPending()) {
         _toast('Carregando questões…', 'info', 30000);
         try {
           await window._loadTopics();
-          if (!_studyBindingCurrent(binding)) return;
+          if (!current()) return;
           if (_studyCatalogPending()) throw new Error('Published question catalog is not ready.');
           document.querySelector('.nq-toast')?.remove();
         } catch {
-          if (_studyBindingCurrent(binding)) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
+          if (current()) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
           return;
         }
       }
-      if (!_studyBindingCurrent(binding)) return;
+      if (!current()) return;
       // Revisão Espaçada com todos os temas
-      _studySelectedAxes.clear();
-      NEFRO_AXES.forEach(a => _studySelectedAxes.add(a.id));
       const due = getSRScheduledDueQuestions(topics);
       if (due.length === 0) {
         _toast('Nenhuma revisão pendente hoje. Volte amanhã ou use o Estudo Livre.', 'info', 4000);
         return;
       }
-      document.querySelectorAll('.study-mode-popup').forEach(el => el.remove());
-      studyModeQuestions = shuffle(due);
-      studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
-      _studyAxisStats = {};
-      showStudyModePage('revisão agendada');
+      _requestStudyStart({questions: shuffle(due), label: 'revisão agendada', title: 'Revisão agendada',
+        axes: NEFRO_AXES.map(a => a.id), binding});
     }
 
     async function startScheduledSRStudyMode() {
       const binding = _studyCaptureBinding();
+      const origin = document.querySelector('.study-mode-popup, #nqDashboard');
+      const current = () => _studyBindingCurrent(binding) && (!origin || origin.isConnected);
       if (typeof topics === 'undefined' || _studyCatalogPending()) {
         _toast('Carregando questões…', 'info', 30000);
         try {
           await window._loadTopics();
-          if (!_studyBindingCurrent(binding)) return;
+          if (!current()) return;
           if (_studyCatalogPending()) throw new Error('Published question catalog is not ready.');
           document.querySelector('.nq-toast')?.remove();
         } catch {
-          if (_studyBindingCurrent(binding)) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
+          if (current()) _toast('Erro ao carregar questões. Recarregue a página.', 'error', 5000);
           return;
         }
       }
-      if (!_studyBindingCurrent(binding)) return;
+      if (!current()) return;
       const due = getSRScheduledDueQuestions(topics);
       if (!due.length) {
         _toast('Nenhuma revisão agendada está vencida.', 'info', 4000);
         return;
       }
-      _studySelectedAxes.clear();
-      NEFRO_AXES.forEach(axis => _studySelectedAxes.add(axis.id));
-      document.querySelectorAll('.study-mode-popup').forEach(element => element.remove());
-      studyModeQuestions = shuffle(due);
-      studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
-      _studyAxisStats = {};
-      showStudyModePage('revisão agendada');
+      _requestStudyStart({questions: shuffle(due), label: 'revisão agendada', title: 'Revisão agendada',
+        axes: NEFRO_AXES.map(a => a.id), binding});
     }
 
     function _aiQuotaStorageKey(base) {
@@ -1595,101 +1585,156 @@
       _rememberAIQuota(key, q, true);
     }
     
-    function startStudyMode(replaceSaved = false) {
-      if (_studySelectedAxes.size === 0) {
+    function startStudyMode() {
+      const selectedAxes = NEFRO_AXES.filter(axis => _studySelectedAxes.has(axis.id));
+      if (!selectedAxes.length) {
         _toast('Selecione pelo menos um eixo para estudar!', 'warning');
         return;
       }
-
-      const saved = _loadStudyState();
-      if (saved && (saved.revisionHold || saved.index < saved.questions.length) && replaceSaved !== true) {
-        const selectedAxes = NEFRO_AXES.filter(axis => _studySelectedAxes.has(axis.id));
-        const selectedLabels = selectedAxes.map(axis => axis.label).join(', ');
-        const selectedCategories = new Set(selectedAxes.map(axis => axis.cat));
-        const questionCount = Math.min(20, topics.filter(q => selectedCategories.has(q.cat)).length);
-        let surface = document.querySelector('.study-mode-popup');
-        if (!surface) {
-          surface = document.createElement('div');
-          surface.className = 'study-mode-popup nq-study-confirmation';
-          surface.innerHTML = `<div class="nq-study-content"><header class="nq-study-heading">
-            <button class="btn sec" data-action="closeStudySetup">← Voltar</button>
-            <div><h1>Estudo e Revisão</h1><p>Escolha como continuar seu estudo.</p></div>
-          </header></div>`;
-          _mountStudySurface(surface, 'Escolha o modo de estudo', document.activeElement);
-        }
-        let notice = surface.querySelector('[data-study-resume-choice]');
-        if (!notice) {
-          notice = document.createElement('section');
-          notice.className = 'nq-study-resume nq-study-start-choice';
-          notice.dataset.studyResumeChoice = '';
-          const heading = surface.querySelector('.nq-study-heading');
-          if (heading) heading.after(notice);
-          else surface.querySelector('.nq-study-content').prepend(notice);
-        }
-        const holdReason = saved.revisionHold === 'expired'
-            ? 'Esta sessão ultrapassou o prazo de 24 horas para retomada.'
-            : saved.revisionHold === 'complete'
-              ? 'Esta sessão está marcada como concluída.'
-              : 'Não foi possível verificar se esta sessão pode ser retomada.';
-        const selection = `<div class="nq-study-start-selection"><span>Nova sessão</span><strong data-study-selected-areas>${escapeHtml(selectedLabels)}</strong><span>${questionCount} ${questionCount === 1 ? 'questão' : 'questões'} dos temas escolhidos</span></div>`;
-        notice.innerHTML = saved.revisionHold
-            ? `${selection}<div><h2>Pronto para começar?</h2><p class="nq-study-saved-status">Sessão salva preservada</p><p>${holdReason}</p><p>Ao confirmar, você substitui somente a sessão salva; sua Jornada e suas estatísticas gerais continuam preservadas. Voltar mantém a sessão salva como está.</p></div><div class="nq-study-start-actions"><button class="btn gold" data-action="startStudyMode" data-arg="true" data-arg-type="boolean">Iniciar nova sessão</button></div>`
-            : `${selection}<div><h2>Você tem um estudo em andamento</h2><p>Retome a sessão anterior ou comece uma nova com os temas escolhidos acima. A nova sessão substitui somente o estudo salvo; sua Jornada e suas estatísticas gerais continuam preservadas.</p></div><div class="nq-study-start-actions"><button class="btn gold" data-action="resumeSavedStudyMode">Retomar estudo</button><button class="btn sec" data-action="startStudyMode" data-arg="true" data-arg-type="boolean">Iniciar nova sessão</button></div>`;
-        notice.querySelector('button').focus();
-        return;
-      }
-      // Coletar categorias dos eixos selecionados
-      const selectedCats = new Set();
-      NEFRO_AXES.forEach(axis => {
-        if (_studySelectedAxes.has(axis.id)) selectedCats.add(axis.cat);
-      });
-
-      // Filtrar questões pelas categorias selecionadas
-      studyModeQuestions = topics.filter(q => selectedCats.has(q.cat));
-      
-      if (studyModeQuestions.length === 0) {
-        _toast('Nenhuma questão encontrada para os temas selecionados.', 'warning');
-        return;
-      }
-      
-      // Embaralhar e limitar sessão a 20 questões
-      studyModeQuestions = shuffle(studyModeQuestions).slice(0, 20);
-      studyModeIndex = 0;
-      studyModeCorrect = 0;
-      studyModeWrong = 0;
-      studyModeActive = true;
-      _studyAxisStats = {};
-
-      // Fechar popup de seleção
-      document.querySelectorAll('.study-mode-popup').forEach(el => el.remove());
-
-      // Abrir página de estudo (sem música — modo de estudo é silencioso)
-      showStudyModePage();
+      const categories = new Set(selectedAxes.map(axis => axis.cat));
+      _requestStudyStart({questions: shuffle(topics.filter(q => categories.has(q.cat))).slice(0, 20),
+        title: selectedAxes.map(axis => axis.label).join(', '), thematic: true});
     }
-    
-    function showStudyModePage(sessionLabel, restoringPresentation = false) {
-      if (!restoringPresentation) {
-        _studyConsultationOnly = false;
-        _studyResumeSelections.clear();
-        _studySelectionRaw = null;
-        _studyOriginalRaw = null;
-        try { _studySavedRaw = _studyProgressStorage().getItem(STUDY_SAVE_KEY); }
-        catch (_) { studyModeActive = false; return; }
-        _studyPresentations = studyModeQuestions.map(q => _studyPresent(q));
-        _studyAnswers = studyModeQuestions.map(() => null);
-        const catalog = _studyRevisionCatalog();
-        _studyRevisions = studyModeQuestions.map(q => catalog?.current(_studyQuestionId(q), 'study') || null);
-        if (catalog === null || (catalog && _studyRevisions.some(q => !q))) {
-          _toast('Não foi possível conferir o catálogo desta sessão. Seu estudo salvo foi preservado.', 'warning');
-          studyModeActive = false;
+
+    function _requestStudyStart(intent) {
+      if (!intent.questions.length) {
+        _toast('Nenhuma questão encontrada para esta sessão.', 'warning');
+        return false;
+      }
+      const binding = intent.binding ?? _studyProgressBinding ?? _studyCaptureBinding();
+      if (!_studyBindingCurrent(binding) || !_studyBindingCurrent(_studyProgressBinding ?? binding)) return false;
+      const previousBinding = _studyProgressBinding;
+      _studyProgressBinding = binding;
+      let raw;
+      try { raw = _studyProgressStorage().getItem(STUDY_SAVE_KEY); }
+      catch (_) {
+        _studyProgressBinding = previousBinding;
+        _toast('Não foi possível conferir a sessão salva. Tente novamente.', 'warning');
+        return false;
+      }
+
+      // A result action authorizes replacing only the completed session it displays.
+      if (Object.prototype.hasOwnProperty.call(intent, 'completedRaw')) {
+        if (raw !== intent.completedRaw) {
+          _studyProgressBinding = previousBinding;
+          _toast('O estudo salvo mudou em outra aba. Recarregue para conferir a sessão mais recente.', 'warning');
+          return false;
+        }
+        return _commitStudyStart(intent, binding, raw, previousBinding);
+      }
+      if (raw === null) return _commitStudyStart(intent, binding, raw, previousBinding);
+      _showStudyStartChoice(intent, binding, raw);
+      return true;
+    }
+
+    function _showStudyStartChoice(intent, binding, raw, changed = false) {
+      const saved = raw === null ? null : _loadStudyState(false, raw);
+      const canResume = saved && !saved.revisionHold && saved.index < saved.questions.length;
+      let surface = document.querySelector('.study-mode-popup, #studyModePage');
+      const standalone = !surface || surface.classList.contains('nq-study-confirmation');
+      if (!surface) {
+        surface = document.createElement('div');
+        surface.className = 'study-mode-popup nq-study-confirmation';
+        surface.innerHTML = `<div class="nq-study-content"><header class="nq-study-heading">
+          <button class="btn sec" data-action="closeStudySetup">← Voltar</button>
+          <div><h1>Estudo e Revisão</h1><p>Escolha como continuar seu estudo.</p></div>
+        </header></div>`;
+        _mountStudySurface(surface, 'Escolha o modo de estudo', document.activeElement);
+      }
+      const prior = surface.querySelector('[data-study-resume-choice]');
+      const originalFocus = prior?._studyReturnFocus || document.activeElement;
+      const notice = document.createElement('section');
+      notice.className = 'nq-study-resume nq-study-start-choice';
+      notice.dataset.studyResumeChoice = '';
+      notice._studyReturnFocus = originalFocus;
+      const reason = raw === null ? 'A outra aba removeu a sessão salva.'
+        : saved?.revisionHold === 'expired' ? 'Esta sessão ultrapassou o prazo de 24 horas para retomada.'
+        : saved?.revisionHold === 'complete' ? 'Esta sessão está marcada como concluída.'
+        : 'Não foi possível verificar se esta sessão pode ser retomada.';
+      const count = intent.questions.length;
+      notice.innerHTML = `
+        <div class="nq-study-start-selection"><span>Nova sessão</span><strong data-study-selected-areas>${escapeHtml(intent.title)}</strong><span>${count} ${count === 1 ? 'questão' : 'questões'}${intent.thematic ? ' dos temas escolhidos' : ''}</span></div>
+        <div><h2>${canResume ? 'Você tem um estudo em andamento' : 'Pronto para começar?'}</h2>
+          ${changed ? '<p role="status">A sessão salva mudou em outra aba. Confira a situação atual antes de confirmar novamente.</p>' : ''}
+          ${canResume ? '<p>Você pode retomar a sessão anterior.</p>' : `${raw !== null ? '<p class="nq-study-saved-status">Sessão salva preservada</p>' : ''}<p>${reason}</p>`}
+          <p>${raw === null ? 'Sua Jornada e suas estatísticas gerais continuam preservadas.' : canResume ? 'A nova sessão substitui somente o estudo salvo; sua Jornada e suas estatísticas gerais continuam preservadas.' : 'Ao confirmar, você substitui somente a sessão salva; sua Jornada e suas estatísticas gerais continuam preservadas. Voltar mantém a sessão salva como está.'}</p>
+        </div>
+        <div class="nq-study-start-actions">
+          ${canResume && surface.id !== 'studyModePage' ? '<button class="btn gold" data-action="resumeSavedStudyMode">Retomar estudo</button>' : ''}
+          <button class="btn ${canResume ? 'sec' : 'gold'}" data-study-confirm-start>Iniciar nova sessão</button>
+          <button class="btn sec" data-study-cancel-start>Cancelar</button>
+        </div>`;
+      if (prior) prior.replaceWith(notice);
+      else {
+        const heading = surface.querySelector('.nq-study-heading');
+        if (heading) heading.after(notice);
+        else surface.querySelector('.nq-study-content, #studyQuestionArea').prepend(notice);
+      }
+      const confirm = notice.querySelector('[data-study-confirm-start]');
+      confirm.addEventListener('click', () => {
+        if (!notice.isConnected || !_studyBindingCurrent(binding) || _studyProgressBinding !== binding) return;
+        let current;
+        try { current = _studyProgressStorage().getItem(STUDY_SAVE_KEY); }
+        catch (_) { _toast('Não foi possível conferir a sessão salva. Tente novamente.', 'warning'); return; }
+        // Never borrow consent from a different version of the saved session.
+        if (current !== raw) {
+          _showStudyStartChoice(intent, binding, current, true);
           return;
         }
+        _commitStudyStart(intent, binding, raw, binding);
+      });
+      notice.querySelector('[data-study-cancel-start]').addEventListener('click', () => {
+        if (standalone) closeStudySetup();
+        else { notice.remove(); _studyPopupFocusFallback(originalFocus)?.focus({ preventScroll: true }); }
+      });
+      notice.querySelector('button').focus();
+    }
+
+    function _commitStudyStart(intent, binding, raw, previousBinding) {
+      // Prepare and verify a complete new state before changing the visible session.
+      const previous = [studyModeQuestions, studyModeIndex, studyModeCorrect, studyModeWrong,
+        studyModeActive, _studyAxisStats, _studyPresentations, _studyAnswers, _studyRevisions,
+        _studyOriginalRaw, _studySavedRaw, _studyConsultationOnly];
+      const restore = () => {
+        [studyModeQuestions, studyModeIndex, studyModeCorrect, studyModeWrong, studyModeActive,
+          _studyAxisStats, _studyPresentations, _studyAnswers, _studyRevisions,
+          _studyOriginalRaw, _studySavedRaw, _studyConsultationOnly] = previous;
+        _studyProgressBinding = previousBinding;
+      };
+      let saved = false;
+      try {
+        const catalog = _studyRevisionCatalog();
+        const presentations = intent.questions.map(q => _studyPresent(q));
+        const revisions = intent.questions.map(q => catalog?.current(_studyQuestionId(q), 'study') || null);
+        if (catalog === null || presentations.some(q => !q) || (catalog && revisions.some(r => !r))) {
+          restore();
+          _toast('Não foi possível conferir o catálogo desta sessão. Seu estudo salvo foi preservado.', 'warning');
+          return false;
+        }
+        studyModeQuestions = intent.questions;
+        studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
+        _studyAxisStats = {};
+        _studyPresentations = presentations;
+        _studyAnswers = intent.questions.map(() => null);
+        _studyRevisions = revisions;
+        _studyOriginalRaw = null;
+        _studySavedRaw = raw;
+        _studyConsultationOnly = false;
+        saved = _saveStudyState();
+      } catch (e) { console.error('[NQ] Study entry preparation failed', e); }
+      if (!saved) {
+        restore();
+        _toast('Não foi possível salvar a nova sessão. Confira o estudo salvo e tente novamente.', 'warning');
+        return false;
       }
-      if (_studyPresentations.some(q => !q)) {
-        _toast('Não foi possível conferir as alternativas desta sessão.', 'warning');
-        studyModeActive = false;
-        return;
-      }
+      _studyResumeSelections.clear();
+      _studySelectionRaw = null;
+      if (intent.axes) _studySelectedAxes = new Set(intent.axes);
+      showStudyModePage(intent.label);
+      return true;
+    }
+
+    function showStudyModePage(sessionLabel) {
       document.querySelectorAll('.study-mode-popup').forEach(element => element.remove());
       
       // Remover página anterior se existir
@@ -1712,7 +1757,6 @@
       `;
 
       _mountStudySurface(page, 'Sessão de estudo', document.activeElement);
-      if (!restoringPresentation) _saveStudyState();
       renderStudyQuestion();
     }
     
@@ -2199,20 +2243,10 @@
         return;
       }
 
-      if (!_clearStudyState()) {
-        _toast('Não foi possível substituir o estudo salvo. Recarregue para conferir a sessão mais recente.', 'warning');
-        return;
-      }
-
-      // Lançar mini-sessão reutilizando o fluxo existente
-      studyModeQuestions = questions;
-      studyModeIndex     = 0;
-      studyModeCorrect   = 0;
-      studyModeWrong     = 0;
-      studyModeActive    = true;
-      _studyAxisStats    = {};
-      // Label especial para sessão de reforço
-      showStudyModePage('reforço');
+      if (!studyModeActive || studyModeIndex < studyModeQuestions.length) return;
+      const intent = { questions, label: 'reforço', title: 'Sessão de reforço' };
+      if (!_studyConsultationOnly) intent.completedRaw = _studySavedRaw;
+      _requestStudyStart(intent);
     }
 
     window.startReinforcementSession = startReinforcementSession;
@@ -2234,19 +2268,10 @@
       if (catalog === null) return;
       const current = catalog ? studyModeQuestions.map(q => catalog.current(_studyQuestionId(q), 'study')?.author) : studyModeQuestions;
       if (current.some(q => !q)) return;
-      const consultationOnly = _studyConsultationOnly;
-      _studyConsultationOnly = false;
-      if (!_clearStudyState()) {
-        _studyConsultationOnly = consultationOnly;
-        _toast('Não foi possível substituir o estudo salvo. Recarregue para conferir a sessão mais recente.', 'warning');
-        return;
-      }
-      studyModeQuestions = shuffle(current);
-      studyModeIndex = 0;
-      studyModeCorrect = 0;
-      studyModeWrong = 0;
-      _studyAxisStats = {};
-      showStudyModePage();
+      if (!studyModeActive || studyModeIndex < studyModeQuestions.length) return;
+      const intent = { questions: shuffle(current), title: 'Estudar novamente' };
+      if (!_studyConsultationOnly) intent.completedRaw = _studySavedRaw;
+      _requestStudyStart(intent);
     }
     
     function exitStudyMode() {

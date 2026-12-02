@@ -36,7 +36,13 @@ function base() {
     _studySelectedAxes: new Set(['previous-selection']), _studyProgressBinding: null, _studyCatalogCache: null,
     studyModeActive: false, studyModeQuestions: [], studyModeIndex: 8, studyModeCorrect: 7, studyModeWrong: 3,
     shuffle: values => values.slice(), getSRScheduledDueQuestions: values => values.slice(),
-    showStudyModePage() { calls.mount++; },
+    _requestStudyStart(intent) {
+      assert.equal(intent.binding, owner);
+      calls.mount++;
+      context.studyModeActive = true;
+      context.studyModeIndex = 0;
+      context.studyModeQuestions = intent.questions;
+    },
     localStorage: {getItem: () => null, setItem() {throw Error('Readiness must not write storage.');}, removeItem() {throw Error('Readiness must not remove storage.');}},
   });
   context.window = context;

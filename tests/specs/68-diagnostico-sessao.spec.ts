@@ -44,7 +44,7 @@ async function chegarAoResultado(page: Page, opcoes: { logado?: boolean; respost
       localStorage.setItem('nq-diag-quota:' + encodeURIComponent(owner), JSON.stringify({ date: new Date().toISOString().slice(0, 10), count: usados }));
     }
     await (window as any).startFreeStudyMode();
-    (0, eval)('studyModeQuestions = studyModeQuestions.slice(0, 1); showStudyModePage();');
+    (0, eval)('_requestStudyStart({questions: studyModeQuestions.slice(0, 1), title: "Teste", completedRaw: _studySavedRaw});');
   }, { logado: opcoes.logado ?? true, usados: opcoes.usados });
   if (opcoes.usados !== undefined) await confirmFreePlan(page);
   await page.locator('#studyOptions button').first().click();

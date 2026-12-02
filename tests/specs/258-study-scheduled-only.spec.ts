@@ -311,3 +311,84 @@ test('a entrada desktop concentra o aviso, três escolhas e o total de revisão 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
   expect(await progress(page)).toEqual(before);
 });
+
+const rawStudy = (page: Page) => page.evaluate(key => localStorage.getItem(key), STUDY);
+const replaceChoice = (page: Page) => page.locator('[data-study-resume-choice]');
+
+for (const route of ['Estudo livre', 'Revisão no Estudo', 'Revisão no Painel'] as const) {
+  test(route + ' protege a sessão expirada antes de gravar uma fila nova', async ({page}) => {
+    const {due} = await seedSchedules(page, 'mixed');
+    const expired = await page.evaluate(key => {
+      const w = window as any, qid = w.questionBank[0].id;
+      const current = w.questionRevisionCatalog.current(qid, 'study');
+      const raw = JSON.stringify({questions: [qid], index: 0, correct: 0, wrong: 0,
+        savedAt: Date.now() - 86400001, presentationVersion: 1,
+        presentations: [{id: qid, question: w.NQAnswers.present(current.source), answer: null, revisionBinding: current.binding}]});
+      localStorage.setItem(key, raw); return raw;
+    }, STUDY);
+    const before = await progress(page);
+    const open = async () => {
+      if (route === 'Revisão no Painel') {
+        await page.locator('#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]').click();
+      } else {
+        await page.locator(route === 'Estudo livre' ? '[data-action="startFreeStudyMode"]' : '[data-action="startSRStudyAllMode"]').click();
+      }
+      await expect(replaceChoice(page)).toContainText('ultrapassou o prazo de 24 horas');
+      await expect(page.locator('#studyModePage')).toHaveCount(0);
+      expect(await rawStudy(page)).toBe(expired);
+    };
+    if (route === 'Revisão no Painel') {
+      await page.locator('[data-atrium-route="dashboard"]').click();
+      await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+    } else await openHub(page);
+    await open();
+    await replaceChoice(page).getByRole('button', {name: 'Cancelar', exact: true}).click();
+    await expect(replaceChoice(page)).toHaveCount(0);
+    if (route === 'Revisão no Painel') await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+    expect(await rawStudy(page)).toBe(expired);
+    await open();
+    await replaceChoice(page).getByRole('button', {name: 'Iniciar nova sessão', exact: true}).click();
+    await expect(page.locator('#studyOptions button:not(:disabled)')).toHaveCount(4);
+    if (route === 'Estudo livre') expect(await queue(page)).toHaveLength(20);
+    else await expectActiveQueue(page, due);
+    expect(await rawStudy(page)).not.toBe(expired);
+    expect(await progress(page)).toEqual(before);
+  });
+}
+
+test('confirmação antiga não vale para a sessão que outra aba acabou de avançar', async ({page, context}) => {
+  await openHub(page);
+  await page.locator('[data-action="startFreeStudyMode"]').click();
+  await expect(page.locator('#studyOptions button')).toHaveCount(4);
+  await page.locator('#studyOptions button').first().click();
+  await page.getByRole('button', {name: 'Pausar e voltar', exact: true}).click();
+  const pause = await rawStudy(page);
+  await openHub(page);
+  await page.locator('[data-action="startFreeStudyMode"]').click();
+  const notice = replaceChoice(page);
+  await expect(notice).toContainText('Você tem um estudo em andamento');
+  expect(await rawStudy(page)).toBe(pause);
+
+  const other = await context.newPage();
+  await other.goto('/jogar/', {waitUntil: 'domcontentloaded'});
+  if (await other.locator('[data-portal-route="guest"]').isVisible()) await other.locator('[data-portal-route="guest"]').click();
+  await expect(other.locator('#welcomeScreen')).toBeVisible();
+  await openHub(other);
+  await other.locator('[data-action="resumeSavedStudyMode"]:visible').click();
+  await expect(other.locator('#studyProgress')).toHaveText('2');
+  await other.locator('#studyOptions button').first().click();
+  await expect(other.locator('#studyFeedback')).toBeVisible();
+  const latest = await rawStudy(other);
+  expect(latest).not.toBe(pause);
+
+  await notice.getByRole('button', {name: 'Iniciar nova sessão'}).click();
+  await expect(notice).toContainText('mudou em outra aba');
+  expect(await rawStudy(page)).toBe(latest);
+  await expect(page.locator('#studyModePage')).toHaveCount(0);
+  await notice.getByRole('button', {name: 'Iniciar nova sessão'}).click();
+  await expect(page.locator('#studyOptions button:not(:disabled)')).toHaveCount(4);
+  const fresh = JSON.parse((await rawStudy(page))!);
+  expect(fresh.index).toBe(0);
+  expect(fresh.presentations.every((p: any) => p.answer === null)).toBe(true);
+  await other.close();
+});
