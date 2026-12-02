@@ -147,6 +147,33 @@ async function answerThroughUI(page: Page) {
   await page.waitForFunction(() => (0, eval)('state.answered && !_pilotAnswerTransaction'));
 }
 
+async function expectFreshThirdDevice(browser: Browser, account: SharedAccount, mobile: boolean, advanced: any, contexts: BrowserContext[]) {
+  const revision = account.row.game_progress_version;
+  const countWrites = account.writes.length;
+  const third = await device(browser, account, mobile);
+  contexts.push(third.context);
+  await expect(third.page.locator('#welcomeContinueBtn')).toBeVisible();
+  await expect(third.page.locator('#cloudProgressConflict')).toHaveCount(0);
+  await third.page.clock.fastForward(3000);
+  expect(account.row.game_progress_version).toBe(revision);
+  expect(account.writes).toHaveLength(countWrites);
+  await third.page.locator('#welcomeContinueBtn').click();
+  await expect(third.page.locator('#mainApp')).toBeVisible();
+  const restored = await envelope(third.page);
+  for (const field of ['journeyId', 'saveOwner', 'character', 'correctTotal', 'gold', 'score', 'xp', 'lives', 'currentQuestionId']) {
+    expect(restored.save[field], field).toEqual(advanced.save[field]);
+  }
+  expect(restored.collections).toEqual(advanced.collections);
+  expect(restored.receipts).toEqual(advanced.receipts);
+  expect(restored.source.authoritySelections).toBeUndefined();
+  expect(restored.source.cloudSyncHold).toBeUndefined();
+  expect(third.errors).toEqual([]);
+  await answerThroughUI(third.page);
+  await third.page.clock.fastForward(10500);
+  await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(3);
+  expect(account.row.game_progress.ownerAuthority.state.save.journeyId).toBe(advanced.save.journeyId);
+}
+
 test('a confirmação vazia atrasada preserva o avanço e permite ida e volta entre dois aparelhos', async ({ browser, isMobile }, info) => {
   const account = new SharedAccount();
   const contexts: BrowserContext[] = [];
@@ -202,6 +229,7 @@ test('a confirmação vazia atrasada preserva o avanço e permite ida e volta en
     expect(returned.collections).toEqual(advanced.collections);
     expect(first.errors).toEqual([]);
     expect(second.errors).toEqual([]);
+    await expectFreshThirdDevice(browser, account, !isMobile, advanced, contexts);
     await info.attach('two-device-authority-roundtrip', { contentType: 'application/json',
       body: JSON.stringify({ firstMobile: isMobile, empty, earned, imported, advanced, returned,
         writes: account.writes.map(query => ({ expected: query.filters.game_progress_version,
@@ -313,6 +341,7 @@ for (const remoteVersion of [1, 2]) test(`a primeira migração de uma jornada a
     await expect(first.page.locator('#gold')).toHaveText(String(advanced.save.gold));
     expect(first.errors).toEqual([]);
     expect(second.errors).toEqual([]);
+    await expectFreshThirdDevice(browser, account, !isMobile, advanced, contexts);
     await info.attach('migrated-two-device-roundtrip', { contentType: 'application/json',
       body: JSON.stringify({ firstMobile: isMobile, remoteVersion, seed, migrated, uploaded, earned, advanced, returned }) });
   } finally {
