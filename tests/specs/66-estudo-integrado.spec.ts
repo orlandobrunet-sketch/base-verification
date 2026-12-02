@@ -78,7 +78,7 @@ test('nova sessão por tema pede escolha na página e mantém a salva até confi
 test('resultado compacto reinicia contadores e limpa a sessão concluída ao sair', async ({ page }) => {
   await page.evaluate(async () => {
     await (window as any).startFreeStudyMode();
-    (0, eval)('studyModeQuestions = studyModeQuestions.slice(0, 1); showStudyModePage();');
+    (0, eval)('_requestStudyStart({questions: studyModeQuestions.slice(0, 1), title: "Teste", completedRaw: _studySavedRaw});');
   });
   await page.locator('#studyOptions button').first().click();
   await page.getByRole('button', { name: 'Ver Resultados' }).click();

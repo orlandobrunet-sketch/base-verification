@@ -796,7 +796,7 @@
             <small>Você escolhe uma ou mais áreas para a sessão.</small>
           </button>
           ${vencidas > 0 && !reviewPromoted ? `
-          <button type="button" class="nqd-study-secondary" data-action-seq="closeDashboard,startSRReviewAll">
+          <button type="button" class="nqd-study-secondary" data-action="_dashStartSRStudy">
             <strong>Revisar ${_formatNumber(vencidas)} ${vencidas === 1 ? 'vencida' : 'vencidas'}</strong>
             <small>${minutos ? `cerca de ${minutos} min, no seu ritmo` : 'o que a memória pede hoje'}</small>
           </button>` : ''}
@@ -2677,9 +2677,9 @@
       if (typeof _toast === 'function') _toast('A revisão espaçada não está disponível.', 'error');
       return;
     }
-    _closeDashboardForStudy();
+    // The Study surface closes the Dashboard only after mounting a choice
+    // or saving a new session. A failed start leaves the current tab open.
     window.startScheduledSRStudyMode();
-    _focusStudyMode();
   }
 
   async function _dashCopyTitle(button) {
