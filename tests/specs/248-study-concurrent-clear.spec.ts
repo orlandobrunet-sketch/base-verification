@@ -46,6 +46,9 @@ async function startStudy(page: Page, bank: ReturnType<typeof authors>) {
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="study"]:visible').click();
   await page.locator('[data-action="startFreeStudyMode"]').click();
+  const choice = page.locator('[data-study-confirm-start]');
+  await expect(page.locator('#studyOptions button').first().or(choice)).toBeVisible();
+  if (await choice.isVisible()) await choice.click();
   await expect(page.locator('#studyOptions button')).toHaveCount(4);
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
 }
@@ -198,5 +201,35 @@ for (const action of ['restartStudyMode', 'startReinforcementSession'] as const)
       body: JSON.stringify({ action, oldRaw, newRaw, answered,
         diagnosisRendererOnly: action === 'startReinforcementSession' }) });
     expect(JSON.parse(answered!).presentations.filter((entry: any) => entry.answer)).toHaveLength(1);
+  });
+}
+
+for (const action of ['restartStudyMode', 'startReinforcementSession'] as const) {
+  test(action + ' preserva o resultado se a primeira gravação da nova sessão falhar', async ({page}) => {
+    await startStudy(page, firstSession);
+    await answer(page, true);
+    await completeStudy(page);
+    await offerReplacement(page, action);
+    const original = await rawStudy(page);
+    const runtime = await studyRuntime(page);
+    await page.evaluate(key => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, value) {
+        if (k === key && JSON.parse(value).index === 0) {
+          Storage.prototype.setItem = write;
+          throw new DOMException('Falha técnica de teste', 'QuotaExceededError');
+        }
+        write.call(this, k, value);
+      };
+    }, STUDY);
+    const button = page.locator(`#studyModePage [data-action="${action}"]`);
+    await button.click();
+    await expect(page.getByRole('heading', {name: 'Estudo concluído'})).toBeVisible();
+    await expect(page.locator('.nq-toast').last()).toContainText('Não foi possível salvar a nova sessão');
+    expect(await rawStudy(page)).toBe(original);
+    expect(await studyRuntime(page)).toEqual(runtime);
+    await button.click();
+    await expect(page.locator('#studyOptions button:not(:disabled)')).toHaveCount(4);
+    expect(await rawStudy(page)).not.toBe(original);
   });
 }

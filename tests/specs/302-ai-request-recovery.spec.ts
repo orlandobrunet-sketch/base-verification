@@ -48,7 +48,7 @@ async function prepare(page: Page, surface: Surface) {
   } else {
     await page.evaluate(async () => {
       await (window as any).startFreeStudyMode();
-      (0, eval)('studyModeQuestions = studyModeQuestions.slice(0, 1); showStudyModePage();');
+      (0, eval)('_requestStudyStart({questions: studyModeQuestions.slice(0, 1), title: "Teste", completedRaw: _studySavedRaw});');
     });
     await page.locator('#studyOptions button').first().click();
     await expect(page.getByRole('button', {name: 'Ver Resultados', exact: true})).toBeVisible();

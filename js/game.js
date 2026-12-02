@@ -9083,12 +9083,10 @@
       let axesToStudy;
       const beginStudy = () => {
         const cats = new Set(axesToStudy.map(a => a.cat));
-        studyModeQuestions = shuffle(topics.filter(q => cats.has(q.cat)));
-        if (!studyModeQuestions.length) { _toast('Nenhuma questão encontrada nas categorias fracas.', 'warning'); return; }
-        _studyProgressBinding = _studyCaptureBinding();
-        _studySelectedAxes = new Set(axesToStudy.map(a => a.id));
-        studyModeIndex = 0; studyModeCorrect = 0; studyModeWrong = 0; studyModeActive = true;
-        showStudyModePage();
+        if (!_studyBindingCurrent(binding)) return;
+        _requestStudyStart({questions: shuffle(topics.filter(q => cats.has(q.cat))),
+          title: 'Ponto fraco: ' + axesToStudy.map(a => a.label).join(', '),
+          axes: axesToStudy.map(a => a.id), binding});
       };
       if (weakAxes.length === 0) {
         const ranked = NEFRO_AXES.map(axis => {

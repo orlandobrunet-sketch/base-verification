@@ -3,10 +3,11 @@ import {injectGameState} from '../helpers/game';
 import {medirContraste} from '../helpers/contraste';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'reduce'}});
 const ranked={drc:{correct:5,total:10},lra:{correct:6,total:10},dialise:{correct:7,total:10},transplante:{correct:9,total:10}};
-async function prepare(page:Page,categories=ranked){
+async function prepare(page:Page,categories=ranked, saved?: string){
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page);await page.waitForLoadState('load');
  await page.evaluate(categories=>localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({schemaVersion:1,totalQuestions:40,totalCorrect:27,totalWrong:13,byCategory:categories,byTopic:{},questionHistory:[],dailyActivity:{},timeStats:{totalTime:0,questionCount:0},mostMissed:{},syncedMastered:[]})),categories);
+ if (saved !== undefined) await page.evaluate(raw => localStorage.setItem('nefroquest-study-state', raw), saved);
  await page.locator('#forgeBtn:visible,.mdock-btn.forge-item:visible').first().focus();
  await page.evaluate(()=>(window as any).openGameModesPopup());
  await page.locator('#gameModesOverlay [data-mode-route="weak"]').click();
@@ -85,3 +86,21 @@ test('loading timeout permits retry without injecting the question script twice'
 test('duplicate start events cannot create a second session',async({page})=>{
  await prepare(page);await page.locator('#nqWeakPointPlan [data-weak-start]').evaluate((button:HTMLButtonElement)=>{button.click();button.dispatchEvent(new MouseEvent('click',{bubbles:true}));});await expect(page.locator('#studyModePage')).toHaveCount(1);await expect(page.locator('#studyProgress')).toHaveText('1');expect(await page.evaluate(()=>(0,eval)('new Set(studyModeQuestions.map(q=>q.qid)).size===studyModeQuestions.length'))).toBe(true);
 });
+
+for (const route of ['direto','plano'] as const) {
+  test('Ponto Fraco ' + route + ' só substitui a sessão depois da confirmação', async ({page}) => {
+    const raw = JSON.stringify({questions: ['study-technical-saved'], index: 0, correct: 0, wrong: 0, savedAt: Date.now()});
+    await prepare(page, route === 'plano' ? ranked : {drc:{correct:2,total:5}} as typeof ranked, raw);
+    if (route === 'plano') await page.getByRole('button', {name:'Começar estudo',exact:true}).click();
+    const choice = page.locator('[data-study-resume-choice]');
+    await expect(choice).toContainText('Ponto fraco:');
+    await expect(page.locator('#studyModePage')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBe(raw);
+    await choice.getByRole('button',{name:'Iniciar nova sessão',exact:true}).click();
+    await expect(page.locator('#studyOptions button')).toHaveCount(4);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('nefroquest-study-state')!));
+    expect(stored.index).toBe(0);
+    expect(stored.axisStats).toEqual({});
+    expect(stored.questions).not.toEqual(['study-technical-saved']);
+  });
+}

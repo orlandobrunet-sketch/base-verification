@@ -272,8 +272,8 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.55',
-  '/js/study-mode.js': '17.52',
-  '/js/game.js': '17.60',
+  '/js/study-mode.js': '17.61',
+  '/js/game.js': '17.61',
   '/js/notifications.js': '11.90',
   '/js/auth.js': '17.37',
   '/js/portal.js': '17.15',
@@ -290,7 +290,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '16.62',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.15',
-  '/js/dashboard.js': '17.55',
+  '/js/dashboard.js': '17.61',
 };
 // bump-release:asset-versions:fim
 

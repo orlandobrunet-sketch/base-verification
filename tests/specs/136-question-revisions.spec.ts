@@ -728,7 +728,7 @@ for (const held of ['expired', 'completed']) test(`study ${held} save stays held
   expect((await bytes(page, STUDY)).raw).toBe(raw); expect(await bytes(page, STUDY)).toEqual(before);
   await assertZeroStorageWrites(page);
   await capture(page, info, `study-${held}-held`, '[data-study-resume-choice]');
-  await page.locator('[data-study-resume-choice] [data-action="startStudyMode"][data-arg="true"]').click();
+  await page.locator('[data-study-resume-choice] [data-study-confirm-start]').click();
   await expect(page.locator('#studyOptions button').first()).toBeVisible();
   const replaced = await page.evaluate(() => JSON.parse(localStorage.getItem('nefroquest-study-state')!));
   expect(replaced.index).toBe(0); expect(replaced.correct).toBe(0); expect(replaced.wrong).toBe(0);
