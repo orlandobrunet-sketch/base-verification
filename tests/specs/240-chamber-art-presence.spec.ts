@@ -133,10 +133,8 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
       // displays or enlarged type. Its collection and actual case route remain.
       await expect(page.locator('#acidBaseOverlay [role="tab"]')).toHaveCount(0);
       const heading = page.locator('#acidBaseOverlay .ab-collection-heading h2');
-      await expect(heading).toHaveCount(1); await expect(heading).toHaveText('Casos clínicos do reino');
-      if (await page.evaluate(() => matchMedia('(min-width:961px) and (pointer:fine)').matches))
-        await assertUnoccluded(page, '#acidBaseOverlay .ab-collection-heading h2');
-      else await expect(heading).toBeHidden();
+      await expect(heading).toHaveCount(1); await expect(heading).toHaveText('Casos clínicos');
+      await assertUnoccluded(page, '#acidBaseOverlay .ab-collection-heading h2');
       const firstCase = page.locator('#acidBaseOverlay .ab-grid [data-ab-case]:not([disabled])').first();
       await expect(firstCase).toHaveJSProperty('tagName', 'BUTTON'); await expect(firstCase).toBeEnabled();
       await expect(firstCase).toHaveAttribute('data-ab-case', 'aldric');
@@ -153,9 +151,14 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
 test('preferência de movimento persiste fora da cena e a pintura continua visível ao pausar ou reduzir', async ({ page }) => {
   await open(page);
   const art = page.locator('[data-ab-lab]'), image = art.locator('img');
+  const readFlask = () => art.locator('.ab-hub-flask--cyan').evaluate(flask => {
+    const glow = getComputedStyle(flask, '::before');
+    return { name: glow.animationName, state: glow.animationPlayState };
+  });
   const before = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   expect(await page.evaluate(() => typeof (window as any).toggleChamberMotion)).toBe('function');
   await expect(art).toHaveAttribute('data-motion', 'running');
+  await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'running' });
   const preferences = page.getByRole('button', { name: 'Preferências', exact: true });
   await preferences.click();
   const popup = page.locator('#mobileProfilePopup.open');
@@ -167,6 +170,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await control.focus(); await page.keyboard.press('Space');
   await expect(control).toHaveAttribute('aria-pressed', 'false');
   await expect(art).toHaveAttribute('data-motion', 'paused');
+  await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'paused' });
   expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
   expect(await page.evaluate(() => [...document.querySelectorAll('[data-action="toggleChamberMotion"]')].every(el => el.getAttribute('aria-pressed') === 'false') &&
     (document.getElementById('profilePopupItems') as HTMLTemplateElement).content.querySelector('[data-action="toggleChamberMotion"]')!.getAttribute('aria-pressed') === 'false')).toBe(true);
@@ -189,6 +193,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'paused');
   await expect(page.locator('[data-ab-lab] img')).toBeVisible();
+  expect((await readFlask()).name).toBe('none');
   expect(await page.locator('[data-ab-lab]').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(before);
 });

@@ -40,6 +40,7 @@ test('resultado segue ao próximo caso salvo sem voltar ao catálogo nem pular c
   const result = page.locator('.ab-summary-title');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();
+  await expect(page.getByRole('region', { name: 'Rever decisões' })).toHaveCount(0);
   const next = page.locator('[data-ab-continue-case="mara"]');
   await expect(next).toBeVisible();
   const saved = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
@@ -64,8 +65,67 @@ test('próximo caso revalida a conclusão persistida e não recria progresso rem
 
 test('falha ao confirmar conclusão não libera próximo caso', async ({ page }) => {
   await open(page); await finish(page, 'aldric', true);
-  await expect(page.locator('.ab-summary-title, [data-ab-continue-case]')).toHaveCount(0);
+  await expect(page.locator('.ab-summary-title, [data-ab-continue-case], .ab-summary-review')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-acidbase-progress')!).completed)).not.toContain('aldric');
+});
+
+test('resultado revisa erros e consultas antes da resposta sem alterar o caso salvo', async ({ page }) => {
+  await open(page);
+  const acts = chamberCatalog.find(c => c.id === 'aldric').acts;
+  const feedbacks: string[] = [];
+  let wrongChoice = '';
+  for (const [index, act] of acts.entries()) {
+    const grimoire = page.locator('[data-ab-grimoire]');
+    if (index === 2) { await grimoire.click(); await grimoire.click(); }
+    if (act.kind === 'mc') {
+      const choice = act.options.find((option: any) => option.correct === (index !== 0));
+      if (index === 0) wrongChoice = choice.label;
+      await page.locator('.ab-option').filter({ hasText: choice.label }).click();
+    } else if (act.kind === 'num') {
+      const value = index === 1 ? act.target + act.tolerance + 3 : act.target;
+      await page.locator('#abNumInput').fill(String(value));
+      await page.locator('[data-ab-num-submit]').click();
+    } else {
+      const choice = act.cards.find((option: any) => !option.correct);
+      await page.locator(`[data-ab-card-id="${choice.id}"]`).click();
+      await page.locator('[data-ab-cards-submit]').click();
+    }
+    feedbacks.push((await page.locator('#abFeedback .ab-feedback-body').textContent())!);
+    if (index === acts.length - 1) { await grimoire.click(); await grimoire.click(); }
+    await page.locator('.ab-next').click();
+  }
+  const saved = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
+  expect(JSON.parse(saved!).completed).toContain('aldric');
+  const review = page.getByRole('region', { name: 'Rever decisões' });
+  await expect(review).toBeVisible();
+  await expect(page.locator('.ab-summary-stats strong').nth(0)).toHaveText('3');
+  await expect(page.locator('.ab-summary-stats strong').nth(1)).toHaveText('2×');
+  const entries = review.locator('details');
+  await expect(entries).toHaveCount(4);
+  for (const [index, status] of ['A rever', 'A rever', 'Com Grimório', 'A rever'].entries()) {
+    const entry = entries.nth(index);
+    const label = entry.locator('summary');
+    await expect(label).toContainText(`Ato ${index + 1}`);
+    await expect(label).toContainText(status);
+    await expect(entry.locator('.ab-review-feedback')).toBeHidden();
+    await label.press('Enter');
+    await expect(label).toBeFocused();
+    await expect(entry.locator('.ab-review-feedback')).toBeVisible();
+    await expect(entry.locator('.ab-review-feedback')).toHaveText(feedbacks[index]);
+    expect(await entry.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+    if (index === 0) await expect(entry.locator('.ab-review-response')).toContainText(wrongChoice);
+    await label.press('Space');
+    await expect(entry.locator('.ab-review-feedback')).toBeHidden();
+  }
+  const references = page.getByRole('tab', { name: 'Referências' });
+  if (await references.isVisible()) {
+    await references.click();
+    await expect(review).toBeHidden();
+    await page.getByRole('tab', { name: 'Conclusão' }).click();
+    await expect(review).toBeVisible();
+  }
+  expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(saved);
+  await expect(page.locator('[data-ab-continue-case="mara"]')).toBeEnabled();
 });
 
 test('último caso encerra o percurso e mantém replay e catálogo disponíveis', async ({ page }) => {

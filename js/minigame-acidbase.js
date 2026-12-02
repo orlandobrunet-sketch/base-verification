@@ -2141,15 +2141,25 @@
     // Display derives from the catalog; it never grants access or writes progress.
     const completedCount = CASES.filter(c => completed.has(c.id)).length;
     const nextCase = CASES.find(c => !completed.has(c.id) && _isPlayable(c, completed));
+    const trail = CASES.map(c => `<span${completed.has(c.id) ? ' class="is-complete"' : c === nextCase ? ' class="is-next"' : ''}></span>`).join('');
+    const nextPortrait = nextCase && window.NQChamberArt?.portraits?.[nextCase.id];
+    const portraitHTML = nextPortrait?.approved && nextPortrait.src === nextPortrait.expectedSource ? `
+      <figure class="ab-next-portrait" aria-hidden="true">
+        <img src="${nextPortrait.src}" alt="" width="${nextPortrait.width}" height="${nextPortrait.height}" decoding="async" loading="lazy">
+      </figure>` : '';
     const nextHTML = nextCase ? `
-      <div class="ab-next-label">Seu próximo atendimento</div>
-      <div class="ab-next-number">${nextCase.caso}</div>
-      <h2>${nextCase.title}</h2>
-      <p>${nextCase.character}</p>
-      <button type="button" class="ab-btn-primary" data-ab-next="${nextCase.id}">Iniciar caso</button>` : `
-      <div class="ab-next-label">Percurso concluído</div>
-      <h2>O equilíbrio foi restaurado</h2>
-      <p>Todos os casos foram concluídos. Escolha um atendimento abaixo para jogar novamente com novos valores.</p>`;
+      ${portraitHTML}
+      <div class="ab-next-identity">
+        <div class="ab-next-label">Próximo atendimento <span class="ab-next-number">${nextCase.caso}</span></div>
+        <h2 id="abHubNextTitle">${nextCase.title}</h2>
+        <p class="ab-next-patient">${nextCase.character}</p>
+      </div>
+      <button type="button" class="ab-btn-primary" data-ab-next="${nextCase.id}" aria-describedby="abHubNextTitle">Iniciar caso</button>` : `
+      <div class="ab-next-identity">
+        <div class="ab-next-label">Percurso concluído</div>
+        <h2 id="abHubNextTitle">O equilíbrio foi restaurado</h2>
+        <p class="ab-next-patient">Todos os casos foram concluídos. Escolha um atendimento abaixo para jogar novamente com novos valores.</p>
+      </div>`;
     try { if (typeof _track === 'function') _track('minigame_acid_base_opened', {}); } catch {}
 
     const cardsHTML = CASES.map((c, idx) => {
@@ -2187,29 +2197,28 @@
             <div class="ab-hub-stage">
             <div class="ab-hub-banner">
             <div class="ab-hub-copy">
-            <div class="ab-ornament">✦ A Câmara do Equilíbrio ✦</div>
-            <h1 class="ab-title">Alquimista Renal</h1>
-            <div class="ab-hub-progress"><span><strong>${completedCount}</strong> de ${CASES.length} casos concluídos</span><progress max="${CASES.length}" value="${completedCount}" aria-label="Casos concluídos"></progress></div>
+            <h1 class="ab-title">Câmara do Equilíbrio</h1>
+            <div class="ab-hub-progress">
+              <span><strong>${completedCount}</strong> de ${CASES.length} casos concluídos</span>
+              <progress max="${CASES.length}" value="${completedCount}" aria-label="Casos concluídos" aria-valuetext="${completedCount} de ${CASES.length}"></progress>
+              <div class="ab-hub-trail" aria-hidden="true" style="--ab-hub-case-count:${CASES.length}">${trail}</div>
+            </div>
             </div>
             ${window.NQChamberArt?.sceneHTML() || ''}
             </div>
             <div class="ab-hub-opening">
+            <aside class="ab-next-case" aria-labelledby="abHubNextTitle">
+              ${nextHTML}
+            </aside>
             <div class="ab-hub-heading">
             <details class="ab-hub-about"><summary>O que você vai praticar</summary>
             <p class="ab-lead">${CASES.length} casos clínicos do reino aguardam diagnóstico ácido-base. Domine a fórmula de Winter, o ânion gap (e sua correção pela albumina), a delta ratio, o cloreto e o pH urinário, os distúrbios mistos e triplos e o gap osmolar para restaurar o equilíbrio.</p>
             </details>
             </div>
-            <aside class="ab-desktop-only ab-next-case">
-              <svg class="ab-balance-seal" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false">
-                <circle cx="60" cy="60" r="53"/><circle cx="60" cy="60" r="44"/>
-                <path d="M60 25v66M44 92h32M30 44h60M60 25l5 9-5 9-5-9 5-9ZM33 44 20 69h26L33 44Zm54 0L74 69h26L87 44ZM20 69q13 18 26 0M74 69q13 18 26 0"/>
-              </svg>
-              ${nextHTML}
-            </aside>
             </div>
             </div>
-            <div class="ab-desktop-only ab-collection-heading">
-              <h2>Casos clínicos do reino</h2>
+            <div class="ab-collection-heading">
+              <h2>Casos clínicos</h2>
             </div>
             <div class="ab-grid">${cardsHTML}</div>
             <p class="ab-desktop-only ab-hub-note">Conclua um caso para liberar o próximo. Os casos concluídos podem ser repetidos com novos valores.</p>
@@ -2217,7 +2226,20 @@
           </div>
         </div>
       </div>`;
+    overlay.querySelector('.ab-hub-banner [data-ab-lab]')?.insertAdjacentHTML('beforeend', `
+      <span class="ab-hub-optics" aria-hidden="true">
+        <span class="ab-hub-optics-plane">
+          <span class="ab-hub-flask ab-hub-flask--cyan"></span>
+          <span class="ab-hub-flask ab-hub-flask--amber"></span>
+        </span>
+      </span>`);
     _abFocar(overlay, '.ab-title');
+    const preview = overlay.querySelector('.ab-next-portrait img');
+    if (preview) {
+      const removePreview = () => preview.closest('.ab-next-portrait')?.remove();
+      if (preview.complete && !preview.naturalWidth) removePreview();
+      else preview.addEventListener('error', removePreview, { once: true });
+    }
     window.NQChamberArt?.hydrateScenes(overlay);
     window.NQChamberWorkspace?.mount(overlay);
   }
@@ -2318,6 +2340,12 @@
       </div>`;
   }
 
+  const _ACT_KIND_LABELS = {
+    mc: 'Decisão clínica',
+    num: 'Análise numérica',
+    cards: 'Conselho de Diagnósticos'
+  };
+
   function _renderIntro(overlay, kase, sess){
     if (!_abCurrent(overlay)) return;
     const card = overlay.querySelector('.ab-card');
@@ -2336,12 +2364,11 @@
     preview.setAttribute('aria-labelledby','abIntroRouteTitle');
     const heading=document.createElement('h2');heading.id='abIntroRouteTitle';heading.textContent='Seu percurso';preview.append(heading);
     const route=document.createElement('ol');route.className='ab-intro-route';preview.append(route);
-    const labels={mc:'Decisão clínica',num:'Análise numérica',cards:'Conselho de Diagnósticos'};
     // Describe interaction formats only: later clinical headings may reveal an earlier answer.
     kase.acts.forEach((act,index)=>{
       const step=document.createElement('li'),number=document.createElement('span'),label=document.createElement('strong');
       number.className='ab-intro-step-number';number.setAttribute('aria-hidden','true');number.textContent=String(index+1).padStart(2,'0');
-      label.textContent=labels[act.kind]||'Etapa clínica';step.append(number,label);route.append(step);
+      label.textContent=_ACT_KIND_LABELS[act.kind];step.append(number,label);route.append(step);
     });
     card.querySelector('.ab-body--intro').prepend(preview);
     window.NQChamberArt?.hydrate(card);
@@ -2357,17 +2384,24 @@
     if (!_abCurrent(overlay)) return;
     const act = kase.acts[sess.actIdx];
     const card = overlay.querySelector('.ab-card');
-    // Bolinhas: passos já completados são clicáveis (volta ao ato anterior
-     // para revisão); o ato atual e os futuros ficam inertes.
-    const progressDots = kase.acts.map((_,i) => {
-      const cls = i < sess.actIdx ? 'done' : i === sess.actIdx ? 'current' : '';
-      const clickable = i < sess.actIdx;
-      return clickable
-        ? `<button type="button" class="ab-dot ${cls}" data-ab-goto="${i}" aria-label="Voltar ao Ato ${i+1}"></button>`
-        : `<span class="ab-dot ${cls}"></span>`;
+    const previousReach = sess.reachedAct ?? 0;
+    const reached = sess.reachedAct = Math.max(previousReach, sess.actIdx);
+    const reviewing = sess.actIdx < reached;
+    const progressSteps = kase.acts.map((step,i) => {
+      const label = `Ato ${i + 1} — ${_ACT_KIND_LABELS[step.kind]}`;
+      const number = `<span aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>`;
+      if (i === sess.actIdx) {
+        return `<span class="ab-dot current" aria-current="step">${number}<span class="nq-sr-only">${label}</span></span>`;
+      }
+      if (i > reached) {
+        return `<span class="ab-dot">${number}<span class="nq-sr-only">${label}, ainda não aberto</span></span>`;
+      }
+      const action = i === reached ? 'Retomar' : 'Rever';
+      const status = i === reached ? 'frontier' : 'done';
+      return `<button type="button" class="ab-dot ${status}" data-ab-goto="${i}" aria-label="${action} ${label}" title="${action} ${label}">${number}</button>`;
     }).join('');
 
-    // Estado de resposta de MC/NUM persistido por actIdx — voltar pelos dots
+    // Estado de resposta de MC/NUM persistido por actIdx — voltar pela trilha
     // mostra a resposta dada (read-only), sem re-contar erro nem permitir re-responder.
     sess.actResults = sess.actResults || {};
     const actRes = sess.actResults[sess.actIdx];
@@ -2462,8 +2496,8 @@
       <div class="ab-scroll">
         ${_contextHeaderHTML(kase)}
         <div class="ab-body">
-          <div class="ab-desktop-only ab-act-count">Ato ${sess.actIdx + 1} de ${kase.acts.length}</div>
-          <div class="ab-progress" aria-label="Etapas do caso">${progressDots}</div>
+          <div class="ab-act-count"><strong>Ato ${sess.actIdx + 1} de ${kase.acts.length}</strong><span>${reviewing ? 'Revisão · ' : ''}${_ACT_KIND_LABELS[act.kind]}</span></div>
+          <nav class="ab-progress" aria-label="Etapas do caso" data-ab-reached="${reached}"${reached > previousReach ? ' data-ab-advanced' : ''}>${progressSteps}</nav>
           <div class="ab-prompt">${act.prompt}</div>
           ${grimoireBtn}
           <div class="ab-grimoire-panel" id="abGrimoirePanel" hidden></div>
@@ -2479,12 +2513,16 @@
     });
     const grimBtn = card.querySelector('[data-ab-grimoire]');
     if (grimBtn) grimBtn.onclick = () => {
+      if (!_abCurrent(overlay) || !grimBtn.isConnected) return;
       const panel = card.querySelector('#abGrimoirePanel');
       if (!panel.hasAttribute('hidden')) { panel.setAttribute('hidden',''); grimBtn.setAttribute('aria-expanded','false'); return; }
       panel.innerHTML = `<div class="ab-grimoire-title">${act.grimoire.title}</div><div class="ab-grimoire-body">${act.grimoire.body}</div>`;
       panel.removeAttribute('hidden');
       grimBtn.setAttribute('aria-expanded','true');
       sess.grimoireUses++;
+      if (!actRes && !sess.cardResults?.[sess.actIdx]?.confirmed) {
+        (sess.grimoireBeforeAnswer ||= new Set()).add(sess.actIdx);
+      }
     };
 
     if (act.kind === 'mc') {
@@ -2527,7 +2565,8 @@
       const result = sess.cardResults[sess.actIdx];
       if (result && result.confirmed) {
         // Já julgado: mostra o feedback global e libera o avanço.
-        _renderCardsFeedback(card, act, result);
+        const fb = _cardsFeedback(act, result);
+        _showFeedback(card, fb.ok, fb.html);
         _appendNextBtn(card, overlay, kase, sess);
       } else {
         const sel = sess.cardSel[sess.actIdx];
@@ -2632,8 +2671,8 @@
     _renderAct(overlay, kase, sess);
   }
 
-  // Feedback global do Conselho (resumo estruturado abaixo das cartas).
-  function _renderCardsFeedback(card, act, result){
+  // Feedback global do Conselho, compartilhado com a revisão da tentativa.
+  function _cardsFeedback(act, result){
     const selSet = new Set(result.selectedIds);
     const good   = act.cards.filter(c => c.correct && selSet.has(c.id));
     const missed = act.cards.filter(c => c.correct && !selSet.has(c.id));
@@ -2652,7 +2691,43 @@
       ${_list('Corretas esquecidas', missed, true)}
       ${_list('Armadilhas selecionadas', wrong, true)}
     </div>`;
-    _showFeedback(card, result.perfect, html);
+    return { ok: result.perfect, html };
+  }
+
+  function _reviewDecisionsHTML(kase, sess) {
+    const entries = kase.acts.map((act, index) => {
+      const result = act.kind === 'cards' ? sess.cardResults?.[index] : sess.actResults?.[index];
+      if (!result) return '';
+      const correct = act.kind === 'cards' ? result.perfect : act.kind === 'num' ? result.ok : result.correct;
+      const assisted = sess.grimoireBeforeAnswer?.has(index);
+      if (correct && !assisted) return '';
+
+      let feedback, response = '';
+      if (act.kind === 'cards') {
+        feedback = _cardsFeedback(act, result);
+      } else if (act.kind === 'num') {
+        feedback = _numFeedback(act, result.value);
+        if (correct) response = `${_c(result.value)} ${act.unit || ''}`;
+      } else {
+        feedback = _mcFeedback(act, result.pickIdx);
+        response = act.options[result.pickIdx].label;
+      }
+      return `<details class="ab-review-act">
+        <summary>Ato ${index + 1} · ${_ACT_KIND_LABELS[act.kind]}
+          ${correct ? '' : '<span class="ab-review-tag ab-review-tag--missed">A rever</span>'}
+          ${assisted ? '<span class="ab-review-tag">Com Grimório</span>' : ''}
+        </summary>
+        <div class="ab-review-body">
+          <p class="ab-review-prompt">${act.prompt}</p>
+          ${response ? `<p class="ab-review-response"><strong>Sua resposta</strong> ${response}</p>` : ''}
+          <div class="ab-review-feedback">${feedback.html}</div>
+        </div>
+      </details>`;
+    }).join('');
+    return entries ? `<section class="ab-summary-review" aria-labelledby="abReviewTitle">
+      <h4 id="abReviewTitle">Rever decisões</h4>
+      ${entries}
+    </section>` : '';
   }
 
   function _showFeedback(card, ok, html){
@@ -2797,6 +2872,7 @@
             <div><span>Erros</span><strong>${sess.wrongAttempts}</strong></div>
             <div><span>Grimório</span><strong>${sess.grimoireUses}×</strong></div>
           </div>
+          ${_reviewDecisionsHTML(kase, sess)}
           ${refsHTML}
           <div class="ab-summary-actions">
             ${canContinue ? `<button type="button" class="ab-btn-primary ab-continue-case" data-ab-continue-case="${nextCase.id}">Próximo caso — ${nextCase.character}</button>` : ''}

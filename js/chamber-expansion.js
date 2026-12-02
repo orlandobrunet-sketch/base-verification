@@ -145,9 +145,10 @@
     }
     const line = progress?.querySelector('.abx-route-line');
     if (line && steps.length) {
-      const current = steps.findIndex(step => step.classList.contains('current'));
-      const passed = current >= 0 ? current : steps.filter(step => step.classList.contains('done')).length;
-      line.style.setProperty('--abx-route-fill', `${Math.min(100, passed / Math.max(1, steps.length - 1) * 100)}%`);
+      const passed = Number(progress.dataset.abReached) || 0;
+      const total = Math.max(1, steps.length - 1);
+      line.style.setProperty('--abx-route-fill', String(passed / total));
+      line.style.setProperty('--abx-route-start', String(Math.max(0, passed - 1) / total));
     }
     const feedback = card.querySelector('#abFeedback');
     if (outcome !== 'pending' && feedback && !feedback.hidden) seal(state, feedback, 'abx-verdict-seal', outcome);
