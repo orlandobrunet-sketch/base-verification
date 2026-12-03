@@ -1149,14 +1149,14 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
         return tarefa;
       };
       // Consumers needing only bibliography share its existing script promise.
-      if (options?.refsOnly) return um('data/refs.js?release=17.28', () => typeof refsDB === 'object' && refsDB !== null);
+      if (options?.refsOnly) return um('data/refs.js?release=17.67', () => typeof refsDB === 'object' && refsDB !== null);
       const catalogueScript = document.querySelector('script[src*="js/library-catalog.js"]');
       const catalogueSource = catalogueScript?.getAttribute('src');
       _promessaGrimorio = Promise.all([
         window.NQLibraryCatalog ? Promise.resolve() : catalogueSource
           ? um(catalogueSource, () => !!window.NQLibraryCatalog)
           : Promise.reject(new Error('O módulo da biblioteca está indisponível.')),
-        um('data/refs.js?release=17.28', () => typeof refsDB === 'object' && refsDB !== null),
+        um('data/refs.js?release=17.67', () => typeof refsDB === 'object' && refsDB !== null),
         um('data/articles.js?release=17.28', () => typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles)),
       ]).catch(error => {
         // O arquivo que terminou continua disponível; só a falha é repetida.

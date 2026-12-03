@@ -363,9 +363,11 @@ test('actual published archive retains every prior cohort alongside the eight 17
     'd81defbb', 'ddb4938a', 'e3246f2c', 'ea37c153', 'ee80e444', 'f3ab76f3',
     'f4de7965', 'f7107bc3', 'f7fd9e8a', 'faac594e', 'fe70507d', 'ff676013',
   ];
+  const hematuriaReferenceIds = ['hematuria_dismorfismo_rath_1992'];
   const legacyReferenceIds = report.referenceIds.filter((id: string) =>
-    !chamberReferenceIds.includes(id) && !continuationReferenceIds.includes(id) && !latestReferenceIds.includes(id) && !editorial1728ReferenceIds.includes(id));
-  expect(report.archiveCount).toBe(512);
+    !chamberReferenceIds.includes(id) && !continuationReferenceIds.includes(id) && !latestReferenceIds.includes(id) && !editorial1728ReferenceIds.includes(id) &&
+    !hematuriaReferenceIds.includes(id));
+  expect(report.archiveCount).toBe(513);
   expect(report.originalCount).toBe(16);
   expect(report.additionCount).toBe(110);
   expect(report.continuationCount).toBe(43);
@@ -381,8 +383,9 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(report.additionDigest).toBe('sha256:64a0ffb3ff1571071826a052c4953e465a263d52d446297f1f725f6ceb0ea705');
   expect(chamberReferenceIds).toHaveLength(14);
   expect(continuationReferenceIds).toHaveLength(4);
-  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length);
-  expect(report.referenceCount).toBe(406);
+  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length + hematuriaReferenceIds.length);
+  expect(report.referenceCount).toBe(407);
+  expect(report.referenceIds.filter((id: string) => hematuriaReferenceIds.includes(id))).toEqual(hematuriaReferenceIds);
   expect(report.referenceIds.filter((id: string) => latestReferenceIds.includes(id))).toEqual(latestReferenceIds);
   expect(report.referenceIds.filter((id: string) => continuationReferenceIds.includes(id))).toEqual(continuationReferenceIds);
   expect(report.referenceIds.filter((id: string) => continuationRetiredReferenceIds.includes(id))).toEqual([]);
@@ -401,7 +404,12 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(createHash('sha256').update(JSON.stringify(publishedLegacyIds)).digest('hex'))
     .toBe('c35ba55bca3cec0ca1c51f2efffaee27ad86e8eaae1fa894030a38035ef99e56');
   expect(report.originalQids).toEqual([...priorQids, ...addedQids, ...referenceOnlyQids].sort());
-  expect(report.rows).toHaveLength(2048);
+  expect(report.rows).toHaveLength(2052);
+  const hematuriaRows = report.rows.filter((row: any) => row.qid === '6ca50d2d');
+  expect(hematuriaRows.map((row: any) => row.profile).sort()).toEqual(['exam', 'main', 'offline', 'study']);
+  for (const row of hematuriaRows) expect(row).toMatchObject({status: 'known', historical: true, release: '17.55',
+    sourceExact: true, authorExact: true, cardsExact: true, bindingExact: true, currentSeparate: true,
+    policy: {material: true, pending: 'update-required', answered: 'historical'}});
   const hemodialysisRows = report.rows.filter((row: any) => row.release === '17.39');
   expect(hemodialysisRows).toHaveLength(8);
   for (const qid of ['646b9077', '6ded255a']) {

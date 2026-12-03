@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "role": "proposta autoral para revisão independente",
+  "baseRelease": "17.55",
+  "baseCommit": "c2407b814a680e1b74aade308cb1041804d06fc9",
+  "qid": "6ca50d2d",
+  "after": {
+    "t": "Hematúria Glomerular — Dismorfismo",
+    "qid": "6ca50d2d",
+    "q": "Na hematúria glomerular, o sedimento urinário pode mostrar hemácias com formas e tamanhos variados. Qual sequência corresponde à hipótese de lesão em duas etapas para esse dismorfismo?",
+    "refs": ["hematuria_dismorfismo_rath_1992"],
+    "opts": [
+      "Deformação ao cruzar a barreira glomerular, seguida de estresse osmótico no túbulo",
+      "Estresse osmótico no capilar glomerular, seguido de deformação mecânica no túbulo",
+      "Deformação ao cruzar a barreira glomerular, seguida de estresse osmótico na bexiga",
+      "Deformação no capilar glomerular, seguida de estresse oxidativo durante o trânsito tubular"
+    ],
+    "ans": 0,
+    "exp": "A hipótese propõe deformação mecânica quando a hemácia atravessa a barreira glomerular, seguida de estresse osmótico no trânsito tubular. Em laboratório, a exposição a soluções que simulavam o fluido tubular produziu variação de tamanho e perda de cor, sem reproduzir as formas complexas observadas no sedimento. A sequência é um modelo para explicar o dismorfismo, com contribuição de cada etapa ainda incerta no paciente.",
+    "diff": "medium",
+    "cat": "glomerular"
+  },
+  "referenceCards": {
+    "hematuria_dismorfismo_rath_1992": {
+      "label": "Rath et al. — Dismorfismo das hemácias na hematúria glomerular (1992)",
+      "url": "https://link.springer.com/article/10.1007/BF00874000",
+      "journal": "Pediatr Nephrol 1992;6:424–427",
+      "ano": 1992,
+      "tipo": "Estudo experimental in vitro",
+      "badge": "STUDY",
+      "badgeColor": "#0ea5e9",
+      "impacto": "Distinguir as alterações reproduzidas em laboratório da hipótese de lesão em duas etapas.",
+      "icon": "🔬",
+      "resumo": "Em laboratório, os autores expuseram hemácias de sangue venoso a uma sequência de soluções semelhantes ao fluido de segmentos tubulares. Surgiram variações de tamanho e hipocromia. As formas complexas descritas na hematúria glomerular ficaram sem reprodução nesse ensaio.",
+      "conclusao": "Os autores propuseram deformação na passagem pela membrana basal glomerular, seguida de estresse osmótico no túbulo. A passagem pela membrana integra o mecanismo proposto e a importância de cada etapa no paciente permanece incerta.",
+      "curiosidade": "A hipocromia observada no experimento variou com a concentração de sódio da solução."
+    }
+  }
+}

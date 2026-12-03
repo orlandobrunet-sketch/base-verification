@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "title": "Parecer independente A1 sobre o dismorfismo das hemácias na hematúria glomerular",
+  "reviewedOn": "2026-12-01",
+  "reviewer": "/root/remaining_audit",
+  "role": "revisor independente da autoria",
+  "baseRelease": "17.55",
+  "baseCommit": "c2407b814a680e1b74aade308cb1041804d06fc9",
+  "basePullRequest": 1000,
+  "baseTree": "3544c508250d55c8f939c18810074bdde3788c99",
+  "proposal": {
+    "path": "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/candidato-A1.json",
+    "fileSHA256": "4d2355aad42df5743717ddef72ce8a97ebf8025b118af7f29a3e289afca51f28",
+    "qid": "6ca50d2d",
+    "beforeHash": "16305e4162521099b2970073b46ec79fbadd87d8bbb5a452085a0b5b8d80a3da",
+    "afterHash": "a69329e957799831423a8ceb9c759973ed156099a380ef773ccbac2358b94445",
+    "exactChangedFields": [
+      "q",
+      "refs",
+      "opts",
+      "exp",
+      "diff"
+    ],
+    "hashMethod": "SHA-256 sobre bytes do JSON de proposta para o arquivo e sobre JSON.stringify em UTF-8 para o literal. A projeção e os vínculos usam o construtor canônico."
+  },
+  "editorialReferences": [
+    "Skill revisar-nefroquest e seus quatro documentos auxiliares de evidência, redação, segurança e saída",
+    "NQ Editorial Handbook v1, capítulos 10–19, incluindo §§18.4 e 18.5",
+    "NQ Knowledge Model v1, §§3.6, 8 e 10–11",
+    "Anexo C de Nefrologia, §§C.1–C.2, C.4–C.7"
+  ],
+  "evidence": [
+    {
+      "id": "rath-1992",
+      "citation": "Rath B, Turner C, Hartley B, Chantler C. What makes red cells dysmorphic in glomerular haematuria? Pediatr Nephrol. 1992;6(5):424–427.",
+      "doi": "10.1007/BF00874000",
+      "pmid": "1457323",
+      "url": "https://link.springer.com/article/10.1007/BF00874000",
+      "indexedAbstract": "https://pubmed.ncbi.nlm.nih.gov/1457323/",
+      "access": "Resumo primário do periódico e do PubMed, disponíveis sem acesso ao corpo integral.",
+      "locators": [
+        "Abstract, experimento com hemácias venosas e soluções sequenciais",
+        "Abstract, achados morfológicos e sequência mecanística proposta"
+      ],
+      "findings": [
+        "As soluções simulavam segmentos tubulares e produziram anisocitose e hipocromia nesse protocolo. A deformidade complexa típica não foi reproduzida pelo ensaio descrito.",
+        "A hipocromia dependeu principalmente da concentração de sódio da solução.",
+        "Os autores interpretaram os achados por um modelo de lesão mecânica durante a passagem pela membrana basal glomerular e lesão osmótica posterior em segmento tubular hipotônico. O resumo caracteriza a causa como ainda especulativa."
+      ]
+    },
+    {
+      "id": "kitamoto-1992",
+      "citation": "Kitamoto Y, Yide C, Tomita M, Sato T. The Mechanism of Glomerular Dysmorphic Red Cell Formation in the Kidney. Tohoku J Exp Med. 1992;167(2):93–105.",
+      "doi": "10.1620/tjem.167.93",
+      "url": "https://www.jstage.jst.go.jp/article/tjem1920/167/2/167_2_93/_article/-char/en",
+      "access": "Resumo primário aberto no periódico.",
+      "findings": [
+        "Um protocolo distinto, com gradientes sequenciais de pH e osmolalidade, obteve formas dismórficas in vitro. Esse contraponto limita qualquer pretensão de necessidade universal da etapa mecânica. O literal A1 descreve a sequência de uma hipótese e informa apenas o que ocorreu no ensaio da referência."
+      ]
+    },
+    {
+      "id": "stark-2025",
+      "citation": "Stark A et al. Glomerular Hematuria for the Diagnosis of Glomerulonephritis. Glomerular Dis. 2025;5(1):206–218.",
+      "doi": "10.1159/000545051",
+      "pmid": "40406196",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40406196/",
+      "access": "Resumo primário indexado, usado para contexto contemporâneo e contraste de objetivo com af381f54.",
+      "findings": [
+        "Comparou achados do sedimento, especialmente acantócitos e cilindros hemáticos, a resultados de biópsia em pacientes avaliados por nefrologia. O desenho informa desempenho diagnóstico. A questão A1 cobra outro objetivo, a explicação de um mecanismo hipotético."
+      ]
+    }
+  ],
+  "questions": {
+    "6ca50d2d": {
+      "action": "rebuild",
+      "preserveFSRS": true,
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Handbook §18.4, Regra 7. A evidência foi verificada, nenhuma pendência permanece e o veredito é de aprovação para o literal identificado."
+      },
+      "version": {
+        "before": {
+          "authorRevision": "sha256:b76d5b472155635a3864e69ca40d69e50768d1b2600999f0244772936f977ea8",
+          "recordRevision": "sha256:a76491aba35da9cc505a608564d0b30e762c75fab09e421e77c8c9bf3fdd6c8f",
+          "sourceRevisions": {
+            "main": "sha256:1c50775eeb7e289a6646386aef1ca5e253f268ab25eca16119ee335822e431fe",
+            "exam": "sha256:1c50775eeb7e289a6646386aef1ca5e253f268ab25eca16119ee335822e431fe",
+            "study": "sha256:4a115472492c41d6340a2a59d8e63b4048a49a6ed88f216a4dbae0b7aec3a6a0",
+            "offline": "sha256:4fdd94baae3d39147b914d385141d744ce83f72b4792f60e8f56729520faf3ce"
+          },
+          "referenceRevisions": {
+            "brenner_rector": "sha256:b45a36b7000fe71ffe6b96291979c9d53cdd590de9b2377526a75f03f144e142"
+          }
+        },
+        "after": {
+          "authorRevision": "sha256:cc0bfe02000cede33d8a4a4bd3f092ed6782708e89df55767d02aa174830b3f4",
+          "recordRevision": "sha256:d87f59bd7d5772748cb038882f81bba2af05c8fa2e3aae4664355566471555f5",
+          "sourceRevisions": {
+            "main": "sha256:804ffc8c1f050e8572b1b41bf73564fdc2639c523d5aaf501499153b7f3873bc",
+            "exam": "sha256:804ffc8c1f050e8572b1b41bf73564fdc2639c523d5aaf501499153b7f3873bc",
+            "study": "sha256:b6856e0b308cad03caed7e33a192a5c57c0b20459e0ba3b2d2eac6de7bb844bb",
+            "offline": "sha256:63f64eb96ab1bc218402caa7f50dfb5a3116f5093306dfd6b8b14dc8d3c0539c"
+          },
+          "referenceRevisions": {
+            "hematuria_dismorfismo_rath_1992": "sha256:7ed6aea782ae448e059405059d73c2b2945716e83c09bad5f8beed7bea82e0d4"
+          }
+        }
+      },
+      "objective": "Explicar a sequência mecânica glomerular e osmótica tubular proposta para o dismorfismo eritrocitário na hematúria glomerular.",
+      "classification": {
+        "bloom": "Compreender",
+        "miller": "Sabe",
+        "difficultyBefore": "hard",
+        "difficultyAfter": "medium",
+        "justification": "O item discrimina ordem, localização e natureza de duas etapas entre mecanismos plausíveis. A candidata deixa de classificar como avançada uma explicação fisiopatológica sem decisão terapêutica."
+      },
+      "originalAssessment": "A versão anterior premiava a alternativa mais longa e localizava os dois estresses de modo impreciso ao longo do néfron. O tratado amplo não era a referência mais direta para a hipótese citada.",
+      "case": "A origem glomerular está dada. O enunciado pergunta qual sequência é compatível com uma hipótese e não pede diagnóstico, certeza do mecanismo no paciente ou aplicação de limiar.",
+      "validity": {
+        "correctAuthorIndex": 0,
+        "correctAuthorLetter": "A",
+        "correctOption": "Deformação ao cruzar a barreira glomerular, seguida de estresse osmótico no túbulo",
+        "wordCounts": [
+          12,
+          11,
+          12,
+          12
+        ],
+        "characterCounts": [
+          82,
+          81,
+          82,
+          90
+        ],
+        "optionAssessment": [
+          "A identifica deformação na travessia glomerular e estresse osmótico na passagem tubular. Barreira glomerular inclui a membrana basal especificada pela fonte.",
+          "B troca a natureza e o local de ambas as agressões, antecipando o estresse osmótico para o capilar e deslocando o dano mecânico para o túbulo.",
+          "C conserva a fase glomerular e erra o sítio da fase osmótica, atribuindo-a à bexiga.",
+          "D desloca a deformação para o capilar e troca o estresse osmótico tubular por uma etapa oxidativa, ausente na hipótese cobrada."
+        ]
+      },
+      "explanationAssessment": "Abre com a sequência correta, separa achado do ensaio e modelo, e evita ensinar causalidade estabelecida no paciente. A localização e a natureza de cada etapa permitem reconhecer os erros das demais opções. A implicação de leitura é conservar incerteza mecanística diante da morfologia.",
+      "appeal": {
+        "disposition": "nenhum argumento plausível de anulação",
+        "attempts": [
+          "A diversidade de hipóteses fisiopatológicas não abre uma segunda resposta porque o enunciado delimita o modelo e a explicação reconhece sua incerteza.",
+          "Protocolos diferentes podem produzir maior dismorfismo in vitro. A ausência de reprodução das formas complexas é contextual ao ensaio de Rath.",
+          "As condições osmóticas alteram a morfologia das hemácias nos modelos laboratoriais. O local da segunda etapa na hipótese perguntada é o túbulo."
+        ]
+      },
+      "eliminatory": [],
+      "duplicateAssessment": {
+        "relatedQid": "af381f54",
+        "assessment": "O item relacionado usa acantócitos e cilindros para inferir probabilidade diagnóstica. O A1 examina mecanismo e localização de duas etapas, com objetivo e resposta distintos."
+      },
+      "score": {
+        "total": 18,
+        "max": 20,
+        "band": "Excelente",
+        "dimensions": {
+          "alinhamento ao OP": 2,
+          "validade de conteúdo": 2,
+          "validade de construto": 2,
+          "enunciado": 2,
+          "alternativas": 2,
+          "distratores": 2,
+          "explicação": 1,
+          "referências": 2,
+          "naturalidade": 2,
+          "valor pedagógico": 1
+        }
+      },
+      "exactCandidate": {
+        "t": "Hematúria Glomerular — Dismorfismo",
+        "qid": "6ca50d2d",
+        "q": "Na hematúria glomerular, o sedimento urinário pode mostrar hemácias com formas e tamanhos variados. Qual sequência corresponde à hipótese de lesão em duas etapas para esse dismorfismo?",
+        "refs": [
+          "hematuria_dismorfismo_rath_1992"
+        ],
+        "opts": [
+          "Deformação ao cruzar a barreira glomerular, seguida de estresse osmótico no túbulo",
+          "Estresse osmótico no capilar glomerular, seguido de deformação mecânica no túbulo",
+          "Deformação ao cruzar a barreira glomerular, seguida de estresse osmótico na bexiga",
+          "Deformação no capilar glomerular, seguida de estresse oxidativo durante o trânsito tubular"
+        ],
+        "ans": 0,
+        "exp": "A hipótese propõe deformação mecânica quando a hemácia atravessa a barreira glomerular, seguida de estresse osmótico no trânsito tubular. Em laboratório, a exposição a soluções que simulavam o fluido tubular produziu variação de tamanho e perda de cor, sem reproduzir as formas complexas observadas no sedimento. A sequência é um modelo para explicar o dismorfismo, com contribuição de cada etapa ainda incerta no paciente.",
+        "diff": "medium",
+        "cat": "glomerular"
+      },
+      "implementation": "A liberação vale para q, refs, opts, exp e diff exatos. Conservar qid, título, categoria e gabarito de autoria. Arquivar a versão anterior e seu card associado nos quatro perfis. A alteração conserva o mecanismo central, a competência e a identidade FSRS. Qualquer mudança material requer nova revisão."
+    }
+  },
+  "referenceId": "hematuria_dismorfismo_rath_1992",
+  "wholeCardFieldCoverage": [
+    {
+      "field": "label",
+      "check": "Rath é o primeiro autor e a descrição em português representa o assunto do artigo primário."
+    },
+    {
+      "field": "url",
+      "check": "O endereço do periódico abre o mesmo artigo identificado pelo DOI e pelo PMID."
+    },
+    {
+      "field": "journal",
+      "check": "Pediatr Nephrol, volume 6, páginas 424–427, confirmados no periódico e no PubMed. O fascículo 5 está registrado no parecer."
+    },
+    {
+      "field": "ano",
+      "check": "Publicação em 1992 confirmada."
+    },
+    {
+      "field": "tipo",
+      "check": "O artigo descreve experimentos in vitro com hemácias venosas."
+    },
+    {
+      "field": "badge",
+      "check": "Identifica um estudo sem atribuir categoria de ensaio clínico ou de diretriz."
+    },
+    {
+      "field": "badgeColor",
+      "check": "Cor hexadecimal válida para o identificador visual do estudo."
+    },
+    {
+      "field": "impacto",
+      "check": "Deriva da distinção entre achados do ensaio e a interpretação mecanística proposta."
+    },
+    {
+      "field": "icon",
+      "check": "O microscópio identifica o caráter laboratorial sem alegação clínica adicional."
+    },
+    {
+      "field": "resumo",
+      "check": "Confere a origem venosa das hemácias, as soluções em sequência, anisocitose, hipocromia e o resultado negativo para a forma típica nesse ensaio."
+    },
+    {
+      "field": "conclusao",
+      "check": "Confere a sequência membrana basal → segmento tubular e qualifica a sequência como proposta de mecanismo no paciente."
+    },
+    {
+      "field": "curiosidade",
+      "check": "O resumo vincula a hipocromia principalmente à concentração de sódio da solução. O card conserva somente a relação qualitativa observada."
+    }
+  ],
+  "references": {
+    "hematuria_dismorfismo_rath_1992": {
+      "action": "add",
+      "gate": {
+        "verdict": "aprovada",
+        "legacy": "MANTER",
+        "confidence": "alta",
+        "evidence": "VERIFICADA",
+        "pending": "NENHUMA",
+        "publicationAuthorization": "LIBERADA",
+        "derivation": "Os 12 campos exatos foram conferidos, e a referência primária sustenta o que o card atribui ao ensaio e ao modelo."
+      },
+      "version": {
+        "referenceId": "hematuria_dismorfismo_rath_1992",
+        "sortedCompactPythonSHA256": "7ed6aea782ae448e059405059d73c2b2945716e83c09bad5f8beed7bea82e0d4",
+        "orderedCompactPythonSHA256": "a26226d0d487ca497357881ac25485d3b0bea4b509663be0f7a64d4f7886ba2a",
+        "fullLiteral": {
+          "label": "Rath et al. — Dismorfismo das hemácias na hematúria glomerular (1992)",
+          "url": "https://link.springer.com/article/10.1007/BF00874000",
+          "journal": "Pediatr Nephrol 1992;6:424–427",
+          "ano": 1992,
+          "tipo": "Estudo experimental in vitro",
+          "badge": "STUDY",
+          "badgeColor": "#0ea5e9",
+          "impacto": "Distinguir as alterações reproduzidas em laboratório da hipótese de lesão em duas etapas.",
+          "icon": "🔬",
+          "resumo": "Em laboratório, os autores expuseram hemácias de sangue venoso a uma sequência de soluções semelhantes ao fluido de segmentos tubulares. Surgiram variações de tamanho e hipocromia. As formas complexas descritas na hematúria glomerular ficaram sem reprodução nesse ensaio.",
+          "conclusao": "Os autores propuseram deformação na passagem pela membrana basal glomerular, seguida de estresse osmótico no túbulo. A passagem pela membrana integra o mecanismo proposto e a importância de cada etapa no paciente permanece incerta.",
+          "curiosidade": "A hipocromia observada no experimento variou com a concentração de sódio da solução."
+        }
+      }
+    }
+  },
+  "independentProjection": {
+    "questionsBefore": 722,
+    "questionsAfter": 722,
+    "cardsBefore": 406,
+    "cardsAfter": 407,
+    "changedQuestionRecords": [
+      "6ca50d2d"
+    ],
+    "addedReferenceCards": [
+      "hematuria_dismorfismo_rath_1992"
+    ],
+    "profilesVerified": [
+      "main",
+      "exam",
+      "study",
+      "offline"
+    ],
+    "verified": "Projeção em memória com o construtor canônico e resolução da apresentação dos quatro perfis com ordem preservada. O gabarito coincide com a fonte autoral. O registro novo contém apenas o card previsto. O arquivo de histórico, o banco e a publicação ficaram intocados nesta revisão."
+  }
+}
