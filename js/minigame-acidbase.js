@@ -2079,14 +2079,15 @@
     window.NQChamberArt?.hydrateScenes(card);
   }
 
-  // Um caso é jogável se: tem build() E (é o primeiro OU o anterior já foi
-  // concluído OU o usuário for admin). Casos sem build() ficam sempre bloqueados ("Em breve").
+  function _abFullAccess(user) {
+    return !!user?.id && user.app_metadata?.chamber_all_cases === true;
+  }
+  // A permissão da Câmara libera a entrada, sem registrar conclusão.
   function _isPlayable(meta, completed){
     if (typeof meta.build !== 'function') return false;
-    if (typeof isAdminUser === 'function' && isAdminUser()) return true;
+    if (_abFullAccess(window.authUser)) return true;
     const idx = CASES.indexOf(meta);
-    if (idx <= 0) return true;
-    return completed.has(CASES[idx - 1].id);
+    return idx === 0 || completed.has(meta.id) || (idx > 0 && completed.has(CASES[idx - 1].id));
   }
 
   // ── Página ─────────────────────────────────────────────────────────────
@@ -2275,11 +2276,13 @@
         <path class="ab-route-shadow" d="${road}"/><path class="ab-route-ahead" d="${road}"/>${traveled}
       </svg>`;
     };
+    const caseStates = new Set();
     const map = CASES.map((c, index) => {
       const done = completed.has(c.id);
       const playable = _isPlayable(c, completed);
       const next = c === nextCase;
       const stateClass = done ? 'is-complete' : next ? 'is-next' : playable ? 'is-available' : 'is-locked';
+      caseStates.add(stateClass);
       const status = done ? 'Concluído' : next ? 'Próximo atendimento' : playable ? 'Disponível' : 'Bloqueado';
       const title = c.title.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
       const hint = `data-ab-hint-title="${title}" data-ab-hint="${c.character} · ${status}"`;
@@ -2291,6 +2294,11 @@
         ? `<button class="ab-campaign-node" type="button" data-ab-map-case="${c.id}" ${hint} ${label}${next ? ' aria-current="step"' : ''}>${number}</button>`
         : `<button class="ab-campaign-node" type="button" data-ab-route-locked="${c.id}" ${hint} ${label} aria-controls="abLockedDestination" aria-expanded="false">${number}</button>`}</li>`;
     }).join('');
+    const mapKey = [
+      ['is-next', 'Próximo'], ['is-complete', 'Concluído'],
+      ['is-available', 'Disponível'], ['is-locked', 'Bloqueado']
+    ].filter(([state]) => caseStates.has(state))
+      .map(([state, label]) => `<li class="${state}">${label}</li>`).join('');
     const nextPortrait = nextCase && window.NQChamberArt?.portraits?.[nextCase.id];
     const portraitHTML = nextPortrait?.approved && nextPortrait.src === nextPortrait.expectedSource ? `
       <figure class="ab-next-portrait" aria-hidden="true">
@@ -2363,7 +2371,7 @@
             <nav class="ab-campaign-map" aria-label="Mapa dos casos">
               <div class="ab-atlas-key">
                 <h2>Mapa dos casos</h2>
-                <ul aria-label="Legenda do mapa"><li class="ab-key-next">Próximo</li><li class="ab-key-done">Concluído</li><li class="ab-key-locked">Bloqueado</li></ul>
+                <ul aria-label="Legenda dos casos">${mapKey}</ul>
               </div>
               <div class="ab-atlas-land">
                 ${routeArt(landscape, 'wide')}${routeArt(portrait, 'touch')}
@@ -3143,6 +3151,21 @@
 
   // ── Expor entry point ──────────────────────────────────────────────────
   window.showAcidBaseMinigame = showAcidBaseMinigame;
+  window._refreshChamberAccess = function(previous, user) {
+    const overlay = document.getElementById(AB_OVERLAY_ID);
+    if (!overlay) return;
+    if (previous?.id !== user?.id) {
+      _abFechar(overlay, { restoreFocus: false });
+      return;
+    }
+    if (_abFullAccess(previous) === _abFullAccess(user) || !_abCurrent(overlay)) return;
+    if (overlay.dataset.abTela === 'hub') {
+      showAcidBaseMinigame();
+      return;
+    }
+    const meta = CASES.find(c => c.id === overlay.dataset.abCaseId);
+    if (meta && !_isPlayable(meta, new Set(_loadProgress(overlay._abBinding).completed || []))) showAcidBaseMinigame();
+  };
   window.NQPilot?.onContextChange(() => {
     const overlay = document.getElementById(AB_OVERLAY_ID);
     if (overlay) _abFechar(overlay, { restoreFocus: false });

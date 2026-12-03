@@ -139,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.64',
+          release: 'nefroquest@17.65',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -204,7 +204,7 @@
   <link rel="stylesheet" href="styles/lumen/shell.css?v=16.18">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=17.15">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.57">
-  <link rel="stylesheet" href="styles/lumen/game.css?v=17.34">
+  <link rel="stylesheet" href="styles/lumen/game.css?v=17.65">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.06">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.50">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=17.15">
@@ -230,7 +230,7 @@
   <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.64">
   <link rel="stylesheet" href="styles/lumen/chamber-expansion.css?v=17.64">
   <link rel="stylesheet" href="styles/lumen/chamber-flashcards.css?v=17.64">
-  <link rel="stylesheet" href="styles/lumen/chamber-entrance.css?v=17.64">
+  <link rel="stylesheet" href="styles/lumen/chamber-entrance.css?v=17.65">
   <script>
     // Version beacon - one policy for every public label; technical release remains monotonic.
     (function() {
@@ -1366,6 +1366,10 @@
         </div>
       </div>
 
+      <button type="button" class="nql-journey-modes" data-action="openGameModesPopup" aria-haspopup="dialog" aria-controls="gameModesOverlay">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6-6 6 6 6M4 12h16"/></svg>
+        Voltar aos modos de jogo
+      </button>
     </section>
 
     <!-- ACTION DOCK — Coluna fixa no grid -->
@@ -1942,7 +1946,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.64"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.65"></script>
   <script defer src="data/question-revision-history.js?release=17.53"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -1954,7 +1958,7 @@
   <script defer src="js/game.js?v=17.61"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BEShig3Nuyd6QFD3pFk4H01-yy17a9gDc3XCpVFRphmVI9HxXlTZRxypO8icYfqjV0-BUQoFbLVrxpn1c4pZItQ';</script>
   <script defer src="js/notifications.js?v=11.90"></script>
-  <script defer src="js/auth.js?v=17.37"></script>
+  <script defer src="js/auth.js?v=17.65"></script>
   <script defer src="js/portal.js?v=17.15"></script>
   <script defer src="js/atrium.js?v=17.08"></script>
   <script defer src="js/paywall.js?v=17.34"></script>
@@ -1980,7 +1984,7 @@
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.64"></script>
+  <script defer src="js/minigame-acidbase.js?v=17.65"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>

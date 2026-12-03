@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
 import { attachFailureEvidence } from '../helpers/failure-evidence';
+import { routeTechnicalQuestionBank } from '../helpers/technical-question-bank';
 
 test.use({ serviceWorkers: 'block', contextOptions:{reducedMotion:'reduce'} });
 
@@ -20,6 +21,57 @@ async function entrar(page: Page, modo: 'exam' | 'study') {
   await page.getByRole('button', { name: modo === 'exam' ? 'Começar prova' : 'Iniciar estudo livre', exact: true }).click();
   await expect(page.locator(modo === 'exam' ? '#examOpts button' : '#studyOptions button')).toHaveCount(4);
 }
+
+test('retorno aos modos preserva a questão aberta e a correção ao visitar a Câmara', async ({ page, isMobile }) => {
+  await page.route('**/*', route => {
+    const request = route.request();
+    return ['localhost', '127.0.0.1'].includes(new URL(request.url()).hostname) && request.method() === 'GET'
+      ? route.continue() : route.abort();
+  });
+  await routeTechnicalQuestionBank(page, [{
+    qid: 'navigation-return', q: 'Qual opção completa o percurso?', opts: ['Um', 'Dois', 'Três', 'Quatro'],
+    ans: 0, exp: 'Explicação para conferir a retomada.', cat: 'geral', diff: 'medium', refs: [],
+  }]);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await injectGameState(page, {}, { asGuest: true });
+  const button = page.getByRole('button', { name: 'Voltar aos modos de jogo', exact: true });
+  const modes = page.getByRole('dialog', { name: 'Modos de jogo' });
+  const options = page.locator('#options .option');
+  const question = await page.locator('#question').innerText();
+  for (const answered of [false, true]) {
+    if (answered) {
+      const wrong = await page.evaluate(() => (0, eval)('(state.current.a + 1) % state.current.o.length'));
+      await options.nth(wrong).click();
+      await expect(page.locator('#feedback')).toContainText('Explicação para conferir a retomada.');
+    }
+    const snapshot = () => page.evaluate(() => (0, eval)(
+      '({ id:state.current.id, idx:state.idx, answered:state.answered, lives:state.lives, gold:state.gold, xp:state.xp, correct:state.correctTotal })'));
+    const before = await snapshot();
+    const answers = await options.allTextContents();
+    expect(before.answered).toBe(answered);
+
+    await button.scrollIntoViewIfNeeded();
+    if (isMobile) await button.tap(); else await button.click();
+    await expect(modes).toBeVisible();
+    await modes.getByRole('button', { name: 'Fechar modos de jogo' }).click();
+    await expect(button).toBeFocused();
+    await button.click();
+    await modes.locator('[data-mode-route="balance"]').click();
+    if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
+    const exit = page.getByRole('button', { name: 'Sair da Câmara', exact: true });
+    await expect(exit).toBeVisible();
+    await exit.click();
+    await expect(page.locator('#mainApp')).toBeVisible();
+    await expect(page.locator('#welcomeScreen')).toBeHidden();
+    await expect(page.locator('#question')).toHaveText(question);
+    expect(await options.allTextContents()).toEqual(answers);
+    if (answered) {
+      await expect(options.first()).toBeDisabled();
+      await expect(page.locator('#feedback')).toContainText('Explicação para conferir a retomada.');
+    } else await expect(options.first()).toBeEnabled();
+    expect(await snapshot()).toEqual(before);
+  }
+});
 
 for (const foco of ['titulo', 'body'] as const) {
   test(`simulado preserva atalhos modificados com foco no ${foco}`, async ({ page }) => {
