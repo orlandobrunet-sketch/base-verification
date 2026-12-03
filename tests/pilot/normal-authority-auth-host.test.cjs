@@ -18,7 +18,7 @@ async function fixture(){const map=new Map(),held=new Set(),events=[];const seed
  vm.runInContext(section(game,"    function clearLocalProgress(reason = 'reset'",'    window.clearLocalProgress ='),ctx);
  vm.runInContext(section(auth,'    async function authLogout(', '    function playAsGuest()'),ctx);
  const make=()=>normal.create({storage,locks,createAuthority,owner:ctx.authUser?.id||null,currentOwner:()=>ctx.authUser?.id||null,identityGeneration:()=>ctx._authSessionEpoch,validateSave:(s,o)=>s.saveOwner===o&&s.character==='nephros',newJourneyId:()=>ctx.authUser.id+'-j'});
- const boot=async()=>{const n=make();await n.bootstrap();ctx.NQNormalProgress=n;return n;};return Object.assign(f,{map,ctx,events,storage,boot});}
+ const boot=async()=>{const n=make();await n.bootstrap();ctx.NQNormalProgress=n;return n;};return Object.assign(f,{map,ctx,events,storage,boot,locks});}
 test('real authLogout retires sources before incrementing generation and clearing identity',async()=>{const f=await fixture();await f.boot();await f.ctx.authLogout();a.equal(f.ctx.authUser,null);a.equal(f.ctx._authSessionEpoch,2);a.equal(f.events.find(e=>e.action==='marker').epoch,1);a.equal(f.events.find(e=>e.action==='setUser').epoch,2);a.equal(normal.retiredSourcesMatch({storage:f.storage,owner:'a'}),true);a.equal(f.ctx.NQNormalProgress,null);});
 test('real prepare/clear preserves already-retired proof without an instance, and A-B-A bootstrap restores saves',async()=>{const f=await fixture();const first=await f.boot();await f.ctx.authLogout();const markerA=f.storage.getItem('nefroquest-save-v7');a.equal(f.ctx._prepareProgressOwner('b'),true);a.equal(f.storage.getItem('nefroquest-save-v7'),markerA);f.ctx.authUser={id:'b'};f.ctx._authSessionEpoch++;const b=await f.boot();b.startJourney({schemaVersion:7,saveOwner:'b',character:'nephros',journeyId:'b-j',score:200});b.storage.setItem('unlockedArticles','[9]');await f.ctx.authLogout();const markerB=f.storage.getItem('nefroquest-save-v7');f.map.set('stats','{"gamesPlayed":99}');a.equal(f.ctx.NQNormalProgress,null);a.equal(f.ctx._prepareProgressOwner('a'),true);a.equal(f.storage.getItem('nefroquest-save-v7'),markerB);a.equal(f.map.has('stats'),false);a.equal(normal.retiredSourcesMatch({storage:f.storage,owner:'b'}),true);f.ctx.authUser={id:'a'};f.ctx._authSessionEpoch++;const returned=await f.boot();a.equal(returned.loadSave().score,100);a.deepEqual(returned.envelope().collections,{articles:[3],knowledge:5});a.equal(first.writable,false);await returned.release();});
 test('failed cleanup keeps auth identity and generation unchanged',async()=>{const f=await fixture(),n=await f.boot();f.failMarker=true;a.equal(await f.ctx.authLogout(),false);a.equal(f.ctx.authUser.id,'a');a.equal(f.ctx._authSessionEpoch,1);a.equal(f.ctx._authLogoutPending,false);f.failMarker=false;await n.release();});
@@ -89,3 +89,37 @@ for (const owner of [null, 'signed-owner']) {
   });
  }
 }
+
+function hostSwitch(f){
+ Object.assign(f.ctx,{NQOwnerAuthority:{createAuthority},navigator:{locks:f.locks},crypto:{randomUUID:()=>'j-'+Math.random()},
+  _validDurableChestReward:()=>true,_normalCharacterSaveValid:()=>true,_legacyTabIssue:null,_ensureNormalAuthority:async()=>true,
+  _authLogoutPending:false,addEventListener(){},removeEventListener(){}});
+ vm.runInContext(section(game,'    function _normalAuthorityOptions(','    async function _ensureNormalAuthority()'),f.ctx);
+ vm.runInContext(section(game,'    async function _retireUnclosedOwner(','    function _signedOutSaveNeedsLogin('),f.ctx);
+}
+test('a session that ended without Sair is retired before another account enters, and A returns intact',async()=>{
+ const f=await fixture();const first=await f.boot();
+ // A sessão de A termina sem authLogout (expirou ou saiu em outra aba): a autoridade de A fica com as fontes abertas.
+ await first.release();f.ctx.NQNormalProgress=null;f.ctx.authUser=null;f.ctx._authSessionEpoch++;
+ hostSwitch(f);
+ a.equal(normal.retiredSourcesMatch({storage:f.storage,owner:'a'}),false);
+ a.equal(await f.ctx._prepareProgressOwnerAsync('b'),true,'B can enter after A is retired like an explicit Sair');
+ a.equal(normal.retiredSourcesMatch({storage:f.storage,owner:'a'}),true);
+ a.equal(f.map.has('unlockedArticles'),false,'A collections never reach B');
+ f.ctx.authUser={id:'b'};f.ctx._authSessionEpoch++;const b=await f.boot();a.equal(b.loadSave(),null);await f.ctx.authLogout();
+ a.equal(f.ctx._prepareProgressOwner('a'),true);f.ctx.authUser={id:'a'};f.ctx._authSessionEpoch++;
+ const back=await f.boot();a.equal(back.loadSave().score,100);a.deepEqual(back.envelope().collections,{articles:[3],knowledge:5});await back.release();
+});
+test('another tab still holding A keeps the switch refused without touching sources',async()=>{
+ const f=await fixture();const live=await f.boot();
+ f.ctx.NQNormalProgress=null;f.ctx.authUser=null;f.ctx._authSessionEpoch++;
+ hostSwitch(f);const before=[...f.map];
+ a.equal(await f.ctx._prepareProgressOwnerAsync('b'),false);
+ a.deepEqual([...f.map],before);await live.release();
+});
+test('divergent sources after a clean Sair still need recovery on the async path',async()=>{
+ const f=await fixture();await f.boot();await f.ctx.authLogout();f.map.set('unlockedArticles','[3,99]');
+ hostSwitch(f);const before=[...f.map];
+ a.equal(await f.ctx._prepareProgressOwnerAsync('b'),false);
+ a.deepEqual([...f.map],before);
+});
