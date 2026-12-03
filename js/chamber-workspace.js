@@ -219,18 +219,21 @@
     const question=make(s,'section','nql-question'),comment=make(s,'section','nql-comment'),instructions=make(s,'section','nql-instructions'),tools=make(s,'div','nql-body-tools');
     const native=[...body.children].filter(n=>!s.owned.includes(n)&&!stable.includes(n)&&n!==grim&&n!==grimBtn&&n!==feedback&&n!==next);
     native.forEach(node=>move(s,node,node.matches('.ab-ddx-narrative,.ab-ddx-arquivista,.ab-ddx-instruction,.ab-ddx-judgment')?instructions:question));
-    move(s,feedback,comment);stable[stable.length-1].after(tools);body.append(question,instructions,comment);if(grim)move(s,grim,body);if(next)move(s,next,body);
+    move(s,feedback,comment);body.append(question,instructions,comment);if(grim)move(s,grim,body);if(next)move(s,next,body);
     const continuous=!!question.querySelector('.ab-ddx-table');
     const items=[{label:continuous?'Cartas':'Questão',node:question}];if(instructions.textContent.trim())items.push({label:'Orientações',node:instructions});if(hasFeedback)items.push({label:'Comentário',node:comment});else conceal(s,comment,true);
     let previous=hasFeedback?items.length-1:0,mode='regular';
-    const control=tabs(s,tools,items,previous,'Conteúdo do ato',i=>{previous=i;if(mode==='grim'&&grim&&!grim.hidden){grim.hidden=true;grimBtn?.setAttribute('aria-expanded','false');}mode='regular';if(grim)conceal(s,grim,true);},continuous);
+    const control=items.length>1||grimBtn
+      ? tabs(s,tools,items,previous,'Conteúdo do ato',i=>{previous=i;if(mode==='grim'&&grim&&!grim.hidden){grim.hidden=true;grimBtn?.setAttribute('aria-expanded','false');}mode='regular';if(grim)conceal(s,grim,true);},continuous)
+      : null;
+    if(control)stable[stable.length-1].after(tools);
     if(!instructions.textContent.trim())conceal(s,instructions,true);
     if(grimBtn)move(s,grimBtn,tools);
-    if(grim){conceal(s,grim,true);const observer=new MutationObserver(()=>{if(!grim.hidden){mode='grim';control.suspend();conceal(s,grim,false);after(s);}else if(mode==='grim'){mode='regular';control.select(previous);}});observer.observe(grim,{attributes:true,attributeFilter:['hidden']});s.observers.push(observer);}
+    if(grim&&grimBtn){conceal(s,grim,true);const observer=new MutationObserver(()=>{if(!grim.hidden){mode='grim';control.suspend();conceal(s,grim,false);after(s);}else if(mode==='grim'){mode='regular';control.select(previous);}});observer.observe(grim,{attributes:true,attributeFilter:['hidden']});s.observers.push(observer);}
     if(hasFeedback){const picked=question.querySelector('.ab-option.wrong')||question.querySelector('.ab-option.correct'),correct=question.querySelector('.ab-option.correct');if(picked&&correct){const summary=make(s,'p','nql-choice-summary',comment);summary.textContent='Sua resposta: '+picked.textContent.trim()+'. Resposta correta: '+correct.textContent.trim()+'.';comment.prepend(summary);}}
     if(!continuous){
       reader(s,instructions,90);reader(s,feedback?.querySelector('.ab-feedback-body'),next?90:40);
-      if(grim){const observer=new MutationObserver(()=>{const text=grim.querySelector('.ab-grimoire-body');if(text&&!s.readers.some(r=>r.root===text)){reader(s,text,next?90:40);after(s);}});observer.observe(grim,{childList:true});s.observers.push(observer);}
+      if(grim&&grimBtn){const observer=new MutationObserver(()=>{const text=grim.querySelector('.ab-grimoire-body');if(text&&!s.readers.some(r=>r.root===text)){reader(s,text,next?90:40);after(s);}});observer.observe(grim,{childList:true});s.observers.push(observer);}
     }
   }
   function summary(s,body){

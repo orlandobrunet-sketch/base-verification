@@ -127,14 +127,18 @@
 .acid-base-page .ab-lab-group .ab-gas em { color: #9fb7bd; font: 400 .75rem/1.4 var(--nql-font-body); white-space: nowrap; }
 
 @media (min-width:1100px) and (pointer:fine) {
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context,
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) {
-    grid-template-areas: "identity portrait gas" "story portrait gas";
-    grid-template-columns: minmax(0,1fr) clamp(110px,13vw,180px) minmax(220px,260px);
-    grid-template-rows: auto 1fr; align-items: start; gap: 16px 24px;
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context {
+    grid-template-rows: auto auto auto; gap: 12px 24px;
   }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-gas-grid { grid-area: gas; grid-row: 1 / 3; grid-template-columns: minmax(0,1fr); gap: 8px; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-patient-portrait { align-self: end; }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) {
+    grid-template-columns: minmax(0,1fr) clamp(130px,16vw,200px);
+  }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-gas-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px;
+  }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context :is(.ab-patient-portrait,.abx-patient-portrait) {
+    max-height: 176px;
+  }
 }
 @media (max-width:960px), (pointer:coarse) {
   .acid-base-page .ab-hub-stage {
@@ -164,6 +168,21 @@
   .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context { padding: 20px; gap: 12px 20px; }
   .acid-base-page .ab-lab-group { padding: 8px 10px; }
   .acid-base-page:is(.nq-chamber-workspace,.nq-chamber-expansion) .ab-lab-group .ab-gas { min-height: 27px; padding: 4px 0; }
+}
+@media (max-width:600px) {
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-gas-grid {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 8px;
+  }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group { container-type: inline-size; padding-inline: 10px; }
+  @container (max-width:9rem) {
+    .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group h2 { min-height: 2.8em; }
+    .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group .ab-gas {
+      grid-template-columns: minmax(0,1fr) auto; gap: 0 5px; align-items: center; min-height: 38px; padding-block: 3px;
+    }
+    .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group .ab-gas span { grid-row: 1 / span 2; font-size: .84rem; }
+    .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group .ab-gas strong { grid-column: 2; grid-row: 1; font-size: 1rem; }
+    .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-lab-group .ab-gas em { grid-column: 2; grid-row: 2; justify-self: end; }
+  }
 }
 /* The desktop frame stops at 760px even when the monitor is taller. */
 @media (min-width:961px) and (pointer:fine) {

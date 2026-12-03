@@ -2355,8 +2355,8 @@
         ${_contextHeaderHTML(kase)}
         <div class="ab-body ab-body--intro">
           <div class="ab-intro-actions">
-          <button type="button" class="ab-btn-secondary" data-ab-intro-back>Voltar à Câmara</button>
-          <button type="button" class="ab-btn-primary" data-ab-start-acts>Iniciar Diagnóstico em ${kase.acts.length} Atos →</button>
+            <button type="button" class="ab-btn-primary" data-ab-start-acts>Iniciar diagnóstico em ${kase.acts.length} atos</button>
+            <button type="button" class="ab-btn-secondary" data-ab-intro-back>Voltar à Câmara</button>
           </div>
         </div>
       </div>`, kase.id);
@@ -2370,7 +2370,7 @@
       number.className='ab-intro-step-number';number.setAttribute('aria-hidden','true');number.textContent=String(index+1).padStart(2,'0');
       label.textContent=_ACT_KIND_LABELS[act.kind];step.append(number,label);route.append(step);
     });
-    card.querySelector('.ab-body--intro').prepend(preview);
+    card.querySelector('.ab-body--intro').append(preview);
     window.NQChamberArt?.hydrate(card);
     const back = card.querySelector('[data-ab-intro-back]');
     back.onclick = () => _abReturnToHub(overlay, back, true);
@@ -2733,7 +2733,11 @@
   function _showFeedback(card, ok, html){
     const fb = card.querySelector('#abFeedback');
     fb.className = 'ab-feedback ' + (ok ? 'ok' : 'err');
-    fb.innerHTML = `<div class="ab-feedback-icon">${ok ? '✓' : '✗'}</div><div class="ab-feedback-body">${html}</div>`;
+    fb.innerHTML = `<div class="ab-feedback-icon" aria-hidden="true">${ok ? '✓' : '✗'}</div>
+      <div class="ab-feedback-reading">
+        <p class="ab-feedback-outcome" id="abFeedbackOutcome">${ok ? 'Correto' : 'A rever'}</p>
+        <div class="ab-feedback-body">${html}</div>
+      </div>`;
     fb.removeAttribute('hidden');
   }
 
@@ -2744,6 +2748,7 @@
     const next = document.createElement('button');
     next.type = 'button';
     next.className = 'ab-btn-primary ab-next';
+    next.setAttribute('aria-describedby', 'abFeedbackOutcome');
     const isLast = sess.actIdx >= kase.acts.length - 1;
     next.textContent = isLast ? 'Concluir Caso →' : 'Próximo Ato →';
     next.onclick = () => {

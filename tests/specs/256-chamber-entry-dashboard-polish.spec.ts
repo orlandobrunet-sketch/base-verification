@@ -130,6 +130,14 @@ test('entrada nativa da Câmara conserva progresso e os oito exames na leitura v
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'aldric');
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-abx-stage', 'intro');
   const original = await laboratory(page);
+  const introduction = await page.locator('.ab-scroll').evaluate(scroll => {
+    const [gas, additional] = [...scroll.querySelectorAll('.ab-lab-group')].map(group => group.getBoundingClientRect());
+    const start = scroll.querySelector('[data-ab-start-acts]')!.getBoundingClientRect();
+    const route = scroll.querySelector('.ab-intro-preview')!.getBoundingClientRect();
+    return { parallel: Math.abs(gas.top - additional.top) < 1 && gas.right <= additional.left,
+      startBeforeRoute: start.bottom <= route.top };
+  });
+  expect(introduction).toEqual({ parallel: true, startBeforeRoute: true });
   await page.locator('[data-ab-start-acts]').click();
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-abx-stage', 'act');
   expect(await laboratory(page)).toBe(original);

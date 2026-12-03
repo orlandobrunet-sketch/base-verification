@@ -2,6 +2,10 @@
 .nq-chamber-workspace .nql-hidden,
 .nq-chamber-workspace .nql-reading-page[hidden],
 .nq-chamber-workspace .nql-reader-controls[hidden] { display: none !important; }
+.acid-base-page .ab-feedback-reading { flex: 1; min-width: 0; }
+.acid-base-page .ab-feedback-outcome { margin: 0 0 .4rem; font-weight: 700; line-height: 1.4; }
+.acid-base-page .ab-feedback.ok .ab-feedback-outcome { color: #a5ddc2; }
+.acid-base-page .ab-feedback.err .ab-feedback-outcome { color: #f1b7ac; }
 @media (min-width: 961px) and (pointer: fine) {
   /* Stable question/result frames fill short windows, stop at 760px and centre on tall ones.
      Readers paginate to this frame; min-height lets the card grow instead of clipping if a page ever overflows. */
