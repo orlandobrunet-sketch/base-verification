@@ -43,8 +43,6 @@
   .acid-base-page.nq-chamber-workspace .ab-context .ab-gas-grid { grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px; }
   .acid-base-page.nq-chamber-workspace .ab-context .ab-gas { padding:9px 2px;gap:4px; }
   .nq-chamber-workspace .ab-body { padding-top:0; }
-  .nq-chamber-workspace .ab-act-count { display:inline-block;vertical-align:middle;margin:0 12px 10px 0;font-size:.95rem;line-height:1.5; }
-  .nq-chamber-workspace .ab-progress { display:inline-flex;vertical-align:middle;margin:0 0 10px;gap:2px; }
   .nq-chamber-workspace .ab-prompt { font-size:1.1rem;line-height:1.55;margin-bottom:12px; }
   .nq-chamber-workspace .nql-body-tools { align-items:flex-start;margin-bottom:12px; }
   .nq-chamber-workspace .nql-body-tools .ab-grimoire-btn { min-height:44px;margin:0;padding:8px 12px;font-size:.95rem; }
@@ -133,6 +131,60 @@
 .acid-base-page .ab-ddx-card { min-width:0;overflow-wrap:anywhere; }
 .acid-base-page .ab-ddx-card.revealed { padding-top:16px; }
 .acid-base-page .ab-ddx-card.revealed .ab-ddx-card-badge { position:static;align-self:flex-start;font-size:.72rem;line-height:1.4; }
+
+.acid-base-page .ab-summary-review {
+  margin: .9rem 0 1.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid #7699a655;
+  border-inline-start: 2px solid #e3c989a8;
+  border-radius: 6px 12px 6px 6px;
+  background: linear-gradient(119deg,#152630,#0d1d28 60%);
+}
+.acid-base-page .ab-summary-review h4 {
+  margin: 0;
+  padding: .7rem .85rem .5rem;
+  color: #eddbab;
+  text-align: start;
+  font: 600 1.2rem/1.25 var(--nql-font-display, Alegreya, Georgia, serif);
+}
+.acid-base-page .ab-review-act {
+  border-top: 1px solid #779ea745;
+  color: #e2ebee;
+  text-align: start;
+}
+.acid-base-page .ab-review-act > summary {
+  position: relative;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: .6rem 2.2rem .6rem .85rem;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.acid-base-page .ab-review-act > summary::-webkit-details-marker { display: none; }
+.acid-base-page .ab-review-act > summary::after {
+  content: ""; position: absolute; top: 1.15rem; inset-inline-end: .9rem;
+  width: 7px; height: 7px; border-right: 1.5px solid #eddbab; border-bottom: 1.5px solid #eddbab;
+  transform: rotate(45deg);
+}
+.acid-base-page .ab-review-act[open] > summary::after { transform: rotate(225deg); }
+.acid-base-page .ab-review-act > summary:hover { background: #a6e1e511; }
+.acid-base-page .ab-review-act > summary:focus-visible { outline: 2px solid #a6e1e5; outline-offset: -2px; }
+.acid-base-page .ab-review-tag {
+  display: inline-block;
+  margin-inline-start: .4rem;
+  font-size: .78rem;
+  color: #ecd297;
+}
+.acid-base-page .ab-review-tag--missed { color: #efb4ad; }
+.acid-base-page .ab-review-body {
+  padding: 0 .85rem .9rem;
+  line-height: 1.6;
+}
+.acid-base-page .ab-review-body > p { margin: 0 0 .65rem; }
+.acid-base-page .ab-review-response strong { margin-inline-end: .25rem; color: #c8e2e4; }
 
 @media (min-width:961px) and (pointer:fine) {
   .acid-base-page.nq-chamber-workspace .ab-preferences { top:12px; }

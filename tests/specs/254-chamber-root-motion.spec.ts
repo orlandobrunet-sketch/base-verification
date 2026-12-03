@@ -27,7 +27,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
         expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
         await page.locator('[data-atrium-route="modes"]').click();
         await page.locator('[data-mode-route="balance"]:visible').click();
-        const heading = page.getByRole('heading', {name: 'Alquimista Renal', exact: true});
+        const heading = page.getByRole('heading', {name: 'Câmara do Equilíbrio', exact: true});
         // Media is unavailable in this test; wait for the native fallback to
         // return focus rather than racing its automatic cinema dismissal.
         await expect(heading).toBeFocused();

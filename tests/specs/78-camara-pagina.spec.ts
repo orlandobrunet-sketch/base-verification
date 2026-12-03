@@ -34,7 +34,7 @@ async function abrir(page: Page, largura = 1280) {
     expect(await intro.evaluate(el=>el.contains(document.activeElement))).toBe(true);
     await page.keyboard.press('Escape');
     await expect(intro).toBeHidden();
-    await expect(page.getByRole('heading',{name:'Alquimista Renal'})).toBeFocused();
+    await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio'})).toBeFocused();
   }
 }
 
@@ -63,7 +63,7 @@ test('é página, e a jornada fica fora de alcance', async ({ page }) => {
   const pagina = page.locator('#acidBaseOverlay');
   await expect(pagina).toHaveAttribute('role', 'main');
   expect(await pagina.evaluate(el => getComputedStyle(el).position)).not.toBe('fixed');
-  await expect(page.getByRole('heading', { name: 'Alquimista Renal' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio' })).toBeFocused();
   await expect(page.locator('#mainApp')).toBeHidden();
   expect(await page.locator('#mainApp').evaluate((el: HTMLElement) => el.inert)).toBe(true);
 });
@@ -134,6 +134,8 @@ for (const largura of [320, 390]) {
         const w = document.createTreeWalker(document.getElementById('acidBaseOverlay')!, NodeFilter.SHOW_TEXT);
         for (let n = w.nextNode(); n; n = w.nextNode()) {
           if (!(n.textContent || '').trim()) continue;
+          // Rótulos exclusivos do leitor de tela são intencionalmente recortados.
+          if (n.parentElement?.closest('.nq-sr-only')) continue;
           const g = document.createRange(); g.selectNodeContents(n);
           for (const x of g.getClientRects()) if (x.width && (x.right > innerWidth + 1 || x.left < -1)) { fora.push((n.textContent || '').trim().slice(0, 25)); break; }
         }

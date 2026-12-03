@@ -15,7 +15,7 @@ test('combined normal entry, Chamber, boss, epilogue and continuation',async({pa
  await advanceToFilm(cinema);await expect.poll(()=>cinema.locator('video').evaluate((v:HTMLVideoElement)=>!v.paused&&v.currentTime>.1)).toBe(true);await expect(cinema.locator('video')).toHaveJSProperty('muted',true);
  await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);await expect(page.locator('#question')).not.toBeEmpty();
  const origin=page.locator('#forgeBtn:visible');await origin.focus();await page.evaluate(()=>(window as any).showAcidBaseMinigame());await expect(cinema).toBeVisible();await expect(cinema.locator('video')).toHaveJSProperty('muted',true);await page.keyboard.press('Tab');expect(await cinema.evaluate(el=>el.contains(document.activeElement))).toBe(true);await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);
- const hub=page.locator('#acidBaseOverlay');await expect(hub).toHaveAttribute('data-ab-tela','hub');await expect(page.getByRole('heading',{name:'Alquimista Renal'})).toBeFocused();
+ const hub=page.locator('#acidBaseOverlay');await expect(hub).toHaveAttribute('data-ab-tela','hub');await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio'})).toBeFocused();
  await expect(hub.locator('.ab-next-case')).toBeVisible();await expect(hub.locator('.ab-lead')).toContainText(`${chamberCatalog.length} casos clínicos`);await page.screenshot({path:path.join(dir,'chamber-hub.png'),fullPage:true});
  const progressBefore=await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'));
  await expect(hub.locator('[data-entry-replay="chamber"]')).toHaveCount(0);

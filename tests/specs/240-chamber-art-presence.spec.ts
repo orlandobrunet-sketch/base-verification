@@ -89,8 +89,8 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
     });
     expect(copyGap).toBeGreaterThanOrEqual(8); expect(copyGap).toBeLessThanOrEqual(20);
   }
-  for (const [width, font] of [[1440, 16], [1440, 32], [390, 16], [320, 32]]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const [width, font, height] of [[1440, 16, 900], [1440, 32, 900], [390, 16, 640], [320, 32, 900]]) {
+    await page.setViewportSize({ width, height });
     await page.evaluate(font => document.documentElement.style.fontSize = font + 'px', font);
     await page.waitForFunction(font => Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - font) < .01, font);
     await page.evaluate(() => scrollTo(0, 0));
@@ -100,13 +100,22 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
       const picture = root.querySelector<HTMLImageElement>('.ab-lab-art')!, scene = picture.closest('[data-ab-lab]')!;
       const frame = stage.getBoundingClientRect(), art = scene.getBoundingClientRect(), rendered = picture.getBoundingClientRect();
       const title = root.querySelector('.ab-title')!.getBoundingClientRect();
-      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(stage, '::after');
+      const progress = root.querySelector('.ab-hub-progress')!.getBoundingClientRect();
+      const next = root.querySelector('.ab-next-case')!.getBoundingClientRect();
+      const action = root.querySelector('[data-ab-next]')!.getBoundingClientRect();
+      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(scene, '::after');
+      const flasks = [...scene.querySelectorAll('.ab-hub-flask')].map(el => el.getBoundingClientRect());
       return {
-        // The approved composition deliberately paints behind the title. Verify
-        // full coverage and undistorted native imagery rather than separation.
-        fullBleed: Math.abs(art.left - frame.left) <= 2 && Math.abs(art.top - frame.top) <= 2 &&
-          Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2,
-        titleOverScene: title.left >= art.left && title.right <= art.right && title.top >= art.top && title.bottom <= art.bottom,
+        // The illuminated scale has a dedicated pane alongside desktop copy
+        // and a full-width strip between progress and the case on mobile.
+        composition: !matchMedia('(max-width:960px), (pointer:coarse)').matches
+          ? title.right <= art.left + 1 && next.right <= art.left + 1 && Math.abs(art.top - frame.top) <= 2 &&
+            Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2
+          : progress.bottom <= art.top + 1 && art.bottom <= next.top + 1 &&
+            Math.abs(art.left - frame.left) <= 2 && Math.abs(art.right - frame.right) <= 2,
+        flasksInFrame: flasks.length === 2 && flasks.every(flask => flask.left >= art.left && flask.right <= art.right &&
+          flask.top >= art.top && flask.bottom <= art.bottom),
+        actionBottom: action.bottom,
         covers: rendered.left <= art.left + 1 && rendered.top <= art.top + 1 && rendered.right >= art.right - 1 && rendered.bottom >= art.bottom - 1,
         fit: style.objectFit, scaleX: Math.hypot(transform.a, transform.b), scaleY: Math.hypot(transform.c, transform.d),
         mask: mask.backgroundImage.includes('gradient(') && mask.pointerEvents === 'none',
@@ -115,7 +124,11 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       };
     });
-    expect(layout.fullBleed).toBe(true); expect(layout.titleOverScene).toBe(true); expect(layout.covers).toBe(true);
+    const dimensions = `${width} × ${height}, fonte ${font}px`;
+    expect(layout.composition, `alinhamento em ${dimensions}`).toBe(true);
+    expect(layout.flasksInFrame, `frascos no enquadramento em ${dimensions}`).toBe(true);
+    expect(layout.covers, `cobertura da imagem em ${dimensions}`).toBe(true);
+    if (height === 640) expect(layout.actionBottom).toBeLessThanOrEqual(600);
     expect(layout.fit).toBe('cover'); expect(layout.scaleX).toBeCloseTo(layout.scaleY, 5);
     expect(layout.mask).toBe(true); expect(layout.decorative).toBe('true'); expect(layout.native).toBe(true);
     expect(layout.overflow).toBe(false); expect(layout.width).toBeGreaterThan(180);
@@ -133,10 +146,8 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
       // displays or enlarged type. Its collection and actual case route remain.
       await expect(page.locator('#acidBaseOverlay [role="tab"]')).toHaveCount(0);
       const heading = page.locator('#acidBaseOverlay .ab-collection-heading h2');
-      await expect(heading).toHaveCount(1); await expect(heading).toHaveText('Casos clínicos do reino');
-      if (await page.evaluate(() => matchMedia('(min-width:961px) and (pointer:fine)').matches))
-        await assertUnoccluded(page, '#acidBaseOverlay .ab-collection-heading h2');
-      else await expect(heading).toBeHidden();
+      await expect(heading).toHaveCount(1); await expect(heading).toHaveText('Casos clínicos');
+      await assertUnoccluded(page, '#acidBaseOverlay .ab-collection-heading h2');
       const firstCase = page.locator('#acidBaseOverlay .ab-grid [data-ab-case]:not([disabled])').first();
       await expect(firstCase).toHaveJSProperty('tagName', 'BUTTON'); await expect(firstCase).toBeEnabled();
       await expect(firstCase).toHaveAttribute('data-ab-case', 'aldric');
@@ -153,9 +164,14 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
 test('preferência de movimento persiste fora da cena e a pintura continua visível ao pausar ou reduzir', async ({ page }) => {
   await open(page);
   const art = page.locator('[data-ab-lab]'), image = art.locator('img');
+  const readFlask = () => art.locator('.ab-hub-flask--cyan').evaluate(flask => {
+    const glow = getComputedStyle(flask, '::before');
+    return { name: glow.animationName, state: glow.animationPlayState };
+  });
   const before = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   expect(await page.evaluate(() => typeof (window as any).toggleChamberMotion)).toBe('function');
   await expect(art).toHaveAttribute('data-motion', 'running');
+  await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'running' });
   const preferences = page.getByRole('button', { name: 'Preferências', exact: true });
   await preferences.click();
   const popup = page.locator('#mobileProfilePopup.open');
@@ -167,6 +183,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await control.focus(); await page.keyboard.press('Space');
   await expect(control).toHaveAttribute('aria-pressed', 'false');
   await expect(art).toHaveAttribute('data-motion', 'paused');
+  await expect.poll(async () => (await readFlask()).name).toBe('none');
   expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
   expect(await page.evaluate(() => [...document.querySelectorAll('[data-action="toggleChamberMotion"]')].every(el => el.getAttribute('aria-pressed') === 'false') &&
     (document.getElementById('profilePopupItems') as HTMLTemplateElement).content.querySelector('[data-action="toggleChamberMotion"]')!.getAttribute('aria-pressed') === 'false')).toBe(true);
@@ -189,6 +206,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'paused');
   await expect(page.locator('[data-ab-lab] img')).toBeVisible();
+  expect((await readFlask()).name).toBe('none');
   expect(await page.locator('[data-ab-lab]').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(before);
 });
