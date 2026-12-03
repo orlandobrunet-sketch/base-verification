@@ -392,8 +392,8 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(551);
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(595);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(552);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(596);
 
   const reader = page.locator('.bib-resumo-modal');
   for (const pair of pairs) {

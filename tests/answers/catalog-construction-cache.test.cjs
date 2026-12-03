@@ -179,8 +179,8 @@ test('async and sync published catalogs retain every current and historical valu
     historicalProfiles++;
   }
   assert.equal(authors.length, 722); assert.equal(currentProfiles, 2888);
-  assert.equal(history.length, 512); assert.equal(historicalProfiles, 2048);
-  assert.equal(Object.keys(references).length, 406);
+  assert.equal(history.length, 513); assert.equal(historicalProfiles, 2052);
+  assert.equal(Object.keys(references).length, 407);
   assert.deepEqual(history.filter(archived => archived.release === '17.25').map(archived => archived.qid).sort(),
     ['b35be598', 'e0853fac', 'ebea50d5']);
 });

@@ -1,0 +1,88 @@
+{
+  "batch": "HEMACIAS-DISMORFICAS-2026-12-01-1756",
+  "change_type": "medical_editorial",
+  "expected_version": "17.67",
+  "allowed_files": [
+    "data/question-revision-history.js",
+    "data/question-revision-manifest.js",
+    "data/refs.js",
+    "data/topics.js",
+    "docs/editorial/review-batches/HEMACIAS-DISMORFICAS-2026-12-01-1756.json",
+    "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/candidato-A1.json",
+    "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/parecer-autoral-A1.md",
+    "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/parecer-independente-A1.json",
+    "index.html",
+    "jogar/index.html",
+    "js/game.js",
+    "js/utils.js",
+    "offline.html",
+    "sw.js",
+    "tests/answers/catalog-construction-cache.test.cjs",
+    "tests/answers/library-catalog.test.cjs",
+    "tests/specs/136-question-revisions.spec.ts",
+    "tests/specs/140-dashboard-clarity.spec.ts",
+    "tests/specs/214-grimorio-refino.spec.ts",
+    "tests/specs/215-grimorio-acesso.spec.ts",
+    "tests/specs/241-grimorio-header.spec.ts",
+    "tests/specs/257-medical-continuation-history.spec.ts",
+    "tests/specs/306-library-catalog.spec.ts",
+    "tests/specs/57-grimorio-legado-carga.spec.ts",
+    "tests/specs/64-grimorio-integrado.spec.ts",
+    "version.json"
+  ],
+  "expected_question_delta": 0,
+  "refs_policy": "declared",
+  "integration_base": "5f586457fac78c13b1cc3b843d4a0a10e47923dc",
+  "questions": {
+    "6ca50d2d": {
+      "action": "rebuild",
+      "preserve_fsrs": true,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "before_sha256": "sha256:b76d5b472155635a3864e69ca40d69e50768d1b2600999f0244772936f977ea8",
+      "after_sha256": "sha256:cc0bfe02000cede33d8a4a4bd3f092ed6782708e89df55767d02aa174830b3f4",
+      "independent_review": {
+        "report_path": "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/parecer-independente-A1.json",
+        "report_sha256": "075f3d767621adfc69d971ccf809c767e5c6d57b7a63e15480f94b0d3a6bdb7a",
+        "version_pointer": "/questions/6ca50d2d/version",
+        "gate_pointer": "/questions/6ca50d2d/gate"
+      }
+    }
+  },
+  "references": {
+    "hematuria_dismorfismo_rath_1992": {
+      "action": "add",
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "after_sha256": "sha256:7ed6aea782ae448e059405059d73c2b2945716e83c09bad5f8beed7bea82e0d4",
+      "consumers": [
+        "6ca50d2d"
+      ],
+      "before_consumers": [],
+      "independent_review": {
+        "report_path": "docs/editorial/reviews/2026-12-01-hemacias-dismorficas/parecer-independente-A1.json",
+        "report_sha256": "075f3d767621adfc69d971ccf809c767e5c6d57b7a63e15480f94b0d3a6bdb7a",
+        "version_pointer": "/references/hematuria_dismorfismo_rath_1992/version",
+        "gate_pointer": "/references/hematuria_dismorfismo_rath_1992/gate"
+      }
+    }
+  },
+  "external_review": {
+    "greptile": "unavailable",
+    "fallback_reviewer": "Revisor editorial e técnico independente Codex",
+    "availability_basis": "Revisão independente local, seguindo o mesmo fluxo editorial do lote anterior."
+  },
+  "history_policy": {
+    "base_release": "17.66",
+    "records_before": 512,
+    "records_added": 1,
+    "records_after": 513,
+    "previous_bindings_preserved": 2048,
+    "new_bindings": 4,
+    "bindings_after": 2052
+  }
+}
