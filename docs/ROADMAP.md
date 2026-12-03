@@ -1,12 +1,30 @@
 # NefroQuest — Roadmap ativo
 
-**Última reconciliação operacional:** 28/11/2026 — [histórico de continuidade](CONTINUITY.md) e [sete pedidos com referências visuais](design/NQ_REQUESTS_2026-11-03.md)
+**Última reconciliação operacional:** 03/12/2026 — [histórico de continuidade](CONTINUITY.md) e [sete pedidos com referências visuais](design/NQ_REQUESTS_2026-11-03.md)
 **Versão de referência:** consultar sempre [`version.json`](../version.json)
 **Arquivo anterior:** [`archive/ROADMAP_LEGACY_2026-08.md`](archive/ROADMAP_LEGACY_2026-08.md)
 
 Este documento controla direção, prioridade e critérios de conclusão. Ele não autoriza execução automática: cada frente precisa ser solicitada explicitamente pelo proprietário do produto.
 
 ## Estado operacional
+
+**Retomada em 03/12/2026.** O trabalho saiu do Codex e seguiu no Claude Code. Os rascunhos já substituídos foram fechados: #929 (16.65), #983 e #989 (Offline, publicados na 17.48), #995 (publicado na 17.51/17.52) e #1009 (17.63, substituído pela recriação da Câmara na 17.64). A questão de hemácias dismórficas do #1001 foi reaplicada na 17.67.
+
+**17.67 · Hemácias dismórficas.** A questão `6ca50d2d` ganhou o candidato A1 aprovado: mecanismo em duas etapas apresentado como hipótese, explicação limitada aos achados do ensaio e alternativas de extensão semelhante, com a referência primária de Rath et al. (1992). Parecer independente com veredito aprovada, evidência VERIFICADA, pendência NENHUMA e publicação LIBERADA. Identificador, gabarito e histórico preservados nos quatro modos. [Parecer](editorial/reviews/2026-12-01-hemacias-dismorficas/parecer-independente-A1.json).
+
+**17.66 · Troca de conta.** Uma sessão encerrada sem "Sair" (sessão expirada ou saída em outra aba) deixava a jornada protegida da conta anterior presa ao aparelho, e nenhuma outra conta conseguia entrar. Antes de preparar a nova conta, o jogo agora faz a mesma retirada do "Sair": a cópia da conta anterior fica guardada e volta intacta quando ela entrar de novo. Outra aba ainda ativa continua bloqueando a troca, com um aviso que diz o que fazer. [PR 1012](https://github.com/orlandobrunet-sketch/base-verification/pull/1012).
+
+**17.65 · Câmara por conta e retorno aos modos.** Contas com `app_metadata.chamber_all_cases` abrem os 20 casos da Câmara sem que isso conte como conclusão. A liberação foi ativada só na conta do proprietário. A legenda do mapa mostra apenas os estados presentes. A página de perguntas ganhou "Voltar aos modos de jogo", e a Jornada retoma a mesma questão. CI com 18 etapas aprovadas, e arquivos públicos idênticos ao merge. [PR 1011](https://github.com/orlandobrunet-sketch/base-verification/pull/1011).
+
+**17.64 · Jornada da Câmara.** O mapa termina nos portões da Câmara, e o último atendimento abre o santuário com os 40 flashcards de fisiologia. Os controles manuais de pausa de animação saíram da Câmara, da arena, dos prólogos e do epílogo, e os efeitos seguem a preferência de movimento do aparelho. [PR 1010](https://github.com/orlandobrunet-sketch/base-verification/pull/1010) · [Registro editorial dos flashcards](editorial/CHAMBER_CLINICAL_REVIEW_1764.md).
+
+**17.62 · Câmara como campanha.** A balança ganhou cena própria, e a chegada do paciente traz gasometria vertical e uma trilha de atos para rever correções. O desfecho reúne erros e consultas ao Grimório num painel único. [PR 1008](https://github.com/orlandobrunet-sketch/base-verification/pull/1008).
+
+**17.61 · Sessões de Estudo protegidas.** Os atalhos de Estudo livre, revisão agendada e Ponto Fraco deixam de substituir em silêncio uma sessão de Estudo salva. [PR 1007](https://github.com/orlandobrunet-sketch/base-verification/pull/1007).
+
+**17.57 a 17.60 · Sincronização entre aparelhos.** A primeira jornada passou a ser recuperada quando a nuvem só tinha o estado vazio inicial, inclusive gravado duas vezes, e quando a jornada vinha de um salvamento migrado. Um aparelho novo retoma a jornada confirmada sem escrita remota. O aviso de conflito ganhou painel opaco legível em telas estreitas. [PR 1002](https://github.com/orlandobrunet-sketch/base-verification/pull/1002) · [PR 1003](https://github.com/orlandobrunet-sketch/base-verification/pull/1003) · [PR 1004](https://github.com/orlandobrunet-sketch/base-verification/pull/1004) · [PR 1006](https://github.com/orlandobrunet-sketch/base-verification/pull/1006).
+
+**Próximo.** Validar a Câmara num celular físico (roteiro entregue ao proprietário em 03/12). As quatro decisões sobre as aberturas seguem abertas: som dos filmes dos heróis, celular sem filmes, arte final da vitória e o raio do filme do chefe. Depois disso, a revisão médica do banco continua em lotes.
 
 **Candidata 17.55.** A conferência das 35 superfícies reconcilia as entregas até a 17.53. A rodada também preserva a escolha do Portal enquanto o acesso carrega e posiciona o foco do resultado da Câmara depois que o laudo se recolhe no celular. Os 20 casos foram exercitados em duas larguras, somando 200 atos, 40 encerramentos e 38 avanços ao próximo caso. Os episódios históricos de Estudo e Aquaria seguem em observação. [Conferência das 35 superfícies](design/NQ_35_SUPERFICIES_CONFERENCIA_1753.md) · [Conferência da Câmara](design/NQ_CHAMBER_20_CASES_1753.md) · [Intermitências](design/NQ_INTERMITENCIAS_ESTUDO_1753.md).
 
