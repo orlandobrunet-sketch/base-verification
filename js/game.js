@@ -508,6 +508,23 @@
       return !_saveCleanupBlocked;
     }
     window._prepareProgressOwner = _prepareProgressOwner;
+    // Uma sessão encerrada sem "Sair" (expirou, ou saiu em outra aba) deixa a
+    // jornada protegida da conta anterior presa às fontes compartilhadas. Abrir
+    // a autoridade dessa conta repete a retirada do "Sair": a cópia dela fica
+    // guardada neste aparelho e a próxima conta entra limpa. Outra aba ainda
+    // ativa ou fontes divergentes continuam recusadas pela própria autoridade.
+    async function _retireUnclosedOwner(previous) {
+      if (!window.NQNormalAuthority?.peek?.({storage:localStorage,owner:previous}).exists ||
+          window.NQNormalAuthority.retiredSourcesMatch({storage:localStorage,owner:previous})) return;
+      const generation=_authSessionEpoch;
+      let instance=null;
+      try {
+        instance=window.NQNormalAuthority.create(_normalAuthorityOptions(previous,()=>previous));
+        await instance.bootstrap({archiveStaleLegacy:true});
+        if (generation===_authSessionEpoch && instance.writable) instance.retireLegacySources();
+      } catch (_) { /* clearLocalProgress mantém a recusa e explica o próximo passo. */ }
+      finally { await instance?.release(); }
+    }
     window._prepareProgressOwnerAsync = async function(owner) {
       const retryingLegacy = _legacyTabIssue?.owner === owner && _legacyTabIssue?.generation === _authSessionEpoch;
       if (window.NQ_DURABLE_PROGRESS === true && owner && owner === _currentSaveOwner() &&
@@ -518,6 +535,14 @@
       if (window.NQ_DURABLE_PROGRESS===true && !window._authLogoutPending && !window.NQNormalProgress &&
           window.NQNormalAuthority?.peek?.({storage:localStorage,owner:_currentSaveOwner()}).exists) {
         if (!await _ensureNormalAuthority()) return false;
+      }
+      const record=_canonicalSaveRecord();
+      const previous=authUser?.id || (typeof record?.saveOwner==='string' ? record.saveOwner : null);
+      if (window.NQ_DURABLE_PROGRESS===true && !window._authLogoutPending && !window.NQNormalProgress &&
+          previous && previous!==owner) {
+        const generation=_authSessionEpoch;
+        await _retireUnclosedOwner(previous);
+        if (generation!==_authSessionEpoch) return false;
       }
       return _prepareProgressOwner(owner);
     };
@@ -1722,6 +1747,13 @@
 
     let _normalAuthorityOpening = null;
     let _legacyTabIssue = null;
+    function _normalAuthorityOptions(owner, currentOwner) {
+      return {storage:localStorage,locks:navigator.locks,createAuthority:window.NQOwnerAuthority?.createAuthority,
+        owner,currentOwner,identityGeneration:()=>_authSessionEpoch,sourceEvents:window,newJourneyId:()=>crypto.randomUUID(),
+        validateReceipt:r=>r.phase==='earned'||_validDurableChestReward(r.reward),
+        validateSave:(save,owner)=>save.saveOwner===owner && !!save.character &&
+          (save.classBenefits ? _normalCharacterSaveValid(save,owner) : save.schemaVersion===7)};
+    }
     async function _ensureNormalAuthority() {
       if (window.NQ_DURABLE_PROGRESS!==true) return true;
       if (window.NQNormalProgress?.writable) return true;
@@ -1751,11 +1783,7 @@
       }
       if (!current()) return false;
       try {
-        const instance = window.NQNormalAuthority.create({storage:localStorage,locks:navigator.locks,
-          owner,currentOwner:_currentSaveOwner,identityGeneration:()=>_authSessionEpoch,sourceEvents:window,newJourneyId:()=>crypto.randomUUID(),
-          validateReceipt:r=>r.phase==='earned'||_validDurableChestReward(r.reward),
-          validateSave:(save,owner)=>save.saveOwner===owner && !!save.character &&
-            (save.classBenefits ? _normalCharacterSaveValid(save,owner) : save.schemaVersion===7)});
+        const instance = window.NQNormalAuthority.create(_normalAuthorityOptions(owner,_currentSaveOwner));
         await instance.bootstrap({archiveStaleLegacy: true});
         if (!current()) { await instance.release(); return false; }
         window.NQNormalProgress = instance;
@@ -1918,7 +1946,7 @@
       if (!isCharacterPilot() && !window.NQNormalProgress && reason==='logout' && window.NQ_DURABLE_PROGRESS===true &&
           window.NQNormalAuthority?.peek?.({storage:localStorage,owner}).exists &&
           !window.NQNormalAuthority.retiredSourcesMatch({storage:localStorage,owner})) {
-        _toast('O progresso protegido mudou. Retome a jornada antes de trocar de conta; nenhum dado foi apagado.', 'warning',6000);
+        _toast('A jornada da conta anterior ainda está aberta em outra aba. Feche as outras abas do NefroQuest e tente de novo; nenhum dado foi apagado.', 'warning',6000);
         return false;
       }
       const authorityOwnedSources=!isCharacterPilot() && (!!window.NQNormalProgress ||
