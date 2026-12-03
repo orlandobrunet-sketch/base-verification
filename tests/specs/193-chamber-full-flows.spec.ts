@@ -37,6 +37,9 @@ for(const patient of chamberCatalog)test(`all five authored acts complete once f
  }
  await expect(page.locator('.ab-summary-title')).toContainText('Diagnóstico Impecável');
  await expect(page.locator('.ab-summary-stats strong').first()).toHaveText('0');
+ const flashcards=page.locator('[data-ab-flashcards] .nqfc-deck');
+ await expect(flashcards.locator('summary')).toContainText('2 cartões');
+ await expect(flashcards.locator('.nqfc-question')).toHaveText(await page.evaluate(id=>(window as any).NQChamberClinicalReview.cases[id].cards[0].front,patient.id));
  const sources=page.locator('[data-ab-source-id]');await expect(sources.first()).toBeAttached();
  await expect(sources.first().locator('a')).toHaveAttribute('href',/^https:\/\//);
  if(patient.id==='aldric')await expect(page.locator('[data-ab-source-id="bicaricu2_2025"] a')).toHaveAttribute('href','https://jamanetwork.com/journals/jama/fullarticle/2840824');

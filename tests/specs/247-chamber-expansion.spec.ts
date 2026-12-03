@@ -103,7 +103,7 @@ test.describe('movimento normal', () => {
     expect(await progress(page)).toBe(before);
   });
 
-  test('ambiente se move, preferência pausa e fechar remove efeitos e observadores antigos', async ({ page }) => {
+  test('ambiente acompanha o sistema e fechar remove efeitos e observadores antigos', async ({ page }) => {
     await openChamber(page);
     const overlay = page.locator('#acidBaseOverlay'), light = page.locator('.abx-atmosphere-light');
     const before = await progress(page);
@@ -111,13 +111,9 @@ test.describe('movimento normal', () => {
     await expect(overlay).toHaveAttribute('data-abx-motion', 'running');
     await expect.poll(() => light.evaluate(element => element.getAnimations().some(animation =>
       animation instanceof CSSAnimation && animation.animationName.startsWith('abx-') && animation.playState === 'running'))).toBe(true);
-    await page.getByRole('button', { name: 'Preferências', exact: true }).click();
-    const toggle = page.locator('#mobileProfilePopup.open').getByRole('button', { name: 'Animações da Câmara', exact: true });
-    await toggle.focus(); await page.keyboard.press('Space');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(overlay).toHaveAttribute('data-abx-motion', 'paused');
     await expect.poll(() => light.evaluate(element => element.getAnimations().length)).toBe(0);
-    await page.keyboard.press('Escape');
     const retained = await overlay.elementHandle();
     await page.locator('[data-ab-close]').click();
     await expect(overlay).toHaveCount(0);
@@ -127,17 +123,16 @@ test.describe('movimento normal', () => {
       attributes: element.getAttributeNames().filter(name => name.startsWith('data-abx-')),
     }));
     expect(retired).toEqual({ connected: false, owned: 0, attributes: [] });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
       dispatchEvent(new Event('resize'));
       await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
     });
     expect(await retained!.evaluate(element => element.getAttributeNames().filter(name => name.startsWith('data-abx-')))).toEqual([]);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openChamber(page);
-    await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-abx-motion', 'paused');
-    await expect.poll(() => page.locator('.abx-atmosphere-light').evaluate(element => element.getAnimations().length)).toBe(0);
+    await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-abx-motion', 'running');
+    await expect.poll(() => page.locator('.abx-atmosphere-light').evaluate(element => element.getAnimations().length)).toBeGreaterThan(0);
     expect(await progress(page)).toBe(before);
   });
 

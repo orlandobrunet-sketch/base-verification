@@ -12,6 +12,7 @@ test.describe('Fundação 0 — Kit Lúmen Vivo', () => {
     await expect(page).toHaveTitle(/Fundação 0/);
     await expect(page.locator('body')).toHaveAttribute('data-nq-ui', 'lumen');
     await expect(page.locator('#foundationTitle')).toBeVisible();
+    await expect(page.locator('#motionToggle, .nql-motion-control')).toHaveCount(0);
 
     const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
       links.map((link) => (link as HTMLLinkElement).getAttribute('href') || '')
@@ -178,14 +179,19 @@ test.describe('Fundação 0 — Kit Lúmen Vivo', () => {
   test('respeita movimento reduzido sem perder estado', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.reload();
-    await expect(page.locator('body')).toHaveAttribute('data-motion', 'paused');
-    await expect(page.locator('#motionToggle')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('body')).not.toHaveAttribute('data-motion');
+    await expect(page.locator('#motionToggle, .nql-motion-control')).toHaveCount(0);
 
     const animation = await page.locator('.nql-conduit').evaluate((element) =>
       getComputedStyle(element, '::before').animationName
     );
     expect(animation).toBe('none');
     await expect(page.locator('#calibratorTitle')).toBeVisible();
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(() => page.locator('.nql-conduit').evaluate((element) =>
+      getComputedStyle(element, '::before').animationName
+    )).toBe('nql-current');
   });
 
   test('permanece legível em cores forçadas', async ({ page }) => {

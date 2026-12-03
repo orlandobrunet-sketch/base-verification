@@ -49,11 +49,19 @@ for(const[width,height]of[[1159,684],[1280,720],[1857,721]])test(`card keeps its
 for(const[width,height]of[[1159,684],[1920,1080]])test(`compact hub/opening and stable question frames ${width}x${height}`,async({page})=>{
  await prepare(page,width,height);const compact=[];
  for(const name of[`Casos clínicos (${chamberCatalog.length})`,'Visão geral',`Casos clínicos (${chamberCatalog.length})`]){await page.getByRole('tab',{name,exact:true}).click();compact.push(await cardBox(page));await fits(page);await compactGap(page);}
- await openChamberCase(page,'aldric');compact.push(await cardBox(page));await continuous(page,'[data-ab-start-acts]');await compactGap(page);
+ await openChamberCase(page,'aldric');const arrival=await cardBox(page);await continuous(page,'[data-ab-start-acts]');await compactGap(page);
  await page.locator('[data-ab-start-acts]').click();const boxes=[];
  for(const name of['Exames','História','Exames']){await page.getByRole('tab',{name,exact:true}).click();boxes.push(await cardBox(page));await fits(page);}
  for(const b of boxes)b.forEach((v,i)=>expect(Math.abs(v-boxes[0][i])).toBeLessThanOrEqual(1));
- for(const b of compact){expect(Math.abs(b[0]-boxes[0][0])).toBeLessThanOrEqual(1);expect(Math.abs(b[2]-boxes[0][2])).toBeLessThanOrEqual(1);}
+ // The atlas uses a wider canvas; all its tabs keep the same horizontal frame.
+ for(const b of compact){
+   expect(Math.abs(b[0]-compact[0][0])).toBeLessThanOrEqual(1);
+   expect(Math.abs(b[2]-compact[0][2])).toBeLessThanOrEqual(1);
+   expect(b[0]).toBeGreaterThanOrEqual(-1);
+   expect(b[0]+b[2]).toBeLessThanOrEqual(width+1);
+   expect(b[2]).toBeGreaterThanOrEqual(arrival[2]-1);
+ }
+ for(const i of [0,2])expect(Math.abs(arrival[i]-boxes[0][i])).toBeLessThanOrEqual(1);
  const frame=Math.min(height-20,760);expect(Math.abs(boxes[0][3]-frame)).toBeLessThanOrEqual(1);expect(Math.abs(boxes[0][1]-Math.max(12,(height-frame)/2))).toBeLessThanOrEqual(1);
 });
 async function compactGap(page:Page){const gap=await page.locator('.ab-card').evaluate(e=>{const bottom=Math.max(...[...e.querySelectorAll('.ab-scroll *')].map(n=>n.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>b.bottom));return e.getBoundingClientRect().bottom-bottom;});expect(gap).toBeLessThan(40);}

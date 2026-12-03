@@ -1,0 +1,187 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import type { Server } from 'node:http';
+import { chamberCatalog } from '../helpers/chamber-catalog';
+
+const { createLocalServer } = require('../helpers/local-static-server.cjs');
+let server: Server;
+let origin: string;
+const progress = (page: Page) => page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
+const map = (page: Page) => page.getByRole('navigation', { name: 'Mapa dos casos', exact: true });
+
+async function expectWholeMarker(marker: Locator) {
+  // Percent-positioned pins have fractional CSS coordinates. Intersection
+  // ratios round differently across Linux Chrome and mobile emulation.
+  await expect.poll(() => marker.evaluate(node => new Promise<boolean>(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      observer.disconnect();
+      const box = entry.boundingClientRect, intersection = entry.intersectionRect;
+      const pixel = 1 / devicePixelRatio;
+      resolve(entry.isIntersecting && box.width >= 44 && box.height >= 44 &&
+        intersection.width >= box.width - pixel && intersection.height >= box.height - pixel);
+    });
+    observer.observe(node);
+  }))).toBe(true);
+}
+
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+
+test.beforeAll(async () => {
+  server = createLocalServer();
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Local Chamber server has no port');
+  origin = `http://127.0.0.1:${address.port}`;
+});
+
+test.afterAll(async () => {
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+});
+
+test.beforeEach(async ({ page, context }) => {
+  await context.route('**/*', route => {
+    const request = route.request();
+    return request.method() === 'GET' && new URL(request.url()).origin === origin
+      && request.resourceType() !== 'media' ? route.continue() : route.abort();
+  });
+  await context.routeWebSocket('**/*', socket => socket.close());
+  await page.goto(origin + '/jogar/', { waitUntil: 'load' });
+  await page.locator('[data-portal-route="guest"]').click();
+  await page.locator('[data-atrium-route="modes"]').click();
+  await page.locator('[data-mode-route="balance"]:visible').click();
+  await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
+});
+
+async function finishWithoutInterpreting(page: Page) {
+  await page.locator('[data-ab-start-acts]').click();
+  for (let step = 0; step < 10 && !await page.locator('.ab-summary-view').count(); step++) {
+    if (await page.locator('[data-ab-pick]:not(:disabled)').count()) await page.locator('[data-ab-pick]:not(:disabled)').first().click();
+    else if (await page.locator('#abNumInput:not(:disabled)').count()) {
+      await page.locator('#abNumInput').fill('0');
+      await page.locator('[data-ab-num-submit]').click();
+    } else {
+      await page.locator('[data-ab-card-id]').first().click();
+      await page.locator('[data-ab-cards-submit]').click();
+    }
+    await page.locator('.ab-next').click();
+  }
+  await expect(page.locator('.ab-summary-title')).toBeFocused();
+}
+
+test('mapa inspeciona etapas bloqueadas sem iniciar casos e devolve o foco após reflow', async ({ page }) => {
+  const before = await progress(page);
+  const campaign = map(page);
+  await expect(campaign).toBeVisible();
+  await expect(campaign.locator('.ab-campaign-node')).toHaveCount(20);
+  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(1);
+  const first = campaign.locator('[data-ab-map-case="aldric"]');
+  await expect(first).toBeEnabled();
+  await expect(first).toHaveAttribute('aria-current', 'step');
+  const locked = campaign.locator('button.ab-campaign-node[data-ab-route-locked]');
+  await expect(locked).toHaveCount(19);
+  await expect(locked.locator('[data-ab-map-case]')).toHaveCount(0);
+  expect(await locked.evaluateAll(nodes => nodes.every(node => !node.hasAttribute('data-ab-map-case')))).toBe(true);
+  const details = page.locator('#abLockedDestination');
+  await expect(details).toHaveCount(1);
+  await expect(details).toBeHidden();
+  const blockedMara = campaign.locator('[data-ab-route-locked="mara"]');
+  await blockedMara.focus();
+  await page.keyboard.press('Enter');
+  await expect(details).toBeVisible();
+  await expect(blockedMara).toHaveAttribute('aria-expanded', 'true');
+  await expect(details).toContainText(chamberCatalog[1].title);
+  await expect(details).toContainText(chamberCatalog[1].character);
+  await expect(details).toContainText(chamberCatalog[0].title);
+  await expect(page.locator('[data-ab-start-acts]')).toHaveCount(0);
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'hub');
+  expect(await progress(page)).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(blockedMara).toHaveAttribute('aria-expanded', 'false');
+  await expect(blockedMara).toBeFocused();
+  const blockedTheron = campaign.locator('[data-ab-route-locked="theron"]');
+  await blockedTheron.click();
+  await expect(details).toHaveCount(1);
+  await expect(details).toBeVisible();
+  await expect(details).toContainText(chamberCatalog[2].title);
+  await expect(details).toContainText(chamberCatalog[1].title);
+  await details.locator('[data-ab-route-close]').press('Enter');
+  await expect(details).toBeHidden();
+  await expect(blockedTheron).toBeFocused();
+  await expect(blockedTheron).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'hub');
+  expect(await progress(page)).toBe(before);
+
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'aldric');
+  await expect(page.locator('.ab-context .ab-title')).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  await expect(first).toBeFocused();
+  await expectWholeMarker(first);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => document.documentElement.style.fontSize = '16px');
+  await expect(first).toBeFocused();
+  await expectWholeMarker(first);
+  expect(await progress(page)).toBe(before);
+});
+
+test('conclusão libera o próximo marcador e replay retorna ao mesmo caso sem alterar progresso', async ({ page }) => {
+  await map(page).locator('[data-ab-map-case="aldric"]').click();
+  await finishWithoutInterpreting(page);
+  const completed = await progress(page);
+  expect(JSON.parse(completed!).completed).toEqual(['aldric']);
+  await expect(page.locator('[data-ab-continue-case="mara"]')).toBeEnabled();
+  await page.locator('[data-ab-replay]').click();
+  await expect(page.locator('.ab-context .ab-title')).toBeFocused();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'aldric');
+  expect(await progress(page)).toBe(completed);
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+
+  const campaign = map(page);
+  const original = campaign.locator('[data-ab-map-case="aldric"]');
+  await expect(original).toBeFocused();
+  await expectWholeMarker(original);
+  await expect(campaign.locator('.ab-campaign-node')).toHaveCount(20);
+  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(2);
+  await expect(campaign.locator('[aria-current="step"]')).toHaveAttribute('data-ab-map-case', 'mara');
+  await expect(campaign.locator('[data-ab-map-case="theron"]')).toHaveCount(0);
+  const next = page.locator('[data-ab-next="mara"]:visible');
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'mara');
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect(await progress(page)).toBe(completed);
+});
+
+test('destino final explica o requisito e as dicas acompanham mouse e teclado', async ({ page, isMobile }) => {
+  const campaign = map(page);
+  const origin = campaign.locator('[data-ab-map-case="aldric"]');
+  const gate = campaign.locator('[data-ab-sanctuary]');
+  const hint = campaign.locator('.ab-map-hint');
+  const before = await progress(page);
+  if (!isMobile) {
+    await origin.hover();
+    await expect(hint).toContainText(chamberCatalog[0].title);
+    await expect(hint).toContainText(chamberCatalog[0].character);
+    await hint.hover();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(hint).toBeHidden();
+    await page.locator('#abHubNextTitle').hover();
+  }
+  await origin.focus();
+  await page.keyboard.press('Tab');
+  await expect(hint).toContainText(chamberCatalog[1].title);
+  await expect(hint).toBeVisible();
+  await gate.click();
+  await expect(page.locator('#abLockedDestination')).toContainText('Conclua os 20 atendimentos');
+  await expect(page.locator('#abLockedDestination')).toBeFocused();
+  await expect(page.locator('[data-ab-sanctuary-map]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(gate).toBeFocused();
+  expect(await progress(page)).toBe(before);
+});

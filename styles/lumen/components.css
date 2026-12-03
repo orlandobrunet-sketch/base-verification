@@ -133,7 +133,7 @@ body[data-nq-ui="lumen"]::before {
 
 .nql-topbar__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: 4.5rem;
   align-items: center;
   gap: var(--nql-space-6);
@@ -174,10 +174,6 @@ body[data-nq-ui="lumen"]::before {
 .nql-build-mark strong {
   color: var(--nql-lumen);
   font-weight: 500;
-}
-
-.nql-motion-control {
-  min-width: 9.5rem;
 }
 
 .nql-hero {
@@ -1292,14 +1288,13 @@ body[data-nq-ui="lumen"]:has(.nql-dialog[open]) {
 
 @media (max-width: 45rem) {
   .nql-topbar__inner {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 4rem;
     gap: var(--nql-space-3);
   }
 
   .nql-build-mark { display: none; }
   .nql-brand { font-size: 1.25rem; }
-  .nql-motion-control { min-width: 0; }
 
   .nql-hero {
     gap: var(--nql-space-10);

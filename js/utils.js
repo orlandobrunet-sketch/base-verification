@@ -349,42 +349,30 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
 
     // ── Modo Leitura (acessibilidade) ─────────────────────────────────────
     const READING_MODE_KEY = 'nefroquest-reading-mode';
-    const _preferenceHelpObserved = new WeakSet();
     function _syncPreferenceHelpers() {
-      document.querySelectorAll('.profile-popup [data-action="toggleReadingMode"], .profile-popup [data-action="toggleChamberMotion"]').forEach(button => {
-        const reading = button.dataset.action === 'toggleReadingMode';
-        const key = reading ? 'reading' : 'motion';
+      document.querySelectorAll('.profile-popup [data-action="toggleReadingMode"]').forEach(button => {
         let help = button.nextElementSibling;
-        if (!help || help.dataset.nqPreferenceHelp !== key) {
+        if (help?.dataset.nqPreferenceHelp !== 'reading') {
           help = document.createElement('div');
           help.className = 'nql-preference-help';
-          help.dataset.nqPreferenceHelp = key;
+          help.dataset.nqPreferenceHelp = 'reading';
           const state = document.createElement('p');
           state.className = 'nql-preference-state';
-          state.dataset.nqPreferenceState = key;
-          help.appendChild(state);
-          if (reading) {
-            const preview = document.createElement('details');
-            preview.className = 'nql-reading-preview';
-            const summary = document.createElement('summary');
-            summary.textContent = 'Ver prévia de leitura';
-            const sample = document.createElement('p');
-            sample.textContent = 'Leia com calma. O texto acompanha o modo escolhido.';
-            preview.append(summary, sample);
-            help.appendChild(preview);
-          }
+          state.dataset.nqPreferenceState = 'reading';
+          const preview = document.createElement('details');
+          preview.className = 'nql-reading-preview';
+          const summary = document.createElement('summary');
+          summary.textContent = 'Ver prévia de leitura';
+          const sample = document.createElement('p');
+          sample.textContent = 'Leia com calma. O texto acompanha o modo escolhido.';
+          preview.append(summary, sample);
+          help.append(state, preview);
           button.insertAdjacentElement('afterend', help);
         }
         const state = help.querySelector('[data-nq-preference-state]');
-        const text = reading
-          ? document.body.classList.contains('reading-mode') ? 'Aplicado: texto maior e mais contraste.' : 'Aplicado: leitura padrão.'
-          : button.disabled ? 'Aplicado: movimento reduzido pelo sistema.'
-          : button.getAttribute('aria-pressed') === 'true' ? 'Aplicado: animações da Câmara ativas.' : 'Aplicado: animações da Câmara pausadas.';
+        const text = document.body.classList.contains('reading-mode')
+          ? 'Aplicado: texto maior e mais contraste.' : 'Aplicado: leitura padrão.';
         if (state.textContent !== text) state.textContent = text;
-        if (!reading && !_preferenceHelpObserved.has(button)) {
-          _preferenceHelpObserved.add(button);
-          new MutationObserver(_syncPreferenceHelpers).observe(button, {attributes:true, attributeFilter:['aria-pressed', 'disabled']});
-        }
       });
     }
     document.addEventListener('nq:header-open', event => {

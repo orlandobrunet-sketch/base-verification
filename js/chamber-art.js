@@ -97,14 +97,16 @@
     mireth: 'assets/chamber/scenes/mireth.webp'
   };
   const chamberScene = 'assets/scenes/chamber-balance-still.webp';
+  const campaignScene = 'assets/scenes/chamber-campaign.webp';
   const scenes = Object.freeze(Object.fromEntries(Object.keys(authored).map(id => [id,
     Object.freeze({ id, src: approvedScenes[id] || null, approved: !!approvedScenes[id] })
   ])));
   function sceneHTML(id) {
     const entry = Object.prototype.hasOwnProperty.call(scenes, id) ? scenes[id] : null;
     const specific = entry?.approved && entry.src === `assets/chamber/scenes/${id}.webp`;
-    const source = specific ? entry.src : chamberScene;
-    return `<figure class="ab-scene ${id ? 'ab-case-scene' : 'ab-lab'}" data-ab-lab data-motion="paused"${id ? ` data-ab-case-scene="${escape(id)}"` : ''} data-ab-scene-source="${specific ? 'case' : 'chamber'}" aria-hidden="true">
+    const source = specific ? entry.src : id ? chamberScene : campaignScene;
+    const sourceType = specific ? 'case' : id ? 'chamber' : 'campaign';
+    return `<figure class="ab-scene ${id ? 'ab-case-scene' : 'ab-lab'}" data-ab-lab data-motion="paused"${id ? ` data-ab-case-scene="${escape(id)}"` : ''} data-ab-scene-source="${sourceType}" aria-hidden="true">
       <img class="ab-scene-image${id ? '' : ' ab-lab-art'}" data-ab-scene-image src="${escape(source)}" alt="" width="1280" height="720" decoding="async">
       <span class="ab-scene-light ab-scene-light--cyan"></span><span class="ab-scene-light ab-scene-light--amber"></span>
     </figure>`;
@@ -127,27 +129,8 @@
   }
 
   // Presentation only: no clinical values, rewards or progress are animated.
-  const motionKey = 'nq-chamber-motion-paused';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let motion = null, motionPaused = false;
-  try { motionPaused = localStorage.getItem(motionKey) === 'true'; } catch {}
-  function syncMotionControls() {
-    const selector = '[data-action="toggleChamberMotion"]';
-    const controls = [...document.querySelectorAll(selector),
-      ...(document.getElementById('profilePopupItems')?.content.querySelectorAll(selector) || [])];
-    controls.forEach(button => {
-      button.disabled = reducedMotion.matches;
-      button.setAttribute('aria-pressed', String(!motionPaused && !reducedMotion.matches));
-      button.title = reducedMotion.matches ? 'Movimento reduzido nas preferências do sistema' : '';
-    });
-  }
-  function toggleMotion() {
-    if (reducedMotion.matches) return false;
-    motionPaused = !motionPaused;
-    try { localStorage.setItem(motionKey, String(motionPaused)); } catch {}
-    motion?.update(); syncMotionControls();
-    return !motionPaused;
-  }
+  let motion = null;
   function unmountMotion() {
     if (!motion) return;
     motion.art.dataset.motion = 'paused';
@@ -156,14 +139,11 @@
   function mountMotion(overlay) {
     const art = overlay.querySelector('[data-ab-lab]');
     if (motion?.art === art && art?.isConnected) { motion.update(); return; }
-    overlay.toggleAttribute('data-ab-motion-paused', motionPaused);
     unmountMotion(); if (!art) return;
     const abort = new AbortController();
     let visible = false;
     const update = () => {
-      art.dataset.motion = !motionPaused && !reducedMotion.matches && visible && !document.hidden ? 'running' : 'paused';
-      overlay.toggleAttribute('data-ab-motion-paused', motionPaused);
-      syncMotionControls();
+      art.dataset.motion = !reducedMotion.matches && visible && !document.hidden ? 'running' : 'paused';
     };
     const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); });
     motion = { art, abort, observer, update };
@@ -171,15 +151,6 @@
     reducedMotion.addEventListener('change', update, {signal:abort.signal});
     observer.observe(art); update();
   }
-  reducedMotion.addEventListener('change', syncMotionControls);
-  addEventListener('storage', event => {
-    if (event.key !== motionKey && event.key !== null) return;
-    try { motionPaused = localStorage.getItem(motionKey) === 'true'; } catch {}
-    motion?.update(); syncMotionControls();
-  });
-  document.addEventListener('DOMContentLoaded', syncMotionControls, {once:true});
-  syncMotionControls();
-  window.toggleChamberMotion = toggleMotion;
   window.NQChamberMotion = Object.freeze({mount:mountMotion,unmount:unmountMotion});
 
   window.NQChamberArt = Object.freeze({ portraits, portraitHTML, hydrate, scenes, sceneHTML, hydrateScenes });

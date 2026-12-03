@@ -224,17 +224,18 @@ test('reading preview and applied state remain in the same menu without extra an
   await page.reload({waitUntil: 'domcontentloaded'}); await expect(page.locator('body')).toHaveClass(/reading-mode/);
   const reopened = await preferenceMenu(page); await expect(reopened.locator('[data-nq-preference-state="reading"]')).toHaveText('Aplicado: texto maior e mais contraste.');
 });
-test('motion state follows its existing control and system reduction, preserving the stored choice', async ({page}) => {
+test('preferences keep reading and reminders without a manual animation switch', async ({page}) => {
   await enter(page); const before = await progress(page), menu = await preferenceMenu(page);
-  const button = menu.locator('[data-action="toggleChamberMotion"]'), state = menu.locator('[data-nq-preference-state="motion"]');
-  await expect(state).toHaveText('Aplicado: animações da Câmara ativas.');
-  await button.click(); await expect(state).toHaveText('Aplicado: animações da Câmara pausadas.');
-  expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
-  await page.emulateMedia({reducedMotion: 'reduce'}); await expect(button).toBeDisabled();
-  await expect(state).toHaveText('Aplicado: movimento reduzido pelo sistema.');
-  expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
-  await page.emulateMedia({reducedMotion: 'no-preference'}); await expect(button).toBeEnabled();
-  await expect(state).toHaveText('Aplicado: animações da Câmara pausadas.');
+  const animation = menu.locator('[data-action="toggleChamberMotion"], [data-nq-preference-state="motion"]');
+  const reading = menu.locator('[data-action="toggleReadingMode"]');
+  const reminders = menu.locator('[data-action="toggleStudyReminders"]');
+  await expect(animation).toHaveCount(0);
+  await expect(reading).toBeEnabled();
+  await expect(reminders).toBeVisible();
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(animation).toHaveCount(0);
+  await expect(reading).toBeEnabled();
+  await expect(reminders).toBeVisible();
   expect(await progress(page)).toEqual(before);
 });
 
@@ -242,19 +243,18 @@ test('preferences remain reachable in their native scroller at320px and32px root
   await page.setViewportSize({width: 320, height: 568});
   await page.addInitScript(() => {
     localStorage.setItem('nefroquest-reading-mode', '0');
-    localStorage.setItem('nq-chamber-motion-paused', 'false');
   });
   await enter(page);
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
   const before = await progress(page);
   const preferences = () => page.evaluate(() => {
-    const keys = [...new Set([...(window as any).NQ_DEVICE_KEYS, 'nefroquest-reading-mode', 'nq-chamber-motion-paused'])] as string[];
+    const keys = [...new Set([...(window as any).NQ_DEVICE_KEYS, 'nefroquest-reading-mode'])] as string[];
     return Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)]));
   });
   const savedPreferences = await preferences(), menu = await preferenceMenu(page);
   const initialMenuBounds = await assertPreferenceViewport(page, true);
-  const reading = menu.locator('[data-action="toggleReadingMode"]'), motion = menu.locator('[data-action="toggleChamberMotion"]');
+  const reading = menu.locator('[data-action="toggleReadingMode"]');
   const preview = menu.locator('.nql-reading-preview'), summary = preview.locator('summary');
   await summary.scrollIntoViewIfNeeded(); await summary.focus(); await page.keyboard.press('Space');
   await expect(preview).toHaveAttribute('open', '');
@@ -263,7 +263,7 @@ test('preferences remain reachable in their native scroller at320px and32px root
   await assertPreferenceViewport(page);
   expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
   expect(['auto', 'scroll']).toContain(scroller.overflowY);
-  for (const control of [reading, motion, summary]) {
+  for (const control of [reading, summary]) {
     await control.scrollIntoViewIfNeeded(); await control.focus(); await expect(control).toBeFocused();
     const geometry = await control.evaluate(element => {const b = element.getBoundingClientRect(); return {height:b.height,hit:element.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};});
     expect(geometry.height).toBeGreaterThanOrEqual(44); expect(geometry.hit).toBe(true);
@@ -275,9 +275,6 @@ test('preferences remain reachable in their native scroller at320px and32px root
   await expect(menu.locator('[data-nq-preference-state="reading"]')).toHaveText('Aplicado: texto maior e mais contraste.');
   await expect(reading).toBeFocused(); await expect(preview).toHaveAttribute('open', '');
   await page.keyboard.press('Space'); await expect(reading).toHaveAttribute('aria-pressed', 'false');
-  await motion.scrollIntoViewIfNeeded(); await motion.focus(); await page.keyboard.press('Space');
-  await expect(menu.locator('[data-nq-preference-state="motion"]')).toHaveText('Aplicado: animações da Câmara pausadas.');
-  await page.keyboard.press('Space'); await expect(motion).toHaveAttribute('aria-pressed', 'true');
   const widths = await page.evaluate(() => ({document:document.documentElement.scrollWidth-innerWidth,
     menu:document.getElementById('welcomeProfilePopup')!.scrollWidth-document.getElementById('welcomeProfilePopup')!.clientWidth}));
   expect(widths.document).toBeLessThanOrEqual(1); expect(widths.menu).toBeLessThanOrEqual(1);
