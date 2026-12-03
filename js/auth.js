@@ -61,11 +61,13 @@
       return true;
     }
     function _setAuthSessionUser(user) {
-      const ownerChanged = (authUser?.id || null) !== (user?.id || null);
+      const previous = authUser;
+      const ownerChanged = (previous?.id || null) !== (user?.id || null);
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged) window._closeAccountOnOwnerChange?.();
       if (ownerChanged) window._resetCloudSync?.();
+      window._refreshChamberAccess?.(previous, user);
     }
     function _showSignedOutPortal() {
       document.getElementById('welcomeScreen')?.classList.add('hidden');

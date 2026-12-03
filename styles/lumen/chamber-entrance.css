@@ -121,9 +121,13 @@
 .ab-atlas-key { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
 .ab-atlas-key ul { display: flex; flex-wrap: wrap; gap: 5px 14px; list-style: none; margin: 0; padding: 0; color: #e8ddc8; font: 500 .8rem/1.5 var(--nql-font-body,sans-serif); }
 .ab-atlas-key li { display: inline-flex; align-items: center; gap: 5px; }
-.ab-atlas-key li::before { content: ""; display: inline-block; width: .58em; height: .58em; border: 1px solid #d3c3a0; border-radius: 50%; background: #13262b; }
-.ab-atlas-key .ab-key-next::before { background: #edcf85; border-radius: 12%; transform: rotate(45deg); }
-.ab-atlas-key .ab-key-done::before { border: 2px solid #a0ead2; background: #153d35; }
+.ab-atlas-key li::before { content: ""; display: inline-block; box-sizing: border-box; flex: none; width: .85em; height: .85em; border: 1px solid #d3c3a0; border-radius: 50%; background: #13262b; }
+.ab-atlas-key .is-next::before { background: #edcf85; border-radius: 12%; transform: rotate(45deg); }
+.ab-atlas-key .is-complete::before { border: 2px solid #a0ead2; background: #153d35; }
+.ab-atlas-key .is-available::before, .is-available .ab-campaign-node::before {
+  border: 2px solid #b5e8f2; border-radius: 30%; background: #225465;
+}
+.ab-atlas-key .is-locked::before, .is-locked .ab-campaign-node::before { border-style: dashed; }
 .ab-atlas-land { position: relative; height: clamp(180px,17cqw,290px); }
 .ab-atlas-route, .ab-campaign-track { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; list-style: none; }
 .ab-atlas-route { pointer-events: none; overflow: visible; }
@@ -144,7 +148,7 @@
   border: 1px solid #c1b38b; border-radius: 50%; background: #13262b; box-shadow: 0 1px 6px #000a; }
 button.ab-campaign-node { cursor: pointer; }
 .is-complete .ab-campaign-node::before { background: #153d35; border: 2px solid #a0ead2; }
-.is-available .ab-campaign-node::before { border-color: #ace0ed; }
+.is-available .ab-campaign-node { color: #f2fdff; }
 .is-next .ab-campaign-node { color: #201a0e; }
 .is-next .ab-campaign-node::before { inset: 3px; border: 2px solid #ffecb2; border-radius: 32% 50% 38% 50%; transform: rotate(45deg); background: #e4c077; }
 .is-next .ab-campaign-node::after { content: ""; position: absolute; inset: -3px; border: 1px solid #ffe7a7; border-radius: 50%; pointer-events: none; }

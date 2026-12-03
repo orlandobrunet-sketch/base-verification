@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Server } from 'node:http';
 import { chamberCatalog } from '../helpers/chamber-catalog';
+import { openChamberCase } from '../helpers/chamber';
 
 const { createLocalServer } = require('../helpers/local-static-server.cjs');
 let server: Server;
@@ -46,10 +47,19 @@ test.beforeEach(async ({ page, context }) => {
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
+});
+
+async function enterChamber(page: Page) {
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="balance"]:visible').click();
   await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
-});
+}
+
+async function setSession(page: Page, app: Record<string, unknown>, user: Record<string, unknown> = {}) {
+  await page.evaluate(({ app, user }) => {
+    (window as any).authUser = { id: 'chamber-access-test', app_metadata: app, user_metadata: user };
+  }, { app, user });
+}
 
 async function finishWithoutInterpreting(page: Page) {
   await page.locator('[data-ab-start-acts]').click();
@@ -68,6 +78,7 @@ async function finishWithoutInterpreting(page: Page) {
 }
 
 test('mapa inspeciona etapas bloqueadas sem iniciar casos e devolve o foco após reflow', async ({ page }) => {
+  await enterChamber(page);
   const before = await progress(page);
   const campaign = map(page);
   await expect(campaign).toBeVisible();
@@ -128,6 +139,7 @@ test('mapa inspeciona etapas bloqueadas sem iniciar casos e devolve o foco após
 });
 
 test('conclusão libera o próximo marcador e replay retorna ao mesmo caso sem alterar progresso', async ({ page }) => {
+  await enterChamber(page);
   await map(page).locator('[data-ab-map-case="aldric"]').click();
   await finishWithoutInterpreting(page);
   const completed = await progress(page);
@@ -158,6 +170,7 @@ test('conclusão libera o próximo marcador e replay retorna ao mesmo caso sem a
 });
 
 test('destino final explica o requisito e as dicas acompanham mouse e teclado', async ({ page, isMobile }) => {
+  await enterChamber(page);
   const campaign = map(page);
   const origin = campaign.locator('[data-ab-map-case="aldric"]');
   const gate = campaign.locator('[data-ab-sanctuary]');
@@ -183,5 +196,69 @@ test('destino final explica o requisito e as dicas acompanham mouse e teclado', 
   await expect(page.locator('[data-ab-sanctuary-map]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(gate).toBeFocused();
+  expect(await progress(page)).toBe(before);
+});
+
+test('permissão individual abre os 20 casos no mapa e no catálogo sem conceder conclusões', async ({ page }) => {
+  await setSession(page, { chamber_all_cases: true });
+  const before = await progress(page);
+  await enterChamber(page);
+  const campaign = map(page);
+  const legend = campaign.getByRole('list', { name: 'Legenda dos casos' });
+  await expect(campaign.locator('[data-ab-map-case]')).toHaveCount(20);
+  await expect(legend.getByText('Disponível', { exact: true })).toBeVisible();
+  await expect(legend.getByText('Bloqueado', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('progressbar', { name: 'Casos concluídos' })).toHaveAttribute('value', '0');
+
+  const last = campaign.getByRole('button', { name: /Caso XX .*Mireth.*Disponível/ });
+  await last.click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'mireth');
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  await expect(last).toBeFocused();
+  await campaign.locator('[data-ab-sanctuary]').click();
+  await expect(page.locator('#abLockedDestination')).toContainText('Conclua os 20 atendimentos');
+  await page.locator('[data-ab-route-close]').click();
+
+  await expect(page.locator('.ab-grid button[data-ab-case]:enabled')).toHaveCount(20);
+  await openChamberCase(page, 'mireth');
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'mireth');
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  expect(await progress(page)).toBe(before);
+});
+
+const sequentialSessions = [
+  { name: 'conta comum', app: {} },
+  { name: 'Premium', app: { premium: true } },
+  { name: 'outro administrador', app: { is_admin: true } },
+  { name: 'preferência editável', app: {}, user: { chamber_all_cases: true } },
+  { name: 'permissão em texto', app: { chamber_all_cases: 'true' } },
+];
+
+for (const session of sequentialSessions) {
+  test(`sequência de casos permanece para ${session.name}`, async ({ page }) => {
+    await setSession(page, session.app, session.user);
+    await enterChamber(page);
+    const campaign = map(page);
+    await expect(campaign.locator('[data-ab-map-case]')).toHaveCount(1);
+    await expect(campaign.locator('[data-ab-map-case="aldric"]')).toHaveAttribute('aria-current', 'step');
+    await expect(campaign.locator('[data-ab-route-locked="mireth"]')).toHaveAccessibleName(/Bloqueado/);
+    await expect(campaign.getByRole('list', { name: 'Legenda dos casos' }).getByText('Bloqueado', { exact: true })).toBeVisible();
+    await expect(page.locator('.ab-grid button:disabled')).toHaveCount(19);
+  });
+}
+
+test('a sessão atualiza o mapa aberto e a saída encerra o caso privativo', async ({ page }) => {
+  await setSession(page, {});
+  await enterChamber(page);
+  const before = await progress(page);
+  await setSession(page, { chamber_all_cases: true });
+  await expect(map(page).locator('[data-ab-map-case]')).toHaveCount(20);
+  await map(page).locator('[data-ab-map-case="mireth"]').click();
+  await setSession(page, {});
+  await expect(map(page).locator('[data-ab-map-case]')).toHaveCount(1);
+  await setSession(page, { chamber_all_cases: true });
+  await map(page).locator('[data-ab-map-case="mireth"]').click();
+  await page.evaluate(() => { (window as any).authUser = null; });
+  await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
   expect(await progress(page)).toBe(before);
 });

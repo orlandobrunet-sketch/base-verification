@@ -209,6 +209,34 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lu
   padding: .35rem 0 1.5rem;
 }
 
+#mainApp .nql-journey-modes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: 1rem;
+  padding: .55rem .9rem;
+  border: 1px solid var(--nql-line, #526473);
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--nql-cyan, #a9dce0);
+  font: inherit;
+  cursor: pointer;
+  scroll-margin-block: 5rem 10rem;
+}
+#mainApp .nql-journey-modes:hover,
+#mainApp .nql-journey-modes:focus-visible {
+  border-color: currentColor;
+  background: rgba(120, 189, 197, .1);
+}
+#mainApp .nql-journey-modes svg { flex: none; }
+
+@media (max-width: 768px) {
+  #mainApp .nql-journey-modes { width: 100%; }
+}
+
 /* ── Personagem: card translúcido e equipamentos alinhados ───────── */
 
 body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lumen"] .nql-loadout-shell {
