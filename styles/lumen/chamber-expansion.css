@@ -19,7 +19,7 @@
 .nq-chamber-expansion .abx-atmosphere { position: absolute; z-index: 0; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .nq-chamber-expansion .abx-world { position: absolute; inset: -18px; transform: translate3d(var(--abx-depth-x, 0px), var(--abx-depth-y, 0px), 0); transition: transform .8s cubic-bezier(.2,.65,.3,1); }
 .nq-chamber-expansion .abx-world-art { position: absolute; inset: -3%; background-size: cover; background-position: 65% 35%; opacity: .13; mask-image: linear-gradient(90deg, #000 0, #0009 55%, transparent 100%); }
-.nq-chamber-expansion[data-abx-stage="intro"] .abx-world-art { opacity: .08; }
+.nq-chamber-expansion[data-abx-stage="intro"] .abx-world-art { display: none; }
 .nq-chamber-expansion[data-abx-stage="result"] .abx-world-art { opacity: .2; }
 .nq-chamber-expansion[data-abx-stage="catalogue"] .abx-world { display: none; }
 .nq-chamber-expansion .abx-atmosphere-light { position: absolute; inset: -15%; opacity: .17; background: radial-gradient(ellipse at 80% 15%, #9de0e533, transparent 50%), radial-gradient(ellipse at 10% 90%, #e3c9892b, transparent 45%); }
@@ -31,69 +31,135 @@
 .nq-chamber-expansion :is(.ab-ornament,.ab-act-count) { color: var(--abx-gold); }
 .nq-chamber-expansion :is(button,input,summary):focus-visible { outline: 2px solid var(--abx-cyan); outline-offset: 4px; }
 
-/* A story is one scene, not a small picture next to a flat panel. */
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context {
+/* The panorama and the patient's cameo each have their own space. */
+.nq-chamber-expansion .ab-patient-heading :is(.ab-patient-portrait,.abx-patient-portrait) {
+  box-sizing: border-box;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50% 50% 15% 15% / 36% 36% 12% 12%;
+  background: var(--abx-ink);
+  box-shadow: 0 0 0 1px var(--abx-gold), 0 0 0 4px var(--abx-ink),
+    0 0 0 5px #b4935c, 0 8px 15px #070a13b3;
+}
+.nq-chamber-expansion .ab-patient-heading :is(.ab-patient-portrait,.abx-patient-portrait) img {
+  display: block; width: 100%; height: 100%; object-fit: contain; border: 0; border-radius: 0;
+}
+.nq-chamber-expansion .ab-arrival { container: ab-patient-arrival / inline-size; }
+.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-scroll.ab-arrival > .ab-context {
+  display: grid;
+  grid-template: auto / minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.nq-chamber-expansion .ab-arrival-stage {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "identity" "story" "gas";
-  grid-template-rows: min-content minmax(0, 1fr) auto;
-  gap: 18px;
-  padding: 28px 24px 20px;
-  margin: 0;
-  border: 1px solid #e3c98970;
-  border-radius: 10px 28px 10px 10px;
-  background: #0b1924;
+  grid-template: "scene" "identity" "story" "actions" / minmax(0,1fr);
+  align-content: end;
+  align-items: end;
+  gap: 14px 16px;
+  min-width: 0;
+  padding: 0 0 8px;
 }
-.nq-chamber-expansion[data-abx-stage="intro"] .ab-context > .ab-case-scene {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
+.nq-chamber-expansion .ab-arrival-stage:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) {
+  grid-template-areas: "scene scene" "portrait identity" "story story" "actions actions";
+  grid-template-columns: clamp(76px,25%,122px) minmax(0,1fr);
+}
+.nq-chamber-expansion .ab-arrival-stage > .ab-case-scene {
+  position: relative;
+  grid-area: scene;
   width: 100%;
-  height: 100%;
+  height: clamp(112px,34vw,230px);
   max-height: none;
   aspect-ratio: auto;
-  grid-area: auto;
   margin: 0;
   border: 0;
-  border-radius: inherit;
+  border-radius: 3px 18px 5px 5px;
   box-shadow: none;
+  z-index: -1;
 }
-.nq-chamber-expansion[data-abx-stage="intro"] .ab-case-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #07131bef 0%, #091720d9 38%, #0b18276b 72%, #0b182726), linear-gradient(0deg, #0a1823 0%, transparent 65%); }
+.nq-chamber-expansion .ab-arrival-stage > .ab-case-scene[data-scene-status="unavailable"] { display: none; }
+.nq-chamber-expansion .ab-arrival-stage .ab-case-scene::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, #09141d66, transparent 46%), linear-gradient(90deg,#09141d38,transparent 66%);
+}
 .nq-chamber-expansion[data-abx-stage="intro"] .ab-case-scene::before {
   content: "";
   position: absolute;
   z-index: 1;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 82% 12%, #e9c17c2b, transparent 56%);
+  background: radial-gradient(ellipse at 78% 25%, #e9c17c3b, transparent 58%);
   opacity: .55;
 }
-.nq-chamber-expansion[data-abx-stage="intro"] .ab-scene-image { object-fit: cover; object-position: center; opacity: .85; }
-.nq-chamber-expansion[data-abx-stage="intro"] .ab-patient-heading { display: contents; }
-.nq-chamber-expansion[data-abx-stage="intro"] .ab-patient-identity { grid-area: identity; min-width: 0; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-title { font-size: clamp(1.7rem, 3.4vw, 2.65rem); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-ornament { font-size: .88rem; line-height: 1.5; margin-bottom: 12px; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-narrative { grid-area: story; align-self: start; margin: 0; max-width: 70ch; font-size: 1.08rem; line-height: 1.7; color: #e0e7e7; text-shadow: 0 1px 6px #000; }
-.nq-chamber-expansion[data-abx-stage="intro"] :is(.ab-patient-portrait,.abx-patient-portrait) { position: relative; grid-area: portrait; align-self: center; justify-self: end; display: block; width: 100%; max-width: 250px; margin: 0; aspect-ratio: 4 / 5; border: 0; border-radius: 0; overflow: hidden; box-shadow: none; mask-image: radial-gradient(ellipse 76% 78% at 51% 42%, #000 44%, #000c 58%, transparent 77%); }
-.nq-chamber-expansion[data-abx-stage="intro"] :is(.ab-patient-portrait,.abx-patient-portrait)[hidden] { display: none; }
-.nq-chamber-expansion[data-abx-stage="intro"] :is(.ab-patient-portrait,.abx-patient-portrait) img { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; border-radius: 0; background: none; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) { grid-template-areas: "identity portrait" "story portrait" "gas gas"; grid-template-columns: minmax(0, 1fr) clamp(148px, 19vw, 230px); }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-gas-grid { grid-area: gas; position: relative; z-index: 1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); margin: 8px 0 0; padding: 0; gap: 8px; background: none; border: 0; }
+.nq-chamber-expansion .ab-arrival-stage .ab-scene-image { width: 100%; height: 100%; object-fit: cover; object-position: 59% 42%; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-patient-heading {
+  display: contents;
+}
+.nq-chamber-expansion .ab-arrival-stage .ab-patient-identity { grid-area: identity; min-width: 0; padding-bottom: 4px; text-align: start; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-title { margin: 0; color: var(--nql-text,#efe6d2); font-size: clamp(1.65rem,4vw,3.45rem); line-height: 1.02; text-align: start; overflow-wrap: anywhere; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-ornament { margin: 0 0 6px; color: var(--abx-gold); font-size: .82rem; line-height: 1.35; letter-spacing: 0; text-align: start; overflow-wrap: anywhere; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-narrative {
+  grid-area: story; align-self: start; justify-self: start; margin: 0; max-width: 50ch;
+  color: var(--nql-paper-dim,#d4cbb8); font-size: 1rem; line-height: 1.55; text-align: start;
+}
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage :is(.ab-patient-portrait,.abx-patient-portrait) {
+  grid-area: portrait;
+  align-self: start;
+  width: 100%;
+  margin: 6px 0 3px;
+}
+.nq-chamber-expansion .ab-arrival-stage :is(.ab-patient-portrait,.abx-patient-portrait):not([hidden]) { display: block; }
+@container ab-patient-arrival (max-width: 13rem) {
+  .nq-chamber-expansion .ab-arrival-stage:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) {
+    grid-template: "scene" "portrait" "identity" "story" "actions" / minmax(0,1fr);
+  }
+  .acid-base-page.nq-chamber-expansion .ab-arrival-stage :is(.ab-patient-portrait,.abx-patient-portrait) { width: 78px; }
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="act"] .ab-patient-heading {
+  padding: 6px 10px;
+  border-inline-start: 1px solid #e3c98967;
+  background: linear-gradient(90deg,var(--abx-ink) 24%,#09141de6 78%,#09141db3);
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="act"] .ab-patient-heading .ab-title { color: var(--nql-text,#efe6d2); }
+.acid-base-page.nq-chamber-expansion[data-abx-stage="act"] .ab-patient-heading .ab-ornament { color: var(--abx-gold); }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-intro-actions { justify-content: flex-start; margin: 2px 0 0; gap: 8px; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-intro-actions button { overflow-wrap: anywhere; line-height: 1.35; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-btn-primary { border-radius: 4px 14px 4px 4px; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-btn-secondary { border-color: transparent; background: transparent; box-shadow: none; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-btn-secondary:hover { border-color: #9ac4cc59; }
+.acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-arrival .ab-context > .ab-gas-grid {
+  grid-area: auto; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); align-content: start;
+  min-width: 0; gap: 12px 24px; margin: 0; padding: 14px 8px 0;
+  border: 0; border-top: 1px solid #c4aa7066; border-radius: 0;
+  background: linear-gradient(120deg,#152d35ad,transparent 86%);
+}
+.acid-base-page.nq-chamber-expansion .ab-arrival .ab-lab-group {
+  padding: 0; border: 0; border-radius: 0; background: transparent;
+}
+.acid-base-page.nq-chamber-expansion .ab-arrival .ab-lab-group h2 {
+  margin: 0 0 4px; padding: 0 0 5px; border-bottom: 1px solid #9f8e5d57;
+  color: #e7c990; font: 600 1.08rem/1.2 var(--nql-font-display, Alegreya, Georgia, serif);
+  overflow-wrap: anywhere;
+}
 .acid-base-page.nq-chamber-expansion .ab-gas { min-width: 0; border: 1px solid #9de0e52b; border-radius: 6px; background: #07141de8; box-shadow: inset 0 1px #d9f4f412; }
 .acid-base-page.nq-chamber-expansion .ab-gas strong { color: #d9f0ed; }
 .acid-base-page.nq-chamber-expansion .ab-gas :is(span,em) { overflow-wrap: anywhere; }
 
 /* The native route and completed-act buttons retain their existing behavior. */
-.acid-base-page.nq-chamber-expansion .ab-body--intro { gap: 10px; margin-top: 20px; border-top: 0; }
-.nq-chamber-expansion .ab-intro-preview h2 { display: flex; align-items: center; gap: 12px; color: #f0e5c9; font-weight: 500; font-size: 1.4rem; }
+.acid-base-page.nq-chamber-expansion .ab-arrival-stage .ab-body--intro { grid-area: actions; margin: 0; padding: 0; border: 0; }
+.nq-chamber-expansion .ab-arrival .ab-intro-preview { margin: 14px 0 0; }
+.nq-chamber-expansion .ab-intro-preview h2 { display: flex; align-items: center; gap: 12px; color: #ead8aa; font-weight: 500; font-size: 1.15rem; }
 .nq-chamber-expansion .ab-intro-preview h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #e3c98966, transparent); }
 .acid-base-page.nq-chamber-expansion .ab-intro-route { gap: 0; grid-template-columns: minmax(0, 1fr); }
-.acid-base-page.nq-chamber-expansion .ab-intro-route li { position: relative; flex-direction: row; align-items: center; gap: 16px; padding: 12px 16px 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.nq-chamber-expansion .ab-intro-route li::before { content: ""; position: absolute; top: 34px; left: 22px; bottom: -34px; width: 1px; background: #a6b0a052; }
-.nq-chamber-expansion .ab-intro-route li:last-child::before { display: none; }
-.nq-chamber-expansion .ab-intro-step-number { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #8ba4ac85; border-radius: 50%; color: #b6d7dc; background: #0e202d; font-size: .85rem; letter-spacing: 0; }
+.acid-base-page.nq-chamber-expansion .ab-intro-route li { gap: 10px; justify-content: start; align-items: center; min-width: 0; padding: 6px 12px 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.nq-chamber-expansion .ab-intro-step-number { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #8ba4ac85; border-radius: 50%; color: #b6d7dc; background: #0e202d; font-size: .8rem; letter-spacing: 0; }
 .nq-chamber-expansion .ab-intro-route strong { color: #d4e0e1; font: 500 .95rem/1.4 var(--nql-font-body, "Source Sans 3", sans-serif); max-width: 19ch; }
 .acid-base-page .ab-act-count {
   display: flex;
@@ -186,57 +252,177 @@
 .nq-chamber-expansion .abx-seal-inner { opacity: .35; stroke-dasharray: 1 4; }
 .nq-chamber-expansion .abx-seal-rays { opacity: .65; }
 .acid-base-page.nq-chamber-expansion .ab-next { position: relative; margin-top: 15px; }
+.acid-base-page.nq-chamber-expansion .ab-next:hover { transform: none; }
 .nq-chamber-expansion .ab-next::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 1px); height: 15px; width: 1px; background: linear-gradient(#8da7a270, #e3c989); pointer-events: none; }
 .acid-base-page.nq-chamber-expansion .ab-btn-primary { border-color: #ead49d; background: linear-gradient(115deg, #efdca6, #cfb36d); color: #15232a; box-shadow: inset 0 1px #fff8, 0 3px #766135, 0 6px 24px #d6b87718; }
 .acid-base-page.nq-chamber-expansion .ab-btn-primary:hover { background: linear-gradient(115deg, #f5e5bd, #ddc486); }
 
-/* Story cards load only when the native catalogue page is actually visible. */
-.acid-base-page.nq-chamber-expansion .ab-case { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #a4ced33d; border-radius: 8px 20px 8px 8px; background: #102431; }
+/* The catalogue is the illustrated view of the same route. */
+.acid-base-page.nq-chamber-expansion .ab-case {
+  --ab-case-sign: #b8cad1;
+  position: relative; isolation: isolate; overflow: hidden;
+  grid-template-columns: minmax(0,1fr); grid-template-rows: auto;
+  align-content: center; gap: 3px; min-height: 118px; padding: 12px 28% 12px 16px;
+  border: 1px solid #a4ced350; border-radius: 6px 18px 6px 6px; background: #0b1b27;
+  text-align: start;
+}
 .nq-chamber-expansion .ab-case > :not(.abx-case-art) { z-index: 1; }
-.nq-chamber-expansion .ab-case :is(.ab-case-num,.ab-case-title,.ab-case-char,.ab-case-cta) { position: relative; }
-.nq-chamber-expansion .ab-case .abx-case-art { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .6; }
-.nq-chamber-expansion .ab-case::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #07151ff5, #07151fc7 54%, #07151f40), linear-gradient(0deg, #07151fd9, transparent); }
-.acid-base-page.nq-chamber-expansion .ab-case-locked { opacity: .7; }
-.nq-chamber-expansion .ab-case-locked .abx-case-art { filter: saturate(.5); opacity: .4; }
-.acid-base-page.nq-chamber-expansion .ab-case-ready { border-color: #e3c989a6; box-shadow: inset 3px 0 #e3c989, 0 6px 22px #0003; }
-.acid-base-page.nq-chamber-expansion .ab-case-done { border-color: #92cdb572; }
-.nq-chamber-expansion .ab-case-title { text-shadow: 0 1px 10px #000; }
-.nq-chamber-expansion .ab-case-char { color: #c9dde1; }
-.nq-chamber-expansion .ab-case-cta { color: #15232a; }
+.acid-base-page.nq-chamber-expansion .ab-case :is(.ab-case-num,.ab-case-title,.ab-case-char,.ab-case-cta) {
+  position: relative; grid-column: 1; grid-row: auto; min-width: 0; overflow-wrap: anywhere;
+}
+.nq-chamber-expansion .ab-case .abx-case-art {
+  position: absolute; z-index: -1; inset: 0 0 0 auto; width: 56%; height: 100%;
+  object-fit: cover; mask-image: linear-gradient(90deg,transparent 0%,#000b 42%,#000 76%); opacity: .8;
+  pointer-events: none;
+}
+.acid-base-page.nq-chamber-expansion .ab-case-locked { opacity: 1; background: #0a1822; }
+.nq-chamber-expansion .ab-case-locked .abx-case-art { filter: saturate(.48); opacity: .33; }
+.acid-base-page.nq-chamber-expansion .ab-case-ready { --ab-case-sign: #f3dba0; border-color: #e3c989a6; box-shadow: inset 3px 0 #e3c989; }
+.acid-base-page.nq-chamber-expansion .ab-case-done { --ab-case-sign: #b0e3ce; border-color: #92cdb578; }
+.acid-base-page.nq-chamber-expansion .ab-case .ab-case-num { color: var(--ab-case-sign); font: 500 .75rem/1.4 var(--nql-font-instrument,monospace); letter-spacing: .035em; }
+.acid-base-page.nq-chamber-expansion .ab-case .ab-case-title {
+  display: block; min-height: 0; color: #f7edd4; font: 700 1.28rem/1.15 var(--nql-font-display,Georgia,serif); text-shadow: 0 1px 10px #000;
+}
+.acid-base-page.nq-chamber-expansion .ab-case .ab-case-char { color: #d0dce2; font: 400 .88rem/1.3 var(--nql-font-body,sans-serif); }
+.acid-base-page.nq-chamber-expansion .ab-case .ab-case-cta {
+  width: fit-content; margin: 2px 0 0; padding: 2px 5px; border: 0; border-radius: 2px;
+  background: #091722de; color: var(--ab-case-sign); font: 600 .82rem/1.4 var(--nql-font-body,sans-serif);
+}
+@media (max-width:960px), (pointer:coarse) {
+  .acid-base-page.nq-chamber-expansion .ab-case { min-height: 88px; padding-block: 9px; }
+  .acid-base-page.nq-chamber-expansion .ab-case .ab-case-title { font-size: 1.13rem; }
+}
 .acid-base-page.nq-chamber-expansion .ab-hub-banner { overflow: hidden; border-color: #e3c98970; background: #091823; }
 .nq-chamber-expansion .ab-hub-progress progress { height: 6px; box-shadow: 0 0 12px #e3c98922; }
-.nq-chamber-expansion .ab-summary-view { position: relative; }
-.acid-base-page.nq-chamber-expansion .ab-summary-title { font-size: 1.55rem; line-height: 1.4; }
-.nq-chamber-expansion .ab-summary-stats > div { min-width: 0; padding: 12px 16px; border: 1px solid #e3c98940; border-radius: 7px; background: #e3c9890c; }
-.nq-chamber-expansion .abx-chapter-seal { display: block; width: 66px; height: 66px; margin: 0 0 14px; color: #e3c989; filter: drop-shadow(0 0 20px #e3c98924); pointer-events: none; }
-.nq-chamber-expansion .abx-finish-track { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; width: min(100%, 12rem); margin: 16px 0 22px; pointer-events: none; }
-.nq-chamber-expansion .abx-finish-track::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 50%; height: 1px; background: #cbb9818c; }
-.nq-chamber-expansion .abx-finish-track > i { width: 8px; height: 8px; background: #cbb981; border: 2px solid #0d202b; outline: 1px solid #cbb9818c; border-radius: 50%; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view > .ab-ornament { color: #b8d5d9; font-size: .9rem; letter-spacing: 0; margin-bottom: 14px; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-title { font-size: clamp(1.8rem, 2.6vw, 2.4rem); font-weight: 500; line-height: 1.15; }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-stats > div { border: 0; border-top: 1px solid #b9c7b13b; border-radius: 0; background: none; padding: 14px 0; }
-.acid-base-page.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) {
+/* The seal closes the chapter before the next patient enters. */
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-view {
+  min-width: 0;
+  padding-top: 0;
+  border-top: 0;
+  text-align: start;
+}
+.nq-chamber-expansion .ab-result-heading {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: auto minmax(0,1fr);
-  align-content: start;
-  column-gap: clamp(12px,2vw,20px);
+  grid-template-columns: minmax(0,1fr);
+  align-content: center;
+  gap: 5px clamp(8px,2.3vw,28px);
+  margin: 0 0 18px;
+  padding: clamp(12px,2vw,22px) 0 12px;
+  border-bottom: 1px solid #bfa2736e;
 }
-.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > * { grid-column: 1 / -1; min-width: 0; }
-.acid-base-page.nq-chamber-expansion .ab-summary-view > .abx-chapter-seal {
-  grid-column: 1; grid-row: 1 / 4; align-self: start;
-  width: clamp(40px,6vw,58px); height: auto; aspect-ratio: 1; margin: 0;
+.nq-chamber-expansion .ab-result-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px -8px 6px 0;
+  background: radial-gradient(ellipse at 82% 41%, #b88545a1, #704d2b45 24%, transparent 52%);
+  mask-image: radial-gradient(ellipse at 78% 44%, #000 30%, transparent 78%);
+  pointer-events: none;
 }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view:has(> .abx-chapter-seal) > .ab-ornament {
-  grid-column: 2; grid-row: 1; margin: 0 0 5px;
+.nq-chamber-expansion .ab-result-heading:has(> .abx-chapter-seal) { grid-template-columns: minmax(0,1fr) auto; }
+.nq-chamber-expansion .ab-result-heading > :not(.abx-chapter-seal) { min-width: 0; grid-column: 1; }
+.acid-base-page.nq-chamber-expansion .ab-result-heading .ab-ornament {
+  margin: 0; color: #f1d8a2; font-size: .85rem; line-height: 1.35; letter-spacing: 0;
   text-align: start; overflow-wrap: anywhere;
 }
-.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-summary-view:has(> .abx-chapter-seal) > .ab-summary-title {
-  grid-column: 2; grid-row: 2; margin: 0; padding: 0;
-  text-align: start; overflow-wrap: anywhere;
+.acid-base-page.nq-chamber-expansion .ab-result-heading .ab-summary-title {
+  margin: 0; padding: 0; color: #fff1d3; font-size: clamp(1.85rem,4.4vw,3.65rem);
+  font-weight: 700; line-height: .98; text-align: start; overflow-wrap: anywhere;
 }
-.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > .ab-summary-title::after { content: none; }
-.nq-chamber-expansion .ab-summary-view:has(> .abx-chapter-seal) > .abx-finish-track {
-  grid-column: 2; grid-row: 3; width: min(100%,9rem); margin: 9px 0 16px;
+.nq-chamber-expansion .ab-result-heading .ab-summary-title::after { content: none; }
+.nq-chamber-expansion .ab-result-heading .abx-chapter-seal {
+  display: block; grid-column: 2; grid-row: 1 / 4; align-self: center;
+  width: clamp(64px,12vw,138px); aspect-ratio: 1; margin: 0; border-radius: 50%;
+  color: #ffe4ad;
+  background: radial-gradient(circle at 40% 28%, #a97e45, #73502e 41%, #402d20 68%, transparent 70%);
+  filter: drop-shadow(0 0 14px #e8b67069);
+  pointer-events: none;
+}
+.nq-chamber-expansion .ab-result-heading .abx-chapter-seal svg {
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 1px 1px #23140a);
+}
+.nq-chamber-expansion .ab-result-heading .abx-finish-track {
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between;
+  width: min(100%,7rem); margin: 4px 0 0; pointer-events: none;
+}
+.nq-chamber-expansion .abx-finish-track::before {
+  content: ""; position: absolute; z-index: -1; inset: 50% 0 auto;
+  height: 1px; background: #e1b77285;
+}
+.nq-chamber-expansion .abx-finish-track > i {
+  width: 6px; height: 6px; border-radius: 50%; background: #dfbe80;
+}
+.nq-chamber-expansion .ab-result-heading .nql-summary-nav { margin-top: 8px; grid-column: 1 / -1; }
+.acid-base-page.nq-chamber-expansion .ab-result-heading .nql-summary-nav .nql-tabs button {
+  padding-inline: 6px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.acid-base-page.nq-chamber-expansion .ab-result-heading .nql-summary-nav .nql-tabs button[aria-selected="true"] {
+  border-bottom-color: #e3c989;
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-text {
+  margin: 0 0 12px; color: #dfe9e9; font-size: 1rem; line-height: 1.6; text-align: start;
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-stats { justify-content: flex-start; gap: 0; margin: 0 0 14px; }
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-stats > div {
+  display: flex; flex: 1 1 6rem; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+  min-width: 0; padding: 4px 14px; border: 0; border-inline-start: 1px solid #c6ac715e; border-radius: 0;
+  background: transparent; text-align: start;
+}
+.nq-chamber-expansion .ab-result .ab-summary-stats span { color: #bfccd1; letter-spacing: 0; }
+.nq-chamber-expansion .ab-result .ab-summary-stats strong { color: #edcf95; overflow-wrap: anywhere; }
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-review {
+  border: 0; border-inline-start: 1px solid #9ad1d075; border-radius: 0;
+  background: linear-gradient(90deg, #12303bb0, transparent 70%);
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-review-act > summary { background: transparent; }
+.acid-base-page.nq-chamber-expansion .ab-result .ab-review-act > summary:hover {
+  background: #a6e1e511;
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-scroll.ab-result > .ab-context {
+  background: transparent;
+  border: 0;
+  border-inline-start: 1px solid #b5c6ba55;
+  border-radius: 0;
+}
+.acid-base-page.nq-chamber-expansion[data-abx-stage="result"] .ab-scroll.ab-result > .ab-context:has(> .abx-context-fold) {
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border: 0;
+}
+.nq-chamber-expansion .ab-result .ab-context:has(> .abx-context-fold) > .ab-patient-heading {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nq-chamber-expansion .ab-result .ab-summary-actions {
+  justify-content: flex-start; margin: 12px 0 16px;
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-summary-actions button {
+  min-height: 44px; margin: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-continue-case {
+  display: grid; justify-items: start; row-gap: 3px; padding: 10px 16px;
+  border-radius: 4px 18px 4px 4px;
+  background: linear-gradient(115deg,#f0dda9,#d4ad69);
+  text-align: start;
+}
+.acid-base-page.nq-chamber-expansion .ab-result .ab-continue-case:hover {
+  background: linear-gradient(115deg,#f7e6bd,#e0be80);
+}
+.nq-chamber-expansion .ab-result-next-label {
+  font-size: .86rem; font-weight: 600; line-height: 1.3;
+}
+.nq-chamber-expansion .ab-result-next-title {
+  font: 700 1.2rem/1.15 var(--nql-font-display, Alegreya, Georgia, serif);
 }
 
 /* The introduction already tells the story. On compact act pages it stays one tap away. */
@@ -263,51 +449,56 @@
 
 @media (min-width: 961px) and (pointer: fine) {
   .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-scroll { display: block; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context { padding: 28px 28px 20px; }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-scroll.ab-arrival > .ab-context {
+    grid-template-columns: minmax(0,1fr) minmax(max(225px,10rem),23%);
+    gap: 10px;
+  }
+  .nq-chamber-expansion .ab-arrival-stage {
+    grid-template-areas: "scene" "identity" "story" "actions";
+    padding: 0 18px 12px 0;
+  }
+  .nq-chamber-expansion .ab-arrival-stage:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) {
+    grid-template-areas: "scene scene" "portrait identity" "portrait story" "portrait actions";
+    grid-template-columns: clamp(115px,21%,172px) minmax(0,1fr);
+  }
+  .nq-chamber-expansion .ab-arrival-stage :is(.ab-patient-portrait,.abx-patient-portrait) { margin: 8px 0 0; }
+  .nq-chamber-expansion .ab-arrival-stage > .ab-case-scene {
+    height: clamp(120px,14vw,196px);
+  }
+  .nq-chamber-expansion .ab-arrival-stage .ab-scene-image { object-position: 59% 49%; }
+  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-arrival .ab-context > .ab-gas-grid {
+    align-self: center;
+    grid-template-columns: minmax(0,1fr);
+    gap: 16px;
+    padding: 14px 12px 10px 18px;
+    border-inline-start: 1px solid #c4aa7080;
+    background: linear-gradient(107deg,#16343ad6,transparent 86%);
+  }
+  .acid-base-page.nq-chamber-expansion.nq-chamber-workspace .ab-scroll.ab-result {
+    grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  }
   .acid-base-page.nq-chamber-expansion:not([data-abx-stage="intro"]):not([data-abx-stage="catalogue"]) .ab-context { position: relative; isolation: isolate; padding: 16px; border: 1px solid #a4ced33d; border-radius: 8px 22px 8px 8px; background: #0a1b26c9; }
   .nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-context > .ab-case-scene { border-color: #d8bf7e66; box-shadow: 0 8px 30px #0005; }
   .nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-case-scene .ab-scene-image { object-fit: cover; object-position: 60% 44%; width: 100%; height: 100%; }
-  .nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-patient-heading.has-portrait { gap: 12px; }
-  .acid-base-page.nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-patient-portrait { width: 58px; flex: 0 0 58px; border: 0; mask-image: radial-gradient(ellipse 75% 78% at 50% 42%, #000 42%, transparent 77%); }
-  .nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-patient-portrait img { border: 0; border-radius: 0; }
+  .nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-patient-heading.has-portrait { gap: 14px; }
+  .acid-base-page.nq-chamber-expansion:not([data-abx-stage="intro"]) .ab-patient-portrait { width: 58px; flex: 0 0 58px; }
   .acid-base-page.nq-chamber-expansion.nq-chamber-workspace .ab-intro-route { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .acid-base-page.nq-chamber-expansion.nq-chamber-workspace .ab-intro-route li { flex-direction: column; align-items: flex-start; gap: 12px; padding-right: 16px; }
-  .nq-chamber-expansion.nq-chamber-workspace .ab-intro-route li::before { top: 34px; right: -22px; bottom: auto; height: 1px; width: auto; }
+  .acid-base-page.nq-chamber-expansion.nq-chamber-workspace .ab-intro-route li { flex-direction: row; }
   .nq-chamber-expansion .nql-body-tools { border-bottom: 1px solid #9de0e526; padding-bottom: 10px; }
   .acid-base-page.nq-chamber-expansion .ab-case { padding: 18px 20px; }
-}
-@media (min-width: 600px) {
-  .nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) { min-height: 290px; }
 }
 @media (min-width: 961px) and (max-height: 740px) and (pointer: fine) {
   /* Leave the complete clinical context inside the short desktop frame. */
   .nq-chamber-expansion.nq-chamber-workspace .ab-scroll:not(.nql-intro):not(.nql-cardflow) .ab-case-scene { max-height: 104px; }
 }
 @media (max-width: 599px) {
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context { padding: 20px 16px 16px; gap: 16px; }
-  .nq-chamber-expansion[data-abx-stage="intro"] :is(.ab-patient-portrait,.abx-patient-portrait) { width: 104px; z-index: 0; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) { grid-template-areas: "identity portrait" "story story" "gas gas"; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context:has(:is(.ab-patient-portrait,.abx-patient-portrait):not([hidden])) :is(.ab-patient-heading,.ab-narrative) { padding-right: 0; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-title { font-size: 1.55rem; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-ornament { font-size: .8rem; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context :is(.ab-patient-identity,.ab-narrative) { text-align: start; }
-  .acid-base-page.nq-chamber-expansion[data-abx-stage="intro"] .ab-context .ab-narrative { font-size: 1.05rem; }
+  .nq-chamber-expansion .ab-arrival-stage { gap: 10px; }
   .acid-base-page.nq-chamber-expansion .ab-intro-route { grid-template-columns: minmax(0, 1fr); }
-  .acid-base-page.nq-chamber-expansion .ab-intro-route li { flex-direction: row; align-items: center; padding: 12px 14px 12px 0; }
-  .nq-chamber-expansion .ab-intro-route strong { line-height: 1.45; }
-  .acid-base-page.nq-chamber-expansion .ab-body--intro > .ab-btn-primary { align-self: stretch; width: 100%; white-space: normal; }
   .acid-base-page.nq-chamber-expansion[data-abx-stage] .ab-gas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nq-chamber-expansion .ab-summary-stats > div { padding: 10px 12px; }
-  .nq-chamber-expansion .abx-chapter-seal { width: 50px; height: 50px; margin-bottom: 12px; }
-}
-@media (max-width: 359px) {
-  .nq-chamber-expansion[data-abx-stage="intro"] .abx-patient-portrait { width: 74px; }
 }
 @media (360px <= width <= 600px) {
   .acid-base-page.nq-chamber-expansion .ab-intro-route { grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 12px; }
   .acid-base-page.nq-chamber-expansion .ab-intro-route li { gap: 8px; padding: 6px 0; }
-  .nq-chamber-expansion .ab-intro-route li::before { display: none; }
-  .nq-chamber-expansion .ab-intro-step-number { width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .nq-chamber-expansion[data-abx-stage="intro"][data-abx-motion="running"] .ab-case-scene::before { animation: abx-case-lantern 10s ease-in-out infinite alternate; }
@@ -316,7 +507,7 @@
   .nq-chamber-expansion[data-abx-motion="running"] .abx-world-art { animation: abx-camera-breath 28s ease-in-out infinite alternate; }
   .nq-chamber-expansion[data-abx-motion="running"] .abx-atmosphere-light { animation: abx-light-drift 18s ease-in-out infinite alternate; }
   .nq-chamber-expansion[data-abx-motion="running"] .abx-atmosphere-dust { animation: abx-dust-drift 32s linear infinite alternate; }
-  .nq-chamber-expansion[data-abx-motion-enabled="true"] :is(.ab-body--intro,.nql-question,.nql-summary-overview) { animation: abx-appear .32s ease-out both; }
+  .nq-chamber-expansion[data-abx-motion-enabled="true"] :is(.nql-question,.nql-summary-overview) { animation: abx-appear .32s ease-out both; }
   .nq-chamber-expansion[data-abx-motion-enabled="true"] :is(.ab-option,.ab-ddx-card,.ab-case,.ab-dot) { transition: border-color .18s, background-color .18s, box-shadow .18s, transform .18s; }
   .nq-chamber-expansion[data-abx-motion-enabled="true"] :is(.ab-option,.ab-case):not(:disabled):hover { transform: translateY(-2px); }
   .nq-chamber-expansion[data-abx-motion-enabled="true"] .ab-feedback:is(.ok,.err) { animation: abx-appear .28s ease-out both; }

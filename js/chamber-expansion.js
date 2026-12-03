@@ -68,11 +68,11 @@
 
   function syncMotion(state) {
     const overlay = state.overlay;
-    const allowed = !reduced.matches && !overlay.hasAttribute('data-ab-motion-paused');
+    const allowed = !reduced.matches && !document.hidden;
     const scene = overlay.querySelector('[data-ab-lab]');
-    const running = allowed && !document.hidden && scene?.dataset.motion === 'running' && shown(scene);
+    const running = allowed && scene?.dataset.motion === 'running' && shown(scene);
     mark(state, overlay, 'data-abx-motion', running ? 'running' : 'paused');
-    mark(state, overlay, 'data-abx-motion-enabled', allowed && !document.hidden ? 'true' : 'false');
+    mark(state, overlay, 'data-abx-motion-enabled', String(allowed));
     state.pointerEnabled = !!running && finePointer.matches && !!state.worldSource;
     if (!state.pointerEnabled) resetDepth(state);
   }
@@ -154,7 +154,8 @@
     if (outcome !== 'pending' && feedback && !feedback.hidden) seal(state, feedback, 'abx-verdict-seal', outcome);
     if (stage !== 'result') return;
     const summary = card.querySelector('.ab-summary-view');
-    const signature = seal(state, summary, 'abx-chapter-seal', 'complete');
+    const heading = summary?.querySelector('.ab-result-heading') || summary;
+    const signature = seal(state, heading, 'abx-chapter-seal', 'complete');
     if (signature) summary.querySelector('.ab-summary-title')?.before(signature);
     const memory = chapterMemories.get(state.overlay);
     if (!summary || memory?.id !== id || summary.querySelector('.abx-finish-track')) return;
@@ -168,7 +169,9 @@
     const id = context.querySelector('[data-ab-case-scene]')?.dataset.abCaseScene;
     const entry = id && window.NQChamberArt?.portraits?.[id];
     if (!entry?.approved || entry.src !== entry.expectedSource || state.failedPortraits.has(id)) return;
-    const figure = decorative(state, 'figure', 'abx-patient-portrait', context);
+    const heading = context.querySelector('.ab-arrival-stage .ab-patient-heading');
+    const figure = decorative(state, 'figure', 'abx-patient-portrait', heading || context);
+    if (heading) heading.prepend(figure);
     const unavailable = () => { state.failedPortraits.add(id); figure.remove(); };
     const image = document.createElement('img');
     image.alt = '';
@@ -227,7 +230,7 @@
     const overlay = state.overlay;
     const card = overlay.querySelector('.ab-card');
     if (!card) return;
-    const stage = overlay.dataset.abTela === 'hub' ? 'catalogue' :
+    const stage = overlay.dataset.abTela === 'santuario' ? 'sanctuary' : overlay.dataset.abTela === 'hub' ? 'catalogue' :
       card.querySelector('.ab-body--intro') ? 'intro' :
       card.querySelector('.ab-summary-view') ? 'result' : 'act';
     mark(state, overlay, 'data-abx-stage', stage);
@@ -313,7 +316,7 @@
     foldContext(state);
     syncMotion(state);
     state.observer.observe(overlay, { subtree: true, childList: true, attributes: true,
-      attributeFilter: ['class', 'hidden', 'inert', 'open', 'src', 'data-motion', 'data-ab-motion-paused'] });
+      attributeFilter: ['class', 'hidden', 'inert', 'open', 'src', 'data-motion'] });
     document.addEventListener('visibilitychange', state.onMotion, { signal: state.events.signal });
     window.addEventListener('scroll', () => {
       state.depthRect = null;

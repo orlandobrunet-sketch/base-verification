@@ -14,7 +14,7 @@ Este laboratório valida a futura camada visual interna do NefroQuest sem carreg
 
 - `styles/lumen/tokens.css` — tokens cromáticos, tipográficos, espaciais e de movimento;
 - `styles/lumen/components.css` — componentes provisórios sob `[data-nq-ui="lumen"]` e prefixo `.nql-*`;
-- `styles/lumen/motion.css` — coreografia, pausa e equivalentes de movimento reduzido;
+- `styles/lumen/motion.css` — coreografia e equivalentes de movimento reduzido;
 - `design-system/lumen-foundation/lab.js` — interação do laboratório, sem contratos do jogo;
 - `tests/specs/16-lumen-foundation.spec.ts` — critérios automatizados de aprovação.
 

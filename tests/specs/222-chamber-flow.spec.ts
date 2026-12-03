@@ -120,7 +120,17 @@ test('hub and opening are compact, catalogue-labelled and preview only neutral s
   await expect(page.locator('.ab-intro-route')).toHaveText(/Decisão clínica.*Análise numérica.*Conselho de Diagnósticos/s);
   await expect(page.locator('.ab-intro-route :is(button,a)')).toHaveCount(0);
   await expect(page.locator('[data-ab-start-acts]')).toBeEnabled();await intactWidth(page);
-  if(workspace){const gap=await page.locator('.ab-card').evaluate(e=>e.getBoundingClientRect().bottom-e.querySelector('[data-ab-start-acts]')!.getBoundingClientRect().bottom);expect(gap).toBeLessThan(60);}
+  // Start the encounter in the scene, before the optional read-through of the route.
+  if(workspace){
+    const start=page.locator('[data-ab-start-acts]');
+    await expect(start).toBeInViewport({ratio:1});
+    expect(await start.evaluate(button=>{
+      const route=document.querySelector('.ab-intro-route');
+      const bounds=button.getBoundingClientRect();
+      return !!route && !!(button.compareDocumentPosition(route)&Node.DOCUMENT_POSITION_FOLLOWING)
+        && button.contains(document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2));
+    })).toBe(true);
+  }
 });
 
 test('opening preview lists real interaction formats without future clinical titles',async({page})=>{

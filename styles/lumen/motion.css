@@ -69,12 +69,6 @@
   transform: translateY(0);
 }
 
-[data-nq-ui="lumen"][data-motion="paused"] *,
-[data-nq-ui="lumen"][data-motion="paused"] *::before,
-[data-nq-ui="lumen"][data-motion="paused"] *::after {
-  animation-play-state: paused;
-}
-
 @media (hover: hover) and (pointer: fine) {
   [data-nq-ui="lumen"] .nql-state-node:hover::before {
     border-color: var(--nql-current);

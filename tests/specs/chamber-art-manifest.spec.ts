@@ -75,35 +75,40 @@ test('explicitly unavailable patient art leaves no markup, probe or placeholder'
   expect(requests).toEqual([]);
 });
 
-test('banner preserves approved native image, coverage of its scene and canonical cinema narrative', async ({ page }) => {
+test('campaign banner preserves native image, full coverage and canonical cinema narrative', async ({ page }) => {
   test.skip(!await page.evaluate(() => matchMedia('(pointer:fine)').matches), 'Desktop-only banner/approved portrait; touch absence is covered separately.');
   await prepare(page);
   const frame = await page.evaluate(async () => {
-    const img = new Image(); img.src = '/assets/scenes/chamber-balance-still.webp'; await img.decode();
+    const img = new Image(); img.src = '/assets/scenes/chamber-campaign.webp'; await img.decode();
     return { width: img.naturalWidth, height: img.naturalHeight };
   });
   expect(frame).toEqual({ width: 1280, height: 720 });
   await page.locator('.ab-hub-banner .ab-lab-art').evaluate((image: HTMLImageElement) => image.decode());
   const art = await page.locator('.ab-hub-banner .ab-lab-art').evaluate((el: HTMLImageElement) => {
     const s = getComputedStyle(el), matrix = new DOMMatrixReadOnly(s.transform);
-    const banner = el.closest('.ab-hub-stage')!;
+    const banner = el.closest('.ab-hub-banner')!;
     const stage = banner.getBoundingClientRect();
     const copy = banner.querySelector('.ab-hub-copy')!.getBoundingClientRect();
-    const nextCase = banner.querySelector('.ab-next-case')!.getBoundingClientRect();
+    const heading = banner.querySelector('.ab-title')!.getBoundingClientRect();
+    const mask = getComputedStyle(banner, '::after');
     const scene = el.closest('[data-ab-lab]')!.getBoundingClientRect(), image = el.getBoundingClientRect();
     return { fit: s.objectFit, image: el.src, width: el.naturalWidth, height: el.naturalHeight,
       scaleX: Math.hypot(matrix.a, matrix.b), scaleY: Math.hypot(matrix.c, matrix.d),
-      dedicatedPane: scene.left >= copy.right - 1 && scene.left >= nextCase.right - 1 && scene.width >= stage.width / 2 &&
-        Math.abs(scene.top - stage.top) <= 2 &&
+      fullBanner: Math.abs(scene.left - stage.left) <= 2 && Math.abs(scene.top - stage.top) <= 2 &&
         Math.abs(scene.right - stage.right) <= 2 && Math.abs(scene.bottom - stage.bottom) <= 2,
+      headingOverArt: heading.left >= scene.left && heading.right <= scene.right &&
+        heading.top >= scene.top && heading.bottom <= scene.bottom,
+      copyInBanner: copy.left >= stage.left && copy.right <= stage.right && copy.top >= stage.top && copy.bottom <= stage.bottom,
+      mask: mask.backgroundImage.includes('gradient(') && mask.pointerEvents === 'none',
       covers: image.left <= scene.left + 1 && image.top <= scene.top + 1 &&
         image.right >= scene.right - 1 && image.bottom >= scene.bottom - 1 };
   });
-  // Native pixels and uniform scaling protect the painting in its own pane.
+  // Native pixels and uniform scaling protect the campaign painting behind the title.
   expect(art.fit).toBe('cover');
   expect(art.scaleX).toBeCloseTo(art.scaleY, 5);
-  expect(art.dedicatedPane).toBe(true); expect(art.covers).toBe(true);
-  expect(art.image).toContain('chamber-balance-still.webp');
+  expect(art.fullBanner).toBe(true); expect(art.covers).toBe(true);
+  expect(art.headingOverArt).toBe(true); expect(art.copyInBanner).toBe(true); expect(art.mask).toBe(true);
+  expect(art.image).toContain('chamber-campaign.webp');
   expect([art.width, art.height]).toEqual([1280,720]);
   const canonicalLead = `${expected.length} casos clínicos do reino aguardam diagnóstico ácido-base. Domine a fórmula de Winter, o ânion gap (e sua correção pela albumina), a delta ratio, o cloreto e o pH urinário, os distúrbios mistos e triplos e o gap osmolar para restaurar o equilíbrio.`;
   expect(await page.locator('.ab-lead').textContent()).toBe(canonicalLead);

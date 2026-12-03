@@ -64,7 +64,7 @@ test('same character may start again without replaying an already seen film',asy
 test('dark reading cards and cinema controls fit at1100 with enlarged text',async({page})=>{
  await setup(page);await page.setViewportSize({width:1100,height:740});await page.locator('[data-preview="nephros"]').click();const d=page.locator('dialog[open]'),card=d.locator('.nq-movie-prologue');
  await expect.poll(()=>card.locator('.nq-prologue-copy').evaluate(el=>Number(getComputedStyle(el).opacity))).toBe(1);
- await d.getByRole('button',{name:'Pausar',exact:true}).click();await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+ await expect(d.locator('.nq-entry-cinema__play')).toBeHidden();await page.evaluate(()=>document.documentElement.style.fontSize='32px');
  await expect(card.locator('.nq-prologue-copy')).toBeVisible();expect(await card.evaluate(el=>el.scrollHeight<=el.clientHeight)).toBe(true);
  expect(await page.evaluate(medirContraste,'.nq-movie-prologue')).toEqual([]);
  for(const control of await d.locator('button:visible,input:visible').all()){const b=(await control.boundingBox())!;expect(b.x).toBeGreaterThanOrEqual(0);expect(b.y).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(1101);expect(b.y+b.height).toBeLessThanOrEqual(741);}

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Server } from 'node:http';
 import { openChamberCase } from '../helpers/chamber';
+import { chamberCatalog } from '../helpers/chamber-catalog';
 
 const { createLocalServer } = require('../helpers/local-static-server.cjs');
 let server: Server;
@@ -20,7 +21,7 @@ test.afterAll(async () => {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
-test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma etapa futura', async ({ page, context }) => {
+test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma etapa futura', async ({ page, context, isMobile }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.route('**/*', route => {
@@ -29,6 +30,7 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
       && request.resourceType() !== 'media' ? route.continue() : route.abort();
   });
   await context.routeWebSocket('**/*', socket => socket.close());
+  await page.addInitScript(() => Math.random = () => 0.5);
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
@@ -37,10 +39,25 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
   await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
   await openChamberCase(page, 'aldric');
   await page.locator('[data-ab-start-acts]').click();
+  const board = page.locator('.ab-act-board');
+  await expect(board).toHaveAttribute('data-ab-act-kind', 'mc');
+  await expect(board.locator('.ab-act-header .ab-progress')).toBeVisible();
+  if (!isMobile) await expect(page.locator('#acidBaseOverlay')).toHaveClass(/nq-chamber-workspace/);
+  await expect(page.getByRole('tablist', { name: 'Conteúdo do ato' })).toHaveCount(0);
   const firstOptions = await page.locator('[data-ab-pick]').allTextContents();
-  await page.locator('[data-ab-pick]').first().click();
+  const acts = chamberCatalog.find(patient => patient.id === 'aldric').acts;
+  const wrongChoice = acts[0].options.find((option: any) => !option.correct).label;
+  await page.getByRole('button', { name: wrongChoice, exact: true }).click();
+  const next = page.locator('.ab-next');
+  const outcome = page.locator('#abFeedbackOutcome');
+  await expect(outcome).toBeVisible();
+  await expect(outcome).toHaveText('A rever');
+  await expect(next).toHaveAccessibleName(/Próximo Ato/);
+  await expect(next).toHaveAccessibleDescription('A rever');
+  await expect(next).toBeFocused();
   const progress = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   await page.locator('.ab-next').click();
+  await expect(board).toHaveAttribute('data-ab-act-kind', 'num');
   await expect(page.locator('#abFeedback')).toBeHidden();
   await page.locator('#abNumInput').fill('17.3');
   const secondPrompt = await page.locator('.ab-prompt').textContent();
@@ -65,7 +82,14 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
   await expect(page.locator('#abNumInput')).toBeEnabled();
   await expect(page.locator('#abNumInput')).toHaveValue('17.3');
   await expect(page.locator('.ab-next')).toHaveCount(0);
+  await expect(page.locator('[data-ab-grimoire]')).toBeVisible();
   await expect(trail.locator('[aria-current="step"]')).toHaveCount(1);
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(progress);
+  await page.locator('#abNumInput').fill(String(acts[1].target));
+  await page.locator('[data-ab-num-submit]').click();
+  await expect(outcome).toBeVisible();
+  await expect(outcome).toHaveText('Correto');
+  await expect(next).toHaveAccessibleDescription('Correto');
+  await expect(next).toBeFocused();
   expect(errors).toEqual([]);
 });

@@ -30,8 +30,33 @@ async function finish(page: Page, id = 'aldric', refuseSave = false) {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) { if (key === 'nq-acidbase-progress') throw Error('Technical refusal'); return set.call(this, key, value); };
     });
+    if (id === 'mireth' && act.kind === 'cards') await stableNextEdge(page);
     await page.locator('.ab-next').click();
   }
+}
+
+async function stableNextEdge(page: Page) {
+  const next = page.locator('.ab-next');
+  await next.scrollIntoViewIfNeeded();
+  const original = await next.boundingBox();
+  expect(original).not.toBeNull();
+  const point = { x: original!.x + original!.width / 2, y: original!.y + original!.height - .5 };
+  await page.mouse.move(point.x, point.y);
+  const measure = () => next.evaluate((button, point) => {
+    const box = button.getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height,
+      hit: button.contains(document.elementFromPoint(point.x, point.y)), scrollY };
+  }, point);
+  const first = await measure();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const second = await measure();
+  await test.info().attach('next-hover-edge', { contentType: 'application/json', body: JSON.stringify({ point, original, first, second }) });
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(first[key], `hover must preserve ${key}`).toBeCloseTo(original![key], 5);
+    expect(second[key], `hover must keep ${key} stable`).toBeCloseTo(first[key], 5);
+  }
+  expect(first.hit).toBe(true); expect(second.hit).toBe(true);
+  expect(second.scrollY).toBe(first.scrollY);
 }
 
 test('resultado segue ao próximo caso salvo sem voltar ao catálogo nem pular com clique duplicado', async ({ page, isMobile }) => {
@@ -135,11 +160,66 @@ test('resultado revisa erros e consultas antes da resposta sem alterar o caso sa
   await expect(page.locator('[data-ab-continue-case="mara"]')).toBeEnabled();
 });
 
+for (const motion of ['reduce', 'no-preference'] as const) test.describe('encerramento com movimento ' + motion, () => {
+test.use({ contextOptions: { reducedMotion: motion } });
 test('último caso encerra o percurso e mantém replay e catálogo disponíveis', async ({ page }) => {
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(motion === 'reduce');
   await open(page, 'mireth'); await finish(page, 'mireth');
   await expect(page.locator('.ab-summary-title')).toBeVisible();
   await expect(page.locator('[data-ab-continue-case]')).toHaveCount(0);
   await expect(page.locator('[data-ab-replay]')).toBeEnabled();
   await expect(page.locator('[data-ab-back]')).toBeEnabled();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-acidbase-progress')!).completed.length)).toBe(20);
+  const completed = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
+  expect(JSON.parse(completed!).completed).toHaveLength(20);
+  const sanctuary = page.getByRole('button', { name: 'Entrar na Câmara do Equilíbrio', exact: true });
+  await expect(sanctuary).toBeEnabled();
+  await page.locator('[data-ab-replay]').click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'mireth');
+  await expect(page.locator('.ab-context .ab-title')).toBeFocused();
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'hub');
+  await expect(page.locator('#abHubNextTitle')).toHaveText('O equilíbrio foi restaurado');
+  await expect(page.locator('[data-ab-next], [data-ab-route-locked]')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Mapa dos casos', exact: true }).locator('[data-ab-map-case]')).toHaveCount(20);
+  const catalog = page.getByRole('tab', { name: 'Casos clínicos (20)', exact: true });
+  if (await catalog.isVisible()) await catalog.click();
+  const cards = page.locator('.ab-grid [data-ab-case]');
+  await expect(cards).toHaveCount(20);
+  expect(await cards.evaluateAll(buttons => buttons.every(button => !(button as HTMLButtonElement).disabled))).toBe(true);
+  const paging = page.getByRole('navigation', { name: 'Página', exact: true });
+  if (await paging.count()) for (let index = 0; index < 5; index++) {
+    const back = paging.getByRole('button', { name: 'Anterior', exact: true });
+    if (!await back.isEnabled()) break;
+    await back.click();
+  }
+  const seen = new Set<string>();
+  for (let index = 0; index < 5; index++) {
+    for (const id of await page.locator('.ab-grid [data-ab-case]:visible').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-ab-case')!))) seen.add(id);
+    const forward = paging.getByRole('button', { name: 'Próxima', exact: true });
+    if (!await paging.count() || !await forward.isEnabled()) break;
+    await forward.click();
+  }
+  expect([...seen].sort()).toEqual(chamberCatalog.map(patient => patient.id).sort());
+  await openChamberCase(page, 'mireth');
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).click();
+  await expect(page.locator('[data-ab-case="mireth"]')).toBeFocused();
+  await expect(page.locator('[data-ab-case="mireth"]')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(completed);
+});
+});
+
+test('encerrar Mireth permite chegar ao santuário, revisitar o mapa e voltar ao jogo', async ({ page }) => {
+  await open(page, 'mireth');
+  await finish(page, 'mireth');
+  const completed = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
+  await page.getByRole('button', { name: 'Entrar na Câmara do Equilíbrio', exact: true }).click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'santuario');
+  await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Revisitar o mapa' }).click();
+  const gate = page.locator('.ab-atlas-gate');
+  await expect(gate).toBeFocused();
+  await gate.press('Enter');
+  await page.getByRole('button', { name: 'Voltar ao jogo' }).click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(completed);
 });

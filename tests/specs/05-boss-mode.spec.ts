@@ -10,10 +10,11 @@ test.describe('Boss mode (Fase Final)', () => {
     await waitForGame(page);
   });
 
-  test('painel do boss aparece (HP bar, imagem)', async ({ page }) => {
+  test('painel do boss exibe HP e imagem sem controle manual dos efeitos', async ({ page }) => {
     const view = await bossPresentation(page);
     await expect(view.hp).toBeVisible({ timeout: 5_000 });
     await expect(view.image).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator('#nqArenaPause')).toHaveCount(0);
     if (view.cinematic) await expect(page.locator('#bossHpContainer')).toBeHidden();
   });
 

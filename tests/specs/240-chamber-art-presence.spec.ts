@@ -67,7 +67,7 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
   const image = page.locator('[data-ab-lab] .ab-lab-art');
   const progressBefore = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   await expect(image).toHaveJSProperty('tagName', 'IMG');
-  await expect(image).toHaveAttribute('src', /assets\/scenes\/chamber-balance-still\.webp$/);
+  await expect(image).toHaveAttribute('src', /assets\/scenes\/chamber-campaign\.webp$/);
   await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1280)).toBe(true);
   expect(await image.evaluate(async (el: HTMLImageElement) => { await el.decode(); return el.naturalWidth === 1280 && el.naturalHeight > 0; })).toBe(true);
   await expect(page.locator('[data-ab-lab] svg, [data-ab-motion-toggle]')).toHaveCount(0);
@@ -96,37 +96,45 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
     await page.evaluate(() => scrollTo(0, 0));
     await expect(image).toBeVisible();
     const layout = await page.evaluate(() => {
-      const root = document.getElementById('acidBaseOverlay')!, stage = root.querySelector('.ab-hub-stage')!;
+      const root = document.getElementById('acidBaseOverlay')!, banner = root.querySelector('.ab-hub-banner')!;
       const picture = root.querySelector<HTMLImageElement>('.ab-lab-art')!, scene = picture.closest('[data-ab-lab]')!;
-      const frame = stage.getBoundingClientRect(), art = scene.getBoundingClientRect(), rendered = picture.getBoundingClientRect();
+      const frame = banner.getBoundingClientRect(), art = scene.getBoundingClientRect(), rendered = picture.getBoundingClientRect();
       const title = root.querySelector('.ab-title')!.getBoundingClientRect();
       const progress = root.querySelector('.ab-hub-progress')!.getBoundingClientRect();
       const next = root.querySelector('.ab-next-case')!.getBoundingClientRect();
       const action = root.querySelector('[data-ab-next]')!.getBoundingClientRect();
-      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(scene, '::after');
+      const style = getComputedStyle(picture), transform = new DOMMatrixReadOnly(style.transform), mask = getComputedStyle(banner, '::after');
+      const bannerStyle = getComputedStyle(banner), sceneStyle = getComputedStyle(scene);
       const flasks = [...scene.querySelectorAll('.ab-hub-flask')].map(el => el.getBoundingClientRect());
+      const box = (rect: DOMRect) => ({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
       return {
-        // The illuminated scale has a dedicated pane alongside desktop copy
-        // and a full-width strip between progress and the case on mobile.
-        composition: !matchMedia('(max-width:960px), (pointer:coarse)').matches
-          ? title.right <= art.left + 1 && next.right <= art.left + 1 && Math.abs(art.top - frame.top) <= 2 &&
-            Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2
-          : progress.bottom <= art.top + 1 && art.bottom <= next.top + 1 &&
-            Math.abs(art.left - frame.left) <= 2 && Math.abs(art.right - frame.right) <= 2,
-        flasksInFrame: flasks.length === 2 && flasks.every(flask => flask.left >= art.left && flask.right <= art.right &&
-          flask.top >= art.top && flask.bottom <= art.bottom),
+        // The campaign painting fills the banner beneath its title, progress
+        // and playable encounter. The map can evolve without fixing its shape.
+        composition: Math.abs(art.left - frame.left) <= 2 && Math.abs(art.top - frame.top) <= 2 &&
+          Math.abs(art.right - frame.right) <= 2 && Math.abs(art.bottom - frame.bottom) <= 2 &&
+          title.left >= art.left && title.right <= art.right && title.top >= art.top && title.bottom <= art.bottom &&
+          progress.left >= art.left && progress.right <= art.right && progress.top >= title.bottom && progress.bottom <= art.bottom &&
+          next.left >= art.left && next.right <= art.right && next.top >= art.top && next.bottom <= art.bottom,
+        flaskCentersInFrame: flasks.length === 2 && flasks.every(flask =>
+          (flask.left + flask.right) / 2 >= art.left && (flask.left + flask.right) / 2 <= art.right &&
+          (flask.top + flask.bottom) / 2 >= art.top && (flask.top + flask.bottom) / 2 <= art.bottom),
+        safeCrop: ['hidden', 'clip'].includes(bannerStyle.overflowX) && ['hidden', 'clip'].includes(bannerStyle.overflowY)
+          && sceneStyle.pointerEvents === 'none',
         actionBottom: action.bottom,
         covers: rendered.left <= art.left + 1 && rendered.top <= art.top + 1 && rendered.right >= art.right - 1 && rendered.bottom >= art.bottom - 1,
         fit: style.objectFit, scaleX: Math.hypot(transform.a, transform.b), scaleY: Math.hypot(transform.c, transform.d),
         mask: mask.backgroundImage.includes('gradient(') && mask.pointerEvents === 'none',
         decorative: scene.getAttribute('aria-hidden'), width: rendered.width,
-        native: picture.complete && picture.naturalWidth === 1280 && picture.naturalHeight > 0,
+        native: picture.complete && picture.naturalWidth === 1280 && picture.naturalHeight === 720,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        bounds: { banner: box(frame), scene: box(art), title: box(title), progress: box(progress), next: box(next), flasks: flasks.map(box) },
       };
     });
     const dimensions = `${width} × ${height}, fonte ${font}px`;
+    await test.info().attach(`campaign-banner-${width}-${font}`, { contentType: 'application/json', body: JSON.stringify(layout) });
     expect(layout.composition, `alinhamento em ${dimensions}`).toBe(true);
-    expect(layout.flasksInFrame, `frascos no enquadramento em ${dimensions}`).toBe(true);
+    if (font === 16) expect(layout.flaskCentersInFrame, `centros dos frascos no enquadramento em ${dimensions}`).toBe(true);
+    else expect(layout.safeCrop, `recorte decorativo seguro em ${dimensions}`).toBe(true);
     expect(layout.covers, `cobertura da imagem em ${dimensions}`).toBe(true);
     if (height === 640) expect(layout.actionBottom).toBeLessThanOrEqual(600);
     expect(layout.fit).toBe('cover'); expect(layout.scaleX).toBeCloseTo(layout.scaleY, 5);
@@ -156,12 +164,13 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
     const next = page.locator('#acidBaseOverlay [data-ab-next]:visible');
     await expect(next).toHaveJSProperty('tagName', 'BUTTON'); await expect(next).toBeEnabled();
     await expect(next).toHaveAttribute('data-ab-next', 'aldric');
+    if (font === 32) { await next.focus(); await expect(next).toBeFocused(); }
   }
   await Promise.all(visibleWhenRequested.values());
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(progressBefore);
 });
 
-test('preferência de movimento persiste fora da cena e a pintura continua visível ao pausar ou reduzir', async ({ page }) => {
+test('o menu mantém o modo leitura e a pintura fica estática com movimento reduzido', async ({ page }) => {
   await open(page);
   const art = page.locator('[data-ab-lab]'), image = art.locator('img');
   const readFlask = () => art.locator('.ab-hub-flask--cyan').evaluate(flask => {
@@ -169,7 +178,7 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
     return { name: glow.animationName, state: glow.animationPlayState };
   });
   const before = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
-  expect(await page.evaluate(() => typeof (window as any).toggleChamberMotion)).toBe('function');
+  expect(await page.evaluate(() => typeof (window as any).toggleChamberMotion)).toBe('undefined');
   await expect(art).toHaveAttribute('data-motion', 'running');
   await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'running' });
   const preferences = page.getByRole('button', { name: 'Preferências', exact: true });
@@ -179,16 +188,10 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await expect(popup.locator('.profile-popup-email strong')).toHaveText('Preferências');
   await expect(popup.locator('.profile-popup-group:visible')).toHaveCount(1);
   await expect(popup.locator('[data-action="openAccountModal"]:visible, [data-action="authLogout"]:visible')).toHaveCount(0);
-  const control = popup.getByRole('button', { name: 'Animações da Câmara', exact: true });
-  await control.focus(); await page.keyboard.press('Space');
-  await expect(control).toHaveAttribute('aria-pressed', 'false');
-  await expect(art).toHaveAttribute('data-motion', 'paused');
-  await expect.poll(async () => (await readFlask()).name).toBe('none');
-  expect(await page.evaluate(() => localStorage.getItem('nq-chamber-motion-paused'))).toBe('true');
-  expect(await page.evaluate(() => [...document.querySelectorAll('[data-action="toggleChamberMotion"]')].every(el => el.getAttribute('aria-pressed') === 'false') &&
-    (document.getElementById('profilePopupItems') as HTMLTemplateElement).content.querySelector('[data-action="toggleChamberMotion"]')!.getAttribute('aria-pressed') === 'false')).toBe(true);
+  await expect(popup.getByRole('button', { name: 'Modo Leitura', exact: true })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Animações da Câmara', exact: true })).toHaveCount(0);
+  await expect(art).toHaveAttribute('data-motion', 'running');
   await expect(image).toBeVisible();
-  expect(await art.evaluate(el => el.getAnimations({ subtree: true }).every(a => a.playState === 'paused'))).toBe(true);
   await page.keyboard.press('Escape'); await expect(preferences).toBeFocused();
   await expect(page.locator('#mobileProfilePopup')).not.toHaveAttribute('data-profile-scope', 'preferences');
   await expect(page.locator('#mobileProfilePopup .profile-popup-email strong')).toHaveText('Conta');
@@ -199,15 +202,17 @@ test('preferência de movimento persiste fora da cena e a pintura continua visí
   await expect(normalPopup.locator('.profile-popup-email strong')).toHaveText('Conta');
   await expect(normalPopup.locator('[data-action="openAccountModal"]')).toBeVisible();
   await expect(normalPopup.locator('[data-action="authLogout"]')).toBeVisible();
+  await expect(normalPopup.locator('[data-action="toggleChamberMotion"]')).toHaveCount(0);
   await page.keyboard.press('Escape'); await expect(normalProfile).toBeFocused();
   await page.evaluate(() => (window as any).showAcidBaseMinigame());
-  await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'paused');
-  await page.evaluate(() => (window as any).toggleChamberMotion());
+  await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'paused');
   await expect(page.locator('[data-ab-lab] img')).toBeVisible();
   expect((await readFlask()).name).toBe('none');
   expect(await page.locator('[data-ab-lab]').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(art).toHaveAttribute('data-motion', 'running');
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(before);
 });
 

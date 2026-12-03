@@ -88,34 +88,6 @@
     if (root.dataset.lumenState !== nextState) setLumenState(nextState, false);
   });
 
-  const motionToggle = document.getElementById('motionToggle');
-  const motionLabel = motionToggle?.querySelector('.nql-button__label-long');
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let manuallyPaused = false;
-
-  function syncMotionControl() {
-    const systemReduced = reduceMotion.matches;
-    const paused = systemReduced || manuallyPaused;
-    root.dataset.motion = paused ? 'paused' : 'running';
-    motionToggle?.setAttribute('aria-pressed', String(paused));
-    if (motionLabel) {
-      motionLabel.textContent = systemReduced ? 'Movimento reduzido' : (manuallyPaused ? 'Retomar fluxo' : 'Pausar fluxo');
-    }
-  }
-
-  motionToggle?.addEventListener('click', () => {
-    if (reduceMotion.matches) {
-      announce('O movimento permanece reduzido pela preferência do sistema.');
-      return;
-    }
-    manuallyPaused = !manuallyPaused;
-    syncMotionControl();
-    announce(manuallyPaused ? 'Movimento pausado.' : 'Movimento retomado.');
-  });
-
-  reduceMotion.addEventListener?.('change', syncMotionControl);
-  syncMotionControl();
-
   const loadingButton = document.getElementById('loadingDemo');
   loadingButton?.addEventListener('click', () => {
     if (loadingButton.classList.contains('is-loading')) return;
