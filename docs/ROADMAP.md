@@ -10,6 +10,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 **Retomada em 03/12/2026.** O trabalho saiu do Codex e seguiu no Claude Code. Os rascunhos já substituídos foram fechados: #929 (16.65), #983 e #989 (Offline, publicados na 17.48), #995 (publicado na 17.51/17.52) e #1009 (17.63, substituído pela recriação da Câmara na 17.64). A questão de hemácias dismórficas do #1001 foi reaplicada na 17.67.
 
+**17.75 · Números do site conferidos.** A faixa de números do site foi conferida com o inventário real. As 722 questões agora dizem que são de múltipla escolha, e as 350 do Julgamento Rápido aparecem como afirmações de verdadeiro ou falso. Referências comentadas passaram de 198 (defasado) para 407, as fontes ativas do Grimório. Artigos resumidos passaram de 191 para 189, porque dois pergaminhos são o mesmo conteúdo com outro título. As descrições de compartilhamento do jogo deixaram de dizer "+1000 questões", que somava os dois formatos. Nada foi traduzido nem deduplicado no acervo.
+
 **17.74 · Grimório: busca sem acento, siglas e DOI.** A busca do Grimório passou a ignorar acentos ("dialise" acha o mesmo que "diálise"). Siglas valem com hífen, espaço ou juntas ("dapa ckd", "sglt-2"). O DOI, que antes só funcionava quando estava no texto do pergaminho, agora acha também a fonte cuja URL o contém, e uma URL do doi.org colada inteira funciona.
 
 **17.73 · Grimório: pergaminho no tema da publicação.** Um Pergaminho de baú, como o DAPA-CKD, sumia ao filtrar pelo tema da própria publicação, porque pergaminhos não tinham tema. Agora ele herda os temas das fontes da mesma obra, pelo vínculo editorial já declarado no catálogo. Pergaminho sem obra vinculada continua sem tema. Favoritos, raridade e desbloqueio não mudam.
