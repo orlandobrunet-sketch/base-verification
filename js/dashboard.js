@@ -264,7 +264,10 @@
     const savedAt = _number(study.savedAt, 0);
     if (!savedAt || Date.now() - savedAt > 24 * 60 * 60 * 1000) return null;
     const index = Math.max(0, Math.min(Math.trunc(_number(study.index, 0)), study.questions.length));
-    return { ...study, index, remaining: Math.max(0, study.questions.length - index) };
+    const last = study.questions.length - 1;
+    // Última questão já corrigida: falta só abrir o resultado, nenhuma questão.
+    const resultPending = index === last && !!study.presentations?.[last]?.answer;
+    return { ...study, index, resultPending, remaining: resultPending ? 0 : Math.max(0, study.questions.length - index) };
   }
 
   /**
@@ -523,7 +526,16 @@
   function _buildActions(data) {
     const actions = [];
 
-    if (data.studyState && data.studyState.remaining > 0) {
+    if (data.studyState?.resultPending) {
+      actions.push({
+        kind: 'study',
+        kicker: 'Sessão em andamento',
+        title: 'Ver o resultado do estudo',
+        detail: 'Todas as questões foram respondidas. A última correção continua salva.',
+        action: '_dashContinueStudy',
+        actionLabel: 'Abrir correção e resultado',
+      });
+    } else if (data.studyState && data.studyState.remaining > 0) {
       actions.push({
         kind: 'study',
         kicker: 'Sessão em andamento',
