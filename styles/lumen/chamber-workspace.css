@@ -379,7 +379,7 @@
   .nq-chamber-workspace .ab-option { padding:11px 16px;min-height:44px;font-size:1.05rem;line-height:1.5; }
   .nq-chamber-workspace .ab-btn-primary { margin-top:10px; }
   .nq-chamber-workspace .ab-feedback { margin-top:0;padding:12px; }
-  .nq-chamber-workspace :is(.ab-feedback-body,.ab-grimoire-body,.ab-ref-body) { font-size:1rem;line-height:1.6; }
+  .nq-chamber-workspace :is(.ab-feedback-body,.ab-grimoire-body,.ab-grimoire-physio-body,.ab-ref-body) { font-size:1rem;line-height:1.6; }
   .nq-chamber-workspace .nql-choice-summary { color:#c7d2db;font-size:.95rem;line-height:1.55;margin:0 0 10px; }
   .nq-chamber-workspace .nql-reading-page { display:block; }
   .nq-chamber-workspace .nql-reader-controls { flex:1 1 100%;justify-content:space-between;margin:0 0 10px; }

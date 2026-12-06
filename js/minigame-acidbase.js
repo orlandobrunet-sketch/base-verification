@@ -93,6 +93,24 @@
   const _DDX_ARQUIVISTA_PERFECT = 'Você não decorou: reconheceu o mecanismo.';
   const _DDX_ARQUIVISTA_PARTIAL = 'A armadilha mais comum é confundir qualquer bicarbonato baixo com acidose de ânion gap alto.';
 
+  // ── Grimório: a fisiologia por trás de cada fórmula ─────────────────────
+  // Complementa a regra de bolso com o mecanismo, sem revelar a resposta do ato.
+  const _RESP_ALK = 'Na hiperventilação, a queda da PaCO₂ desloca o equilíbrio CO₂ + H₂O ⇄ H⁺ + HCO₃⁻: nos primeiros minutos, os tampões intracelulares (hemoglobina, proteínas, fosfato) liberam H⁺ e o HCO₃⁻ cai pouco, cerca de 2 mEq/L a cada 10 mmHg. Se o estímulo dura dias, o túbulo renal reduz a reabsorção de HCO₃⁻ e a excreção de amônio, e a queda chega a 4–5 mEq/L por 10 mmHg. É o único distúrbio em que a compensação crônica pode quase normalizar o pH.';
+  const _RESP_ACID = 'Na hipoventilação, o CO₂ retido gera H⁺. Nas primeiras horas só os tampões intracelulares respondem, e o HCO₃⁻ sobe cerca de 1 mEq/L a cada 10 mmHg. Em 3–5 dias, o túbulo proximal aumenta a secreção de H⁺ e a amoniagênese, gerando bicarbonato novo: a elevação passa a 3,5–4 mEq/L por 10 mmHg. Por isso o mesmo CO₂ com HCO₃⁻ “alto demais para agudo” sugere doença crônica ou alcalose metabólica associada.';
+  const _GRIMOIRE_PHYSIO = {
+    'Fórmula de Winter': 'O H⁺ acumulado estimula os quimiorreceptores periféricos (corpo carotídeo) e centrais: a respiração fica profunda (Kussmaul) e a PaCO₂ cai, aproximando o pH do normal. A compensação leva 12–24 h para se completar e nunca corrige totalmente o pH. PaCO₂ acima do previsto indica que o pulmão não acompanha (fadiga, sedação, doença pulmonar); abaixo, um estímulo respiratório próprio (sepse, salicilato, ansiedade, gestação).',
+    'Compensação respiratória — alcalose metabólica': 'A alcalemia deprime os quimiorreceptores e o paciente hipoventila, retendo CO₂ para trazer o pH de volta. Esse freio é limitado pela hipoxemia que a própria hipoventilação provoca: a PaCO₂ raramente passa de 55 mmHg por compensação pura. Valores bem acima disso sugerem doença pulmonar associada.',
+    'Compensação — alcalose respiratória': _RESP_ALK,
+    'Compensação — alcalose respiratória crônica': _RESP_ALK,
+    'Compensação — acidose respiratória crônica': _RESP_ACID,
+    'Compensação — acidose respiratória aguda': _RESP_ACID,
+    'Ânion gap': 'O plasma é eletricamente neutro: o “gap” corresponde aos ânions que não medimos, sobretudo albumina, além de fosfato, sulfato e ânions orgânicos. Quando um ácido forte se acumula (lactato, cetoácidos, toxinas), o H⁺ consome HCO₃⁻ e o ânion permanece no plasma, alargando o gap. Quando o que se perde é o próprio HCO₃⁻ (diarreia, acidose tubular), o rim retém Cl⁻ no lugar dele e o gap permanece normal: é a acidose hiperclorêmica.',
+    'AG corrigido pela albumina': 'A albumina é o principal ânion não medido. Cada 1 g/dL a menos reduz o ânion gap em cerca de 2,5 mEq/L, e um gap “normal” no cirrótico, no desnutrido ou no paciente crítico pode esconder o acúmulo de lactato ou cetoácidos.',
+    'Delta ratio (ΔAG/ΔHCO₃)': 'Em uma acidose de ânion gap alto pura, cada ânion acumulado corresponde a aproximadamente um bicarbonato consumido. A razão costuma ficar entre 1 e 2, porque parte do H⁺ é tamponada dentro das células e no osso. Se o HCO₃⁻ caiu mais do que o gap explica (razão < 1), há perda adicional de bicarbonato. Se caiu menos (razão > 2), algo está somando bicarbonato, como vômitos ou retenção crônica de CO₂.',
+    'Gap osmolar': 'A osmolalidade calculada considera sódio, glicose e ureia. Álcoois de baixo peso molecular, como metanol e etilenoglicol, são osmoticamente ativos e não entram na conta, e é isso que abre o gap. A álcool desidrogenase os converte em ácidos (formato, glicolato, oxalato). Com o tempo, o gap osmolar cai e o ânion gap sobe, por isso um gap osmolar normal não exclui uma intoxicação tardia. O fomepizol age bloqueando essa enzima.',
+    'Cloreto urinário na alcalose metabólica': 'Nos vômitos, perde-se HCl. A depleção de cloreto e de volume faz o rim reabsorver avidamente o Cl⁻ (Cl⁻ urinário < 20 mEq/L). A falta de cloreto também impede que a pendrina das células intercaladas secrete HCO₃⁻, e é isso que mantém a alcalose. O Na⁺ urinário pode enganar, porque sai junto com o bicarbonato. Quando a alcalose vem de excesso mineralocorticoide, diurético em uso ou tubulopatia, o cloreto urinário fica alto e a salina não resolve.'
+  };
+
   function _buildAldric(){
     // Acidose metabólica com AG alto (acidose láctica por esforço/calor)
     const HCO3 = _rand(8, 13);                       // metabolic acidosis moderada–grave
@@ -2062,7 +2080,7 @@
   // Helper p/ telas internas que ainda referenciam o "chapter" antigo.
   function _chapterOf(meta){ return `${meta.caso} — ${meta.title}`; }
   function _abHeaderHTML(){
-    return `<div class="ab-header-actions"><button type="button" class="ab-preferences" data-action="toggleProfilePopup" data-arg="chamberPreferences" aria-label="Preferências" aria-controls="mobileProfilePopup" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 3-1 3-3 1-2 3 2 3 1 3 3 1 2 3 3-2 3-1 1-3 2-3-2-3-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="ab-close" data-ab-close aria-label="Sair da Câmara">✕</button></div>`;
+    return `<div class="ab-header-actions"><button type="button" class="ab-close" data-ab-close aria-label="Sair da Câmara">✕</button></div>`;
   }
   function _abRenderCard(card, html, caseId){
     // Undo presentation moves while their original context still owns the scene.
@@ -2738,7 +2756,9 @@
       if (!_abCurrent(overlay) || !grimBtn.isConnected) return;
       const panel = card.querySelector('#abGrimoirePanel');
       if (!panel.hasAttribute('hidden')) { panel.setAttribute('hidden',''); grimBtn.setAttribute('aria-expanded','false'); return; }
-      panel.innerHTML = `<div class="ab-grimoire-title">${act.grimoire.title}</div><div class="ab-grimoire-body">${act.grimoire.body}</div>`;
+      const physio = _GRIMOIRE_PHYSIO[act.grimoire.title];
+      panel.innerHTML = `<div class="ab-grimoire-title">${act.grimoire.title}</div><div class="ab-grimoire-body">${act.grimoire.body}</div>` +
+        (physio ? `<div class="ab-grimoire-physio"><p class="ab-grimoire-physio-title">Por trás da fórmula</p><p class="ab-grimoire-physio-body">${physio}</p></div>` : '');
       panel.removeAttribute('hidden');
       grimBtn.setAttribute('aria-expanded','true');
       sess.grimoireUses++;
@@ -3039,6 +3059,16 @@
     if (sess.loadingSummary) return;
     // A late response belongs to this view, never to a revisited act or another case.
     const origin = overlay.querySelector('.ab-body');
+    if (!_abCurrent(overlay) || !origin?.isConnected) return;
+    // A conclusão é gravada no clique explícito, antes de esperar pelas fontes:
+    // sair durante o carregamento não pode desfazer o caso já resolvido.
+    if (!sess.completionStored) {
+      if (!_markCompleted(kase.id, sess.grimoireUses, overlay._abBinding)) {
+        if (typeof _toast === 'function') _toast('Não foi possível salvar este caso. Tente concluir novamente.', 'warning');
+        return;
+      }
+      sess.completionStored = true;
+    }
     if (typeof refsDB !== 'object' && typeof window.carregarDadosGrimorio === 'function') {
       sess.loadingSummary = true;
       const trigger = overlay.querySelector('[data-ab-sources-retry], .ab-next');
@@ -3059,13 +3089,6 @@
     }
 
     if (!_abCurrent(overlay) || !origin?.isConnected) return;
-    if (!sess.completionStored) {
-      if (!_markCompleted(kase.id, sess.grimoireUses, overlay._abBinding)) {
-        if (typeof _toast === 'function') _toast('Não foi possível salvar este caso. Tente concluir novamente.', 'warning');
-        return;
-      }
-      sess.completionStored = true;
-    }
     overlay.dataset.abTela = 'resumo';
     try { if (!sess.completionTracked && typeof _track === 'function') _track('minigame_acid_base_case_completed', {
       case: kase.id, grimoireUses: sess.grimoireUses, wrongAttempts: sess.wrongAttempts
@@ -3074,8 +3097,9 @@
     const flawless = sess.wrongAttempts === 0;
     const nextCase = CASES[CASES.findIndex(meta => meta.id === kase.id) + 1];
     const completed = new Set(_loadProgress(overlay._abBinding).completed || []);
-    const canContinue = !!nextCase && completed.has(kase.id) && _isPlayable(nextCase, completed);
     const allCompleted = CASES.every(meta => completed.has(meta.id));
+    // Com os 20 casos concluídos, em qualquer ordem, o destino é o Santuário.
+    const canContinue = !allCompleted && !!nextCase && completed.has(kase.id) && _isPlayable(nextCase, completed);
     // Didactic notes remain distinct from traceable clinical sources.
     const refs = (kase.acts || []).filter(a => a.grimoire).map(a => a.grimoire);
     const refsHTML = refs.length ? `
@@ -3108,7 +3132,7 @@
               <span id="abResultNextLabel" class="ab-result-next-label">Próximo caso — ${nextCase.character}</span>
               <span id="abResultNextTitle" class="ab-result-next-title">${nextCase.title}</span>
             </button>` : ''}
-            ${allCompleted && !nextCase ? '<button type="button" class="ab-btn-primary" data-ab-sanctuary>Entrar na Câmara do Equilíbrio</button>' : ''}
+            ${allCompleted ? '<button type="button" class="ab-btn-primary" data-ab-sanctuary>Ir ao Santuário</button>' : ''}
             <button type="button" class="${canContinue || allCompleted ? 'ab-btn-secondary' : 'ab-btn-primary'}" data-ab-back>${allCompleted ? 'Ver percurso concluído' : '← Voltar à Câmara'}</button>
             <button type="button" class="ab-btn-secondary" data-ab-replay>↻ Jogar novamente (novos valores)</button>
           </div>

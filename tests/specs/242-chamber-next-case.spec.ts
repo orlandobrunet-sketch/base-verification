@@ -171,7 +171,7 @@ test('último caso encerra o percurso e mantém replay e catálogo disponíveis'
   await expect(page.locator('[data-ab-back]')).toBeEnabled();
   const completed = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   expect(JSON.parse(completed!).completed).toHaveLength(20);
-  const sanctuary = page.getByRole('button', { name: 'Entrar na Câmara do Equilíbrio', exact: true });
+  const sanctuary = page.getByRole('button', { name: 'Ir ao Santuário', exact: true });
   await expect(sanctuary).toBeEnabled();
   await page.locator('[data-ab-replay]').click();
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'mireth');
@@ -212,7 +212,7 @@ test('encerrar Mireth permite chegar ao santuário, revisitar o mapa e voltar ao
   await open(page, 'mireth');
   await finish(page, 'mireth');
   const completed = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
-  await page.getByRole('button', { name: 'Entrar na Câmara do Equilíbrio', exact: true }).click();
+  await page.getByRole('button', { name: 'Ir ao Santuário', exact: true }).click();
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'santuario');
   await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Revisitar o mapa' }).click();

@@ -140,7 +140,7 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
     expect(layout.fit).toBe('cover'); expect(layout.scaleX).toBeCloseTo(layout.scaleY, 5);
     expect(layout.mask).toBe(true); expect(layout.decorative).toBe('true'); expect(layout.native).toBe(true);
     expect(layout.overflow).toBe(false); expect(layout.width).toBeGreaterThan(180);
-    for (const selector of ['#acidBaseOverlay .ab-hub-copy .ab-title', '#acidBaseOverlay .ab-preferences',
+    for (const selector of ['#acidBaseOverlay .ab-hub-copy .ab-title',
       '#acidBaseOverlay [data-ab-close]', '#acidBaseOverlay [data-ab-next]:visible',
       '#acidBaseOverlay .ab-hub-about summary']) await assertUnoccluded(page, selector);
     const workspace = await page.locator('#acidBaseOverlay').evaluate(root => root.classList.contains('nq-chamber-workspace'));
@@ -170,7 +170,7 @@ test('pintura real envolve o hub com título legível, destinos desobstruídos e
   expect(await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'))).toBe(progressBefore);
 });
 
-test('o menu mantém o modo leitura e a pintura fica estática com movimento reduzido', async ({ page }) => {
+test('a Câmara não tem menu de Preferências e a pintura fica estática com movimento reduzido', async ({ page }) => {
   await open(page);
   const art = page.locator('[data-ab-lab]'), image = art.locator('img');
   const readFlask = () => art.locator('.ab-hub-flask--cyan').evaluate(flask => {
@@ -181,29 +181,10 @@ test('o menu mantém o modo leitura e a pintura fica estática com movimento red
   expect(await page.evaluate(() => typeof (window as any).toggleChamberMotion)).toBe('undefined');
   await expect(art).toHaveAttribute('data-motion', 'running');
   await expect.poll(readFlask).toEqual({ name: 'ab-entrance-elixir-glow', state: 'running' });
-  const preferences = page.getByRole('button', { name: 'Preferências', exact: true });
-  await preferences.click();
-  const popup = page.locator('#mobileProfilePopup.open');
-  await expect(popup).toBeVisible();
-  await expect(popup.locator('.profile-popup-email strong')).toHaveText('Preferências');
-  await expect(popup.locator('.profile-popup-group:visible')).toHaveCount(1);
-  await expect(popup.locator('[data-action="openAccountModal"]:visible, [data-action="authLogout"]:visible')).toHaveCount(0);
-  await expect(popup.getByRole('button', { name: 'Modo Leitura', exact: true })).toBeVisible();
-  await expect(popup.getByRole('button', { name: 'Animações da Câmara', exact: true })).toHaveCount(0);
+  // A Câmara não tem menu próprio de Preferências: o modo leitura vive no menu do jogo.
+  await expect(page.getByRole('button', { name: 'Preferências', exact: true })).toHaveCount(0);
   await expect(art).toHaveAttribute('data-motion', 'running');
-  await expect(image).toBeVisible();
-  await page.keyboard.press('Escape'); await expect(preferences).toBeFocused();
-  await expect(page.locator('#mobileProfilePopup')).not.toHaveAttribute('data-profile-scope', 'preferences');
-  await expect(page.locator('#mobileProfilePopup .profile-popup-email strong')).toHaveText('Conta');
   await page.locator('[data-ab-close]').click();
-  const normalProfile = page.locator('[data-action="toggleProfilePopup"]:visible').first();
-  await normalProfile.click();
-  const normalPopup = page.locator('#' + await normalProfile.getAttribute('aria-controls'));
-  await expect(normalPopup.locator('.profile-popup-email strong')).toHaveText('Conta');
-  await expect(normalPopup.locator('[data-action="openAccountModal"]')).toBeVisible();
-  await expect(normalPopup.locator('[data-action="authLogout"]')).toBeVisible();
-  await expect(normalPopup.locator('[data-action="toggleChamberMotion"]')).toHaveCount(0);
-  await page.keyboard.press('Escape'); await expect(normalProfile).toBeFocused();
   await page.evaluate(() => (window as any).showAcidBaseMinigame());
   await expect(page.locator('[data-ab-lab]')).toHaveAttribute('data-motion', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -229,7 +210,7 @@ test('cena indisponível usa a sala sem bloquear início e o mesmo nó visual pe
   await expect(page.locator('.ab-context .ab-title')).toBeFocused();
   const headerClear = await page.evaluate(() => {
     const scene = document.querySelector('[data-ab-case-scene]')!.getBoundingClientRect();
-    return [...document.querySelectorAll('.ab-preferences, [data-ab-close]')].every(control => {
+    return [...document.querySelectorAll('[data-ab-close]')].every(control => {
       const box = control.getBoundingClientRect();
       return box.bottom <= scene.top || box.top >= scene.bottom || box.right <= scene.left || box.left >= scene.right;
     });

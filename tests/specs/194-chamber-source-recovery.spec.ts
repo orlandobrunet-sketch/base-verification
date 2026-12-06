@@ -38,7 +38,7 @@ test('failed source load can recover inside summary without replay or duplicate 
  await expect(page.locator('[data-ab-source-id="bicaricu2_2025"] a')).toHaveAttribute('href','https://jamanetwork.com/journals/jama/fullarticle/2840824');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed.filter((id:string)=>id==='aldric').length)).toBe(1);
 });
-test('returning to a prior act while sources load keeps that act when the response arrives',async({page})=>{
+test('returning to a prior act while sources load keeps that act and the explicit completion',async({page})=>{
  let release!:()=>void;const gate=new Promise<void>(r=>release=r);let requested=false;
  await lastAnswer(page,()=>page.route('**/data/refs.js*',async r=>{requested=true;await gate;await r.continue();}));
  await page.locator('.ab-next').click();await expect.poll(()=>requested).toBe(true);
@@ -46,16 +46,16 @@ test('returning to a prior act while sources load keeps that act when the respon
  release();await page.waitForFunction("typeof refsDB==='object'");
  await expect(page.locator('.ab-summary-title')).toHaveCount(0);
  await expect(page.locator('.ab-dot.current').first()).toBeVisible();
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[])).not.toContain('aldric');
+ expect(await page.evaluate(()=>(JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[]).filter((id:string)=>id==='aldric').length)).toBe(1);
 });
-test('closing during source load cannot save or reopen the abandoned case',async({page})=>{
+test('closing during source load keeps the explicit completion without reopening the case',async({page})=>{
  let release!:()=>void;const gate=new Promise<void>(r=>release=r);let requested=false;
  await lastAnswer(page,()=>page.route('**/data/refs.js*',async r=>{requested=true;await gate;await r.continue();}));
  await page.locator('.ab-next').click();await expect.poll(()=>requested).toBe(true);
  await page.locator('[data-ab-close]').click();release();
  await page.waitForFunction("typeof refsDB==='object'");
  await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[])).not.toContain('aldric');
+ expect(await page.evaluate(()=>(JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[]).filter((id:string)=>id==='aldric').length)).toBe(1);
 });
 test('a never-settling reference request cannot block completed clinical work indefinitely',async({page})=>{
  let release!:()=>void;const gate=new Promise<void>(r=>release=r);let requested=false;
@@ -87,4 +87,19 @@ test('an unrelated stalled article request does not block available clinical ref
   await expect(page.locator('[data-ab-source-id="bicaricu2_2025"] a')).toHaveAttribute('href','https://jamanetwork.com/journals/jama/fullarticle/2840824');
   expect(refsRequests).toBe(1);
  }finally{releaseRefs();release();}
+});
+test('completion clicked while sources are pending survives leaving and reloading',async({page})=>{
+ let release!:()=>void;const gate=new Promise<void>(r=>release=r);let requested=false;
+ await lastAnswer(page,()=>page.route('**/data/refs.js*',async r=>{requested=true;await gate;await r.continue();}));
+ await page.locator('.ab-next').click();await expect.poll(()=>requested).toBe(true);
+ await page.locator('.ab-next').click({force:true,timeout:1000}).catch(()=>{});
+ await page.locator('[data-ab-close]').click();
+ await page.unroute('**/data/refs.js*');release();
+ await page.reload({waitUntil:'load'});
+ expect(await page.evaluate(()=>(JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[]).filter((id:string)=>id==='aldric').length)).toBe(1);
+});
+test('no click on Concluir Caso means no completion',async({page})=>{
+ await lastAnswer(page,async()=>{});
+ await page.locator('[data-ab-close]').click();
+ expect(await page.evaluate(()=>(JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed||[]))).not.toContain('aldric');
 });
