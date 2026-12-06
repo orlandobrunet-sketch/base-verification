@@ -156,3 +156,24 @@ for (const width of [1440, 1100, 844, 390, 320]) {
     });
   }
 }
+
+test('fechar Modos de jogo devolve o foco ao botão mesmo quando o toque não o focou (Safari)', async ({ page }) => {
+  await page.route('**/*', route => ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
+  await routeTechnicalQuestionBank(page, [{
+    qid: 'focus-return', q: 'Pergunta para o foco?', opts: ['Um', 'Dois', 'Três', 'Quatro'],
+    ans: 0, exp: 'Explicação.', cat: 'geral', diff: 'medium', refs: [],
+  }]);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await injectGameState(page, {}, { asGuest: true });
+  const button = page.getByRole('button', { name: 'Voltar aos modos de jogo', exact: true });
+  await expect(button).toBeVisible();
+  // Clique sintético: como o toque no Safari, aciona o botão sem lhe dar foco.
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.querySelector('.nql-journey-modes')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  const modes = page.getByRole('dialog', { name: 'Modos de jogo' });
+  await expect(modes).toBeVisible();
+  await modes.getByRole('button', { name: 'Fechar modos de jogo' }).click();
+  await expect(button).toBeFocused();
+});

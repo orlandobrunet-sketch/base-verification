@@ -9377,7 +9377,7 @@
           if (choices) panel.appendChild(choices.cloneNode(true));
           routes.appendChild(panel);
         }
-        _atriumModesOrigin = document.activeElement;
+        _atriumModesOrigin = dialogReturnTarget();
         routes.dataset.atriumView = 'modes';
         routes.setAttribute('aria-labelledby', 'atriumModesTitle');
         panel.hidden = false;
@@ -9387,7 +9387,7 @@
         panel.querySelector('.nqmodes-route')?.focus({ preventScroll: true });
         return;
       }
-      const returnFocus = document.activeElement;
+      const returnFocus = dialogReturnTarget();
       el.classList.add('show');
       el.setAttribute('aria-hidden', 'false');
       _gameModesFocus?.(false);

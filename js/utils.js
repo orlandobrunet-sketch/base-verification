@@ -7,8 +7,22 @@ function _nqUtilsProgressStorage() {
   return localStorage;
 }
 
+// Safari não foca botões tocados ou clicados: document.activeElement fica no body.
+// Guarda o último controle acionado para que os diálogos devolvam o foco a ele.
+let _nqLastPressedControl = null, _nqLastPressedAt = 0;
+if (typeof document !== 'undefined') document.addEventListener('click', event => {
+  const target = event.target instanceof Element ? event.target.closest('button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])') : null;
+  if (target) { _nqLastPressedControl = target; _nqLastPressedAt = performance.now(); }
+}, true);
+function dialogReturnTarget() {
+  const pressed = _nqLastPressedControl;
+  if (pressed?.isConnected && performance.now() - _nqLastPressedAt < 1000) return pressed;
+  return document.activeElement;
+}
+
 // O chamador encerra o ciclo antes de ocultar a janela ou abrir a próxima.
-function manageDialogFocus(dialog, onClose, returnFocus = document.activeElement, initialFocus = null) {
+function manageDialogFocus(dialog, onClose, returnFocus = dialogReturnTarget(), initialFocus = null) {
+  if (!returnFocus || returnFocus === document.body) returnFocus = dialogReturnTarget();
   const visible = el => el?.isConnected && el.getClientRects().length && !el.closest('[hidden], [inert]');
   const controls = () => [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(visible);
   const keydown = event => {
