@@ -139,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.69',
+          release: 'nefroquest@17.70',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -203,7 +203,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=16.18">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.57">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.70">
   <link rel="stylesheet" href="styles/lumen/game.css?v=17.65">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.06">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.50">
@@ -984,6 +984,70 @@
             <button type="button" class="nql-atrium__route" data-atrium-route="library" data-action="openBibliotecaModal"><span class="nql-atrium__route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span><span><strong>Grimório</strong><small>Biblioteca Clínica</small></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M14 7l5 5-5 5"/></svg></button>
             <button type="button" id="bossPreviewBtn" class="btn-boss-preview" data-action="startBossPreview" title="Preview do Confronto Final" style="display:none;">Preview: Confronto Final</button>
           </div>
+          <section class="nql-showcase" id="atriumShowcase" aria-roledescription="carrossel" aria-labelledby="atriumShowcaseTitle">
+            <div class="nql-showcase__head">
+              <p id="atriumShowcaseTitle">Conheça também</p>
+              <div class="nql-showcase__controls">
+                <button type="button" class="nql-showcase__control" data-showcase-step="-1" aria-label="Modo anterior"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg></button>
+                <button type="button" class="nql-showcase__control" data-showcase-toggle aria-label="Pausar a apresentação dos modos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="nql-showcase__pause" d="M9 6v12M15 6v12"/><path class="nql-showcase__play" d="M8 6l10 6-10 6Z"/></svg></button>
+                <button type="button" class="nql-showcase__control" data-showcase-step="1" aria-label="Próximo modo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6"/></svg></button>
+              </div>
+            </div>
+            <div class="nql-showcase__viewport" aria-live="off">
+              <article class="nql-showcase__slide is-current" data-showcase-slide="balance" role="group" aria-roledescription="slide" aria-label="1 de 5: Câmara do Equilíbrio">
+                <img class="nql-showcase__art" src="assets/scenes/chamber-balance-still.webp" alt="" loading="lazy" decoding="async">
+                <div class="nql-showcase__copy">
+                  <p class="nql-showcase__kicker">Ácido-base · 20 casos</p>
+                  <h3>Câmara do Equilíbrio</h3>
+                  <p>Leia gasometrias, calcule compensações e descubra o distúrbio escondido, sem cronômetro.</p>
+                  <button type="button" class="nql-showcase__cta" data-action="showAcidBaseMinigame">Entrar na Câmara</button>
+                </div>
+              </article>
+              <article class="nql-showcase__slide" data-showcase-slide="rapid" role="group" aria-roledescription="slide" aria-label="2 de 5: Julgamento Rápido" hidden>
+                <span class="nql-showcase__glyph" aria-hidden="true">V<i>/</i>F</span>
+                <div class="nql-showcase__copy">
+                  <p class="nql-showcase__kicker">Reflexo clínico</p>
+                  <h3>Julgamento Rápido</h3>
+                  <p>Afirmações em sequência veloz: verdadeiro ou falso? Bata o seu recorde.</p>
+                  <button type="button" class="nql-showcase__cta" data-action="showStandaloneMinigame">Começar desafio</button>
+                </div>
+              </article>
+              <article class="nql-showcase__slide" data-showcase-slide="exam" role="group" aria-roledescription="slide" aria-label="3 de 5: Prova Simulada" hidden>
+                <svg class="nql-showcase__glyph nql-showcase__glyph--icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M18 8h28M18 56h28M22 8c0 14 20 16 20 24S22 42 22 56M42 8c0 14-20 16-20 24s20 10 20 24"/><path d="M27 50h10l-5-6Z"/></svg>
+                <div class="nql-showcase__copy">
+                  <p class="nql-showcase__kicker">Treino de prova</p>
+                  <h3>Prova Simulada</h3>
+                  <p>Escolha quantas questões e o tempo total. Ao final, veja o desempenho por tema.</p>
+                  <button type="button" class="nql-showcase__cta" data-action="startExamMode">Montar prova</button>
+                </div>
+              </article>
+              <article class="nql-showcase__slide" data-showcase-slide="weak" role="group" aria-roledescription="slide" aria-label="4 de 5: Ponto Fraco" hidden>
+                <svg class="nql-showcase__glyph nql-showcase__glyph--icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="13"/><circle cx="32" cy="32" r="4"/><path d="M32 4v10M32 50v10M4 32h10M50 32h10"/></svg>
+                <div class="nql-showcase__copy">
+                  <p class="nql-showcase__kicker">Estudo dirigido</p>
+                  <h3>Ponto Fraco</h3>
+                  <p>Questões dos temas em que você mais erra, para transformar lacuna em domínio.</p>
+                  <button type="button" class="nql-showcase__cta" data-action="startWeakPointStudy">Treinar meu ponto fraco</button>
+                </div>
+              </article>
+              <article class="nql-showcase__slide" data-showcase-slide="study" role="group" aria-roledescription="slide" aria-label="5 de 5: Modo de Estudo" hidden>
+                <img class="nql-showcase__art nql-showcase__art--right" src="assets/images/grimoire-banner-1711.webp" alt="" loading="lazy" decoding="async">
+                <div class="nql-showcase__copy">
+                  <p class="nql-showcase__kicker">No seu ritmo</p>
+                  <h3>Modo de Estudo</h3>
+                  <p>Escolha um tema e estude com explicação e referência a cada questão.</p>
+                  <button type="button" class="nql-showcase__cta" data-action="showTopicSelector">Escolher tema</button>
+                </div>
+              </article>
+            </div>
+            <div class="nql-showcase__dots" role="group" aria-label="Escolher modo em destaque">
+              <button type="button" data-showcase-go="0" aria-label="Câmara do Equilíbrio" aria-current="true"></button>
+              <button type="button" data-showcase-go="1" aria-label="Julgamento Rápido"></button>
+              <button type="button" data-showcase-go="2" aria-label="Prova Simulada"></button>
+              <button type="button" data-showcase-go="3" aria-label="Ponto Fraco"></button>
+              <button type="button" data-showcase-go="4" aria-label="Modo de Estudo"></button>
+            </div>
+          </section>
         </aside>
       </div>
 
@@ -1946,7 +2010,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.69"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.70"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -1960,7 +2024,7 @@
   <script defer src="js/notifications.js?v=11.90"></script>
   <script defer src="js/auth.js?v=17.65"></script>
   <script defer src="js/portal.js?v=17.15"></script>
-  <script defer src="js/atrium.js?v=17.08"></script>
+  <script defer src="js/atrium.js?v=17.70"></script>
   <script defer src="js/paywall.js?v=17.34"></script>
   <script defer src="js/account.js?v=17.34"></script>
   <script defer src="js/boss.js?v=17.37"></script>
