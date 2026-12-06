@@ -1629,6 +1629,22 @@
     return list;
   }
 
+  // Busca do Grimório: ignora acentos e caixa; siglas valem com ou sem
+  // hífen/espaço; o DOI da URL da publicação também é pesquisável.
+  function _librarySearchText(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  }
+  function _libraryCompactText(value) {
+    return String(value || '').replace(/[^a-z0-9]/g, '');
+  }
+  function _libraryDoi(...values) {
+    for (const value of values) {
+      const match = String(value || '').match(/10\.\d{4,9}\/[^\s?#"'<>]+/);
+      if (match) return match[0];
+    }
+    return '';
+  }
+
   function _libraryCards(items) {
     if (!window.NQLibraryCatalog) return '<p role="status">Biblioteca indisponível neste momento.</p>';
     const cards = items.map((item, index) => {
@@ -1647,7 +1663,7 @@
       ].filter(Boolean);
       const accentStyle = item.badgeColor ? ` style="--library-accent:${item.badgeColor}"` : '';
       const guideline = item.badge === 'GUIDELINE' || /kdigo/i.test(`${item.title} ${item.source}`);
-      const searchable = [
+      const searchableText = [
         item.title,
         item.displayTitle,
         item.originalTitle,
@@ -1659,7 +1675,9 @@
         rarityLabel,
         theme,
         item.unlocked ? item.impact : '',
-      ].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR');
+        _libraryDoi(item._catalogueUrl, item.url, item.publicationUrl, item.source),
+      ].filter(Boolean).join(' ');
+      const searchable = _librarySearchText(searchableText);
       if (!item.unlocked) return `
         <article class="nqd-library-locked-item" data-library-entry data-library-retired="${item.retired ? 'true' : 'false'}" data-library-historical-owned="${item.historicalOwned ? 'true' : 'false'}" data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="false" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}" hidden>
           <div class="nqd-library-locked-mark" aria-hidden="true">${_svg('lock')}</div>
@@ -2336,7 +2354,9 @@
     if (!list) return;
     const activeTab = root.querySelector('[data-library-collection][aria-selected="true"]');
     const collection = activeTab ? activeTab.dataset.libraryCollection : 'all';
-    const query = (root.querySelector('#nqDashLibrarySearch')?.value || '').trim().toLocaleLowerCase('pt-BR');
+    const rawQuery = _librarySearchText((root.querySelector('#nqDashLibrarySearch')?.value || '').trim());
+    const query = _libraryDoi(rawQuery) || rawQuery;
+    const compactQuery = _libraryCompactText(query);
     const sort = root.querySelector('#nqDashLibrarySort')?.value || 'recent';
     const filter = _libraryFilterValue(root);
     const discovery = root.querySelector('#nqDashLibraryDiscovery')?.value || 'all';
@@ -2375,7 +2395,9 @@
     let visible = 0, historicalVisible = 0;
     items.forEach(item => {
       const inCollection = collection !== 'favorites' || item.dataset.libraryFavorite === 'true';
-      const matches = !query || (item.dataset.search || '').includes(query);
+      const haystack = item.dataset.search || '';
+      const matches = !query || haystack.includes(query)
+        || (compactQuery.length >= 3 && _libraryCompactText(haystack).includes(compactQuery));
       const discovered = item.dataset.libraryRetired === 'true' ? item.dataset.libraryHistoricalOwned === 'true' : item.dataset.libraryDiscovered === 'true';
       const matchesDiscovery = collection === 'favorites' || discovery === 'all'
         || (discovery === 'unlocked' ? discovered : !discovered);
