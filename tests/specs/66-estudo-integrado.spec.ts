@@ -90,7 +90,11 @@ test('resultado compacto reinicia contadores e limpa a sessão concluída ao sai
   await expect(page.locator('#studyCorrect')).toHaveText('0');
   await expect(page.locator('#studyWrong')).toHaveText('0');
   await page.locator('#studyOptions button').first().click();
-  await page.getByRole('button', { name: 'Ver Resultados' }).click();
+  // O avanço tem trava curta contra clique duplo; o resultado precisa abrir de fato.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Ver Resultados' }).click({ timeout: 1000 });
+    await expect(page.getByRole('heading', { name: 'Estudo concluído' })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
   await page.locator('.nq-study-session-header [data-action="exitStudyMode"]').click();
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBeNull();
   await expect(page.locator('#welcomeScreen')).toBeVisible();

@@ -2277,7 +2277,11 @@
     function exitStudyMode() {
       _retireStudyDiagnosis();
       resetMentorQuestion();
-      const nextIndex = studyModeIndex + (document.querySelector('#studyModePage [data-action="nextStudyQuestion"]') ? 1 : 0);
+      const answeredHere = !!document.querySelector('#studyModePage [data-action="nextStudyQuestion"]');
+      const isLast = studyModeIndex >= studyModeQuestions.length - 1;
+      // Pausar com a última correção aberta guarda a sessão nessa questão:
+      // ao voltar, a mesma explicação reaparece e o resultado ainda pode ser aberto.
+      const nextIndex = studyModeIndex + (answeredHere && !isLast ? 1 : 0);
       if (_studyConsultationOnly) { /* Read-only consultation preserves the original saved bytes. */ }
       else if (nextIndex >= studyModeQuestions.length) _clearStudyState();
       else _saveStudyState(nextIndex);
