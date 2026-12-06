@@ -52,7 +52,6 @@ async function reachBoundary(page:Page,phase:Phase){
   await expect(page.locator('#abNumInput')).toBeVisible();
  }
 }
-const preferences=(page:Page)=>page.locator('#acidBaseOverlay [data-action="toggleProfilePopup"]');
 
 for(const phase of ['próximo botão','campo numérico'] as const){
  test(`${phase}: o fluxo normal ainda recebe foco após 30 ms`,async({page})=>{
@@ -63,15 +62,11 @@ for(const phase of ['próximo botão','campo numérico'] as const){
   await expect(page.locator(phase==='próximo botão'?'.ab-next':'#abNumInput')).toBeFocused();
  });
 
- test(`${phase}: Preferências conservam a escolha de foco do usuário`,async({page})=>{
+ test(`${phase}: um controle escolhido pelo usuário conserva o foco`,async({page})=>{
   await reachBoundary(page,phase);
-  await preferences(page).click();
-  await expect(page.locator('#mobileProfilePopup')).toHaveClass(/open/);
-  await expect(preferences(page)).toBeFocused();
+  await page.locator('[data-ab-close]').focus();
   await page.clock.runFor(30);
-  await expect(page.locator('#mobileProfilePopup')).toHaveClass(/open/);
-  await expect(preferences(page)).toBeFocused();
-  await expect(preferences(page)).toHaveAttribute('aria-expanded','true');
+  await expect(page.locator('[data-ab-close]')).toBeFocused();
  });
 
  test(`${phase}: uma área de leitura escolhida conserva foco e rolagem`,async({page})=>{
@@ -111,15 +106,14 @@ test('avançar antes do prazo descarta o botão antigo e respeita o novo campo e
  await expect(input).toBeFocused();
 });
 
-test('trocar o ato antes do prazo descarta o campo antigo e preserva Preferências',async({page})=>{
+test('trocar o ato antes do prazo descarta o campo antigo e conserva o controle escolhido',async({page})=>{
  await reachBoundary(page,'campo numérico');
  const oldInput=await page.locator('#abNumInput').elementHandle();
  await page.locator('[data-ab-goto="0"]').click();
- await preferences(page).click();await expect(page.locator('#mobileProfilePopup')).toHaveClass(/open/);
+ await page.locator('[data-ab-close]').focus();
  await page.clock.runFor(30);
  expect(await oldInput!.evaluate(node=>node.isConnected)).toBe(false);
- await expect(preferences(page)).toBeFocused();
- await expect(page.locator('#mobileProfilePopup')).toHaveClass(/open/);
+ await expect(page.locator('[data-ab-close]')).toBeFocused();
 });
 
 test('revisar o ato anterior conserva o rascunho numérico sem conferir e um novo caso começa vazio', async ({page}) => {

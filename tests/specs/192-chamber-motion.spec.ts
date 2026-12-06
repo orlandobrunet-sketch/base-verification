@@ -51,7 +51,7 @@ test('large text and narrow screens keep readable content without horizontal ove
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const desktop=await page.evaluate(()=>matchMedia('(min-width:961px) and (pointer:fine)').matches);
   await expect(page.locator('[data-ab-lab]')).toBeVisible();
-  await expect(page.getByRole('button',{name:'Preferências',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Preferências',exact:true})).toHaveCount(0);
   if(desktop)await expect(page.locator('[data-ab-next]')).toBeVisible();
  }
 });
