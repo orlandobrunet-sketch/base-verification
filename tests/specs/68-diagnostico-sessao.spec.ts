@@ -164,3 +164,16 @@ for (const largura of [320, 390]) {
     }
   });
 }
+
+test('mesmas questões e mesmo placar com erros em eixos diferentes geram diagnósticos distintos', async ({ page }) => {
+  const { pedidos, card } = await chegarAoResultado(page, {
+    respostas: [{ status: 200, corpo: { diagnosis: 'Primeira tentativa.' } }, { status: 200, corpo: { diagnosis: 'Segunda tentativa.' } }],
+  });
+  await expect(card).toHaveAttribute('data-estado', 'pronto');
+  expect(pedidos).toHaveLength(1);
+  // Mesmo conjunto de questões e mesmo placar; os erros caem em outro eixo.
+  await page.evaluate(() => (0, eval)('_studyAxisStats = Object.fromEntries(Object.entries(_studyAxisStats).map(([k, v]) => [k + "-x", v]))'));
+  await page.evaluate(() => (0, eval)('_fetchDiagnosis(_diagUltimoPedido.total, _diagUltimoPedido.correct, _diagUltimoPedido.wrong, _diagUltimoPedido.accuracy)'));
+  await expect(card.locator('.ai-diagnosis-body')).toHaveText('Segunda tentativa.');
+  expect(pedidos).toHaveLength(2);
+});
