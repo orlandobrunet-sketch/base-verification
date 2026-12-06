@@ -1564,6 +1564,14 @@
     if (catalogue) items.push(...catalogue.historicalReferenceItems({ unlockedRefs: storedRefs, favorites }));
     const articleData = typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles) ? nefroArticles : [];
     const contents = catalogue ? catalogue.collapseLibraryItems(items, { articles: articleData, favorites }) : items;
+    // Um pergaminho de baú não tem questões próprias; herda os temas das
+    // fontes da mesma publicação, pelo vínculo editorial já declarado.
+    if (catalogue) catalogue.groupLibraryItems(contents).forEach(work => {
+      const shared = [...new Set(work.variants.flatMap(item => item.themes || []))];
+      if (shared.length) work.variants.forEach(item => {
+        if (item.kind === 'scroll' && !(item.themes || []).length) item.themes = shared;
+      });
+    });
     const works = catalogue ? catalogue.groupLibraryItems(contents) : contents.map(item => ({ key: item.key, variants: [item] }));
     _libraryCache = { items: contents, favorites, unlockedRefs, unlockedArticles, discoveredRefs, discoveredArticles, totalRefs, totalArticles, adminView,
       totalWorks: works.filter(work => work.variants.some(item => !item.retired)).length, discoveredWorks: works.filter(work => work.variants.some(item => !item.retired && item.discovered)).length,
