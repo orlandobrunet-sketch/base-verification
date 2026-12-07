@@ -1,0 +1,90 @@
+import { test, expect, type Page } from '@playwright/test';
+
+test.use({ serviceWorkers: 'block' });
+
+async function enter(page: Page, saved = false) {
+  await page.route('**/*', r => ['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort());
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  if (saved) {
+    await page.evaluate(() => localStorage.setItem('nefroquest-save', JSON.stringify({ schemaVersion: 6, character: 'nephros', level: 1, xp: 20, xpToNext: 200, score: 265, lives: 5, maxLives: 5, difficulty: 'easy', timestamp: Date.now() - 8 * 864e5 })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => (window as any).playAsGuest());
+  } else {
+    await page.locator('[data-portal-route="guest"]').click();
+  }
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+}
+
+test('a vitrine apresenta os cinco modos abaixo das rotas e navega por botões e pontos', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page);
+  const showcase = page.getByRole('region', { name: 'Conheça também' });
+  await expect(showcase).toBeVisible();
+  const library = await page.locator('[data-atrium-route="library"]').boundingBox();
+  expect((await showcase.boundingBox())!.y).toBeGreaterThan(library!.y + library!.height);
+  const current = showcase.locator('[data-showcase-slide]:visible');
+  await expect(current).toHaveCount(1);
+  await expect(current.locator('h3')).toHaveText('Câmara do Equilíbrio');
+  // Com movimento reduzido nada troca sozinho.
+  await page.waitForTimeout(7600);
+  await expect(current.locator('h3')).toHaveText('Câmara do Equilíbrio');
+  await expect(showcase.locator('[data-showcase-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await showcase.getByRole('button', { name: 'Próximo modo' }).click();
+  await expect(current.locator('h3')).toHaveText('Julgamento Rápido');
+  await showcase.getByRole('button', { name: 'Modo anterior' }).click();
+  await showcase.getByRole('button', { name: 'Modo anterior' }).click();
+  await expect(current.locator('h3')).toHaveText('Modo de Estudo');
+  await showcase.getByRole('button', { name: 'Prova Simulada', exact: true }).click();
+  await expect(showcase.getByRole('button', { name: 'Prova Simulada', exact: true })).toHaveAttribute('aria-current', 'true');
+  await expect(current.locator('h3')).toHaveText('Prova Simulada');
+  await page.keyboard.press('ArrowRight');
+  await expect(current.locator('h3')).toHaveText('Ponto Fraco');
+  await expect(showcase.getByRole('button', { name: 'Ponto Fraco', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('a vitrine troca sozinha, para ao focar e pode ser pausada', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await enter(page);
+  const showcase = page.getByRole('region', { name: 'Conheça também' });
+  const title = showcase.locator('[data-showcase-slide]:visible h3');
+  await expect(title).toHaveText('Câmara do Equilíbrio');
+  await page.clock.runFor(7100);
+  await expect(title).toHaveText('Julgamento Rápido');
+  await showcase.getByRole('button', { name: 'Pausar a apresentação dos modos' }).click();
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(15000);
+  await expect(title).toHaveText('Julgamento Rápido');
+  await showcase.getByRole('button', { name: 'Retomar a apresentação dos modos' }).click();
+  await showcase.locator('.nql-showcase__cta:visible').focus();
+  await page.clock.runFor(15000);
+  await expect(title).toHaveText('Julgamento Rápido');
+});
+
+test('o botão da vitrine abre o modo anunciado', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page);
+  await page.getByRole('button', { name: 'Entrar na Câmara' }).click();
+  await expect(page.locator('#acidBaseOverlay')).toBeVisible();
+});
+
+test('título das rotas cabe numa linha e o rótulo da Jornada ativa fica centrado na faixa', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, true);
+  const lines = await page.locator('#atriumRoutesTitle').evaluate(h => {
+    const line = parseFloat(getComputedStyle(h).lineHeight);
+    return Math.round(h.getBoundingClientRect().height / line);
+  });
+  expect(lines).toBe(1);
+  await page.evaluate(() => { const s = document.getElementById('cloudSyncStatus')!; s.hidden = false; s.textContent = 'Salvo na nuvem'; });
+  const geometry = await page.evaluate(() => {
+    const top = document.querySelector('#welcomeSavedInfo .wsaved-top')!.getBoundingClientRect();
+    const label = document.querySelector('#welcomeSavedInfo .wsaved-label')!.getBoundingClientRect();
+    return { above: label.top - top.top, below: top.bottom - label.bottom };
+  });
+  expect(Math.abs(geometry.above - geometry.below)).toBeLessThanOrEqual(3);
+  expect(geometry.above).toBeGreaterThanOrEqual(8);
+});

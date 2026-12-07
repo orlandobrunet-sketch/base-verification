@@ -118,5 +118,65 @@
 
     syncScreenState();
     syncJourneyState();
+    initShowcase(screen);
   });
+
+  // Vitrine de modos: alterna sozinha a cada 7 s, para ao passar o mouse,
+  // ao focar, ao pausar ou com movimento reduzido, e só roda com o Átrio visível.
+  function initShowcase(screen) {
+    const root = document.getElementById('atriumShowcase');
+    if (!root) return;
+    const slides = [...root.querySelectorAll('[data-showcase-slide]')];
+    const dots = [...root.querySelectorAll('[data-showcase-go]')];
+    const toggle = root.querySelector('[data-showcase-toggle]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let index = 0, timer = 0, paused = reduced.matches, hovering = false, focused = false;
+
+    function show(next) {
+      index = (next + slides.length) % slides.length;
+      slides.forEach((slide, i) => {
+        const current = i === index;
+        slide.hidden = !current;
+        slide.classList.toggle('is-current', current);
+      });
+      dots.forEach((dot, i) => i === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
+    }
+    function running() {
+      return !paused && !hovering && !focused && !document.hidden && !screen.classList.contains('hidden');
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (running()) timer = setTimeout(() => { show(index + 1); schedule(); }, 7000);
+    }
+    function syncToggle() {
+      root.dataset.showcasePaused = String(paused);
+      toggle?.setAttribute('aria-pressed', String(paused));
+      toggle?.setAttribute('aria-label', paused ? 'Retomar a apresentação dos modos' : 'Pausar a apresentação dos modos');
+    }
+
+    root.addEventListener('click', event => {
+      const step = event.target.closest('[data-showcase-step]');
+      const go = event.target.closest('[data-showcase-go]');
+      if (step) show(index + Number(step.dataset.showcaseStep));
+      else if (go) show(Number(go.dataset.showcaseGo));
+      else if (event.target.closest('[data-showcase-toggle]')) { paused = !paused; syncToggle(); }
+      else return;
+      schedule();
+    });
+    root.addEventListener('pointerenter', () => { hovering = true; schedule(); });
+    root.addEventListener('pointerleave', () => { hovering = false; schedule(); });
+    root.addEventListener('focusin', () => { focused = true; schedule(); });
+    root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) { focused = false; schedule(); } });
+    root.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (!event.target.closest('.nql-showcase__dots')) return;
+      event.preventDefault();
+      show(index + (event.key === 'ArrowRight' ? 1 : -1));
+      dots[index]?.focus();
+    });
+    reduced.addEventListener?.('change', () => { if (reduced.matches) { paused = true; syncToggle(); } schedule(); });
+    document.addEventListener('visibilitychange', schedule);
+    new MutationObserver(schedule).observe(screen, { attributes: true, attributeFilter: ['class'] });
+    show(0); syncToggle(); schedule();
+  }
 })();
