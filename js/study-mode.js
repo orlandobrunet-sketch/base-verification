@@ -2080,7 +2080,10 @@
     }
 
     function _assinaturaDaSessao(correct, wrong) {
-      return JSON.stringify([studyModeQuestions.map(q => q.qid || q.id || q.q.substring(0, 40)), correct, wrong]);
+      // A distribuição por eixo faz parte da tentativa: o mesmo placar com erros
+      // em temas diferentes pede outro diagnóstico.
+      const eixos = Object.keys(_studyAxisStats).sort().map(cat => [cat, _studyAxisStats[cat].correct, _studyAxisStats[cat].wrong]);
+      return JSON.stringify([studyModeQuestions.map(q => q.qid || q.id || q.q.substring(0, 40)), correct, wrong, eixos]);
     }
 
     function _desenharDiagnostico(resultado) {

@@ -104,3 +104,20 @@ for (const route of ['direto','plano'] as const) {
     expect(stored.questions).not.toEqual(['study-technical-saved']);
   });
 }
+
+for (const [via, categories] of [['plano', ranked], ['atalho', {drc:{correct:2,total:5},lra:{correct:6,total:10}}]] as const) {
+ test(`Ponto Fraco pelo ${via} começa com placar zerado e conserva o histórico de revisão`,async({page})=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
+  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page);await page.waitForLoadState('load');
+  await page.evaluate(()=>localStorage.setItem('nefroquest-sr-data',JSON.stringify({'q-antiga':{due:Date.now()+864e5,reps:3,stability:4,difficulty:5}})));
+  const srBefore=await page.evaluate(()=>localStorage.getItem('nefroquest-sr-data'));
+  await page.evaluate(()=>(0,eval)('studyModeCorrect=4;studyModeWrong=2;_studyAxisStats={drc:{correct:4,wrong:2}}'));
+  await page.evaluate(c=>localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({schemaVersion:1,totalQuestions:40,totalCorrect:27,totalWrong:13,byCategory:c,byTopic:{},questionHistory:[],dailyActivity:{},timeStats:{totalTime:0,questionCount:0},mostMissed:{},syncedMastered:[]})),categories);
+  await page.evaluate(()=>(window as any).openGameModesPopup());
+  await page.locator('#gameModesOverlay [data-mode-route="weak"]').click();
+  if(via==='plano')await page.getByRole('dialog',{name:'Ponto Fraco',exact:true}).getByRole('button',{name:'Começar estudo',exact:true}).click();
+  await expect(page.locator('#studyModePage')).toBeVisible();
+  expect(await page.evaluate(()=>(0,eval)('[studyModeCorrect,studyModeWrong,JSON.stringify(_studyAxisStats)]'))).toEqual([0,0,'{}']);
+  expect(await page.evaluate(()=>localStorage.getItem('nefroquest-sr-data'))).toBe(srBefore);
+ });
+}
