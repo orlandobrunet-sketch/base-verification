@@ -10,6 +10,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 **Retomada em 03/12/2026.** O trabalho saiu do Codex e seguiu no Claude Code. Os rascunhos já substituídos foram fechados: #929 (16.65), #983 e #989 (Offline, publicados na 17.48), #995 (publicado na 17.51/17.52) e #1009 (17.63, substituído pela recriação da Câmara na 17.64). A questão de hemácias dismórficas do #1001 foi reaplicada na 17.67.
 
+**17.73 · Grimório: pergaminho no tema da publicação.** Um Pergaminho de baú, como o DAPA-CKD, sumia ao filtrar pelo tema da própria publicação, porque pergaminhos não tinham tema. Agora ele herda os temas das fontes da mesma obra, pelo vínculo editorial já declarado no catálogo. Pergaminho sem obra vinculada continua sem tema. Favoritos, raridade e desbloqueio não mudam.
+
 **17.72 · Estudo: pausa na última resposta.** Pausar com a correção da última questão aberta já não apaga a sessão. Ao voltar, a mesma explicação reaparece e o resultado pode ser aberto; o painel mostra "Ver o resultado do estudo" em vez de "1 questão restante", e nada é creditado duas vezes. Vale para Estudo Livre, revisão agendada e Ponto Fraco. A confirmação de troca de estudo da 17.61 continua igual.
 
 **17.71 · Diagnóstico por eixo.** Duas sessões com as mesmas questões e o mesmo placar, mas com erros em eixos diferentes, agora geram diagnósticos distintos: a distribuição por eixo entrou na identidade da tentativa. O Ponto Fraco aberto pelo atalho ou pelo plano já começava com placar zerado e histórico de revisão preservado; isso ganhou teste.
