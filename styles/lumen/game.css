@@ -2549,7 +2549,8 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final)[data-nq-streak="3"] #ma
   box-shadow: none;
   text-align: left;
 }
-.nqs-temas-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.nqs-temas-topo { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: center; }
+.nqs-temas-topo > div { flex: 1 1 10rem; min-width: 0; }
 .nqs-temas-topo .btn { margin: 0; }
 .nqs-temas-topo h2 {
   margin: 0;
@@ -2557,6 +2558,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final)[data-nq-streak="3"] #ma
   font: 500 clamp(1.75rem, 4vw, 2.5rem)/1.1 var(--nql-font-display);
   letter-spacing: normal;
   text-transform: none;
+  overflow-wrap: anywhere;
 }
 .nqs-temas-topo p { margin: .3rem 0 0; color: var(--nql-text-soft); }
 .nqs-temas-atalhos { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1.5rem 0 1rem; }
@@ -2579,7 +2581,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final)[data-nq-streak="3"] #ma
 .nqs-tema[aria-pressed="true"] { border-color: var(--nql-mastery); background: rgba(var(--nql-raised-rgb), .75); }
 .nqs-tema-marca { width: 1.25rem; height: 1.25rem; margin-top: .1rem; border: 1px solid var(--nql-text-muted); border-radius: 4px; }
 .nqs-tema[aria-pressed="true"] .nqs-tema-marca { border-color: var(--nql-mastery); background: var(--nql-mastery); box-shadow: inset 0 0 0 3px rgb(var(--nql-abyss-rgb)); }
-.nqs-tema-nome { color: var(--nql-parchment); font: 500 1.125rem/1.3 var(--nql-font-display); }
+.nqs-tema-nome { min-width: 0; color: var(--nql-parchment); font: 500 1.125rem/1.3 var(--nql-font-display); overflow-wrap: anywhere; }
 .nqs-tema-nome small { display: block; color: var(--nql-text-soft); font: 400 .8125rem/1.4 var(--nql-font-body); }
 .nqs-tema-acerto { grid-column: 2; margin-top: .35rem; color: var(--nql-text-soft); font-size: .8125rem; }
 .nqs-tema-acerto i { position: relative; display: block; height: 4px; margin-top: .3rem; overflow: hidden; border-radius: 2px; background: rgba(var(--nql-parchment-rgb), .1); }
@@ -2591,6 +2593,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final)[data-nq-streak="3"] #ma
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
@@ -2600,7 +2603,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final)[data-nq-streak="3"] #ma
   background: var(--nql-abyss);
 }
 .nqs-temas-rodape p { margin: 0; color: var(--nql-text-soft); }
-.nqs-temas-rodape .btn { width: auto; min-width: 12rem; margin: 0; }
+.nqs-temas-rodape .btn { width: auto; min-width: min(100%, 12rem); max-width: 100%; margin: 0; }
 
 /* Vidas no fluxo do retrato; o rodapé mostra Nível, Pontos, Sequência e Ouro. */
 #mainApp[data-nq-ui="lumen"] .nql-guardian-vitality { grid-column:1/-1; grid-row:5; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.3rem .7rem; min-width:0; margin-top:.6rem; padding:.5rem .7rem; border:1px solid #75515c; border-radius:.5rem; background:#201923; color:#e7dbe1; }
