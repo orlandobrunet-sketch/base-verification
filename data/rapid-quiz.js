@@ -219,9 +219,9 @@ const RAPID_QUIZ_QUESTIONS = [
     "qid": "fce073e7",
     "cat": "acido_base",
     "diff": "medium",
-    "q": "Bicarbonato de sódio oral está indicado em DRC somente quando bicarbonato sérico < 18 mEq/L, quando a acidose é grave.",
+    "q": "A KDIGO 2024 fixa bicarbonato sérico abaixo de 18 mmol/L como condição obrigatória para considerar tratamento farmacológico da acidose metabólica na doença renal crônica.",
     "ans": false,
-    "exp": "KDIGO 2024 indica suplementação quando HCO₃ < 22 mEq/L — não apenas < 18; meta é manter > 22 para retardar progressão."
+    "exp": "O valor de 18 mmol/L em adultos é um exemplo de acidose com potencial repercussão clínica, não um limiar obrigatório. O ponto de prática 3.10.1 orienta considerar tratamento farmacológico com ou sem intervenção dietética. O ponto 3.10.2 orienta monitorar o bicarbonato para não ultrapassar o limite superior normal, além de pressão arterial, potássio e estado volêmico."
   },
   {
     "qid": "13f0ba39",
@@ -368,20 +368,20 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Efeito renal adverso é mediado pela inibição de PGE₂ e PGI₂ vasodilatadoras — efeito de classe igual para seletivos e não seletivos."
   },
   {
-    "qid": "15c924e7",
-    "cat": "litíase",
+    "qid": "b8dca2f4",
+    "cat": "nefrologia_geral",
     "diff": "medium",
-    "q": "Alopurinol pode retardar a progressão da DRC ao reduzir ácido úrico e a inflamação intersticial.",
-    "ans": true,
-    "exp": "Hiperuricemia é fator de risco independente de DRC — estudos mostram desaceleração do declínio de TFG com alopurinol."
+    "q": "Em adultos com doença renal crônica e hiperuricemia assintomática, iniciar alopurinol apenas para retardar a perda de função renal é uma conduta indicada.",
+    "ans": false,
+    "exp": "Não há indicação de iniciar alopurinol só para retardar a progressão da doença renal crônica na hiperuricemia assintomática. No CKD-FIX, o alopurinol não retardou o declínio da taxa de filtração glomerular estimada em comparação com placebo. A diretriz KDIGO 2024 sugere não usar redutores de urato com essa finalidade (recomendação 3.14.2, 2D). Isso não se aplica às indicações de tratamento da gota."
   },
   {
     "qid": "5501ebd0",
     "cat": "dialise",
     "diff": "medium",
-    "q": "Hemodiafiltração online com volume > 23 L/sessão reduziu mortalidade no estudo ESHOL.",
+    "q": "No ESHOL, a mortalidade por todas as causas foi menor no grupo alocado à hemodiafiltração on-line pós-dilucional de alta eficiência do que no grupo de hemodiálise convencional.",
     "ans": true,
-    "exp": "ESHOL: HDF de alto volume com redução de ~30% na mortalidade total vs HD convencional na análise por dose entregue."
+    "exp": "A publicação original do ESHOL encontrou menor mortalidade por todas as causas no grupo alocado à hemodiafiltração (HR 0,70; IC 95% 0,53–0,92). A análise original censurou pacientes que interromperam o estudo. Esse resultado compara os grupos alocados e não demonstra um limiar causal de volume convectivo."
   },
   {
     "qid": "8b3a8207",
@@ -680,12 +680,12 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "GESF colapsante: podocitose grave, colapso do tufo glomerular — associada à nefropatia pelo HIV (HIVAN) e COVID-19."
   },
   {
-    "qid": "303a368c",
+    "qid": "22d75b6e",
     "cat": "glomerular",
     "diff": "medium",
-    "q": "Ciclofosfamida é recomendada como tratamento de primeira linha para nefropatia membranosa primária grave pelo KDIGO 2021.",
-    "ans": false,
-    "exp": "KDIGO 2021 indica RITUXIMABE como 1ª linha — MENTOR trial mostrou superioridade sobre ciclosporina; ciclofosfamida é alternativa de 2ª linha."
+    "q": "Na nefropatia membranosa primária de risco muito alto de progressão, a KDIGO 2021 inclui ciclofosfamida com glicocorticoides como esquema inicial.",
+    "ans": true,
+    "exp": "A escolha da imunossupressão depende do risco. A Figura 31 da KDIGO 2021 coloca ciclofosfamida com glicocorticoides no estrato de risco muito alto. Rituximabe e esquemas à base de inibidores da calcineurina são alternativas em outros estratos; isso não faz da ciclofosfamida uma segunda linha universal."
   },
   {
     "qid": "cfb6c191",
@@ -696,12 +696,12 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Mutações em fatores reguladores (CFH, CFI, MCP) ou anticorpos anti-C3 convertase (C3NeF) — eculizumabe em casos refratários."
   },
   {
-    "qid": "ef2eedd3",
-    "cat": "hipertensao",
+    "qid": "d4770b5a",
+    "cat": "glomerular",
     "diff": "medium",
-    "q": "GN fibrilar é positiva para vermelho Congo na coloração histológica, como a amiloidose.",
+    "q": "A positividade para vermelho Congo na biópsia renal exclui glomerulonefrite fibrilar.",
     "ans": false,
-    "exp": "GN fibrilar é NEGATIVA para vermelho Congo — depósitos de fibrilas não amiloides; amiloidose é Congo-vermelho positiva com birrefringência verde."
+    "exp": "Os depósitos são geralmente negativos para vermelho Congo na glomerulonefrite fibrilar, mas existem variantes congofílicas. A imunomarcação glomerular para DNAJB9, interpretada com a morfologia e a microscopia eletrônica, ajuda a distinguir esses casos de amiloidose."
   },
   {
     "qid": "800e42c2",
@@ -1008,12 +1008,12 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Tiazídicos aumentam reabsorção distal de Ca²⁺ → hipocalciúria → menos nucleação de cristais de oxalato de cálcio."
   },
   {
-    "qid": "a9c90711",
+    "qid": "5f4a6dc2",
     "cat": "acido_base",
     "diff": "medium",
-    "q": "Nefrocalcinose cortical bilateral é característica da acidose tubular renal distal (ATR tipo 1).",
+    "q": "A nefrocalcinose associada à acidose tubular renal distal (tipo 1) é tipicamente medular.",
     "ans": true,
-    "exp": "ATR tipo 1: pH urinário elevado + hipocitratúria → cristalização de fosfato de cálcio no parênquima cortical."
+    "exp": "Na acidose tubular renal distal, pH urinário inadequadamente elevado, hipocitratúria e frequentemente hipercalciúria favorecem depósitos de fosfato de cálcio. Quando há nefrocalcinose, o padrão típico é medular. Predomínio cortical leva a considerar outras causas."
   },
   {
     "qid": "e15aa449",
@@ -1616,12 +1616,12 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Maior entrega de NaCl à mácula densa → FTG → vasoconstrição aferente → redução da hiperfiltração — efeito nefroprotetor independente do controle glicêmico."
   },
   {
-    "qid": "81866867",
+    "qid": "dc27e14b",
     "cat": "acido_base",
     "diff": "medium",
-    "q": "Corrigir acidose metabólica na DRC, mantendo bicarbonato ≥ 22 mEq/L, pode reduzir progressão renal e perda muscular/óssea.",
-    "ans": true,
-    "exp": "KDIGO 2024: acidose ativa TGF-β e endotelina → fibrose tubular; bicarbonato oral retarda declínio da TFG e previne catabolismo proteico e desmineralização óssea."
+    "q": "O BiCARB demonstrou que o bicarbonato de sódio oral melhora o desempenho físico em idosos com doença renal crônica avançada e acidose de baixo grau.",
+    "ans": false,
+    "exp": "No BiCARB, o bicarbonato oral não melhorou o desempenho físico aos 12 meses em participantes com 60 anos ou mais, doença renal crônica G4–G5 e bicarbonato sérico abaixo de 22 mmol/L. Também não se demonstrou benefício renal nos desfechos avaliados. O resultado não exclui tratar acidose com repercussão clínica em outros cenários."
   },
   {
     "qid": "4532d07e",

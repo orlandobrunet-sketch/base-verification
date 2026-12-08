@@ -2475,11 +2475,13 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lu
 #rapidQuizPage {
   background: linear-gradient(rgba(4, 8, 15, .58), rgba(4, 8, 15, .86)), url("../../assets/bg-hall.jpg") center / cover fixed;
 }
-#rapidQuizPage .nq-exam-cabecalho { border-bottom: 0; padding-bottom: .5rem; }
-#rapidQuizPage .nq-exam-relogio { color: #7ee2a8; font: 700 clamp(2rem, 6vw, 2.75rem)/1 Cinzel, serif; }
+/* Rótulo e relógio dividem a linha só quando cabem; com tela estreita ou
+   texto ampliado, o rótulo ocupa a linha inteira em vez de estourar. */
+#rapidQuizPage .nq-exam-cabecalho { display: flex; flex-wrap: wrap; border-bottom: 0; padding-bottom: .5rem; }
+#rapidQuizPage .nq-exam-relogio { flex: 0 0 auto; color: #7ee2a8; font: 700 clamp(2rem, 6vw, 2.75rem)/1 Cinzel, serif; }
 #rapidQuizPage .nq-exam-relogio.nq-exam-urgente { color: #f7b2bf; }
-#rapidQuizPage .nq-exam-progresso { height: .5rem; border-radius: 4px; }
-#rapidQuizPage .nq-exam-titulo { color: #d9e2ea; }
+#rapidQuizPage .nq-exam-progresso { flex: 1 0 100%; height: .5rem; border-radius: 4px; }
+#rapidQuizPage .nq-exam-titulo { flex: 1 1 12em; min-width: 0; overflow-wrap: break-word; color: #d9e2ea; }
 #rapidQuizPage .nq-exam-questao {
   max-width: none;
   margin-top: 1rem;
