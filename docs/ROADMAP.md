@@ -10,6 +10,8 @@ Este documento controla direção, prioridade e critérios de conclusão. Ele n�
 
 **Retomada em 03/12/2026.** O trabalho saiu do Codex e seguiu no Claude Code. Os rascunhos já substituídos foram fechados: #929 (16.65), #983 e #989 (Offline, publicados na 17.48), #995 (publicado na 17.51/17.52) e #1009 (17.63, substituído pela recriação da Câmara na 17.64). A questão de hemácias dismórficas do #1001 foi reaplicada na 17.67.
 
+**17.72 · Estudo: pausa na última resposta.** Pausar com a correção da última questão aberta já não apaga a sessão. Ao voltar, a mesma explicação reaparece e o resultado pode ser aberto; o painel mostra "Ver o resultado do estudo" em vez de "1 questão restante", e nada é creditado duas vezes. Vale para Estudo Livre, revisão agendada e Ponto Fraco. A confirmação de troca de estudo da 17.61 continua igual.
+
 **17.71 · Diagnóstico por eixo.** Duas sessões com as mesmas questões e o mesmo placar, mas com erros em eixos diferentes, agora geram diagnósticos distintos: a distribuição por eixo entrou na identidade da tentativa. O Ponto Fraco aberto pelo atalho ou pelo plano já começava com placar zerado e histórico de revisão preservado; isso ganhou teste.
 
 **17.70 · Átrio com vitrine de modos.** Abaixo do Grimório, uma vitrine apresenta Câmara do Equilíbrio, Julgamento Rápido, Prova Simulada, Ponto Fraco e Modo de Estudo, cada um com seu botão de entrada. Ela troca sozinha a cada 7 s e para ao passar o mouse, ao focar, ao pausar e com movimento reduzido. Também responde às setas e aos pontos. "Escolha seu próximo movimento" ficou numa linha em telas largas, e o rótulo "Jornada ativa" ficou centrado na faixa do card.

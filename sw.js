@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.71
-const CACHE = 'nefroquest-v17.71';
+// NefroQuest Service Worker — v17.72
+const CACHE = 'nefroquest-v17.72';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.71',
+  '/data/question-revision-manifest.js': '17.72',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -283,7 +283,7 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.55',
-  '/js/study-mode.js': '17.71',
+  '/js/study-mode.js': '17.72',
   '/js/game.js': '17.68',
   '/js/notifications.js': '11.90',
   '/js/auth.js': '17.65',
@@ -301,15 +301,15 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '16.62',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.15',
-  '/js/dashboard.js': '17.61',
+  '/js/dashboard.js': '17.72',
 };
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","48c8f8050d6ceb46f3a4b64d8a33eab3988cbd84d0f2061a33b12f6caf96e8b8"],
+  ["/offline.html","64fbd352c67a7c6c668b60994543e508949edeb9563d8f4f58e008e94780974f"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.71","140c059cdecdf4a5f70fb27cd862505d7a543a62c00e8d0b3450bfb4ccb9a1ef"],
+  ["/data/question-revision-manifest.js?release=17.72","28de73ef4443240965678e220026e8dedf91e28e210a98a6a7be99c2556e0d6a"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
