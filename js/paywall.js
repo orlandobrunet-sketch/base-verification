@@ -32,6 +32,9 @@
       painel: modal.querySelector('.paywall-content'),
       visivel: el => el.isConnected && el.classList.contains('show'),
     });
+    // Com texto grande em tela estreita, "R$199,00" não cabe numa linha: deixa
+    // quebrar entre o símbolo e o valor, nunca no meio do número.
+    const _precoQuebravel = preco => String(preco).replace(/^R\$\s?/, simbolo => simbolo + '<wbr>');
     function showPaywallModal() {
       let modal = document.getElementById('paywallModal');
       if (modal) { modal.classList.add('show'); _paywallDialogo(modal); _track('paywall_shown', { questions_answered: state.correctTotal, level: state.level }); return; }
@@ -58,7 +61,7 @@
           <h2>${_pwTitle}</h2>
           <p>${_pwBody}</p>
           <div class="paywall-price">
-            <div class="price-amount">${PRICE_LIFETIME}</div>
+            <div class="price-amount">${_precoQuebravel(PRICE_LIFETIME)}</div>
             <div class="price-desc">${_pwDesc}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">
@@ -142,7 +145,7 @@
               <div class="pricing-badge">${isPt ? 'MAIS POPULAR' : 'MOST POPULAR'}</div>
               <div class="pricing-icon">${_pwIcone('raio')}</div>
               <h3>${isPt ? 'Mensal' : 'Monthly'}</h3>
-              <div class="pricing-amount">${PRICE_MONTHLY}</div>
+              <div class="pricing-amount">${_precoQuebravel(PRICE_MONTHLY)}</div>
               <div class="pricing-period">${isPt ? '32 dias de acesso · sem renovação automática' : '32 days of access · no auto-renewal'}</div>
               <hr class="pricing-divider">
               <ul class="pricing-features">
@@ -160,7 +163,7 @@
             <div class="pricing-card">
               <div class="pricing-icon">${_pwIcone('coroa')}</div>
               <h3>${isPt ? 'Vitalício' : 'Lifetime'}</h3>
-              <div class="pricing-amount">${PRICE_LIFETIME}</div>
+              <div class="pricing-amount">${_precoQuebravel(PRICE_LIFETIME)}</div>
               <div class="pricing-period">${isPt ? 'pagamento único · acesso vitalício' : 'one-time payment · access forever'}</div>
               <hr class="pricing-divider">
               <ul class="pricing-features">
