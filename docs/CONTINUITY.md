@@ -1,6 +1,27 @@
 # Continuidade do NefroQuest
 
-## Estado atual - 26/11/2026
+## Estado atual - 08/12/2026
+
+**17.75 publicada e conferida em 08/12/2026.** No domínio, versão, cache do service worker, `index.html`, `jogar/index.html` e `js/dashboard.js` iguais ao `main`; números do site 722, 38, 189 e 407. Fila técnica desta rodada, cada versão conferida no domínio antes da seguinte:
+
+- 17.69 Câmara: conclusão gravada no clique, 20/20 fora de ordem leva ao Santuário, sem botão de Preferências, Grimório com "Por trás da fórmula".
+- 17.70 Átrio: vitrine de modos, título das rotas numa linha, "Jornada ativa" alinhado ([PR 1018](https://github.com/orlandobrunet-sketch/base-verification/pull/1018)).
+- 17.71 Diagnóstico distingue erros por eixo ([PR 1024](https://github.com/orlandobrunet-sketch/base-verification/pull/1024)).
+- 17.72 Estudo pausado na última correção guarda a sessão ([PR 1026](https://github.com/orlandobrunet-sketch/base-verification/pull/1026)).
+- 17.73 Grimório: pergaminho herda o tema da publicação ([PR 1027](https://github.com/orlandobrunet-sketch/base-verification/pull/1027)).
+- 17.74 Grimório: busca sem acento, por sigla e por DOI ([PR 1028](https://github.com/orlandobrunet-sketch/base-verification/pull/1028)).
+- 17.75 Números do site conferidos com o inventário, múltipla escolha e Julgamento Rápido separados ([PR 1029](https://github.com/orlandobrunet-sketch/base-verification/pull/1029)).
+
+Os PRs 1019 a 1023 foram fechados e substituídos pelos acima: o mesmo commit reaplicado sobre o `main`, sem push forçado. A reconciliação das 35 superfícies e o resultado no motor do Safari estão em [NQ_35_SUPERFICIES_CONFERENCIA_1775](design/NQ_35_SUPERFICIES_CONFERENCIA_1775.md).
+
+**Em aberto:**
+
+- Lote editorial do Julgamento Rápido (7 itens) em rascunho no [PR 1030](https://github.com/orlandobrunet-sketch/base-verification/pull/1030), versão 17.80. Depende do parecer independente e da autorização do dono. Nada publicado.
+- Aparelho físico: nenhum item validado em aparelho real; bloqueio registrado em 06/12/2026.
+- Teste 312 no Safari de computador não cobre a cena de entrada; o comportamento do jogo foi conferido à mão.
+- Decisões do dono sobre as aberturas (PR 1016) seguem em fila separada.
+
+## Estado em 26/11/2026
 
 **Lote 17.34.** O PR 980 foi integrado à base 17.32. A Jornada mostra a posição da pergunta no desktop, atualiza os marcos e a derrota e registra a melhor tentativa Hardcore por perfil. A Égide preenche a vida extra uma vez por jornada. O Estudo destaca as revisões agendadas, e o Simulado separa a pontuação total do acerto nas respondidas e mantém o tempo do resultado. O acesso Premium é verificado pela sessão autenticada, com nova tentativa para falhas de consulta. A regressão offline aguarda o controlador ativo e testa a navegação no cache da release. [PR 980](https://github.com/orlandobrunet-sketch/base-verification/pull/980).
 
