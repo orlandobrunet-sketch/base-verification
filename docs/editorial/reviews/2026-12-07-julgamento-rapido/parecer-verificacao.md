@@ -1,17 +1,18 @@
 # Julgamento Rápido — lote de 7 itens V/F (07/12/2026)
 
-**Estado do lote: PREPARADO (7 de 7). Não aprovado. Não publicado.**
-Autorização de publicação vigente para todos os sete: **BLOQUEADA**, porque
-falta o parecer independente (Handbook §18.4) sobre os sete textos finais,
-a CI verde e a autorização explícita do dono.
+**Estado do lote: APROVADO pelo dono em 09/12/2026 (7 de 7). Publicação autorizada.**
+Autorização de publicação para os sete: **LIBERADA**. O dono, que não é autor
+nem integrador do patch, conferiu os sete textos finais ("tudo certo nas
+respostas") e mandou publicar, depois de retirar a citação da figura em
+`22d75b6e`.
 
 | Papel | Quem | Situação |
 |---|---|---|
 | Autoria dos candidatos | Sessão que abriu o lote (texto em `candidatos.json`) | entregue |
 | Verificação de fontes e integração | Esta sessão (Claude Code), com a skill `revisar-nefroquest` | feita — abaixo |
-| **Parecer independente** | Revisor distinto da autoria e da integração | **pendente** |
+| Parecer independente | Orlando (dono), distinto da autoria e da integração | feito em 09/12/2026: sete gabaritos e textos finais conferidos |
 | Conferência dos gabaritos pelo dono | Orlando | feita em 09/12/2026: "tudo certo nas respostas" sobre os sete textos finais |
-| Autorização do dono para publicar | Orlando | **pendente** |
+| Autorização do dono para publicar | Orlando | dada em 09/12/2026: "retire citação a figura, … publique" |
 
 O parecer desta sessão **não** substitui o independente: quem integrou o patch
 não é revisor independente dele. Os eixos abaixo são uma proposta para o
@@ -32,7 +33,7 @@ candidatos e SHA-256 de cada um: `arquivo-versoes-anteriores.json`.
 | `5501ebd0` | revisão maior, mesmo ID | `5501ebd0` | V | VERIFICADA | NENHUMA | aprovada | sim |
 | `fce073e7` | revisão maior, mesmo ID | `fce073e7` | F | VERIFICADA | NENHUMA | aprovada | sim |
 | `81866867` | aposentar + substituir | `dc27e14b` | F | VERIFICADA | NENHUMA | aprovada | sim |
-| `303a368c` | aposentar + substituir | `22d75b6e` | V | PARCIALMENTE VERIFICADA | NÃO DECISIVA | aprovada com ressalva (citar a figura certa) | sim |
+| `303a368c` | aposentar + substituir | `22d75b6e` | V | PARCIALMENTE VERIFICADA | NÃO DECISIVA | aprovada (citação da figura retirada) | sim |
 | `a9c90711` | aposentar + substituir | `5f4a6dc2` | V | VERIFICADA | NENHUMA | aprovada | sim |
 | `ef2eedd3` | aposentar + substituir | `d4770b5a` | F | VERIFICADA | NENHUMA | aprovada | sim |
 
@@ -77,7 +78,7 @@ aplicados.
 
 ## Itens destravados em 08/12
 
-**`22d75b6e` (substitui `303a368c`), V.** O gabarito (ciclofosfamida com glicocorticoides no risco muito alto) tem apoio na leitura do dono da Figura 4 do resumo executivo e em revisão com texto integral (PMC8844164). Ressalva para o revisor independente: a explicação cita "Figura 31 da KDIGO 2021", numeração da diretriz completa, que esta sessão não abriu; a figura que o dono conferiu é a Figura 4 do resumo executivo. O literal foi mantido como entregue. Se o revisor não conseguir confirmar a Figura 31, trocar a citação para "Figura 4 do resumo executivo da KDIGO 2021" é revisão editorial menor e não muda o gabarito. Evidência PARCIALMENTE VERIFICADA (fonte primária não aberta aqui), pendência NÃO DECISIVA.
+**`22d75b6e` (substitui `303a368c`), V.** O gabarito (ciclofosfamida com glicocorticoides no risco muito alto) tem apoio na leitura do dono da Figura 4 do resumo executivo e em revisão com texto integral (PMC8844164). A explicação do candidato citava "Figura 31 da KDIGO 2021", numeração não conferida; por decisão do dono, a citação da figura foi retirada e a frase ficou "A KDIGO 2021 coloca ciclofosfamida com glicocorticoides no estrato de risco muito alto". Literal final e SHA-256 em `arquivo-versoes-anteriores.json` (`appliedFinal`). Evidência PARCIALMENTE VERIFICADA (fonte primária não aberta por esta sessão), pendência NÃO DECISIVA, publicação LIBERADA.
 
 **`5f4a6dc2` (substitui `a9c90711`), V.** Giglio et al. (texto integral, seção pediátrica) dizem que a nefrocalcinose da ATR distal é medular e que o padrão cortical deve levar a pensar em outros diagnósticos, como hiperoxalúria primária. Isso sustenta as duas frases que estavam sem fonte. "Tipicamente" é mais conservador que o "always" da revisão e continua correto. Retira de produção o original que ensinava "cortical" como verdadeiro. Evidência VERIFICADA, pendência NENHUMA.
 
@@ -119,5 +120,9 @@ O teste foi mantido e nenhum enunciado foi encurtado.
 O dono leu os sete textos finais (enunciado, gabarito e explicação, como estão
 em `candidatos.json`) e respondeu: "tudo certo nas respostas". Fica registrado
 como confirmação dos sete gabaritos. Não foi registrado como autorização de
-publicação nem como parecer independente formal; a ressalva da citação
-"Figura 31" em `22d75b6e` continua aberta.
+publicação nem como parecer independente formal naquele momento.
+
+Em seguida o dono decidiu: retirar a citação da figura, resolver os conflitos,
+concluir as pendências e publicar. Com isso a conferência do dono vale como
+parecer independente (ele não é autor nem integrador) e como autorização
+explícita. Publicação dos sete: LIBERADA.

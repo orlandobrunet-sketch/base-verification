@@ -685,7 +685,7 @@ const RAPID_QUIZ_QUESTIONS = [
     "diff": "medium",
     "q": "Na nefropatia membranosa primária de risco muito alto de progressão, a KDIGO 2021 inclui ciclofosfamida com glicocorticoides como esquema inicial.",
     "ans": true,
-    "exp": "A escolha da imunossupressão depende do risco. A Figura 31 da KDIGO 2021 coloca ciclofosfamida com glicocorticoides no estrato de risco muito alto. Rituximabe e esquemas à base de inibidores da calcineurina são alternativas em outros estratos; isso não faz da ciclofosfamida uma segunda linha universal."
+    "exp": "A escolha da imunossupressão depende do risco. A KDIGO 2021 coloca ciclofosfamida com glicocorticoides no estrato de risco muito alto. Rituximabe e esquemas à base de inibidores da calcineurina são alternativas em outros estratos; isso não faz da ciclofosfamida uma segunda linha universal."
   },
   {
     "qid": "cfb6c191",
