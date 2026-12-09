@@ -11,7 +11,9 @@ test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } 
 async function preparar(page: Page) {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page);
+  // Ouro zerado: um acerto não cruza o marco de 100 e não abre o aviso
+  // "Como usar seu ouro" (outro diálogo modal) por cima da questão.
+  await injectGameState(page, { gold: 0 });
 }
 const estado = (page: Page) => page.evaluate(() => (0, eval)('({answered: state.answered, idx: state.idx, lives: state.lives})'));
 
