@@ -679,6 +679,7 @@ main, .nav, .footer { position: relative; z-index: 1; }
 .guideline-cover--more strong span { display: block; margin-bottom: .14rem; font-size: 2.5rem; line-height: .9; }
 .guideline-cover--more small { grid-row: 3; align-self: start; min-height: 0; margin: .7rem auto 0; }
 .guideline-cover--more .guideline-cover__foot { grid-row: 4; margin-top: .75rem; }
+/* Fica na seção, fora do carrossel que rola: continua visível ao percorrer as capas. */
 .guideline-flow__status {
   position: absolute;
   z-index: 7;
