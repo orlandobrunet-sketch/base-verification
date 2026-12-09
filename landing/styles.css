@@ -2653,3 +2653,13 @@ main, .nav, .footer { position: relative; z-index: 1; }
   animation-play-state: var(--landing-ambient-play-state, running);
 }
 .hero-atlas.is-paused .nephron-probe { animation-play-state: paused; }
+
+/* Texto ampliado (200%) em telas estreitas: nada fica cortado fora da tela.
+   html e body escondem o excesso lateral, então uma coluna que crescia até a
+   palavra mais longa simplesmente sumia. A quebra só age quando a palavra não
+   cabe; o painel de números passa a uma coluna quando duas não cabem. */
+@media (max-width: 900px) {
+  body { overflow-wrap: anywhere; }
+  .nav { overflow-wrap: normal; }
+  .proof-ledger { grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, calc((100% - 1px) / 2)), 1fr)); }
+}
