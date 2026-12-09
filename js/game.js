@@ -9261,6 +9261,13 @@
         }
       }
 
+      // Diálogo modal aberto: a questão está atrás dele. A tecla não responde
+      // nem avança, mesmo com o foco num bloco de leitura ou no texto.
+      const modalAberto = Array.from(document.querySelectorAll('[aria-modal="true"]')).some(dialog =>
+        dialog.getClientRects().length > 0 && getComputedStyle(dialog).visibility !== 'hidden'
+        && !dialog.closest('[hidden], [inert], .hidden'));
+      if (modalAberto) return;
+
       // --- MODO DE ESTUDO ---
       const studyArea = document.getElementById('studyQuestionArea');
       if (studyArea && studyArea.offsetParent !== null) {
