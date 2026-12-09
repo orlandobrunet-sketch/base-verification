@@ -10,7 +10,8 @@ a CI verde e a autorização explícita do dono.
 | Autoria dos candidatos | Sessão que abriu o lote (texto em `candidatos.json`) | entregue |
 | Verificação de fontes e integração | Esta sessão (Claude Code), com a skill `revisar-nefroquest` | feita — abaixo |
 | **Parecer independente** | Revisor distinto da autoria e da integração | **pendente** |
-| Autorização do dono | Orlando | **pendente** |
+| Conferência dos gabaritos pelo dono | Orlando | feita em 09/12/2026: "tudo certo nas respostas" sobre os sete textos finais |
+| Autorização do dono para publicar | Orlando | **pendente** |
 
 O parecer desta sessão **não** substitui o independente: quem integrou o patch
 não é revisor independente dele. Os eixos abaixo são uma proposta para o
@@ -112,3 +113,11 @@ questão intacta `cd693ac9` e fonte larga forçada: mesma falha. Correção em
 `styles/lumen/game.css`: o cabeçalho do Julgamento Rápido passa a quebrar
 linha, e o rótulo ocupa a linha inteira quando não cabe ao lado do relógio.
 O teste foi mantido e nenhum enunciado foi encurtado.
+
+## Conferência do dono (09/12/2026)
+
+O dono leu os sete textos finais (enunciado, gabarito e explicação, como estão
+em `candidatos.json`) e respondeu: "tudo certo nas respostas". Fica registrado
+como confirmação dos sete gabaritos. Não foi registrado como autorização de
+publicação nem como parecer independente formal; a ressalva da citação
+"Figura 31" em `22d75b6e` continua aberta.

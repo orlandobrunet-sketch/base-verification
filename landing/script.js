@@ -341,7 +341,8 @@
   if (guidelineFlow) {
     var guidelineTrack = guidelineFlow.querySelector('[data-guideline-track]');
     var guidelineCovers = Array.prototype.slice.call(guidelineFlow.querySelectorAll('[data-guideline-cover]'));
-    var guidelineActive = guidelineFlow.querySelector('[data-guideline-active]');
+    // A legenda fica fora da área que rola, para não sair da tela junto com as capas.
+    var guidelineActive = document.querySelector('[data-guideline-active]');
     var finePointer = window.matchMedia('(pointer: fine)');
     var nativeArchive = window.matchMedia('(max-width: 760px), (pointer: coarse)');
     var archiveCurrent = 0;

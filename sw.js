@@ -284,7 +284,7 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.55',
   '/js/study-mode.js': '17.72',
-  '/js/game.js': '17.81',
+  '/js/game.js': '17.77',
   '/js/notifications.js': '11.90',
   '/js/auth.js': '17.65',
   '/js/portal.js': '17.15',
