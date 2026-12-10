@@ -46,6 +46,8 @@
   color: var(--nql-text);
   font: 600 clamp(1.7rem, 5vw, 2.25rem)/1.08 var(--nql-font-display);
   letter-spacing: -.02em;
+  /* Texto ampliado em tela estreita: "Modos" não cabia ao lado do Fechar. */
+  font-size: min(clamp(1.7rem, 5vw, 2.25rem), 14vw);
   text-shadow: none;
 }
 .nqmodes-intro {
