@@ -166,6 +166,24 @@ for (const funcao of ['send-flag', 'send-contact'] as const) {
     } finally { t.restaurar(); }
   });
 
+  Deno.test(`${funcao}: total alto da função só alerta, não bloqueia`, async () => {
+    const t = await montar(funcao);
+    // Primeira chamada (por endereço) cabe; a segunda (total da função) estourou.
+    const fetchMontado = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = (entrada: RequestInfo | URL, init?: RequestInit) => {
+      if (String(entrada instanceof Request ? entrada.url : entrada).includes('consume_edge_rate_limit') && n++ === 1) {
+        return Promise.resolve(new Response('false', { headers: { 'Content-Type': 'application/json' } }));
+      }
+      return fetchMontado(entrada, init);
+    };
+    try {
+      assertEquals((await t.pedir(FORMULARIOS[funcao])).status, 200);
+      assertEquals(t.para('https://api.web3forms.com').length, 1);
+      assertEquals(n, 2);
+    } finally { globalThis.fetch = fetchMontado; t.restaurar(); }
+  });
+
   Deno.test(`${funcao}: falha do contador não bloqueia quem usa`, async () => {
     const t = await montar(funcao, { limiteStatus: 500, limite: { message: 'fora' } });
     try {

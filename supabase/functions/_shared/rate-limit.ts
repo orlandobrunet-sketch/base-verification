@@ -40,20 +40,24 @@ async function consume(url: string, key: string, bucket: string, limit: number, 
 }
 
 /**
- * Limite por endereço e, como segunda barreira, um teto global da função na
- * mesma janela (para quem consiga variar o endereço de origem).
+ * Limite por endereço. O total da função na janela é só alerta: bloquear por
+ * um contador compartilhado deixaria quem varia o endereço tirar o formulário
+ * do ar para todos os alunos.
  */
 export async function withinRateLimit(
   req: Request,
   feature: string,
   limit: number,
   windowSeconds: number,
-  globalLimit: number,
+  alertAbove: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   const url = Deno.env.get('SUPABASE_URL');
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return true;
   if (!(await consume(url, key, await bucketFor(feature, clientIp(req)), limit, windowSeconds, fetchImpl))) return false;
-  return consume(url, key, `${feature}:global`, globalLimit, windowSeconds, fetchImpl);
+  if (!(await consume(url, key, `${feature}:global`, alertAbove, windowSeconds, fetchImpl))) {
+    console.warn(JSON.stringify({ event: 'edge_rate_limit_global_alert', feature, alertAbove, windowSeconds }));
+  }
+  return true;
 }
