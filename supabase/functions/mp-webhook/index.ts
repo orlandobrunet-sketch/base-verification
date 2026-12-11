@@ -90,7 +90,7 @@ async function verifySignature(req: Request, rawBody: string): Promise<boolean> 
   // do Mercado Pago. O registro mostra se isso acontece na prática.
   const tsMs = ts.length > 11 ? Number(ts) : Number(ts) * 1000;
   const ageMinutes = Math.round((Date.now() - tsMs) / 60_000);
-  if (Math.abs(ageMinutes) > 15) console.warn(JSON.stringify({ event: 'mp_webhook_old_signature', paymentId, ageMinutes }));
+  if (Math.abs(ageMinutes) > 15) console.log(JSON.stringify({ event: 'mp_webhook_old_signature', paymentId, ageMinutes }));
   return true;
 }
 
