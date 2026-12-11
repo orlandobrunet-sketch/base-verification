@@ -454,11 +454,14 @@ jobs:
     # concluir. Dividir o trabalho evita truncar a bateria sem afrouxar testes.
     # A CI1054 voltou a exigir mais de meia hora por grupo; distribuir a mesma
     # bateria em mais runners reduz a espera de cada validação do produto.
+    # A CI1039 (17.82) teve a shard 4/12 cancelada duas vezes aos 60min com
+    # 630 de 706 testes: os 260 casos de consolidação médica (~10s cada) caíram
+    # todos nela. Dezesseis shards devolvem folga sem tirar nenhum teste.
     # fail-fast desligado: uma shard reprovando não esconde as demais.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 
     # `continue-on-error: true` era a SEGUNDA válvula de escape deste job, e ela
     # sobreviveu à remoção do `|| echo`: mesmo com o passo reprovando, o job
@@ -517,7 +520,7 @@ jobs:
       # Um portão que nunca reprova não é portão; é relatório que ninguém lê.
       - name: Run Playwright tests
         working-directory: tests
-        run: npx playwright test --shard=${{ matrix.shard }}/12 --timeout=20000
+        run: npx playwright test --shard=${{ matrix.shard }}/16 --timeout=20000
         env:
           BASE_URL: http://localhost:5500
 
