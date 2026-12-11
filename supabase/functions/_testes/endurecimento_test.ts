@@ -249,3 +249,22 @@ Deno.test('create-mp-preference: clique duplo usa a mesma chave de idempotência
     assert(chaves[0]!.startsWith('u1-lifetime-'));
   } finally { Date.now = agoraOriginal; t.restaurar(); }
 });
+
+// supabase-js (functions.invoke) envia apikey e x-client-info: se a resposta ao
+// preflight não liberar esses cabeçalhos, o navegador descarta a chamada antes
+// de ela chegar à função — foi o que deixou o painel de campanha (send-push) mudo.
+for (const funcao of ['send-push', 'ai-mentor', 'ai-diagnosis', 'send-flag', 'send-contact', 'create-mp-preference']) {
+  Deno.test(`${funcao}: preflight libera os cabeçalhos que o supabase-js envia`, async () => {
+    const t = await montar(funcao);
+    try {
+      const r = await t.pedir(null, {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://nefroquest.com', 'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'authorization, x-client-info, apikey, content-type' },
+      });
+      await r.body?.cancel();
+      const liberados = (r.headers.get('Access-Control-Allow-Headers') ?? '').toLowerCase().split(/\s*,\s*/);
+      for (const h of ['authorization', 'x-client-info', 'apikey', 'content-type']) assert(liberados.includes(h), `${funcao} não libera ${h}`);
+    } finally { t.restaurar(); }
+  });
+}
