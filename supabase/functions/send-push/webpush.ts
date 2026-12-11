@@ -116,12 +116,29 @@ export async function encryptPayload(
 
 export type PushSubscriptionRow = { endpoint: string; p256dh: string; auth_key: string };
 
+// Só os serviços de push dos navegadores recebem POST do servidor. A inscrição
+// é gravada pelo próprio aluno; sem esta lista, um endereço qualquer gravado
+// na tabela faria o servidor chamar hosts internos ou de terceiros.
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'];
+const PUSH_HOST_SUFFIXES = ['.notify.windows.com', '.push.apple.com'];
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  let url: URL;
+  try { url = new URL(endpoint); } catch { return false; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  return PUSH_HOSTS.includes(host) || PUSH_HOST_SUFFIXES.some(suffix => host.endsWith(suffix));
+}
+
 export async function sendWebPush(
   subscription: PushSubscriptionRow,
   payload: string,
   vapid: { publicKey: string; privateKey: string; subject: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: boolean; status: number; endpoint: string }> {
+  if (!isAllowedPushEndpoint(subscription.endpoint)) {
+    return { ok: false, status: 0, endpoint: subscription.endpoint };
+  }
   const url = new URL(subscription.endpoint);
   const token = await buildVapidToken(`${url.protocol}//${url.host}`, vapid.subject, vapid.publicKey, vapid.privateKey);
   const body = await encryptPayload(enc.encode(payload), subscription.p256dh, subscription.auth_key);
@@ -135,6 +152,7 @@ export async function sendWebPush(
       'Authorization': `vapid t=${token}, k=${vapid.publicKey}`,
     },
     body: body as BodyInit,
+    redirect: 'manual',
   });
   return { ok: res.status >= 200 && res.status < 300, status: res.status, endpoint: subscription.endpoint };
 }

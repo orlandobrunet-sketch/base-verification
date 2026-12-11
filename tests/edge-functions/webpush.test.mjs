@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { encryptPayload, buildVapidToken, sendWebPush, base64UrlToBytes, bytesToBase64Url } from '../../supabase/functions/send-push/webpush.ts';
+import { encryptPayload, buildVapidToken, sendWebPush, isAllowedPushEndpoint, base64UrlToBytes, bytesToBase64Url } from '../../supabase/functions/send-push/webpush.ts';
 
 function subscriptionKeys() {
   const ua = crypto.createECDH('prime256v1');
@@ -85,18 +85,51 @@ test('o JWT VAPID valida com a chave pública e traz aud, sub e validade', async
 test('o envio manda corpo cifrado, cabeçalhos do protocolo e trata 410', async () => {
   const { ua, auth } = subscriptionKeys();
   const { publicB64, privateB64 } = vapidKeys();
-  const sub = { endpoint: 'https://push.example.test/send/abc', p256dh: ua.getPublicKey().toString('base64'), auth_key: auth.toString('base64') };
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: ua.getPublicKey().toString('base64'), auth_key: auth.toString('base64') };
   let seen;
   const fakeFetch = async (url, init) => { seen = { url, init }; return new Response(null, { status: 201 }); };
   const result = await sendWebPush(sub, '{"title":"t","body":"b"}', { publicKey: publicB64, privateKey: privateB64, subject: 'https://nefroquest.com' }, fakeFetch);
   assert.deepEqual(result, { ok: true, status: 201, endpoint: sub.endpoint });
   assert.equal(seen.init.headers['Content-Encoding'], 'aes128gcm');
   assert.equal(seen.init.headers['TTL'], '86400');
+  assert.equal(seen.init.redirect, 'manual', 'redirecionamento não pode levar o POST a outro host');
   assert.match(seen.init.headers['Authorization'], new RegExp(`^vapid t=[^.]+\\.[^.]+\\.[^.]+, k=${publicB64}$`));
   assert.equal(decrypt(seen.init.body, ua, auth), '{"title":"t","body":"b"}');
 
   const gone = await sendWebPush(sub, '{}', { publicKey: publicB64, privateKey: privateB64, subject: 'https://nefroquest.com' }, async () => new Response(null, { status: 410 }));
   assert.deepEqual(gone, { ok: false, status: 410, endpoint: sub.endpoint });
+});
+
+test('só serviços de push conhecidos recebem o POST', async () => {
+  for (const ok of [
+    'https://fcm.googleapis.com/fcm/send/x',
+    'https://updates.push.services.mozilla.com/wpush/v2/x',
+    'https://web.push.apple.com/QG/x',
+    'https://wns2-par02p.notify.windows.com/w/?token=x',
+    'https://FCM.googleapis.com./fcm/send/x',
+  ]) assert.equal(isAllowedPushEndpoint(ok), true, ok);
+  for (const bad of [
+    'http://fcm.googleapis.com/fcm/send/x',
+    'https://fcm.googleapis.com.evil.test/x',
+    'https://evilfcm.googleapis.com/x',
+    'https://notify.windows.com.evil.test/x',
+    'https://169.254.169.254/latest/meta-data',
+    'https://localhost/x',
+    'https://user@fcm.googleapis.com/x',
+    'https://fcm.googleapis.com:8443/x',
+    'nada',
+  ]) assert.equal(isAllowedPushEndpoint(bad), false, bad);
+
+  const { ua, auth } = subscriptionKeys();
+  const { publicB64, privateB64 } = vapidKeys();
+  let chamado = false;
+  const r = await sendWebPush(
+    { endpoint: 'https://169.254.169.254/latest', p256dh: ua.getPublicKey().toString('base64'), auth_key: auth.toString('base64') },
+    '{}', { publicKey: publicB64, privateKey: privateB64, subject: 'https://nefroquest.com' },
+    async () => { chamado = true; return new Response(null, { status: 201 }); },
+  );
+  assert.equal(chamado, false);
+  assert.equal(r.ok, false);
 });
 
 test('base64url ida e volta', () => {

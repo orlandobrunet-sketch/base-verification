@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
 
   // Sem login nem captcha: limita por endereço para um script não lotar a caixa
   // de entrada nem esgotar a cota do Web3Forms.
-  if (!(await withinRateLimit(req, 'send-flag', 20, 3600))) {
+  if (!(await withinRateLimit(req, 'send-flag', 20, 3600, 300))) {
     return new Response(JSON.stringify({ error: 'Too many requests' }), {
       status: 429,
       headers: { ...cors, 'Content-Type': 'application/json', 'Retry-After': '3600' },

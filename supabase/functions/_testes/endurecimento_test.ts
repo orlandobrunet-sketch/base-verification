@@ -137,11 +137,32 @@ for (const funcao of ['send-flag', 'send-contact'] as const) {
       assertEquals(r.status, 200);
       assertEquals(t.para('https://api.web3forms.com').length, 1);
       const rpc = t.para('consume_edge_rate_limit');
-      assertEquals(rpc.length, 1);
-      const args = JSON.parse(rpc[0].corpo);
-      assert(!rpc[0].corpo.includes('203.0.113.7'), 'o IP não pode ir em claro para o banco');
-      assert(args.p_bucket.startsWith(`${funcao}:`));
+      assertEquals(rpc.length, 2, 'limite por endereço e teto global');
+      const [porIp, global] = rpc.map(c => JSON.parse(c.corpo));
+      assert(!rpc[0].corpo.includes('203.0.113.7') && !rpc[0].corpo.includes('10.0.0.1'), 'o IP não pode ir em claro para o banco');
+      assert(porIp.p_bucket.startsWith(`${funcao}:`));
+      assertEquals(global.p_bucket, `${funcao}:global`);
+      assert(global.p_limit > porIp.p_limit);
       assertEquals(rpc[0].headers.get('Authorization'), 'Bearer service-teste');
+    } finally { t.restaurar(); }
+  });
+
+  Deno.test(`${funcao}: trocar o x-forwarded-for do cliente não muda a conta`, async () => {
+    const t = await montar(funcao);
+    try {
+      const bucket = async (headers: Record<string, string>) => {
+        const antes = t.para('consume_edge_rate_limit').length;
+        await t.pedir(FORMULARIOS[funcao], { headers: { 'Content-Type': 'application/json', ...headers } });
+        return JSON.parse(t.para('consume_edge_rate_limit')[antes].corpo).p_bucket;
+      };
+      // A borda acrescenta o IP real no fim; o começo é o que o cliente mandou.
+      const a = await bucket({ 'x-forwarded-for': '1.1.1.1, 198.51.100.9' });
+      const b = await bucket({ 'x-forwarded-for': '2.2.2.2, 198.51.100.9' });
+      assertEquals(a, b);
+      const c = await bucket({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '3.3.3.3' });
+      const d = await bucket({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '4.4.4.4' });
+      assertEquals(c, d);
+      assertNotEquals(a, await bucket({ 'x-forwarded-for': '198.51.100.10' }));
     } finally { t.restaurar(); }
   });
 
