@@ -16,7 +16,8 @@
  *   Se userId omitido, envia para todos os assinantes.
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
+import { sendWebPush } from './webpush.ts';
 
 const ALLOWED_ORIGINS = [
   'https://nefroquest.com',
@@ -37,70 +38,16 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
   };
 }
 
-// ── VAPID signing helpers ────────────────────────────────────────────────────
+// Cifra (RFC 8291) e assinatura VAPID ficam em webpush.ts, testável fora do Deno.
 
-function base64UrlToUint8Array(base64url: string): Uint8Array {
-  const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = base64.padEnd(base64.length + (4 - base64.length % 4) % 4, '=');
-  const binary = atob(padded);
-  return Uint8Array.from(binary, c => c.charCodeAt(0));
-}
+const TITLE_MAX = 120;
+const BODY_MAX = 400;
 
-function uint8ArrayToBase64Url(arr: Uint8Array): string {
-  return btoa(String.fromCharCode(...arr)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-}
-
-async function buildVapidToken(
-  audience: string,
-  subject: string,
-  privateKeyB64: string,
-): Promise<string> {
-  const header = uint8ArrayToBase64Url(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const now = Math.floor(Date.now() / 1000);
-  const payload = uint8ArrayToBase64Url(new TextEncoder().encode(JSON.stringify({
-    aud: audience,
-    exp: now + 43200, // 12 hours
-    sub: subject,
-  })));
-  const signingInput = `${header}.${payload}`;
-  const rawKey = base64UrlToUint8Array(privateKeyB64);
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw', rawKey as BufferSource, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']
-  ).catch(async () => {
-    // Try PKCS8 format if raw fails (some VAPID key generators use PKCS8)
-    const pkcs8Key = base64UrlToUint8Array(privateKeyB64);
-    return crypto.subtle.importKey('pkcs8', pkcs8Key as BufferSource, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  });
-  const sig = await crypto.subtle.sign(
-    { name: 'ECDSA', hash: 'SHA-256' },
-    cryptoKey,
-    new TextEncoder().encode(signingInput),
-  );
-  return `${signingInput}.${uint8ArrayToBase64Url(new Uint8Array(sig))}`;
-}
-
-async function sendWebPush(
-  subscription: { endpoint: string; p256dh: string; auth_key: string },
-  payload: string,
-  vapidPublic: string,
-  vapidPrivate: string,
-  vapidSubject: string,
-): Promise<{ ok: boolean; status: number; endpoint: string }> {
-  const url = new URL(subscription.endpoint);
-  const audience = `${url.protocol}//${url.host}`;
-  const token = await buildVapidToken(audience, vapidSubject, vapidPrivate);
-
-  const res = await fetch(subscription.endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'Content-Encoding': 'aes128gcm',
-      'TTL': '86400',
-      'Authorization': `vapid t=${token},k=${vapidPublic}`,
-    },
-    body: payload,
-  });
-  return { ok: res.ok || res.status === 201, status: res.status, endpoint: subscription.endpoint };
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 // ── Main handler ─────────────────────────────────────────────────────────────
@@ -126,7 +73,7 @@ Deno.serve(async (req) => {
   // Autorização: aceita a service-role key (cron/admin direto) OU um usuário
   // autenticado cujo JWT tenha app_metadata.is_admin === true. A service key
   // NUNCA é exigida no cliente — o painel admin chama com o token do admin.
-  let authorized = !!serviceKey && authHeader.includes(serviceKey);
+  let authorized = !!serviceKey && timingSafeEqual(authHeader, `Bearer ${serviceKey}`);
   if (!authorized) {
     const token = authHeader.replace(/^Bearer\s+/i, '');
     if (token) {
@@ -142,7 +89,7 @@ Deno.serve(async (req) => {
 
   const vapidPublic  = Deno.env.get('VAPID_PUBLIC_KEY')  ?? '';
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
-  const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@nefroquest.com';
+  const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'https://nefroquest.com';
 
   if (!vapidPublic || !vapidPrivate) {
     return new Response(JSON.stringify({ error: 'VAPID keys not configured' }), { status: 500, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -155,9 +102,13 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
-  const { userId, title, body: msgBody, url = '/jogar/', tag = 'nq-push' } = body;
-  if (!title || !msgBody) {
+  const { userId, title, body: msgBody, url = '/jogar/', tag = 'nq-push' } = body ?? {} as typeof body;
+  if (typeof title !== 'string' || typeof msgBody !== 'string' || !title.trim() || !msgBody.trim()) {
     return new Response(JSON.stringify({ error: 'title and body are required' }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } });
+  }
+  if (title.length > TITLE_MAX || msgBody.length > BODY_MAX || typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')
+      || typeof tag !== 'string' || tag.length > 64 || (userId !== undefined && typeof userId !== 'string')) {
+    return new Response(JSON.stringify({ error: 'invalid fields' }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
   // Fetch target subscriptions
@@ -171,10 +122,11 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ sent: 0, failed: 0 }), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
-  const payload = JSON.stringify({ title, body: msgBody, url, tag, icon: '/assets/images/favicon-192x192.png', badge: '/assets/images/favicon-32x32.png' });
+  const payload = JSON.stringify({ title, body: msgBody, url, tag, icon: '/landing/assets/favicon-192x192.png', badge: '/landing/assets/favicon-32x32.png' });
+  const vapid = { publicKey: vapidPublic, privateKey: vapidPrivate, subject: vapidSubject };
 
   const results = await Promise.allSettled(
-    subs.map(sub => sendWebPush(sub, payload, vapidPublic, vapidPrivate, vapidSubject))
+    subs.map(sub => sendWebPush(sub, payload, vapid))
   );
 
   let sent = 0, failed = 0;
@@ -198,7 +150,12 @@ Deno.serve(async (req) => {
     await supa.from('push_subscriptions').delete().in('endpoint', staleEndpoints);
   }
 
-  return new Response(JSON.stringify({ sent, failed, stale_removed: staleEndpoints.length }), {
+  const statuses: Record<string, number> = {};
+  for (const r of results) {
+    const key = r.status === 'fulfilled' ? String(r.value.status) : 'erro';
+    statuses[key] = (statuses[key] ?? 0) + 1;
+  }
+  return new Response(JSON.stringify({ sent, failed, stale_removed: staleEndpoints.length, statuses }), {
     status: 200,
     headers: { ...cors, 'Content-Type': 'application/json' },
   });

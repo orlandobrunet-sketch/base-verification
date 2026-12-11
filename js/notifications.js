@@ -4,7 +4,7 @@
 // VAPID public key — must match VAPID_PUBLIC_KEY env var on the edge function.
 // Set window._VAPID_PUBLIC_KEY in index.html before this script loads, e.g.:
 //   <script>window._VAPID_PUBLIC_KEY = 'BExampleKeyHere...';</script>
-// Generate a key pair with: npx web-push generate-vapid-keys --non-interactive
+// A privada correspondente fica só nos Secrets do Supabase (VAPID_PRIVATE_KEY).
 const PUSH_VAPID_PUBLIC_KEY = window._VAPID_PUBLIC_KEY ?? '';
 
 const PUSH_SUB_KEY     = 'nq-push-subscribed';
@@ -42,39 +42,73 @@ async function subscribePush() {
     console.warn('[push] VAPID public key not configured — set window._VAPID_PUBLIC_KEY before loading notifications.js');
     return false;
   }
+  // Inscrição só com conta: a linha fica presa ao dono e não pode ser lida por outros.
+  if (!_pushUserId()) return false;
 
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return false;
 
   try {
     const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: _urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY),
-      });
-    }
-
-    const supa = await _getSupaClientForPush();
-    if (supa) {
-      const key   = sub.getKey('p256dh');
-      const token = sub.getKey('auth');
-      await supa.from(SUPA_PUSH_TABLE).upsert({
-        user_id:   (typeof authUser !== 'undefined' ? authUser?.id : null) ?? null,
-        endpoint:  sub.endpoint,
-        p256dh:    btoa(Array.from(new Uint8Array(key),   b => String.fromCharCode(b)).join('')),
-        auth_key:  btoa(Array.from(new Uint8Array(token), b => String.fromCharCode(b)).join('')),
-        last_seen_at: new Date().toISOString(),
-      }, { onConflict: 'endpoint' });
-    }
-
+    const sub = await _currentPushSubscription(reg);
+    await _savePushSubscription(sub);
     localStorage.setItem(PUSH_SUB_KEY, '1');
     return true;
   } catch (e) {
     console.error('[push] subscribe error', e);
     return false;
   }
+}
+
+function _pushUserId() {
+  return (typeof authUser !== 'undefined' ? authUser?.id : null) ?? null;
+}
+
+function _bytesToBase64(buffer) {
+  let binary = '';
+  for (const b of new Uint8Array(buffer)) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function _sameServerKey(sub) {
+  const current = sub?.options?.applicationServerKey;
+  if (!current) return false;
+  const a = new Uint8Array(current);
+  const b = _urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+// Devolve uma inscrição feita com a chave atual. Se o aparelho guarda uma
+// inscrição da chave anterior, ela é apagada do banco e refeita com a nova.
+async function _currentPushSubscription(reg) {
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !_sameServerKey(sub)) {
+    const supa = await _getSupaClientForPush();
+    if (supa) await supa.from(SUPA_PUSH_TABLE).delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+    sub = null;
+  }
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: _urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY),
+    });
+  }
+  return sub;
+}
+
+async function _savePushSubscription(sub) {
+  const supa = await _getSupaClientForPush();
+  const userId = _pushUserId();
+  if (!supa || !userId) return;
+  const { error } = await supa.from(SUPA_PUSH_TABLE).upsert({
+    user_id:   userId,
+    endpoint:  sub.endpoint,
+    p256dh:    _bytesToBase64(sub.getKey('p256dh')),
+    auth_key:  _bytesToBase64(sub.getKey('auth')),
+    last_seen_at: new Date().toISOString(),
+  }, { onConflict: 'endpoint' });
+  if (error) throw error;
 }
 
 /**
@@ -106,24 +140,15 @@ async function _initPushOnLoad() {
   if (!pushSupported()) return;
   if (localStorage.getItem(PUSH_SUB_KEY) !== '1') return;
   if (pushPermission() !== 'granted') { localStorage.removeItem(PUSH_SUB_KEY); return; }
+  if (!PUSH_VAPID_PUBLIC_KEY || !_pushUserId()) return;
   try {
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (!sub) { localStorage.removeItem(PUSH_SUB_KEY); return; }
-
-    const supa = await _getSupaClientForPush();
-    if (!supa) return;
-    const key   = sub.getKey('p256dh');
-    const token = sub.getKey('auth');
-    await supa.from(SUPA_PUSH_TABLE).upsert({
-      user_id:   (typeof authUser !== 'undefined' ? authUser?.id : null) ?? null,
-      endpoint:  sub.endpoint,
-      p256dh:    btoa(String.fromCharCode(...new Uint8Array(key))),
-      auth_key:  btoa(String.fromCharCode(...new Uint8Array(token))),
-      last_seen_at: new Date().toISOString(),
-    }, { onConflict: 'endpoint' });
+    const existing = await reg.pushManager.getSubscription();
+    if (!existing) { localStorage.removeItem(PUSH_SUB_KEY); return; }
+    // Renova o registro (o endpoint pode mudar) e troca a chave se ela mudou.
+    await _savePushSubscription(await _currentPushSubscription(reg));
   } catch (e) {
-    // Non-fatal
+    // Não fatal: a próxima abertura tenta de novo.
   }
 }
 

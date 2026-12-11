@@ -5542,6 +5542,7 @@
           if (code === 401 || code === 403) hint = 'Autenticação recusada pelo servidor.';
           else if (code === 500 && /config/i.test(reason)) hint = 'Serviço de e-mail não configurado (WEB3FORMS_KEY).';
           else if (code === 502) hint = 'Serviço de e-mail rejeitou o envio.';
+          else if (code === 429) hint = 'Muitos envios em pouco tempo. Tente de novo mais tarde.';
           status.className = 'flag-status flag-status--error';
           status.textContent = `❌ Falha ao enviar (${code}). ${hint}`;
           btn.removeAttribute('aria-disabled');
