@@ -9,7 +9,7 @@
  *   MP_WEBHOOK_SECRET         — Segredo do webhook (configurado no painel MP)
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
 
 // Log estruturado de tentativas inválidas — facilita auditoria/alertas no painel.
 function logInvalidAttempt(reason: string, ctx: Record<string, unknown> = {}): void {
@@ -84,6 +84,13 @@ async function verifySignature(req: Request, rawBody: string): Promise<boolean> 
     logInvalidAttempt('signature_mismatch', { paymentId, ts });
     return false;
   }
+  // Idade da assinatura: só registra, não bloqueia. Reenviar uma notificação
+  // antiga não concede nada (o status vem da API do Mercado Pago e o pagamento
+  // é processado uma vez só), e recusar poderia perder uma retentativa legítima
+  // do Mercado Pago. O registro mostra se isso acontece na prática.
+  const tsMs = ts.length > 11 ? Number(ts) : Number(ts) * 1000;
+  const ageMinutes = Math.round((Date.now() - tsMs) / 60_000);
+  if (Math.abs(ageMinutes) > 15) console.log(JSON.stringify({ event: 'mp_webhook_old_signature', paymentId, ageMinutes }));
   return true;
 }
 

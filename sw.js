@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.82
-const CACHE = 'nefroquest-v17.82';
+// NefroQuest Service Worker — v17.83
+const CACHE = 'nefroquest-v17.83';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.82',
+  '/data/question-revision-manifest.js': '17.83',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -283,9 +283,9 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '16.28',
   '/js/leaderboard.js': '17.55',
-  '/js/study-mode.js': '17.72',
-  '/js/game.js': '17.77',
-  '/js/notifications.js': '11.90',
+  '/js/study-mode.js': '17.83',
+  '/js/game.js': '17.83',
+  '/js/notifications.js': '17.83',
   '/js/auth.js': '17.65',
   '/js/portal.js': '17.15',
   '/js/atrium.js': '17.70',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","faaa3aee04b60a46d4c93ee4ebd3839b518f7236b32397617aa898c3ee669883"],
+  ["/offline.html","78b7068208ac9f75a46f70cf6977fb16fabfddbcf722a09bbe83d8e6511d7f58"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.82","d6515bc5ba252c0926e1d298afa80f7d2a7d12976862d137c6cd2a6f6f1dfb61"],
+  ["/data/question-revision-manifest.js?release=17.83","fd26a7a3713ce9651ea3ef89881d7f5112a00ea9302a29fe868b56f19bf5c653"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
@@ -785,5 +785,17 @@ self.addEventListener('periodicsync', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.openWindow(e.notification.data?.url || '/jogar/'));
+  const target = new URL(e.notification.data?.url || '/jogar/', self.location.origin);
+  // Só abre caminhos do próprio site; com o jogo aberto, foca a aba em vez de abrir outra.
+  const url = target.origin === self.location.origin ? target.href : new URL('/jogar/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tab = open.find(c => new URL(c.url).pathname.startsWith('/jogar/'));
+    if (tab) {
+      await tab.focus();
+      if (tab.url !== url && 'navigate' in tab) await tab.navigate(url).catch(() => {});
+      return;
+    }
+    await clients.openWindow(url);
+  })());
 });

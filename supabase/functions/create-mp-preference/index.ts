@@ -9,7 +9,7 @@
  *   MP_SANDBOX        — "true" para usar sandbox (init_point de teste)
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
 
 const ALLOWED_ORIGINS = [
   'https://nefroquest.com',
@@ -46,6 +46,12 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      status: 405,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
 
   try {
     // Verify JWT — only authenticated users can create preferences
@@ -71,10 +77,26 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const plan: string = body.plan;
+    // A compra precisa de conta com e-mail: é ele que o Mercado Pago usa como pagador.
+    if ((user as { is_anonymous?: boolean }).is_anonymous === true || !user.email) {
+      return new Response(JSON.stringify({ error: 'Conta com e-mail necessária' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    if (!PRICES[plan]) {
+    let body: { plan?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'JSON inválido' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const plan = typeof body?.plan === 'string' ? body.plan : '';
+
+    if (!Object.hasOwn(PRICES, plan)) {
       return new Response(JSON.stringify({ error: 'Plano inválido' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -124,7 +146,8 @@ Deno.serve(async (req) => {
       headers: {
         'Authorization': `Bearer ${mpToken}`,
         'Content-Type': 'application/json',
-        'X-Idempotency-Key': `${user.id}-${plan}-${Date.now()}`,
+        // Mesma conta, mesmo plano, mesmo minuto: o clique duplo devolve a mesma preferência.
+        'X-Idempotency-Key': `${user.id}-${plan}-${Math.floor(Date.now() / 60_000)}`,
       },
       body: JSON.stringify(preference),
     });

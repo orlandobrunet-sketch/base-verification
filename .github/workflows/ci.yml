@@ -9,6 +9,7 @@ jobs:
   payments:
     name: Payment transactions (PostgreSQL)
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -88,6 +89,9 @@ jobs:
 
       - name: Chamber generator consistency
         run: node --test tests/chamber/*.test.cjs
+
+      - name: Web Push encryption and VAPID signature (send-push)
+        run: node --experimental-strip-types --no-warnings --test tests/edge-functions/*.test.mjs
 
       - name: Setup Node.js for diagnostic contracts
         uses: actions/setup-node@v4
@@ -240,6 +244,14 @@ jobs:
             exit 1
           fi
           echo "✅ All edge functions typecheck cleanly"
+
+      - name: Edge Functions behavior tests (deno test)
+        run: |
+          if ! command -v deno >/dev/null 2>&1; then
+            echo "⚠️ Deno indisponível (Setup Deno falhou). Pulando — não bloqueia por falha de infra."
+            exit 0
+          fi
+          deno test -A supabase/functions/_testes/
 
       # ── 4. Segurança: chaves hardcoded suspeitas ───────────────────────────
       - name: Secret leak check

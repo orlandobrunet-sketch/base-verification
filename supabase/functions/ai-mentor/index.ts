@@ -11,7 +11,7 @@
  *   SUPABASE_SERVICE_ROLE_KEY — service role key (injetada automaticamente)
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
 
 const ALLOWED_ORIGINS = [
   'https://nefroquest.com',
@@ -67,6 +67,8 @@ async function checkAndIncrementQuota(
   // Verify user JWT
   const { data: { user }, error } = await db.auth.getUser(userToken);
   if (error || !user) return { allowed: false, remaining: 0, userId: null }; // block guests
+  // Conta anônima do Supabase não ganha cota: cada uma nova renovaria as consultas grátis.
+  if ((user as { is_anonymous?: boolean }).is_anonymous === true) return { allowed: false, remaining: 0, userId: null };
 
   const isPremium =
     user.app_metadata?.premium === true ||
@@ -186,6 +188,13 @@ Deno.serve(async (req) => {
       { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } },
     );
   }
+  const optionalText = (value: unknown, max: number) => value === undefined || value === null || (typeof value === 'string' && value.length <= max);
+  if (!optionalText(questionText, MAX_QUESTION_TEXT) || !optionalText(correctOption, MAX_OPTION_TEXT) || !optionalText(explanation, MAX_EXPLANATION)) {
+    return new Response(
+      JSON.stringify({ error: 'questionText, correctOption or explanation invalid' }),
+      { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } },
+    );
+  }
   if (questionText && questionText.length > MAX_QUESTION_TEXT) {
     return new Response(
       JSON.stringify({ error: 'questionText too long' }),
@@ -213,9 +222,13 @@ Deno.serve(async (req) => {
       { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } },
     );
   }
-  for (const msg of history) {
+  for (const [index, msg] of history.entries()) {
+    // A API exige alternância começando pelo aluno; a pergunta nova entra depois
+    // de uma resposta do Oráculo.
+    const expectedRole = index % 2 === 0 ? 'user' : 'assistant';
     if (
-      typeof msg.role !== 'string' || !['user', 'assistant'].includes(msg.role) ||
+      !msg || typeof msg !== 'object' ||
+      msg.role !== expectedRole ||
       typeof msg.content !== 'string' || msg.content.trim().length === 0 ||
       msg.content.length > MAX_HISTORY_CONTENT
     ) {
@@ -224,6 +237,12 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } },
       );
     }
+  }
+  if (history.length % 2 !== 0) {
+    return new Response(
+      JSON.stringify({ error: 'history must end with an assistant reply' }),
+      { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } },
+    );
   }
   // ────────────────────────────────────────────────────────────────────────
 

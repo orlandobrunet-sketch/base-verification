@@ -11,7 +11,7 @@
  *   SUPABASE_SERVICE_ROLE_KEY — service role key (injetada automaticamente)
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
 
 const ALLOWED_ORIGINS = [
   'https://nefroquest.com',
@@ -77,6 +77,7 @@ async function checkAndIncrementQuota(
 
   const { data: { user }, error } = await db.auth.getUser(userToken);
   if (error || !user) return { allowed: false, remaining: 0, userId: null }; // block guests
+  if ((user as { is_anonymous?: boolean }).is_anonymous === true) return { allowed: false, remaining: 0, userId: null };
 
   const isPremium =
     user.app_metadata?.premium === true ||

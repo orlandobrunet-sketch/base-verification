@@ -498,11 +498,14 @@
             await reg.periodicSync.register('nq-study-reminder', { minInterval: 20 * 60 * 60 * 1000 }).catch(() => {});
           }
         }
-        _toast('Lembretes de estudo ativados!', 'success');
+        // Com conta, os lembretes também inscrevem o aparelho nos avisos do NefroQuest.
+        const pushOk = typeof window.subscribePush === 'function' ? await window.subscribePush().catch(() => false) : false;
+        _toast(pushOk ? 'Lembretes e avisos do NefroQuest ativados!' : 'Lembretes de estudo ativados!', 'success');
       } catch { _toast('Não foi possível ativar lembretes. Tente novamente.', 'error'); }
     }
     function disableStudyReminders() {
       localStorage.removeItem('nq_notif_enabled');
+      if (typeof window.unsubscribePush === 'function') window.unsubscribePush();
       _toast('Lembretes desativados.', 'info');
     }
     function toggleStudyReminders() {
@@ -2503,7 +2506,8 @@
               correctOption: q.opts?.[q.ans],
               explanation: q.exp,
               userQuestion: text,
-              history: _mentorHistory,
+              // O servidor aceita até 10 trocas; manda as mais recentes, sempre em pares.
+              history: _mentorHistory.slice(-20),
             }),
           });
           check();
