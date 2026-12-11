@@ -18,8 +18,21 @@ export function clientIp(req: Request): string {
   return chain.at(-1) || req.headers.get('x-real-ip') || 'desconhecido';
 }
 
+// IPv6: uma única conexão costuma ter um /64 inteiro, então trocar de
+// endereço dentro dele não pode zerar a contagem.
+export function networkKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  let addr = ip.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  if (addr.includes('.')) return addr; // IPv4 mapeado em IPv6
+  const [head, tail = ''] = addr.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = addr.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return groups.slice(0, 4).map(g => (parseInt(g || '0', 16) || 0).toString(16)).join(':') + '::/64';
+}
+
 async function bucketFor(feature: string, ip: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${feature}:${ip}`));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${feature}:${networkKey(ip)}`));
   const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
   return `${feature}:${hex.slice(0, 40)}`;
 }
@@ -40,9 +53,10 @@ async function consume(url: string, key: string, bucket: string, limit: number, 
 }
 
 /**
- * Limite por endereço. O total da função na janela é só alerta: bloquear por
- * um contador compartilhado deixaria quem varia o endereço tirar o formulário
- * do ar para todos os alunos.
+ * Limite por endereço (IPv6 por /64). O total da função gera alerta em
+ * `alertAbove` e só bloqueia em 10x esse valor: bem acima do uso real, para
+ * que quem varia o endereço não tire o formulário do ar à toa, mas com teto
+ * para uma enxurrada.
  */
 export async function withinRateLimit(
   req: Request,
@@ -56,7 +70,11 @@ export async function withinRateLimit(
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return true;
   if (!(await consume(url, key, await bucketFor(feature, clientIp(req)), limit, windowSeconds, fetchImpl))) return false;
-  if (!(await consume(url, key, `${feature}:global`, alertAbove, windowSeconds, fetchImpl))) {
+  if (!(await consume(url, key, `${feature}:global`, alertAbove * 10, windowSeconds, fetchImpl))) {
+    console.warn(JSON.stringify({ event: 'edge_rate_limit_global_block', feature, windowSeconds }));
+    return false;
+  }
+  if (!(await consume(url, key, `${feature}:global-alert`, alertAbove, windowSeconds, fetchImpl))) {
     console.warn(JSON.stringify({ event: 'edge_rate_limit_global_alert', feature, alertAbove, windowSeconds }));
   }
   return true;

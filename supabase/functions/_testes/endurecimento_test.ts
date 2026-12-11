@@ -137,8 +137,10 @@ for (const funcao of ['send-flag', 'send-contact'] as const) {
       assertEquals(r.status, 200);
       assertEquals(t.para('https://api.web3forms.com').length, 1);
       const rpc = t.para('consume_edge_rate_limit');
-      assertEquals(rpc.length, 2, 'limite por endereço e teto global');
-      const [porIp, global] = rpc.map(c => JSON.parse(c.corpo));
+      assertEquals(rpc.length, 3, 'limite por endereço, teto global e alerta');
+      const [porIp, global, alerta] = rpc.map(c => JSON.parse(c.corpo));
+      assertEquals(alerta.p_bucket, `${funcao}:global-alert`);
+      assertEquals(global.p_limit, alerta.p_limit * 10);
       assert(!rpc[0].corpo.includes('203.0.113.7') && !rpc[0].corpo.includes('10.0.0.1'), 'o IP não pode ir em claro para o banco');
       assert(porIp.p_bucket.startsWith(`${funcao}:`));
       assertEquals(global.p_bucket, `${funcao}:global`);
@@ -163,26 +165,31 @@ for (const funcao of ['send-flag', 'send-contact'] as const) {
       const d = await bucket({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '4.4.4.4' });
       assertEquals(c, d);
       assertNotEquals(a, await bucket({ 'x-forwarded-for': '198.51.100.10' }));
+      // IPv6: endereços do mesmo /64 contam juntos; outro /64 conta à parte.
+      const v6a = await bucket({ 'cf-connecting-ip': '2001:db8:1:2::1' });
+      const v6b = await bucket({ 'cf-connecting-ip': '2001:0db8:0001:0002:ffff:aaaa:bbbb:cccc' });
+      assertEquals(v6a, v6b);
+      assertNotEquals(v6a, await bucket({ 'cf-connecting-ip': '2001:db8:1:3::1' }));
     } finally { t.restaurar(); }
   });
 
-  Deno.test(`${funcao}: total alto da função só alerta, não bloqueia`, async () => {
-    const t = await montar(funcao);
-    // Primeira chamada (por endereço) cabe; a segunda (total da função) estourou.
-    const fetchMontado = globalThis.fetch;
-    let n = 0;
-    globalThis.fetch = (entrada: RequestInfo | URL, init?: RequestInit) => {
-      if (String(entrada instanceof Request ? entrada.url : entrada).includes('consume_edge_rate_limit') && n++ === 1) {
-        return Promise.resolve(new Response('false', { headers: { 'Content-Type': 'application/json' } }));
-      }
-      return fetchMontado(entrada, init);
-    };
-    try {
-      assertEquals((await t.pedir(FORMULARIOS[funcao])).status, 200);
-      assertEquals(t.para('https://api.web3forms.com').length, 1);
-      assertEquals(n, 2);
-    } finally { globalThis.fetch = fetchMontado; t.restaurar(); }
-  });
+  for (const [estouro, status] of [[2, 200], [1, 429]] as const) {
+    Deno.test(`${funcao}: total da função ${estouro === 2 ? 'acima do alerta passa' : 'acima de 10x bloqueia'}`, async () => {
+      const t = await montar(funcao);
+      const fetchMontado = globalThis.fetch;
+      let n = 0;
+      globalThis.fetch = (entrada: RequestInfo | URL, init?: RequestInit) => {
+        if (String(entrada instanceof Request ? entrada.url : entrada).includes('consume_edge_rate_limit') && n++ === estouro) {
+          return Promise.resolve(new Response('false', { headers: { 'Content-Type': 'application/json' } }));
+        }
+        return fetchMontado(entrada, init);
+      };
+      try {
+        assertEquals((await t.pedir(FORMULARIOS[funcao])).status, status);
+        assertEquals(t.para('https://api.web3forms.com').length, status === 200 ? 1 : 0);
+      } finally { globalThis.fetch = fetchMontado; t.restaurar(); }
+    });
+  }
 
   Deno.test(`${funcao}: falha do contador não bloqueia quem usa`, async () => {
     const t = await montar(funcao, { limiteStatus: 500, limite: { message: 'fora' } });
