@@ -2343,7 +2343,12 @@
       dialog.querySelector('[data-archive-close]').onclick=close;
       const current=()=>usable() && dialog.isConnected;
       const status=dialog.querySelector('[role="status"]'),list=dialog.querySelector('[data-archive-list]');
-      const summary=branch=>branch.save ? `${branch.save.character || 'Personagem'} · ${branch.save.correctTotal || 0} acertos · ${branch.receipts.filter(r=>r.phase!=='consumed').length} baús pendentes` : 'Sem jornada em andamento';
+      const summary = branch => {
+        if (!branch.save) return 'Sem jornada em andamento';
+        const correct = branch.save.correctTotal || 0;
+        const pending = branch.receipts.filter(r => r.phase !== 'consumed').length;
+        return `${branch.save.character || 'Personagem'} · ${correct} ${correct === 1 ? 'acerto' : 'acertos'} · ${pending} ${pending === 1 ? 'baú pendente' : 'baús pendentes'}`;
+      };
       const entries=_cloudBindingCurrent(binding) && window.NQAuthorityCloudDecision ? (normal.authority.load().source.authoritySelections || []) : [];
       const olderTabs = normal.legacySourceArchives?.() || [];
       if (!entries.length && !olderTabs.length) list.textContent = 'Nenhuma jornada arquivada neste aparelho.';
@@ -2445,31 +2450,69 @@
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
       dialog.setAttribute('aria-labelledby', 'cloudConflictTitle');
+      dialog.setAttribute('aria-describedby', 'cloudConflictHint');
       dialog.innerHTML = `<div class="modal-content cloud-conflict-card">
-        <h2 id="cloudConflictTitle">Sincronização da jornada</h2>
-        <p>A jornada avançou em dois aparelhos. Escolha qual deseja continuar.</p>
-        <div class="cloud-conflict-summary" data-cloud-summary="local"></div>
-        <div class="cloud-conflict-summary" data-cloud-summary="remote"></div>
-        <p role="status"></p>
-        <div class="modal-actions">
-          <button type="button" class="btn sec" data-cloud-choice="remote">Usar jornada da nuvem</button>
-          <button type="button" class="btn" data-cloud-choice="local">Usar jornada deste aparelho</button>
-        </div></div>`;
-      const summary = save => save?.character
-        ? `${characters[save.character]?.name || 'Jornada salva'} · nível ${save.level} · ${save.correctTotal || 0} acertos · ${save.xp || 0} XP`
-        : 'Sem jornada em andamento';
-      dialog.querySelector('[data-cloud-summary="local"]').textContent = 'Neste aparelho. ' + summary(conflict.authorityToken ? conflict.authorityToken.local.save : conflict.legacyToken?.local.save || _buildCloudProgress().save);
-      dialog.querySelector('[data-cloud-summary="remote"]').textContent = 'Na nuvem. ' + summary(conflict.authorityToken ? conflict.authorityToken.remote.save : conflict.remote.progress.save);
+        <h2 id="cloudConflictTitle" tabindex="-1">Sincronização da jornada</h2>
+        <p id="cloudConflictHint">Há duas versões da jornada. Escolha qual deseja continuar.</p>
+        <div class="cloud-copies">
+          <div class="cloud-copy">
+            <div class="cloud-copy-origin">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M8 17v4m-4 0h7"/><rect x="14" y="9" width="8" height="13" rx="1.5"/><path d="M17.5 19h1"/></svg>
+              Neste aparelho
+            </div>
+            <div id="cloudLocalSave" data-cloud-summary="local"></div>
+            <button type="button" class="btn" data-cloud-choice="local" aria-describedby="cloudLocalSave">Usar jornada deste aparelho</button>
+          </div>
+          <div class="cloud-copy">
+            <div class="cloud-copy-origin">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1.5A4.2 4.2 0 0 1 18 19Z"/></svg>
+              Na nuvem
+            </div>
+            <div id="cloudRemoteSave" data-cloud-summary="remote"></div>
+            <button type="button" class="btn sec" data-cloud-choice="remote" aria-describedby="cloudRemoteSave">Usar jornada da nuvem</button>
+          </div>
+        </div>
+        <p role="status"></p></div>`;
+      function showCopy(origin, save) {
+        const summary = dialog.querySelector(`[data-cloud-summary="${origin}"]`);
+        if (!save?.character) {
+          summary.textContent = 'Sem jornada em andamento';
+          return;
+        }
+        const name = document.createElement('strong');
+        name.textContent = characters[save.character]?.name || 'Jornada salva';
+        const details = document.createElement('span');
+        const correct = save.correctTotal || 0;
+        details.textContent = `Nível ${save.level} · ${correct} ${correct === 1 ? 'acerto' : 'acertos'} · ${save.xp || 0} XP`;
+        summary.append(name, ' ', details);
+        const stats = [];
+        if (Number.isSafeInteger(save.lives)) stats.push(`${save.lives} ${save.lives === 1 ? 'vida' : 'vidas'}`);
+        if (Number.isSafeInteger(save.gold)) stats.push(`${save.gold} de ouro`);
+        if (stats.length) {
+          const resources = document.createElement('small');
+          resources.textContent = stats.join(' · ');
+          summary.append(' ', resources);
+        }
+      }
+      showCopy('local', conflict.authorityToken ? conflict.authorityToken.local.save : conflict.legacyToken?.local.save || _buildCloudProgress().save);
+      showCopy('remote', conflict.authorityToken ? conflict.authorityToken.remote.save : conflict.remote.progress.save);
       if (conflict.authorityToken) {
         dialog.querySelector('p').textContent=conflict.authorityToken.warning;
-        dialog.querySelector('[data-cloud-choice="local"]').textContent='Continuar neste aparelho sem sincronizar';
+        dialog.querySelector('[data-cloud-choice="local"]').textContent='Continuar sem sincronizar';
       }
       if (conflict.legacyToken) dialog.querySelector('p').textContent=conflict.legacyToken.warning+' '+conflict.legacyToken.remote.knowledgePolicy;
       for (const button of dialog.querySelectorAll('[data-cloud-choice]')) {
         button.onclick = () => _resolveCloudProgressConflict(conflict, button.dataset.cloudChoice === 'local', dialog);
       }
       document.body.appendChild(dialog);
-      _cloudConflictFocus = manageDialogFocus(dialog, _closeCloudProgressConflict);
+      const heading = dialog.querySelector('h2');
+      heading.addEventListener('keydown', event => {
+        if (event.key === 'Tab' && event.shiftKey) {
+          event.preventDefault();
+          dialog.querySelector('[data-cloud-choice="remote"]').focus();
+        }
+      });
+      _cloudConflictFocus = manageDialogFocus(dialog, _closeCloudProgressConflict, undefined, heading);
     }
     async function _resolveCloudProgressConflict(conflict, preferLocal, dialog) {
       if (_legacyCloudResolutionPending) return;
