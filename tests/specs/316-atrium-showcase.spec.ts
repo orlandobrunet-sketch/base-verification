@@ -43,6 +43,23 @@ test('a vitrine apresenta os cinco modos abaixo das rotas e navega por botões e
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+test('a vitrine preserva título, descrição e botão nos cinco modos com texto a 200%', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 740});
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await enter(page);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const showcase = page.locator('#atriumShowcase');
+  const dots = showcase.locator('[data-showcase-go]');
+  await expect(dots).toHaveCount(5);
+  for (const dot of await dots.all()) {
+    await dot.click();
+    const leaks = await showcase.locator('.nql-showcase__head p, [data-showcase-slide]:visible :is(h3, p, button)').evaluateAll(items =>
+      items.filter(el => el.scrollWidth > el.clientWidth + 1 ||
+        el.getBoundingClientRect().right > innerWidth + 1).map(el => el.textContent?.trim()));
+    expect(leaks).toEqual([]);
+  }
+});
+
 test('a vitrine troca sozinha, para ao focar e pode ser pausada', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();

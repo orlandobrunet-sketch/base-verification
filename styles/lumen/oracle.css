@@ -35,7 +35,49 @@
 .nq-oracle-chat-heading { flex: none; padding: 22px 24px 18px; border-bottom: 1px solid #75608f33; }
 .nq-oracle-chat-heading p { color: #b9c3d0; font-size: .95rem; line-height: 1.5; margin: 8px 0 0; }
 .nq-oracle-view .mentor-chat { flex: 1; min-height: 80px; max-height: none; overflow: auto; padding: 20px; scrollbar-width: thin; scrollbar-color: #66577d transparent; }
-.nq-oracle-chat-intro { max-width: 38ch; color: #bdb4cf; font-size: 1rem; line-height: 1.6; margin: 6px 0; }
+.nq-oracle-chat-intro { max-width: 35ch; color: #d4cde3; font-size: 1rem; line-height: 1.6; margin: 6px 0; overflow-wrap: anywhere; }
+/* O retrato só ocupa o espaço livre antes da primeira mensagem. */
+.nq-oracle-view .mentor-chat:has(> .nq-oracle-chat-intro) {
+  container: oracle-intro / size;
+  display: grid;
+  justify-items: center;
+  align-items: safe center;
+  background: radial-gradient(ellipse at 50% 42%, #56458a30, transparent 72%);
+}
+@container oracle-intro (min-height: 14rem) and (min-width: 15rem) {
+  .nq-oracle-chat-intro {
+    --seal: min(38cqh, 46cqw, 9.5rem);
+    position: relative;
+    padding-top: calc(var(--seal) + 1.75rem);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .nq-oracle-chat-intro::before, .nq-oracle-chat-intro::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: var(--seal);
+    height: var(--seal);
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  .nq-oracle-chat-intro::before {
+    background: #172337 url("../../assets/images/oraculo-nefrons.webp") 50% 29% / 159% auto no-repeat;
+    border: 1px solid #e3c883;
+    box-shadow: 0 0 0 5px #0d1424, 0 0 0 6px #b399da55, 0 0 42px #708be538;
+  }
+  .nq-oracle-chat-intro::after {
+    background: conic-gradient(transparent 8%, #e8c87d 21%, transparent 21.3% 58%, #a9e5f0 71%, transparent 71.3%);
+    mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    transform: translateX(-50%) scale(1.15);
+    animation: oracle-arrival 4s cubic-bezier(.17,.72,.26,1) both;
+  }
+}
+@keyframes oracle-arrival {
+  from { transform: translateX(-50%) scale(1.15) rotate(-130deg); opacity: 0; }
+  to { transform: translateX(-50%) scale(1.15) rotate(45deg); opacity: 1; }
+}
 .nq-oracle-view .mentor-msg { max-width: 94%; font-family: inherit; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .nq-oracle-view .mentor-msg-user { color: #e0e7ef; background: #182338; border-color: #7d9ac566; }
 .nq-oracle-view .mentor-msg-assistant { background: #191527; color: #e2dced; border-color: #9c7ac477; }

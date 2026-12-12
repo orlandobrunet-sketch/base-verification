@@ -717,6 +717,38 @@ for (const completed of ['expired', 'all answered']) test(`exam ${completed} his
 });
 
 
+test('study confirmation stays still when the pointer rests on the lower edge', async ({ page }, info) => {
+  await page.evaluate(() => (window as any).startFreeStudyMode());
+  await expect(page.locator('#studyOptions button').first()).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await guest(page);
+  await page.evaluate(() => (window as any)._loadTopics());
+  const before = await bytes(page, STUDY);
+  await page.evaluate(() => (0, eval)('_studySelectedAxes.clear(); NEFRO_AXES.forEach(axis => _studySelectedAxes.add(axis.id)); startStudyMode();'));
+  const actions = page.locator('[data-study-resume-choice] .nq-study-start-actions button');
+  await expect(actions).toHaveCount(3);
+  for (const action of await actions.all()) {
+    await page.mouse.move(1, 1);
+    await action.scrollIntoViewIfNeeded();
+    const box = (await action.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - .5);
+    const samples = await action.evaluate(async el => {
+      const frames = [];
+      for (let i = 0; i < 16; i++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        frames.push({ y: el.getBoundingClientRect().y, hover: el.matches(':hover') });
+      }
+      return frames;
+    });
+    await info.attach('pointer-' + await action.innerText(), { contentType: 'application/json', body: JSON.stringify(samples) });
+    const positions = samples.map(frame => frame.y);
+    expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(.1);
+  }
+  await page.locator('[data-study-cancel-start]').click();
+  await expect(actions).toHaveCount(0);
+  expect(await bytes(page, STUDY)).toEqual(before);
+});
+
 for (const held of ['expired', 'completed']) test(`study ${held} save stays held without writes until explicit new-session replacement`, async ({ page }, info) => {
   await page.evaluate(() => (window as any).startFreeStudyMode());
   await expect(page.locator('#studyOptions button').first()).toBeVisible();

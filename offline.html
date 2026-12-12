@@ -10,12 +10,8 @@
   <link rel="apple-touch-icon" sizes="192x192" href="/landing/assets/favicon-192x192.png">
   <!-- Carregar a folha de estilos do NefroQuest se estiver cacheada -->
   <link rel="stylesheet" href="/style.css">
-  <!-- Fontes do Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap"></noscript>
+  <!-- A sessão permanece legível sem rede. -->
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,600;0,700;1,600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap">
 
   <style>
     /* Estilos de backup caso style.css não carregue ou falhe offline */
@@ -226,25 +222,48 @@
       100% { transform: translate(-50%, -50%) translateY(-100px) scale(0.85); opacity: 0; }
     }
   </style>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Philosopher:wght@400;700&display=swap" rel="stylesheet"><style>/* Apoio Lúmen — conteúdo e fluxos preservados. */
-:root{--gold:#f1cf7a;--blue:#91dfe3;--bg:#071018;--surface:#12202b;--border:#91dfe333;--txt:#eee8d9;--txt-dim:#b7c2cc;--ok:#83d8ad;--err:#efa7b2}
-body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#071018;color:#eee8d9;font-family:Philosopher,Georgia,serif;line-height:1.75}header{background:#0b1620;border-color:#91dfe333}header a{font-family:Cinzel,Georgia,serif;letter-spacing:normal;color:#f1cf7a}h1,h2,h3{font-family:Cinzel,Georgia,serif;letter-spacing:normal}h1{color:#eee8d9;line-height:1.4}h2{color:#f1cf7a}main{max-width:760px}section{background:linear-gradient(135deg,#192733,#0b141d 70%);border-color:#91dfe333;border-radius:12px}a,footer a,main a{color:#91dfe3;text-decoration:underline;text-underline-offset:3px}p,.subtitle,footer{color:#b7c2cc}input,textarea,select{background:#07121b77;color:#eee8d9;border:1px solid #a5bdc344;border-radius:6px;font-family:inherit;line-height:1.6}input::placeholder,textarea::placeholder{color:#94a6b3}button[type=submit]{background:#f1cf7a;color:#142330;border:1px solid #f1cf7a88;border-radius:6px;font-family:inherit;box-shadow:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #91dfe3;outline-offset:3px}header a,footer a{display:inline-flex;align-items:center;min-height:44px}.wrap{width:min(100%,540px);padding:32px 26px;background:linear-gradient(135deg,#192733,#0b141d 70%);border:1px solid #91dfe333;border-radius:18px}.wrap h1{font-family:Cinzel,Georgia,serif;color:#f1cf7a;filter:none;letter-spacing:normal}.wrap .sub,.wrap .ornament,.wrap .footer{color:#b7c2cc;letter-spacing:1px}.wrap h2{color:#eee8d9;line-height:1.5}.wrap p{color:#b7c2cc}.wrap .btn{background:#f1cf7a;color:#142330;border-radius:6px;text-transform:none;letter-spacing:normal;min-height:50px;max-width:100%;text-decoration:none;font-family:Philosopher,Georgia,serif}.wrap .footer a{color:#91dfe3}.nq-off-container{max-width:760px}.nq-off-header{flex-wrap:wrap;gap:12px;background:#12202b;border-color:#91dfe333}.nq-off-title{color:#f1cf7a;letter-spacing:normal;text-transform:none}.nq-off-card{background:linear-gradient(135deg,#192733,#0b141d 70%);border:1px solid #91dfe333;border-radius:14px}.nq-off-sync-banner{background:#91dfe308;color:#b7c2cc;border-color:#91dfe333}.nq-off-sync-banner strong{color:#91dfe3}.nq-off-question{color:#eee8d9;line-height:1.75}.nq-off-option{background:#07121b77;border-color:#a5bdc344;color:#eee8d9}.btn-next{background:#f1cf7a;color:#142330;text-transform:none;letter-spacing:normal;box-shadow:none}body{overflow-wrap:anywhere}@media(max-width:600px){main{padding:30px 20px 48px}section{padding:22px 18px}h1{font-size:1.45rem}.wrap{padding:28px 20px;border-radius:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-</style>
+  <style>
+    :root { color-scheme: dark; --txt-dim: #b7c4d3; }
+    body { background: radial-gradient(ellipse at 15% 0, #112537, transparent 34rem), #070a13; color: #efe6d2; font: 400 1rem/1.55 "Source Sans 3", "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+    .nq-off-container { max-width: 760px; gap: .8rem; }
+    .nq-off-header { flex-wrap: wrap; gap: .6rem; border: none; border-bottom: 1px solid #91dfe344; border-radius: 0; background: none; padding: 0 0 .75rem; }
+    .nq-off-title { font: 600 clamp(1.45rem, 5vw, 2rem)/1.1 Alegreya, Georgia, serif; text-transform: none; color: #efe6d2; letter-spacing: -.02em; min-width: 0; }
+    .nq-off-title svg { flex: none; color: #91dfe3; }
+    #nqOffCounters { color: #f1cf7a; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .nq-off-sync-banner { border: 0; background: transparent; color: var(--txt-dim); font-size: .95rem; padding: 0; }
+    .nq-off-sync-banner > div { display: flex; align-items: center; flex-wrap: wrap; column-gap: .6rem; }
+    .nq-off-sync-banner strong { color: #91dfe3; }
+    .nq-off-return { margin-inline-start: auto; }
+    .nq-off-card { background: linear-gradient(130deg, #14202e, #0c121e 65%); border: 1px solid #91dfe333; border-radius: .9rem; gap: 1rem; padding: clamp(.9rem, 4vw, 1.6rem); }
+    .nq-off-topic { color: #b1e3ed; background: #91dfe314; font-size: .8rem; }
+    #nqOffQuestionTitle { font-family: inherit; color: var(--txt-dim); }
+    .nq-off-question { color: #efe6d2; font-weight: 600; line-height: 1.5; }
+    .nq-off-btn { font: inherit; line-height: 1.42; justify-content: flex-end; flex-direction: row-reverse; gap: .7rem; min-height: 52px; padding: .75rem; background: #101b28; color: #e5e9ee; border: 1px solid #405164; }
+    .nq-off-btn .off-letter { display: grid; place-items: center; width: 1.9em; height: 1.9em; background: #91dfe315; border-radius: .35rem; color: #abe2e9; font-size: .88rem; font-weight: 700; }
+    .nq-off-btn:disabled { opacity: 1; }
+    .nq-off-btn.correct .off-letter, .nq-off-btn.wrong .off-letter { color: inherit; }
+    .nq-off-btn.correct .off-letter::after { content: "✓"; }
+    .nq-off-btn.wrong .off-letter::after { content: "×"; }
+    .nq-off-btn:is(.correct,.wrong) .off-letter { width: auto; min-width: 1.9em; grid-auto-flow: column; gap: .15em; }
+    .btn-next { font: 700 1rem/1.35 "Source Sans 3", "Segoe UI", sans-serif; min-height: 48px; max-width: 100%; background: #f1cf7a; color: #151927; border-color: #f1cf7a; text-transform: none; letter-spacing: normal; }
+    button:focus-visible { outline: 2px solid #91dfe3; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { .floating-text { display: none; } button { transition: none !important; } }
+    @media (max-width: 600px) { body { padding: 12px; } .btn-next { width: 100%; } }
+  </style>
 </head>
 <body>
 
   <main class="nq-off-container" aria-labelledby="nqOffTitle">
     <!-- Header -->
     <div class="nq-off-header">
-      <h1 class="nq-off-title" id="nqOffTitle"><span aria-hidden="true">📡</span> Estudo Offline</h1>
-      <div style="font-size:0.75rem; color:#ffd700; font-weight:bold; letter-spacing:0.5px;" id="nqOffCounters">
+      <h1 class="nq-off-title" id="nqOffTitle"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></svg> Estudo Offline</h1>
+      <div id="nqOffCounters">
         Acertos: <span id="nqOffCorrectCount">0</span>
       </div>
     </div>
 
     <!-- Estado local: a conexão não altera a sessão nem navega automaticamente. -->
     <div class="nq-off-sync-banner">
-      <span style="font-size:1.2rem;" aria-hidden="true">⚡</span>
       <div>
         <strong>Estudo local</strong> As respostas ficam salvas neste navegador.
         <span class="nq-off-connection">
@@ -280,7 +299,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
   <!-- Banco de dados de questões (topics) em cache -->
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script src="/js/answer-presentation.js?v=16.09"></script>
-<script src="/data/question-revision-manifest.js?release=17.83"></script>
+<script src="/data/question-revision-manifest.js?release=17.84"></script>
 <script src="/data/question-revision-history.js?release=17.67"></script>
   <script src="/js/question-revisions.js?v=17.27"></script>
   <script src="/data/topics.js?release=17.67"></script>
@@ -550,7 +569,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#91dfe30b,transparent 55%),#07
           ${currentPresentation.o.map((opt, idx) => `
             <button class="nq-off-btn" data-idx="${idx}" ${held ? 'disabled' : ''}>
               <span>${escapeHtml(opt)}</span>
-              <span style="font-size:0.75rem; opacity:0.6; margin-left:10px;">${String.fromCharCode(65 + idx)}</span>
+              <span class="off-letter">${String.fromCharCode(65 + idx)}</span>
             </button>
           `).join('')}
         </div>

@@ -33,6 +33,23 @@ test.beforeEach(async ({page, context}) => {
   await expect(page.locator('#welcomeScreen')).toBeVisible();
 });
 
+test('Modos no Átrio mantém a seta ao lado do texto em telas estreitas', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.locator('[data-atrium-route="modes"]').click();
+  const buttons = page.locator('#atriumModesPanel .nqmodes-route');
+  await expect(buttons.first()).toBeVisible();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({width, height: 844});
+    const misplaced = await buttons.evaluateAll(items => items.filter(item => {
+      const box = (part: string) => item.querySelector('.nqmodes-route__' + part)!.getBoundingClientRect();
+      const icon = box('icon'), copy = box('copy'), arrow = box('arrow');
+      return !arrow.width || icon.right > copy.left || arrow.left < copy.right - 1 ||
+        Math.abs(arrow.top + arrow.height / 2 - icon.top - icon.height / 2) > 1;
+    }).map(el => el.getAttribute('data-mode-route')));
+    expect(misplaced).toEqual([]);
+  }
+});
+
 test('Atrium routes use layered blue surfaces, readable secondary text and distinct accents', async ({page}) => {
   const buttons = page.locator('#welcomeScreen .nql-atrium__route');
   await expect(buttons).toHaveCount(5);

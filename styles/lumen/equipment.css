@@ -101,7 +101,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lu
 .nqe-preview[data-rarity="mythic"] { --nqe-surface-top: #303c52; --nqe-surface-bottom: #161e2c; }
 .nqe-preview[hidden] { display: none !important; }
 .nqe-preview *, .nqe-preview *::before, .nqe-preview *::after { box-sizing: border-box; }
-.nqe-preview-header { position: sticky; top: 0; z-index: 1; padding-right: 0; background: var(--nqe-surface-top); }
+.nqe-preview-header { position: sticky; top: 0; z-index: 1; padding-right: 0; background: var(--nqe-surface-top); box-shadow:0 0 12px 4px var(--nqe-surface-top); }
 .nqe-preview[data-pinned="true"] .nqe-preview-header { padding-right: 44px; }
 .nqe-preview-slot { color: #aec1d7; font-size: .6875rem; letter-spacing: .1em; text-transform: uppercase; }
 .nqe-preview-title { margin: 4px 0 6px; font: 500 1.4375rem/1.1 Alegreya, Georgia, serif; overflow-wrap: anywhere; }
@@ -109,7 +109,19 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lu
 .nqe-preview-close { position: absolute; top: -7px; right: -7px; width: 44px; height: 44px; padding: 0; border: 1px solid #7088a04a; border-radius: 50%; background: #243448; color: #e7f1fc; font: 1.5rem/1 sans-serif; cursor: pointer; }
 .nqe-preview-close[hidden] { display: none; }
 .nqe-preview-close:focus-visible { outline: 2px solid #9cd3da; outline-offset: 3px; }
-.nqe-preview-art { display: grid; place-items: center; width: 160px; max-width: 100%; aspect-ratio: 1; margin: 16px auto; border: 1px solid #8aa3c54a; border-radius: 14px; overflow: hidden; background: #0a0e1a; }
+.nqe-preview-art {
+  display:grid;
+  place-items:center;
+  width:160px;
+  max-width:100%;
+  aspect-ratio:1;
+  margin:16px auto;
+  border:1px solid color-mix(in srgb,var(--nqe-rarity,#8aa3c5) 64%,transparent);
+  border-radius:14px;
+  overflow:hidden;
+  background:#0a0e1a;
+  box-shadow:0 0 0 3px #0a0e1a88, 0 0 2rem color-mix(in srgb,var(--nqe-rarity,#8aa3c5) 12%,transparent);
+}
 .nqe-preview-art img { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; object-fit: contain; image-rendering: auto; transform: translate(var(--nqe-art-x, 0px), var(--nqe-art-y, 0px)) scale(var(--nqe-art-scale, 1)); transform-origin: center; }
 .nqe-preview-art img[src*="/mascara_n95.png"] { padding: 4px; }
 .nqe-preview-art[data-starter="true"] { background: #0d1425; }

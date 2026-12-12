@@ -32,6 +32,21 @@ function worker(source, {offline = false} = {}) {
     async activate() {let result; handlers.get('activate')({waitUntil: promise => {result = promise;}}); await result;}};
 }
 function scriptURLs(html) {return [...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m => m[1]);}
+test('Home nova não mistura estilos e animação antigos na primeira visita sob um worker anterior', async () => {
+  const html = read('index.html');
+  const urls = [...html.matchAll(/(?:href|src)="(\/landing\/(?:styles\.css|script\.js)\?[^"]+)"/g)].map(m => m[1]);
+  assert.equal(urls.length, 2);
+  for (const source of [previous, read('sw.js')]) {
+    const sw = worker(source);
+    for (const url of urls) {
+      const asset = new URL(url, origin);
+      sw.seed(asset.pathname, 'anterior');
+      assert.equal(await sw.request(url), 'current ' + asset.href);
+      assert.equal(await sw.request(url), 'current ' + asset.href);
+    }
+    assert.equal(sw.network.length, 2);
+  }
+});
 async function nativeLazyURLs() {
   const library = vm.createContext({});
   vm.runInContext(read('js/library-catalog.js'), library);

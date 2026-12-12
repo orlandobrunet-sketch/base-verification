@@ -66,6 +66,13 @@ for(const boss of [false,true]){
   await expect(page.locator('html')).toHaveCSS('font-size',layout.font+'px');
   await page.locator('#options .opt-body').evaluateAll(nodes=>nodes.forEach((node,index)=>node.textContent=index%2?'Alternativa longa de teste para conferir leitura completa em várias linhas, sem sobreposição com o atalho numérico.':'Texto curto.'));
   const hints=page.locator('#options .nq-option-shortcut');for(const hint of await hints.all())await expect(hint).toBeVisible();
+  // O mínimo legado de 40px no marcador de letra atravessava a coluna de texto do chefe.
+  const gaps=await page.locator('#options .option').evaluateAll(options=>options.map(option=>{
+    const key=option.querySelector('.opt-key')!.getBoundingClientRect();
+    const body=option.querySelector('.opt-body')!.getBoundingClientRect();
+    return body.left-key.right;
+  }));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(7.9);
   const bounds=await hints.evaluateAll(nodes=>nodes.map((node,index)=>{const r=node.getBoundingClientRect(),b=node.closest('button')!.getBoundingClientRect(),previous=index?nodes[index-1].closest('button')!.getBoundingClientRect():null,text=node.closest('button')!.querySelector('.opt-body')!.getBoundingClientRect();return {clearOfPrevious:!previous||r.top>=previous.bottom,insideWidth:r.left>=b.left&&r.right<=b.right,centered:Math.abs((r.top+r.bottom-b.top-b.bottom)/2)<=2,separate:r.left>=text.right+8,inViewport:r.left>=0&&r.right<=innerWidth};}));expect(bounds.every(b=>b.clearOfPrevious&&b.insideWidth&&b.centered&&b.separate&&b.inViewport)).toBe(true);
   for(const option of await page.locator('#options .option').all())await expect(option).toHaveCSS('overflow','visible');
   const geometry=await page.locator('#options').evaluate(el=>{
