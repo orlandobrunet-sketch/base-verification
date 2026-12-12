@@ -571,6 +571,9 @@ for (const failure of ['profileError','profileMissing']) {
 
 test('visitante com Forja paga só passa à conta após escolha explícita, sem sync prévio', async ({ page }) => {
   await abrirComSDKMock(page);
+  // No WebKit, o pageshow inicial pode chegar depois da escolha simulada.
+  // Complete a entrada de visitante antes de iniciar o login e o relógio.
+  await page.waitForLoadState('load');
   await page.clock.install();
   await page.setViewportSize({width:320,height:700});
   await page.evaluate(() => {document.documentElement.style.fontSize = '32px';});

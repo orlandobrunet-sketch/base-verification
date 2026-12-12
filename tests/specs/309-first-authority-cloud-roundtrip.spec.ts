@@ -143,6 +143,25 @@ async function envelope(page: Page) {
   return page.evaluate(() => (window as any).NQNormalProgress.envelope());
 }
 
+async function waitForScheduledSync(page: Page) {
+  // Executa a gravação local (500 + 300 ms) antes de avançar o prazo da nuvem.
+  // Um salto único pode reagendar o envio no fim do próprio salto no WebKit.
+  await page.clock.runFor(1000);
+  await page.clock.fastForward(10500);
+}
+
+async function readBeforeAnswer(page: Page, account: SharedAccount) {
+  if (await page.evaluate(() => (0, eval)('state.answered'))) await page.locator('#nextBtn').click();
+  await page.waitForFunction(() => (0, eval)('!!state.current && !state.answered && !_loadingNextQuestion'));
+  const id = await page.evaluate(() => (0, eval)('state.current.id'));
+  await waitForScheduledSync(page);
+  // A apresentação pode ter sido enviada antes mesmo de a tela ficar visível.
+  await expect.poll(() => account.row.game_progress.ownerAuthority.state.save).toMatchObject({
+    questionPresentation: { id }, answered: false, questionAnswer: null,
+  });
+  await page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+}
+
 async function answerThroughUI(page: Page) {
   if (await page.evaluate(() => (0, eval)('state.answered'))) await page.locator('#nextBtn').click();
   await page.waitForFunction(() => (0, eval)('!!state.current && !state.answered && !_loadingNextQuestion'));
@@ -281,9 +300,16 @@ test('a confirmação vazia atrasada preserva o avanço e permite ida e volta en
     expect(imported.save.journeyId).toBe(earned.save.journeyId);
     expect(imported.save.correctTotal).toBe(1);
     expect(imported.collections).toEqual(earned.collections);
+    if (isMobile) await readBeforeAnswer(second.page, account);
+    const beforeAnswer = copy(account.row);
     await answerThroughUI(second.page);
-    await second.page.clock.fastForward(10500);
+    await waitForScheduledSync(second.page);
     await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(2);
+    if (isMobile) {
+      expect(beforeAnswer.game_progress.ownerAuthority.state.save.correctTotal).toBe(1);
+      expect(account.row.game_progress_version).toBe(beforeAnswer.game_progress_version + 1);
+      expect(account.row.game_progress.ownerAuthority.base).toBe(fingerprint(beforeAnswer.game_progress.ownerAuthority.state));
+    }
     const advanced = await envelope(second.page);
     await first.page.locator('[data-action="goToWelcomeFromGame"]:visible').first().click();
     await first.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
@@ -376,8 +402,13 @@ for (const remoteVersion of [1, 2]) test(`a primeira migração de uma jornada a
       collections: { articles: [], knowledge: 0 }, receipts: [] });
     expect(uploaded.transitionPath.at(-1)).toEqual(uploaded.state);
 
-    await first.page.reload({ waitUntil: 'load' });
-    await first.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
+    if (remoteVersion === 2 && isMobile) {
+      await first.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+      expect((await envelope(first.page)).source.migratedFirstUpload.version).toBe(remoteVersion + 1);
+    } else {
+      await first.page.reload({ waitUntil: 'load' });
+      await first.page.waitForFunction(() => (window as any).NQNormalProgress?.writable);
+    }
     const reloaded = await envelope(first.page);
     expect(reloaded.resetEpoch).toBe(1);
     expect(reloaded.save).toEqual(migrated.save);
@@ -392,9 +423,18 @@ for (const remoteVersion of [1, 2]) test(`a primeira migração de uma jornada a
     await second.page.locator('#welcomeContinueBtn').click();
     await expect(second.page.locator('#mainApp')).toBeVisible();
     expect((await envelope(second.page)).save).toMatchObject({ journeyId: seed.save.journeyId, correctTotal: 1, xp: 31 });
+    // Uma pausa para ler pode publicar a apresentação antes da resposta.
+    // O primeiro navegador continua no Átrio sem ver essa gravação.
+    if (remoteVersion === 2) await readBeforeAnswer(second.page, account);
+    const beforeAnswer = copy(account.row);
     await answerThroughUI(second.page);
-    await second.page.clock.fastForward(10500);
+    await waitForScheduledSync(second.page);
     await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(2);
+    if (remoteVersion === 2) {
+      expect(beforeAnswer.game_progress.ownerAuthority.state.save.correctTotal).toBe(1);
+      expect(account.row.game_progress_version).toBe(beforeAnswer.game_progress_version + 1);
+      expect(account.row.game_progress.ownerAuthority.base).toBe(fingerprint(beforeAnswer.game_progress.ownerAuthority.state));
+    }
     const advanced = await envelope(second.page);
     await first.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
     await expect.poll(async () => (await envelope(first.page)).save.correctTotal).toBe(2);

@@ -2209,8 +2209,20 @@
         }
         if (checkpoint && remote.version<checkpoint.version) throw Error('Leitura de progresso desatualizada');
         const confirmedMigratedUpload = _matchesMigratedFirstUpload(authority, remote, checkpoint);
+        // An untouched Atrium may have missed a question render followed by
+        // its answer. Only the bound read can supply a trusted revision pair.
+        const catchUp = !preferLocal && checkpoint?.authorityBase && remote.version === checkpoint.version + 2 &&
+          typeof remote.progress.ownerAuthority?.base === 'string' && remote.progress.ownerAuthority.transitionPath === undefined &&
+          !confirmedMigratedUpload && !remote.progress.save &&
+          window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true && !window.NQNormalProgress.inTransaction &&
+          !_cloudConflict && !_authorityCloudDeferred.has(binding.owner) && !_continueGamePending &&
+          !_normalJourneyStaging && !_pilotAnswerTransaction && !_loadingNextQuestion && !_forja &&
+          document.getElementById('welcomeScreen')?.classList.contains('hidden') === false &&
+          document.getElementById('mainApp')?.classList.contains('hidden')
+          ? {checkpoint, version:remote.version, validatePresentation:_validCloudPresentation,
+             digest:window.NQQuestionRevisions?.digest} : null;
         if (authority.load().source.cloudSyncHold?.reason==='restored-archive' ||
-            !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload})) {
+            !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload, catchUp})) {
           if (!preferLocal && !checkpoint && remote.progress.ownerAuthority) {
             const adopted = _adoptFreshCloudProgress(binding, remote, authority);
             if (adopted !== false) return adopted === true;
@@ -2286,6 +2298,13 @@
       }
       _refreshWelcomeStats();
       return true;
+    }
+    function _validCloudPresentation(save, previous) {
+      if (save.schemaVersion === 7) return !save.classBenefits && !!_readQuestionSaveExtras(save);
+      return !!save.classBenefits && window.NQCharacterBenefits?.valid(save.classBenefits, {
+        character:save.character, owner:save.saveOwner, difficulty:save.difficulty, journeyId:save.journeyId,
+        ...(previous ? {previous:previous.classBenefits} : {})
+      });
     }
     function _matchesMigratedFirstUpload(authority, remote, checkpoint) {
       // A successful read at the expected revision can confirm a lost response.
@@ -2800,7 +2819,7 @@
     window._mergeDetailedStats = _mergeDetailedStats;
 
     function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false, remoteVersion = null,
-      confirmedMigratedUpload = false } = {}) {
+      confirmedMigratedUpload = false, catchUp = null } = {}) {
       if (isCharacterPilot()) return false;
       if (!cloud || typeof cloud !== 'object' || _saveCleanupBlocked) return false;
       if (window.NQNormalProgress && !window.NQNormalProgress.writable) return false;
@@ -2826,7 +2845,9 @@
             // Keep the newer local journey so the normal versioned write can send it.
             cloud={...cloud};delete cloud.ownerAuthority;delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
           } else {
-            cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true}).remaining;
+            cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{
+              serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true, catchUp
+            }).remaining;
             if (window.NQNormalProgress.authority.fingerprint() !== before) {
               _stopLocalJourney();_reloadJourneyCollections();refreshWelcomeSave();
             }
