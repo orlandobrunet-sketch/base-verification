@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.88
-const CACHE = 'nefroquest-v17.88';
+// NefroQuest Service Worker — v17.89
+const CACHE = 'nefroquest-v17.89';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.88',
+  '/data/question-revision-manifest.js': '17.89',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","a2aa3d58cb7742f2f1f7969d8d9a351c20feae8ba4657aedfaf381e41a1e8c6a"],
+  ["/offline.html","11e7b6c12fdb861062904514e9e2bbbb75f0ca3b50bd60fe88e3a85ff99a427c"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.88","0f25caa90a963dbda44a43a5c75440f8d9a79f73fc40e297c71e0571e464b1ae"],
+  ["/data/question-revision-manifest.js?release=17.89","96d58e7699e81e70e3e2861d1028a0857bf1065f03180ded0fb056be4450d5ca"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
