@@ -34,7 +34,7 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': allowed ? origin! : 'https://nefroquest.com',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   };
 }
 
@@ -48,6 +48,16 @@ function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+function jwtRole(token: string): string | null {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='));
+    const role = JSON.parse(json)?.role;
+    return typeof role === 'string' ? role : null;
+  } catch { return null; }
 }
 
 // ── Main handler ─────────────────────────────────────────────────────────────
@@ -74,8 +84,17 @@ Deno.serve(async (req) => {
   // autenticado cujo JWT tenha app_metadata.is_admin === true. A service key
   // NUNCA é exigida no cliente — o painel admin chama com o token do admin.
   let authorized = !!serviceKey && timingSafeEqual(authHeader, `Bearer ${serviceKey}`);
+  const token = authHeader.replace(/^Bearer\s+/i, '');
+  if (!authorized && token && jwtRole(token) === 'service_role') {
+    // A chave injetada no runtime pode ser de outro formato que a service-role
+    // JWT do projeto; só aceita a JWT se o próprio Auth a reconhecer como admin.
+    try {
+      const { error } = await createClient(Deno.env.get('SUPABASE_URL') ?? '', token)
+        .auth.admin.listUsers({ page: 1, perPage: 1 });
+      authorized = !error;
+    } catch { authorized = false; }
+  }
   if (!authorized) {
-    const token = authHeader.replace(/^Bearer\s+/i, '');
     if (token) {
       try {
         const { data: { user } } = await supa.auth.getUser(token);
