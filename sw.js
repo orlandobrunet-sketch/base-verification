@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.87
-const CACHE = 'nefroquest-v17.87';
+// NefroQuest Service Worker — v17.88
+const CACHE = 'nefroquest-v17.88';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -217,7 +217,7 @@ const ASSET_VERSIONS = {
   '/js/chamber-expansion.js': '17.64',
   '/styles/lumen/chamber-expansion.css': '17.85',
   '/styles/lumen/chamber-entrance.css': '17.87',
-  '/js/chamber-workspace.js': '17.87',
+  '/js/chamber-workspace.js': '17.88',
   '/js/chamber-flashcards.js': '17.64',
   '/js/chamber-clinical-review.js': '17.64',
   '/js/chamber-instruments.js': '17.64',
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.87',
+  '/data/question-revision-manifest.js': '17.88',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -260,7 +260,7 @@ const ASSET_VERSIONS = {
   '/style.css': '17.86',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
-  '/styles/lumen/portal.css': '17.85',
+  '/styles/lumen/portal.css': '17.88',
   '/styles/lumen/atrium.css': '17.87',
   '/styles/lumen/game.css': '17.87',
   '/styles/lumen/difficulty.css': '17.85',
@@ -277,16 +277,16 @@ const ASSET_VERSIONS = {
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '17.85',
   '/js/library-catalog.js': '17.51',
-  '/js/utils.js': '17.68',
+  '/js/utils.js': '17.88',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '17.85',
   '/js/leaderboard.js': '17.87',
   '/js/study-mode.js': '17.85',
-  '/js/game.js': '17.87',
+  '/js/game.js': '17.88',
   '/js/notifications.js': '17.83',
-  '/js/auth.js': '17.65',
+  '/js/auth.js': '17.88',
   '/js/portal.js': '17.85',
   '/js/atrium.js': '17.70',
   '/js/paywall.js': '17.81',
@@ -297,7 +297,7 @@ const ASSET_VERSIONS = {
   '/js/minigame.js': '17.87',
   '/js/minigame-acidbase.js': '17.87',
   '/js/achievements.js': '17.34',
-  '/js/changelog.js': '17.15',
+  '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.84',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","0ba67a2dd15869ff08a87067ffa4e768d6e5a4afea61a021db2f5c165f9b5789"],
+  ["/offline.html","a2aa3d58cb7742f2f1f7969d8d9a351c20feae8ba4657aedfaf381e41a1e8c6a"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.87","2e802827de3570706c0063a84717e4074632919ab5f3a5b25083d2b4df4a7614"],
+  ["/data/question-revision-manifest.js?release=17.88","0f25caa90a963dbda44a43a5c75440f8d9a79f73fc40e297c71e0571e464b1ae"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

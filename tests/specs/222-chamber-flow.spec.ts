@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {answerCouncil, openChamberCase} from '../helpers/chamber';
+import {answerCouncil, enterGuestChamber, openChamberCase} from '../helpers/chamber';
 import {chamberCatalog} from '../helpers/chamber-catalog';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -15,8 +15,7 @@ const council=aldric.acts.find((a:any)=>a.kind==='cards');
 async function open(page:Page,width=1159,height=684){
   await page.setViewportSize({width,height});await page.goto('/jogar/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof(window as any).showAcidBaseMinigame==='function');
-  await page.evaluate(()=>{document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).showAcidBaseMinigame();});
-  if(await page.locator('#nqEntryCinema[open]').count())await page.keyboard.press('Escape');
+  await enterGuestChamber(page);
   await page.waitForFunction(()=>!(window as any).NQEntryCinema?.inspection.open);
   await expect(page.locator('#acidBaseOverlay')).toBeVisible();
 }

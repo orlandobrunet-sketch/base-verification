@@ -888,6 +888,23 @@ body.nql-auth-open {
   color: var(--nql-success);
 }
 
+#authModal[data-nq-ui="lumen"] #authResendBtn {
+  display: block;
+  margin: -.5rem auto .6rem;
+  padding: .45rem 1rem;
+  background: transparent;
+  color: var(--nql-text) !important;
+  border: 1px solid currentColor;
+  border-radius: var(--nql-radius-control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#authModal[data-nq-ui="lumen"] #authResendBtn:is(:hover, :focus-visible) {
+  color: var(--gold) !important;
+  background: rgba(var(--nql-raised-rgb), .5);
+}
+
 #authModal[data-nq-ui="lumen"] .auth-google-btn,
 #authModal[data-nq-ui="lumen"] .auth-submit-btn {
   display: flex;

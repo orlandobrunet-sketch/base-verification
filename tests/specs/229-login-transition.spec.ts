@@ -33,7 +33,22 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
       auth: {
         getSession: () => pending,
         onAuthStateChange: (cb: any) => { callback = cb; return { data: { subscription: { unsubscribe() {} } } }; },
-        signInWithPassword: async () => ({ data: { session: win.__loginSession, user: win.__loginSession?.user }, error: null }),
+        signInWithPassword: async () => ({ data: { session: win.__loginSession, user: win.__loginSession?.user }, error: win.__loginError || null }),
+        signUp: async () => {
+          win.__registrationCount = (win.__registrationCount || 0) + 1;
+          if (win.__earlySignIn) await callback('SIGNED_IN', win.__loginSession);
+          if (win.__holdSignUp) await new Promise(resolve => { win.__finishSignUp = resolve; });
+          return { data: { session: win.__loginSession || null, user: win.__signupUser }, error: win.__signupError || null };
+        },
+        resend: async (request: any) => {
+          win.__resends = [...(win.__resends || []), request];
+          if (win.__holdResend) await new Promise(resolve => { win.__finishResend = resolve; });
+          return { error: win.__resendError || null };
+        },
+        resetPasswordForEmail: async (email: string, options: any) => {
+          win.__reset = { email, options };
+          return { error: null };
+        },
       },
       from() {
         const chain: any = { select: () => chain, eq: () => chain,
@@ -58,6 +73,139 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
 async function waitAuth(page: Page) {
   await page.waitForFunction(() => typeof (window as any).updateWelcomeUserBadge === 'function');
 }
+
+async function registration(page: Page) {
+  await controlledAuth(page);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await waitAuth(page);
+  await page.evaluate(user => {
+    (window as any).__authFixture.settle(null);
+    (window as any).__signupUser = user;
+  }, session.user);
+  await page.locator('[data-portal-route="email"]').click();
+  await page.locator('#tabCadastrar').click();
+  await page.locator('#authDisplayName').fill('Teste');
+  await page.locator('#authEmailReg').fill(session.user.email);
+  await page.locator('#authPasswordReg').fill('fixture-password');
+  await page.locator('#authPasswordConfirm').fill('fixture-password');
+}
+
+for (const early of [true, false]) {
+  test('cadastro com sessão entra sem prometer e-mail, evento antecipado ' + early, async ({page}) => {
+    await registration(page);
+    await page.evaluate(({early, session}) => {
+      Object.assign(window, { __earlySignIn: early, __loginSession: session, __confirmationFlashes: [] });
+      new MutationObserver(() => {
+        if (!document.getElementById('authResendWrap')!.hidden || /e-?mail/i.test(document.getElementById('authMsg')!.textContent || ''))
+          (window as any).__confirmationFlashes.push(true);
+      }).observe(document.getElementById('authModal')!, { subtree: true, childList: true, attributes: true });
+    }, { early, session });
+    await page.locator('#authRegBtn').click();
+    await expect(page.locator('#welcomeScreen')).toBeVisible();
+    await expect(page.locator('#authModal')).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__confirmationFlashes)).toEqual([]);
+    expect(await page.evaluate(() => (window as any).authUser?.id)).toBe(OWNER);
+  });
+}
+
+test('cadastro sem sessão oferece reenvio, mantém o portal e descarta o endereço anterior', async ({page}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await registration(page);
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('link de confirmação');
+  await expect(page.locator('#authResendBtn')).toBeInViewport();
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
+  await page.locator('#authResendBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('novo link');
+  expect(await page.evaluate(() => (window as any).__resends)).toEqual([
+    { type: 'signup', email: session.user.email, options: { emailRedirectTo: new URL(page.url()).origin } }
+  ]);
+  await page.locator('#authEmailReg').fill('next@example.test');
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+  await expect(page.locator('#authMsg')).toBeHidden();
+  await page.evaluate(() => (window as any).authResendConfirmation());
+  expect(await page.evaluate(() => (window as any).__resends.length)).toBe(1);
+});
+
+test('login pendente permite tentar novamente, reenvio tardio não invade a outra aba', async ({page}) => {
+  await registration(page);
+  await page.locator('#tabEntrar').click();
+  await page.evaluate(() => { Object.assign(window, {
+    __loginError: {code:'email_not_confirmed'}, __resendError: {status:429}
+  }); });
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authLoginBtn').click();
+  await page.locator('#authResendBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('Não foi possível reenviar');
+  await page.evaluate(() => { (window as any).__holdResend = true; });
+  await page.locator('#authResendBtn').click();
+  await expect(page.locator('#authResendBtn')).toBeDisabled();
+  await page.locator('#tabCadastrar').click();
+  await page.evaluate(() => (window as any).__finishResend());
+  await expect(page.locator('#authResendBtn')).toBeEnabled();
+  await expect(page.locator('#authMsg')).toBeHidden();
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+});
+
+test('cadastro incompleto ou recusado não anuncia uma confirmação nem abre o Átrio', async ({page}) => {
+  await registration(page);
+  await page.evaluate(() => { (window as any).__signupUser = null; });
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('Não foi possível confirmar o cadastro');
+  await page.evaluate(() => { (window as any).__signupError = { message: 'User already registered' }; });
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('já possui cadastro');
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+});
+
+test('Enter repetido não duplica o cadastro e resposta antiga não invade outro formulário', async ({page}) => {
+  await registration(page);
+  await page.evaluate(value => { Object.assign(window, { __holdSignUp: true, __loginSession: value }); }, session);
+  await page.locator('#authRegBtn').click();
+  await page.waitForFunction(() => !!(window as any).__finishSignUp);
+  await page.locator('#authPasswordConfirm').press('Enter');
+  await page.locator('#tabEntrar').click();
+  await page.evaluate(() => (window as any).__finishSignUp());
+  await expect(page.locator('#authRegBtn')).toBeEnabled();
+  expect(await page.evaluate(() => (window as any).__registrationCount)).toBe(1);
+  await expect(page.locator('#authFormEntrar')).toBeVisible();
+  await expect(page.locator('#authMsg')).toBeHidden();
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+});
+
+test('cadastro antigo não reabre uma sessão depois de sair em outra aba', async ({page}) => {
+  await registration(page);
+  await page.evaluate(session => { Object.assign(window, { __holdSignUp: true, __loginSession: session }); },session);
+  await page.locator('#authRegBtn').click();
+  await page.waitForFunction(() => !!(window as any).__finishSignUp);
+  await page.evaluate(async () => {
+    await (window as any).__authFixture.emit('SIGNED_OUT', null);
+    (window as any).__finishSignUp();
+  });
+  await expect(page.locator('#authRegBtn')).toBeEnabled();
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
+});
+
+test('link expirado permite pedir outra senha e preserva o destino do Portal', async ({page}) => {
+  await controlledAuth(page);
+  await page.goto('/jogar/?ref=app#error=access_denied&error_code=otp_expired&error_description=raw-error', {waitUntil:'domcontentloaded'});
+  await waitAuth(page);
+  await page.evaluate(() => (window as any).__authFixture.settle(null));
+  await expect(page.locator('#authMsg')).toContainText('expirou');
+  await expect(page).toHaveURL(/\/jogar\/\?ref=app$/);
+  await page.locator('[data-action="showForgotPassword"]').click();
+  await page.locator('#authForgotEmail').fill(session.user.email);
+  await page.locator('#authForgotBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('Se existir uma conta');
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__reset)).toMatchObject({
+    email:session.user.email,options:{redirectTo:new URL(page.url()).origin}
+  });
+});
 
 for (const route of ['/jogar/', '/jogar/?code=callback-fixture']) {
   test(`a sessão pendente não exibe o Portal antes do Átrio: ${route}`, async ({ page }) => {

@@ -1,11 +1,11 @@
 import {test,expect,type Page} from '@playwright/test';
+import {enterGuestChamber} from '../helpers/chamber';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'reduce'}});
 test.beforeEach(async({page})=>{test.skip(!await page.evaluate(()=>matchMedia('(pointer:fine)').matches),'Desktop portrait decoding; touch uses the native layout without portraits.');});
 async function enter(page:Page){
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  await page.goto('/jogar/',{waitUntil:'load'});
- await page.evaluate(()=>{document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).showAcidBaseMinigame();});
- const cinema=page.locator('#nqEntryCinema[open]');if(await cinema.count())await page.keyboard.press('Escape');
+ await enterGuestChamber(page);
  await page.locator('[data-ab-next="aldric"]:visible').click();
 }
 test('portrait is revealed only after its pixels are decoded',async({page})=>{

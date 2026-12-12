@@ -251,6 +251,24 @@ for (const origin of ['Portal', 'Átrio']) for (const enlarged of [false, true])
     await expect.poll(() => reader.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(2);
     await reader.press('Home');
     await expect.poll(() => reader.evaluate(element => element.scrollTop)).toBe(0);
+    // A second key may arrive before Chromium finishes the first scroll.
+    // Check both edges in the same task so a pending animation cannot hide it.
+    const edges = await reader.evaluate(element => {
+      const press = (key: string, opts: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...opts });
+        element.dispatchEvent(event);
+        return { handled: event.defaultPrevented, top: element.scrollTop };
+      };
+      const max = element.scrollHeight - element.clientHeight;
+      return { max, end: press('End'), home: press('Home'), select: press('End', { shiftKey: true }),
+        app: press('End', { ctrlKey: true }), focus: document.activeElement === element };
+    });
+    expect(edges.max).toBeGreaterThan(0);
+    expect(Math.abs(edges.end.top - edges.max)).toBeLessThanOrEqual(1);
+    expect(edges.home.top).toBe(0);
+    expect(edges.select).toEqual({ handled: false, top: 0 });
+    expect(edges.app).toEqual({ handled: false, top: 0 });
+    expect(edges.focus).toBe(true);
     expect(await reader.textContent()).toBe(legalText);
     for (let count = 0; count < 3; count++) {
       await page.keyboard.press('Tab');

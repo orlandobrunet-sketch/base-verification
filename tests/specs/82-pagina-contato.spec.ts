@@ -63,6 +63,62 @@ test('envia e confirma, sem expor o destino', async ({ page }) => {
   await expect(page.getByLabel('Mensagem')).toHaveValue('');
 });
 
+test('confirma só a versão enviada e preserva a edição em andamento', async ({ page }) => {
+  await abrir(page);
+  await preencher(page);
+  let liberar!: () => void;
+  const pendente = new Promise<void>(resolve => { liberar = resolve; });
+  await page.route(FUNCAO, async rota => {
+    await pendente;
+    await rota.fulfill({ json: { success: true } });
+  });
+  const requisicao = page.waitForRequest(FUNCAO);
+  const mensagem = page.getByLabel('Mensagem');
+  const novoTexto = 'Novo rascunho, sem enviar. ';
+  try {
+    await page.locator('#enviar').click();
+    expect((await requisicao).postDataJSON().message).toContain('Achei um erro na questão 12.');
+    await mensagem.fill(novoTexto);
+  } finally {
+    liberar();
+  }
+  await expect(page.getByRole('status')).toContainText(/Mensagem enviada.*rascunho/);
+  await expect(mensagem).toBeFocused();
+  await expect(mensagem).toHaveValue(novoTexto);
+  await expect(page.locator('#contador')).toHaveText(novoTexto.length + ' de 2000 caracteres');
+  await expect(page.getByLabel('Nome')).toHaveValue('Maria');
+  await expect(page.getByLabel(/Seu e-mail/)).toHaveValue('maria@exemplo.com');
+});
+
+test('aos 30 s preserva a mensagem, ignora sucesso atrasado e permite nova tentativa manual', async ({ page }) => {
+  const envios = await abrir(page);
+  await preencher(page);
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = (url, init) => {
+      if (!String(url).endsWith('/functions/v1/send-contact')) return original(url, init);
+      window.fetch = original;
+      (window as any).__signal = init?.signal;
+      // A entrega antiga pode ser confirmada mesmo após o cancelamento local.
+      return new Promise(resolve => { (window as any).__confirmar = () => resolve(new Response('{}')); });
+    };
+  });
+  await page.clock.install();
+  const botao = page.locator('#enviar');
+  await botao.click();
+  await page.clock.fastForward(31000);
+  await expect(botao).toBeEnabled();
+  await expect(botao).not.toHaveAttribute('aria-busy', 'true');
+  expect(await page.evaluate(() => (window as any).__signal.aborted)).toBe(true);
+  await page.evaluate(() => (window as any).__confirmar());
+  await expect(page.getByRole('status')).toContainText('Não foi possível confirmar o envio');
+  await expect(page.getByLabel('Mensagem')).toHaveValue('Achei um erro na questão 12.');
+  expect(envios).toHaveLength(0);
+  await botao.click();
+  await expect(page.getByRole('status')).toContainText('Mensagem enviada');
+  expect(envios).toHaveLength(1);
+});
+
 test('campo faltando é apontado e nada é enviado', async ({ page }) => {
   const enviados = await abrir(page);
   await page.getByLabel('Nome').fill('Maria');

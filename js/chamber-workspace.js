@@ -1,10 +1,13 @@
 /* Desktop presentation only. Native nodes, handlers, answers and persistence stay owned by the minigame. */
 (function () {
   'use strict';
-  const media = matchMedia('(min-width:961px) and (pointer:fine)');
+  const finePointer = matchMedia('(pointer:fine)');
   const states = new WeakMap(), memories = new WeakMap(), hubMemories = new WeakMap();
   let serial = 0, resizeTimer, fontRevealFrame = 0;
-  const eligible = () => media.matches && innerHeight >= 600 && parseFloat(getComputedStyle(document.documentElement).fontSize) <= 20;
+  // WebKit can still report the previous width in matchMedia during resize
+  // when the scrollbar disappears. Read both viewport dimensions together.
+  const eligible = () => finePointer.matches && innerWidth >= 961 && innerHeight >= 600 &&
+    parseFloat(getComputedStyle(document.documentElement).fontSize) <= 20;
   const visible = node => node?.isConnected && !node.closest('[hidden],.nql-hidden');
   const current = overlay => overlay?.isConnected && (!window.NQPilot || window.NQPilot.matchesBinding(overlay._abBinding));
   function hubMemory(overlay) {

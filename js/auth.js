@@ -115,6 +115,11 @@
     let _guestQuestionCount = 0;
     const GUEST_FREE_LIMIT = 15;
     let _authSessionHandler = null;
+    let _authFormRevision = 0;
+    let _pendingConfirmation = null;
+    // Capture the callback before the SDK removes it. Never echo a URL error message.
+    let _expiredAuthLink = [location.search, location.hash].some(part =>
+      new URLSearchParams(part.slice(1)).get('error_code') === 'otp_expired');
     let _paymentResumeWaitingForReady = false;
 
     function _finishAuthStartup() {
@@ -194,7 +199,7 @@
           localStorage.removeItem('nefroquest-whitelist-sig');
           _invalidatePremiumCache();
         }
-        updateWelcomeUserBadge();
+        updateWelcomeUserBadge(event);
         if (!authUser && !_guestMode) _showSignedOutPortal();
         _finishAuthStartup();
         // The winning auth event owns startup routing when getSession is stale.
@@ -323,7 +328,7 @@
     }
     window._saveNickname = _saveNickname;
 
-    function updateWelcomeUserBadge() {
+    function updateWelcomeUserBadge(event) {
       // Itens de admin só aparecem para admin LOGADO. Recalculado sempre —
       // senão, ao sair (ou entrar como visitante) os menus de admin ficavam
       // abertos, parecendo que a conta Google ainda estava logada.
@@ -341,6 +346,7 @@
           refreshWelcomeSave();
           if (musicEnabled && !welcomeMusicStarted) startWelcomeMusic();
         }
+        if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) closeAuthModal();
         _maybePromptNickname();
       } else if (_guestMode) {
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.add('visible'));
@@ -359,10 +365,11 @@
     }
 
     function openAuthModal() {
+      _resetAuthFeedback();
       document.getElementById('authModal').classList.add('show');
-      _setAuthMsg('', '');
     }
     function closeAuthModal() {
+      _resetAuthFeedback();
       const modal = document.getElementById('authModal');
       modal.classList.remove('show');
       if (authUser) queueMicrotask(() => {
@@ -384,26 +391,38 @@
       document.getElementById('authFormEntrar').style.display = isEntrar ? 'block' : 'none';
       document.getElementById('authFormCadastrar').style.display = isEntrar ? 'none' : 'block';
       document.getElementById('authFormForgot').style.display = 'none';
-      _setAuthMsg('', '');
+      _resetAuthFeedback();
     }
     function _consumeLoginIntent() {
       const params = new URLSearchParams(location.search);
-      if (params.get('auth') !== 'login') return;
+      const expired = _expiredAuthLink;
+      _expiredAuthLink = false;
+      if (!expired && params.get('auth') !== 'login') return;
 
       params.delete('auth');
+      let hash = location.hash;
+      if (expired) {
+        const fragment = new URLSearchParams(hash.slice(1));
+        for (const values of [params, fragment]) {
+          if (values.get('error_code') !== 'otp_expired') continue;
+          for (const key of ['error', 'error_code', 'error_description']) values.delete(key);
+          if (values === fragment) hash = fragment.size ? '#' + fragment : '';
+        }
+      }
       const query = params.toString();
-      const cleanUrl = location.pathname + (query ? '?' + query : '') + location.hash;
+      const cleanUrl = location.pathname + (query ? '?' + query : '') + hash;
       try { history.replaceState(history.state, '', cleanUrl); } catch (e) {}
 
       if (authUser) return;
       openAuthModal();
       switchAuthTab('entrar');
+      if (expired) _setAuthMsg('Este link expirou ou já foi usado. Entre para pedir outra confirmação ou use “Esqueci minha senha”.', 'error');
     }
     function showForgotPassword() {
       document.getElementById('authFormEntrar').style.display = 'none';
       document.getElementById('authFormCadastrar').style.display = 'none';
       document.getElementById('authFormForgot').style.display = 'block';
-      _setAuthMsg('', '');
+      _resetAuthFeedback();
     }
     // ── Cloudflare Turnstile (CAPTCHA) ─────────────────────────────────────
     // Token de uso único lido do widget compartilhado no modal de auth. Vai
@@ -480,6 +499,7 @@
       if (!_ensureSupaClient('email')) return;
       const btn = document.getElementById('authForgotBtn');
       if (btn?.disabled) return;
+      const revision = _resetAuthFeedback();
       const email = document.getElementById('authForgotEmail').value.trim();
       _clearAuthInvalid(['authForgotEmail']);
       if (!email) {
@@ -496,12 +516,13 @@
       const captchaToken = _cfCaptchaToken();
       try {
         const { error } = await _supaClient.auth.resetPasswordForEmail(email, {
-          redirectTo: 'https://nefroquest.com',
+          redirectTo: AUTH_REDIRECT_URL,
           ...(captchaToken ? { captchaToken } : {})
         });
+        if (revision !== _authFormRevision) return;
         if (error) { _setAuthMsg('Não foi possível enviar o link agora. Tente novamente em instantes.', 'error'); }
         else { _setAuthMsg('Se existir uma conta para este email, o link chegará em instantes.', 'success'); }
-      } catch { _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
+      } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
     }
     function authKeyPress(e) {
@@ -514,6 +535,32 @@
       el.textContent = msg;
       el.className = 'auth-msg' + (type ? ' ' + type : '');
       el.style.display = msg ? 'block' : 'none';
+    }
+    function _resetAuthFeedback() {
+      ++_authFormRevision;
+      _pendingConfirmation = null;
+      const wrap = document.getElementById('authResendWrap');
+      if (wrap) wrap.hidden = true;
+      _setAuthMsg('', '');
+      _clearAuthInvalid(['authEmail', 'authPassword', 'authDisplayName', 'authEmailReg', 'authPasswordReg', 'authPasswordConfirm', 'authForgotEmail']);
+      return _authFormRevision;
+    }
+    function _offerConfirmation(field, email, revision) {
+      if (revision !== _authFormRevision || document.getElementById(field).value.trim() !== email) return;
+      _pendingConfirmation = { field, email };
+      document.getElementById('authResendWrap').hidden = false;
+      _setAuthMsg('Abra o link de confirmação no seu e-mail para entrar. Confira também a pasta de spam.', 'success');
+    }
+    async function _finishEmailSession(session, generation, revision) {
+      // SIGNED_IN may run before the request resolves. Never replay an old
+      // response after another account or a logout superseded it.
+      if (revision !== _authFormRevision || generation !== _authSessionEventGeneration) return;
+      if (session?.user?.id && _authSessionHandler && authUser?.id !== session.user.id) {
+        await _authSessionHandler('SIGNED_IN', session);
+      }
+      if (revision !== _authFormRevision) return;
+      if (authUser && (!session || authUser.id === session.user?.id)) closeAuthModal();
+      else _setAuthMsg('Não foi possível confirmar o acesso. Tente entrar novamente.', 'error');
     }
     function _ensureSupaClient(entry) {
       if (_supaClient) return true;
@@ -584,7 +631,8 @@
       if (btn?.disabled) return;
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
-      _clearAuthInvalid(['authEmail', 'authPassword']);
+      const revision = _resetAuthFeedback();
+      const generation = _authSessionEventGeneration;
       if (!email || !password) {
         _setAuthMsg('Preencha email e senha.', 'error');
         _markAuthInvalid([!email ? 'authEmail' : '', !password ? 'authPassword' : ''].filter(Boolean));
@@ -605,24 +653,21 @@
         });
         if (error) {
           _markExplicitLoginIntent(false);
+          if (revision !== _authFormRevision) return;
+          if (error.code === 'email_not_confirmed' || error.message === 'Email not confirmed') {
+            _offerConfirmation('authEmail', email, revision);
+            return;
+          }
           const msg = error.message === 'Invalid login credentials'
             ? 'Email ou senha incorretos.'
-            : error.message === 'Email not confirmed'
-              ? 'Email não confirmado. Verifique sua caixa de entrada e clique no link de ativação.'
-              : 'Não foi possível entrar agora. Tente novamente.';
+            : 'Não foi possível entrar agora. Tente novamente.';
           _setAuthMsg(msg, 'error');
           _markAuthInvalid(['authEmail', 'authPassword']);
         } else {
-          const acceptedSession = data?.session || (data?.user ? { user: data.user } : null);
-          if (acceptedSession?.user && authUser?.id !== acceptedSession.user.id && _authSessionHandler) {
-            _authSessionHandler('SIGNED_IN', acceptedSession);
-          }
-          // Reveal the destination in the same task that closes the form,
-          // even when the SDK's event notification arrives after its response.
-          if (authUser) { updateWelcomeUserBadge(); closeAuthModal(); }
-          else _setAuthMsg('Confirmando seu acesso…', 'success');
+          await _finishEmailSession(data?.session, generation, revision);
+          if (!authUser) _markExplicitLoginIntent(false);
         }
-      } catch { _markExplicitLoginIntent(false); _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
+      } catch { _markExplicitLoginIntent(false); if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Entrar no NefroQuest'; _cfCaptchaReset(); }
     }
     async function authEmailRegister() {
@@ -634,7 +679,8 @@
       const email = document.getElementById('authEmailReg').value.trim();
       const password = document.getElementById('authPasswordReg').value;
       const passwordConfirm = document.getElementById('authPasswordConfirm').value;
-      _clearAuthInvalid(['authDisplayName', 'authEmailReg', 'authPasswordReg', 'authPasswordConfirm']);
+      const revision = _resetAuthFeedback();
+      const generation = _authSessionEventGeneration;
       if (!name || !email || !password || !passwordConfirm) {
         _setAuthMsg('Preencha todos os campos.', 'error');
         _markAuthInvalid([
@@ -663,7 +709,7 @@
       btn.disabled = true; btn.textContent = 'Criando conta...';
       const captchaToken = _cfCaptchaToken();
       try {
-        const { error } = await _supaClient.auth.signUp({
+        const { data, error } = await _supaClient.auth.signUp({
           email, password,
           options: {
             data: { full_name: name, specialty },
@@ -671,38 +717,40 @@
             ...(captchaToken ? { captchaToken } : {})
           }
         });
-        if (error) {
+        if (revision !== _authFormRevision) return;
+        if (!error && data?.session?.user?.id) {
+          await _finishEmailSession(data.session, generation, revision);
+        } else if (error) {
           const message = /already registered|already been registered/i.test(error.message || '')
             ? 'Este email já possui cadastro. Entre ou redefina sua senha.'
             : 'Não foi possível criar a conta agora. Tente novamente.';
           _setAuthMsg(message, 'error');
           _markAuthInvalid(['authEmailReg']);
+        } else if (data?.user && !data.session) {
+          _offerConfirmation('authEmailReg', email, revision);
+        } else {
+          _setAuthMsg('Não foi possível confirmar o cadastro. Tente entrar ou redefinir sua senha.', 'error');
         }
-        else {
-          _setAuthMsg('Conta criada! Verifique seu email para confirmar.', 'success');
-          const resendEl = document.getElementById('authResendWrap');
-          if (resendEl) { resendEl.style.display = 'block'; resendEl.dataset.email = email; }
-        }
-      } catch { _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
+      } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Criar conta gratuita'; _cfCaptchaReset(); }
     }
     async function authResendConfirmation() {
       if (!_ensureSupaClient('email')) return;
-      const el = document.getElementById('authResendWrap');
-      const email = el ? el.dataset.email : '';
-      if (!email) return;
+      const pending = _pendingConfirmation;
+      if (!pending || document.getElementById(pending.field).value.trim() !== pending.email) return;
       const btn = document.getElementById('authResendBtn');
       if (btn?.disabled) return;
       btn.disabled = true; btn.textContent = 'Reenviando...';
       const captchaToken = _cfCaptchaToken();
       try {
         const { error } = await _supaClient.auth.resend({
-          type: 'signup', email,
-          ...(captchaToken ? { options: { captchaToken } } : {})
+          type: 'signup', email: pending.email,
+          options: { emailRedirectTo: AUTH_REDIRECT_URL, ...(captchaToken ? { captchaToken } : {}) }
         });
-        _setAuthMsg(error ? 'Não foi possível reenviar agora. Tente novamente em instantes.' : 'Email reenviado! Verifique sua caixa de entrada e o spam.', error ? 'error' : 'success');
-      } catch { _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
-      finally { btn.disabled = false; btn.textContent = 'Reenviar email'; _cfCaptchaReset(); }
+        if (_pendingConfirmation !== pending) return;
+        _setAuthMsg(error ? 'Não foi possível reenviar agora. Tente novamente em instantes.' : 'Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', error ? 'error' : 'success');
+      } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }
     async function authLogout({ localOnly = false, expectedOwner } = {}) {
       if (window._authLogoutPending) return false;
@@ -1080,6 +1128,11 @@
     // ── Bind keypress listeners (substitui onkeypress= inline no HTML) ──
     // auth.js carrega com defer, então DOM está pronto neste ponto.
     (function bindAuthKeypress() {
+      ['authEmail', 'authEmailReg', 'authForgotEmail'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', () => {
+          _resetAuthFeedback();
+        });
+      });
       ['authPassword', 'authPasswordConfirm'].forEach(function(id) {
         const el = document.getElementById(id);
         if (el) el.addEventListener('keypress', authKeyPress);

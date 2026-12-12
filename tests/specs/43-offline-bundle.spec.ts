@@ -111,7 +111,7 @@ test.use({ launchOptions: {
 } });
 test.describe.configure({ timeout: 45_000 });
 
-test('a new visitor opening Offline Study directly can reload without network after preparation', async ({ page, context }) => {
+test('a direct visitor can answer offline and reconnect without duplicating credit', async ({ page, context }) => {
   const initial = bundle();
   await withSite(initial, async site => {
     await page.goto(site.url);
@@ -123,6 +123,24 @@ test('a new visitor opening Offline Study directly can reload without network af
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(choices(page)).toHaveCount(4);
     expect(await page.locator(`script[src^="${bundlePrefix}${initial.id}/"]`).count()).toBe(5);
+    const correct = await page.evaluate(() => (window as any).eval('currentPresentation.a'));
+    await choices(page).nth(correct).click();
+    await expect(page.getByText('✅ Resposta Correta!')).toBeVisible();
+    const answer = await save(page);
+    const credit = await stats(page);
+    expect(JSON.parse(answer!)).toMatchObject({ index: 0, correctCount: 1, answer: { correct: true } });
+    expect(credit).toMatchObject({ totalQuestions: 1, totalCorrect: 1, totalWrong: 0 });
+    expect(credit.questionHistory).toHaveLength(1);
+    for (const offline of [true, false]) {
+      await context.setOffline(offline);
+      await page.reload();
+      await expect(page.getByText('✅ Resposta Correta!')).toBeVisible();
+      expect(await save(page)).toBe(answer);
+      expect(await stats(page)).toEqual(credit);
+    }
+    await page.getByRole('button', { name: 'Próxima Questão' }).click();
+    await expect(page.getByRole('heading', { name: 'Questão 2' })).toBeVisible();
+    expect(await stats(page)).toEqual(credit);
   });
 });
 

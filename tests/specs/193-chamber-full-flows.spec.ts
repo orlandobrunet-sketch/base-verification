@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {answerCouncil, openChamberCase} from '../helpers/chamber';
+import {answerCouncil, enterGuestChamber, openChamberCase} from '../helpers/chamber';
 import {chamberCatalog} from '../helpers/chamber-catalog';
 import {attachFailureEvidence} from '../helpers/failure-evidence';
 
@@ -9,12 +9,15 @@ test.afterEach(async({page},info)=>{
 });
 for(const patient of chamberCatalog)test(`all five authored acts complete once for ${patient.id}`,async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
- await page.addInitScript(()=>Math.random=()=>0.5);
+ await page.route('**/*',r=>r.request().method()==='GET'&&['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  Math.random=()=>0.5;
+  localStorage.setItem('nefroquest-sound','off');
+  localStorage.setItem('nefroquest-music','off');
+ });
  await page.goto('/jogar/',{waitUntil:'load'});
- await page.evaluate(ids=>{localStorage.setItem('nq-acidbase-progress',JSON.stringify({completed:ids}));document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).showAcidBaseMinigame();},chamberCatalog.slice(0,chamberCatalog.findIndex(p=>p.id===patient.id)).map(p=>p.id));
- const cinema=page.locator('#nqEntryCinema[open]');if(await cinema.count()){await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);}
  const predecessors=chamberCatalog.slice(0,chamberCatalog.findIndex(p=>p.id===patient.id)).map(p=>p.id);
+ await enterGuestChamber(page,predecessors);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('nq-acidbase-progress')||'{}').completed)).not.toContain(patient.id);
  await openChamberCase(page,patient.id);await page.locator('[data-ab-start-acts]').click();
  expect(patient.acts).toHaveLength(5);

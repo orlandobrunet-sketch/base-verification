@@ -1,4 +1,4 @@
-import { openChamberCase } from '../helpers/chamber';
+import { enterGuestChamber, openChamberCase } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,8 +11,7 @@ async function prepare(page:Page){
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  await page.goto('/jogar/',{waitUntil:'load'});await page.waitForFunction(()=>typeof(window as any).showAcidBaseMinigame==='function');
  // Disposable visual-access fixture, not a change to unlock rules or real saves.
- await page.evaluate(ids=>{localStorage.setItem('nq-acidbase-progress',JSON.stringify({completed:ids}));document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');},people.map(x=>x.id));
- await open(page);
+ await enterGuestChamber(page,people.map(x=>x.id));
 }
 async function open(page:Page){await page.evaluate(()=>(window as any).showAcidBaseMinigame());const d=page.locator('#nqEntryCinema[open]');if(await d.count())await page.keyboard.press('Escape');await expect(page.locator('#acidBaseOverlay')).toBeVisible();}
 async function portrait(page:Page,id:string,name:string){

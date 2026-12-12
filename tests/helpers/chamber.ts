@@ -1,4 +1,21 @@
 import { expect, type Page } from '@playwright/test';
+
+/** The signed-out callback can restore a manually hidden Portal after page load.
+ * Use the player's actual path. Only the list of earlier cases is a fixture. */
+export async function enterGuestChamber(page: Page, completed?: string[]) {
+  await page.locator('[data-portal-route="guest"]').click();
+  if (completed) {
+    await page.evaluate(ids => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ids })), completed);
+  }
+  await page.locator('[data-atrium-route="modes"]').click();
+  await page.locator('[data-mode-route="balance"]:visible').click();
+  const cinema = page.locator('#nqEntryCinema[open]');
+  if (await cinema.count()) await page.keyboard.press('Escape');
+  await expect(cinema).toHaveCount(0);
+  await expect(page.locator('#landingScreen')).toBeHidden();
+  await expect(page.locator('#acidBaseOverlay')).toBeVisible();
+}
+
 /** Follow the visible native CTA or desktop patient pages; never bypass unlocks. */
 export async function openChamberCase(page:Page,id:string){
  const next=page.locator(`[data-ab-next="${id}"]:visible`);if(await next.count()){await next.click();return;}
