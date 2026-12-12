@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {openChamberCase} from '../helpers/chamber';
+import {answerCouncil, openChamberCase} from '../helpers/chamber';
 import {chamberCatalog} from '../helpers/chamber-catalog';
 import {attachFailureEvidence} from '../helpers/failure-evidence';
 
@@ -22,14 +22,7 @@ for(const patient of chamberCatalog)test(`all five authored acts complete once f
   if(act.kind==='mc')await page.locator('.ab-option').filter({hasText:act.options.find((o:any)=>o.correct).label}).click();
   else if(act.kind==='num'){await page.locator('#abNumInput').fill(String(act.target));await page.locator('[data-ab-num-submit]').click();}
   else {
-   const correct=new Set(act.cards.filter((c:any)=>c.correct).map((c:any)=>c.id));
-   const nav=page.getByRole('navigation',{name:'Carta',exact:true});
-   for(let n=0;n<act.cards.length;n++){
-    for(const card of await page.locator('[data-ab-card-id]:visible').all())if(correct.has(await card.getAttribute('data-ab-card-id')))await card.click();
-    if(!await nav.isVisible()||!await nav.getByRole('button',{name:'Próxima',exact:true}).isEnabled())break;
-    await nav.getByRole('button',{name:'Próxima',exact:true}).click();
-   }
-   await page.locator('[data-ab-cards-submit]').click();
+   await answerCouncil(page, act.cards.filter((c: any) => c.correct).map((c: any) => c.id));
   }
   await expect(page.locator('.ab-next')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

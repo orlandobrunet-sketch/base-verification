@@ -117,6 +117,11 @@
     function renderVictoryResults() {
       if (!state.gameCompleted || state.correctTotal < 100 || document.getElementById('victoryModal')) return false;
       const awarded = typeof getUnlockedAchievements === 'function' && getUnlockedAchievements().includes('arqui_nefromante_slayer');
+      const louros = `<svg class="nqvictory-laurel" viewBox="0 0 152 118" aria-hidden="true">
+        <path fill="none" stroke="currentColor" d="M145 106Q38 116 11 11"/>
+        <path d="M20 38Q1 27 8 1q14 14 12 37Zm10 21Q7 51 3 32q20 9 27 27Zm17 19Q16 75 9 58q21 2 38 20Zm20 14Q40 96 24 82q22-5 43 10Zm27 10q-23 12-46 1 19-10 46-1Zm30 5q-17 15-43 9 15-11 43-9Z"/>
+        <path d="M20 37Q16 17 30 6q5 13-10 31Zm11 21q-4-28 11-36 1 20-11 36Zm17 20Q36 57 51 38q4 24-3 40Zm21 16Q49 78 64 54q7 15 5 40Zm26 8Q74 92 81 68q13 12 14 34Zm29 5q-23-5-20-29 16 11 20 29Z"/>
+      </svg>`;
       const modal = document.createElement('div');
       modal.className = 'nq-overlay victory-popup';
       modal.id = 'victoryModal';
@@ -124,33 +129,57 @@
         <section class="nqvictory-card" aria-describedby="victoryDescription"><button type="button" class="nqvictory-close" aria-label="Fechar resultados" data-action="closeVictoryResults">×</button>
           <div class="nqvictory-reading" role="region" tabindex="0" aria-label="Resultado da jornada">
             <div class="nqvictory-hero">
-              <img class="nqvictory-art" src="assets/victory-jornada.webp" alt="Os três heróis celebram a vitória" width="1402" height="1122">
+              <div class="nqvictory-scene">
+                <img class="nqvictory-art" src="assets/victory-jornada.webp" alt="Os três heróis celebram a vitória" width="1402" height="1122">
+                <svg class="nqvictory-sparks" aria-hidden="true" viewBox="0 0 600 380" preserveAspectRatio="none">
+                  <g fill="#fff7cf">
+                    <path d="m43 270 2 8 5 2-5 2-2 8-2-8-5-2 5-2Zm121 49 1 5 4 1-4 1-1 5-1-5-4-1 4-1Zm282-100 2 7 6 2-6 1-2 8-2-8-5-1 5-2Z"/>
+                    <circle cx="71" cy="118" r="1.7"/><circle cx="32" cy="353" r="2"/><circle cx="263" cy="299" r="2"/>
+                    <circle cx="361" cy="177" r="1.6"/><circle cx="536" cy="116" r="2"/><circle cx="500" cy="318" r="1.5"/>
+                  </g>
+                  <g fill="#ffd064">
+                    <path d="m183 214 2 6 5 2-5 1-2 7-1-7-5-1 5-2Zm150 107 2 8 5 2-5 2-2 8-2-8-5-2 5-2Zm192-67 1 5 4 2-4 1-1 6-1-6-4-1 4-2Z"/>
+                    <circle cx="226" cy="168" r="1.5"/><circle cx="75" cy="243" r="2"/><circle cx="103" cy="302" r="1.7"/>
+                    <circle cx="390" cy="258" r="2.2"/><circle cx="460" cy="279" r="1.5"/><circle cx="548" cy="160" r="1.5"/>
+                  </g>
+                </svg>
+              </div>
               <div class="nqvictory-identity">
-                <p class="nqvictory-intro">NefroQuest</p>
-                <h2 id="victoryTitle">Jornada concluída</h2>
-                <p class="nqvictory-description" id="victoryDescription">Você purificou o Reino e derrotou o Arqui-Nefromante!</p>
+                <p class="nqvictory-intro">Vitória</p>
+                <h2 id="victoryTitle">Jornada <em>concluída</em></h2>
+                <p class="nqvictory-description" id="victoryDescription">O Arqui-Nefromante caiu. <span>Você purificou o Reino.</span></p>
+                ${awarded ? `<div class="nqvictory-champion nqvictory-awarded">
+                  <img src="assets/achievements/campeao.webp" width="144" height="144" alt="">
+                  <p>Conquista desbloqueada<strong>Campeão da Nefrologia</strong></p>
+                </div>` : ''}
               </div>
             </div>
             <dl class="nqvictory-stats">
-              <div><dt>Pontos</dt><dd>${state.score.toLocaleString('pt-BR')}</dd></div>
-              <div><dt>Nível</dt><dd>${state.level}</dd></div>
-              <div><dt>Acertos</dt><dd>100</dd></div>
-              <div><dt>Ouro</dt><dd>${state.gold}</dd></div>
+              <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7 1-5 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-5 7-1Z"/></svg>Pontos</dt><dd>${state.score.toLocaleString('pt-BR')}</dd></div>
+              <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8-9-3-9 3Zm0 5 9-3 9 3M3 21l9-3 9 3"/></svg>Nível</dt><dd>${state.level}</dd></div>
+              <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7 12 3.5 3.5L17 9"/></svg>Acertos</dt><dd>100</dd></div>
+              <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m12 6 4 6-4 6-4-6Z"/></svg>Ouro</dt><dd>${state.gold}</dd></div>
             </dl>
-            ${awarded ? '<div class="nqvictory-champion nqvictory-awarded"><img src="assets/achievements/campeao.webp" width="84" height="84" alt="Badge conquistado: Campeão da Nefrologia"><p><strong>Campeão da Nefrologia</strong><br>Conquista obtida nesta jornada.</p></div>' : ''}
           </div>
           <footer class="nqvictory-footer">
+            ${louros}
             <div class="nqvictory-actions">
               <button type="button" class="btn nqvictory-continue" data-action="continueAfterCompletion">Continuar jogando</button>
               <button type="button" class="btn nqvictory-share" data-action="shareVictory" data-pass-this="1">Compartilhar</button>
               <button type="button" class="btn nqvictory-finish" data-action="returnHomeAfterVictory">Voltar à tela inicial</button>
               <button type="button" class="btn nqvictory-finish nqvictory-end" data-action="finishGameCompletely">Encerrar jornada</button>
             </div>
+            ${louros}
           </footer>
         </section>
       `;
       document.body.appendChild(modal);
-      nqDialogo(modal, { painel: modal.querySelector('.nqvictory-card') });
+      const painel = modal.querySelector('.nqvictory-card');
+      nqDialogo(modal, { painel });
+      // No celular deitado a cena e o rodapé podem compartilhar a rolagem.
+      if (painel.querySelector('.nqvictory-continue').getBoundingClientRect().bottom > painel.getBoundingClientRect().bottom) {
+        painel.querySelector('.nqvictory-reading').focus({ preventScroll: true });
+      }
       return true;
     }
     function closeVictoryResults() {
@@ -4553,22 +4582,9 @@
         const isEmpty = !v || v.n === 'Vazio';
         const icon = isEmpty ? '' : getItemIcon(v.n, k);
         const desc = isEmpty ? 'Slot vazio. Forje itens para equipar!' : (itemDescriptions[v.n] || '');
-        const isActive = !isEmpty && _ACTIVE_LEGS.has(v.n);
-        const isPassive = !isEmpty && _PASSIVE_LEGS.has(v.n);
-        const wasUsed = !isEmpty && !!(state.legendaryAbilityUsed && state.legendaryAbilityUsed[v.n]);
+        const ability = !isEmpty && _dadosEfeitoEquipamento(v.n);
         // Mantém o brilho lendário mesmo após usar.
-        const glowCls = (!isEmpty && v.rar==='legendary') ? (isPassive ? 'legendary-passive' : (wasUsed ? 'legendary-used' : 'legendary-active')) : '';
-        
-        // Status inline (mesma linha do título, à direita): verde "(utilizar)"
-        // antes de usar, vermelho "(usada)" depois. Só para lendárias ATIVAS.
-        const statusInline = isActive
-          ? (wasUsed
-              ? `<span class='slot-ability-status used'>(usada)</span>`
-              : `<span class='slot-ability-status ready'>(utilizar)</span>`)
-          : '';
-        // O que a habilidade faz vai para a legenda (tooltip), abaixo da descrição.
-        const abilityLabel = (!isEmpty && (isActive || isPassive)) ? (_LEG_LABELS[v.n] || '') : '';
-        const tipDesc = abilityLabel ? (desc ? `${desc} — ${abilityLabel}` : abilityLabel) : desc;
+        const glowCls = (!isEmpty && v.rar==='legendary') ? (ability?.passivo ? 'legendary-passive' : (ability?.usado ? 'legendary-used' : 'legendary-active')) : '';
         
         const slotLabel = slotLabels[k] || k;
         
@@ -4592,7 +4608,10 @@
               ${_starterIcon}
             </div>`;
         } else {
-          const _iconData = `data-item-name="${escapeHtml(v.n)}" data-item-desc="${escapeHtml(tipDesc)}" data-item-atk="${v.atk}" data-item-def="${v.def}" data-item-kno="${v.kno}" data-item-luck="${v.luck}" data-item-rarity="${v.rar}" data-slot-label="${escapeHtml(slotLabel)}" data-item-img="${escapeHtml(icon)}"`;
+          // O tooltip legado recebe a descrição completa. A inspeção separa a história do efeito.
+          const tipDesc = ability ? [desc, `${ability.status} · ${ability.efeito}`].filter(Boolean).join(' — ') : desc;
+          const lore = ability ? ` data-item-lore="${escapeHtml(desc)}"` : '';
+          const _iconData = `data-item-name="${escapeHtml(v.n)}" data-item-desc="${escapeHtml(tipDesc)}"${lore} data-item-atk="${v.atk}" data-item-def="${v.def}" data-item-kno="${v.kno}" data-item-luck="${v.luck}" data-item-rarity="${v.rar}" data-slot-label="${escapeHtml(slotLabel)}" data-item-img="${escapeHtml(icon)}"`;
           const _useTemp = _TEMP_SLOT_EMOJI[k] && !icon && !_ITEMS_KEEP_ART.has(v.n);
           const _iconEl = _useTemp
             ? `<div class="slot-diablo-icon slot-temp-emoji item-with-tooltip" ${_iconData}>${_TEMP_SLOT_EMOJI[k]}</div>`
@@ -7051,13 +7070,19 @@
     }
 
     // Mostrar a disponibilidade não deve consumir o efeito nem alterar o equipamento.
-    function _efeitoEquipamento(item) {
-      const nome = item?.n;
+    function _dadosEfeitoEquipamento(nome) {
       const passivo = _PASSIVE_LEGS.has(nome);
-      if ((!passivo && !_ACTIVE_LEGS.has(nome)) || !_LEG_LABELS[nome]) return '';
+      if ((!passivo && !_ACTIVE_LEGS.has(nome)) || !_LEG_LABELS[nome]) return null;
       const usado = !passivo && !!state.legendaryAbilityUsed?.[nome];
       const status = usado ? 'Já usado nesta jornada' : passivo ? 'Passivo' : 'Uso único';
       const efeito = _LEG_LABELS[nome].replace(/^\S+\s+/u, '');
+      return { passivo, usado, status, efeito };
+    }
+
+    function _efeitoEquipamento(item) {
+      const dados = _dadosEfeitoEquipamento(item?.n);
+      if (!dados) return '';
+      const { usado, status, efeito } = dados;
       return `<p class="nq-equipment-effect${usado ? ' is-spent' : ''}"><strong>${status}</strong> ${escapeHtml(efeito)}</p>`;
     }
 

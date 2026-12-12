@@ -113,6 +113,46 @@ test('derrota exibe as vidas máximas reais, incluindo o equipamento', async ({ 
   await expect(tela).toHaveCount(0);
 });
 
+test('derrota mostra os selos da jornada e a revisão devolve o foco à mesma ação', async ({page}) => {
+  await abrir(page, {width:320, height:568}, {correctTotal:64, gold:2000});
+  await perder(page);
+  const tela = page.getByRole('dialog', {name:'Derrota', exact:true});
+  const caminho = tela.locator('.nqdefeat-path');
+  await expect(caminho.locator('li')).toHaveCount(5);
+  await expect(caminho.locator('.is-earned')).toHaveCount(3);
+  await expect(caminho.locator('.is-next')).toContainText('Árbitro dos Rins');
+  await expect(tela.locator('.nqdefeat-next')).toContainText('Faltaram 16');
+  await expect.poll(() => caminho.locator('img').evaluateAll(images => images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  expect(await caminho.evaluate(el => el.style.getPropertyValue('--nqdefeat-fill'))).toBe('64%');
+  const revisar = tela.getByRole('button', {name:'Revisar 1 erro', exact:true});
+  await expect(revisar).toBeInViewport({ratio:1});
+  await revisar.click();
+  const modal = page.locator('.session-review-popup');
+  await modal.getByRole('button', {name:'Fechar'}).click();
+  await expect(modal).toHaveCount(0);
+  await expect(revisar).toBeFocused();
+  await expect(tela).toBeVisible();
+});
+
+test('derrota com texto ampliado mantém resumo e ações acessíveis na mesma rolagem', async ({page}) => {
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await abrir(page, {width:320,height:568}, {correctTotal:19, gold:2000});
+  await page.evaluate(() => {document.documentElement.style.fontSize = '32px';});
+  await perder(page);
+  const tela = page.getByRole('dialog', {name:'Derrota', exact:true});
+  await expect(tela.locator('.nqdefeat-next')).toContainText('Faltou 1 acerto');
+  await expect(tela.locator('.nqdefeat-path .is-earned')).toHaveCount(0);
+  const resumo = tela.getByRole('region', {name:'Resumo da jornada'});
+  await expect(resumo).toBeFocused();
+  expect(await resumo.evaluate(el => el.clientHeight)).toBeGreaterThan(480);
+  expect(await resumo.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await tela.evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
+  await page.keyboard.press('End');
+  await expect(tela.locator('[data-defeat="ranking"]')).toBeInViewport({ratio:1});
+  await page.keyboard.press('Home');
+  await expect(tela.getByRole('heading', {name:'Derrota'})).toBeInViewport({ratio:1});
+});
+
 test('quem perde a pergunta bônus chega à tela final sem contar outra partida', async ({ page }) => {
   await abrir(page, NOTEBOOK, { gold: 2000 });
   await perder(page);

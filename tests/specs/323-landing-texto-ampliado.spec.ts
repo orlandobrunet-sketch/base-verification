@@ -45,6 +45,41 @@ for (const largura of [320, 375]) {
   });
 }
 
+test('as quatro runas cabem sem partir palavras nem deslocar a faixa entre cenas', async ({page}) => {
+  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
+  await page.goto('/', {waitUntil: 'load'});
+  const scene = page.locator('#experiencia');
+  const tabs = scene.getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  for (const width of [320,375,390,1280]) {
+    await page.setViewportSize({width,height:740});
+    for (const scale of [100,200]) {
+      await page.evaluate(size => document.documentElement.style.fontSize = size+'%', scale);
+      const heights = [];
+      for (const tab of await tabs.all()) {
+        await tab.click();
+        const result = await scene.evaluate(root => {
+          const box = root.querySelector('.crest-group')!.getBoundingClientRect();
+          const icon = root.querySelector('.sigil')!.getBoundingClientRect();
+          const text = root.querySelector('.crest-name')!.firstChild!;
+          const words = [...text.textContent!.matchAll(/\S+/g)];
+          const whole = words.every(word => {
+            const range = document.createRange();
+            range.setStart(text, word.index!);
+            range.setEnd(text, word.index! + word[0].length);
+            const r = range.getBoundingClientRect();
+            return range.getClientRects().length === 1 && r.left >= box.left && r.right <= icon.left;
+          });
+          return {whole, top: box.top - root.getBoundingClientRect().top};
+        });
+        expect(result.whole, width+'px a '+scale+'%').toBe(true);
+        heights.push(result.top);
+      }
+      expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test('no tamanho normal, o painel de números segue em duas colunas no celular', async ({ page }) => {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.setViewportSize({ width: 320, height: 740 });

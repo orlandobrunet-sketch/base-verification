@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Server } from 'node:http';
 import { chamberCatalog } from '../helpers/chamber-catalog';
-import { openChamberCase } from '../helpers/chamber';
+import { answerCouncil, openChamberCase } from '../helpers/chamber';
 
 const { createLocalServer } = require('../helpers/local-static-server.cjs');
 let server: Server;
@@ -61,6 +61,71 @@ async function setSession(page: Page, app: Record<string, unknown>, user: Record
   }, { app, user });
 }
 
+test('os 21 alvos do mapa ficam inteiros e separados na primeira tela', async ({page, isMobile}) => {
+  const sizes = isMobile ? [[320,568],[375,667],[390,844],[412,915]] : [[961,650],[1159,684],[1280,720],[1600,795],[1920,954]];
+  await page.setViewportSize({width:sizes[0][0],height:sizes[0][1]});
+  await enterChamber(page);
+  const targets = map(page).locator('.ab-campaign-node,.ab-atlas-gate');
+  await expect(targets).toHaveCount(21);
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height});
+    const conflicts = await targets.evaluateAll(nodes => {
+      const boxes = nodes.map(n => n.getBoundingClientRect());
+      return boxes.flatMap((box,i) => {
+        const issues = [];
+        if (box.width < 44 || box.height < 44 || box.left < 0 || box.top < 0 ||
+            box.right > innerWidth + 1 || box.bottom > innerHeight + 1) issues.push('fora ' + (i+1));
+        boxes.slice(0,i).forEach((b,j) => {
+          if (box.left < b.right && b.left < box.right && box.top < b.bottom && b.top < box.bottom)
+            issues.push((i+1)+' sobre '+(j+1));
+        });
+        return issues;
+      });
+    });
+    expect(conflicts,width+' × '+height).toEqual([]);
+  }
+  if (isMobile) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(ids => {
+      localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ids }));
+      (window as any).showAcidBaseMinigame();
+    }, chamberCatalog.map(c => c.id));
+    await expect(page.locator('.ab-next-case [data-ab-sanctuary]')).toBeInViewport({ ratio: 1 });
+    await expectWholeMarker(map(page).locator('.ab-atlas-gate'));
+  }
+});
+
+test('a coroa, os vinte destinos e o portão final cabem juntos na abertura', async ({page}) => {
+  test.skip(!await page.evaluate(() => matchMedia('(pointer:fine)').matches), 'Janela de computador');
+  await page.setViewportSize({width:1600,height:795});
+  await enterChamber(page);
+  await expect(map(page).getByRole('heading')).toHaveText('Jornada para a Câmara do Equilíbrio');
+  await expect(map(page).locator('.ab-campaign-node')).toHaveCount(20);
+  await page.locator('.ab-lab-art').first().evaluate(img => (img as HTMLImageElement).decode());
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width,height] of [[1600,795],[1536,763],[1920,954],[1280,720],[1366,768],[1024,768],[1280,650]]) {
+    await page.setViewportSize({width,height});
+    const measurements = await page.evaluate(() => {
+      const banner = document.querySelector('.ab-hub-banner')!.getBoundingClientRect();
+      const plane = document.querySelector('.ab-hub-optics-plane')!.getBoundingClientRect();
+      const stops = [...document.querySelectorAll('.ab-campaign-node,.ab-atlas-gate,.ab-atlas-gate span')];
+      return {
+        visible: stops.every(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.left >= 0 && r.right <= innerWidth+1 && r.bottom <= innerHeight+1;
+        }),
+        top: plane.top + plane.height * 52/720 - banner.top,
+        bottom: banner.bottom - plane.top - plane.height * 381/720,
+        scrollY
+      };
+    });
+    expect(measurements.visible, width+' × '+height).toBe(true);
+    expect(measurements.top).toBeGreaterThan(6);
+    expect(measurements.bottom).toBeGreaterThan(6);
+    expect(measurements.scrollY).toBe(0);
+  }
+});
+
 async function finishWithoutInterpreting(page: Page) {
   await page.locator('[data-ab-start-acts]').click();
   for (let step = 0; step < 10 && !await page.locator('.ab-summary-view').count(); step++) {
@@ -69,8 +134,7 @@ async function finishWithoutInterpreting(page: Page) {
       await page.locator('#abNumInput').fill('0');
       await page.locator('[data-ab-num-submit]').click();
     } else {
-      await page.locator('[data-ab-card-id]').first().click();
-      await page.locator('[data-ab-cards-submit]').click();
+      await answerCouncil(page);
     }
     await page.locator('.ab-next').click();
   }

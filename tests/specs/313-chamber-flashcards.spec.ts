@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Server } from 'node:http';
 import { chamberCatalog } from '../helpers/chamber-catalog';
-import { openChamberCase } from '../helpers/chamber';
+import { answerCouncil, openChamberCase } from '../helpers/chamber';
 
 const { createLocalServer } = require('../helpers/local-static-server.cjs');
 let server: Server;
@@ -67,10 +67,7 @@ async function completeAldric(page: Page) {
       await page.locator('#abNumInput').fill(String(act.target));
       await page.locator('[data-ab-num-submit]').click();
     } else {
-      for (const card of act.cards.filter(entry => entry.correct)) {
-        await page.locator(`[data-ab-card-id="${card.id}"]`).click();
-      }
-      await page.locator('[data-ab-cards-submit]').click();
+      await answerCouncil(page, act.cards.filter((c: any) => c.correct).map((c: any) => c.id));
     }
     await page.locator('.ab-next').click();
   }
@@ -115,9 +112,17 @@ test('a conclusão abre o baralho do caso, respeita movimento reduzido e mantém
   } else {
     await expect(replay).toBeVisible();
     const signal = back.locator('.nqfc-signal');
-    await signal.evaluate(node => Promise.all(node.getAnimations().map(motion => motion.finished)));
+    // Capture o reinício no próprio quadro do clique, mesmo com o executor sob carga.
+    await signal.evaluate(async node => {
+      await Promise.all(node.getAnimations().map(motion => motion.finished));
+      node.closest('figure')!.querySelector('.nqfc-replay')!.addEventListener('click', () => {
+        if (node.getAnimations().some(motion => motion.playState === 'running' || motion.pending)) {
+          node.setAttribute('data-test-replayed', 'true');
+        }
+      }, { once: true });
+    });
     await replay.press('Enter');
-    expect(await signal.evaluate(node => node.getAnimations().some(motion => motion.playState === 'running' || motion.pending))).toBe(true);
+    await expect(signal).toHaveAttribute('data-test-replayed', 'true');
   }
 
   const next = deck.getByRole('button', { name: 'Próximo', exact: true });

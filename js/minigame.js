@@ -1580,42 +1580,57 @@
       const erros = _sessionWrongAnswers.length;
       const totalVidas = effectiveMaxLives();
       const retrato = document.getElementById('heroImg')?.getAttribute('src');
+      const selos = BADGES.filter(badge => state.correctTotal >= badge.required).length;
+      const faltam = proximoSelo ? proximoSelo.required - state.correctTotal : 0;
+      const progresso = Math.max(0, Math.min(100, state.correctTotal));
       const modal = document.createElement('div');
       modal.id = 'defeatScreen';
       modal.className = 'nqnarr-overlay nqdefeat-overlay';
       modal.setAttribute('role', 'presentation');
       modal.innerHTML = `
         <section class="nqnarr-card nqdefeat-card">
-          <button class="nqnarr-close" data-remove-id="defeatScreen" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <div class="nqnarr-reading" role="region" tabindex="0" aria-label="Resumo da jornada">
+            <button class="nqnarr-close" data-remove-id="defeatScreen" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <div class="nqdefeat-heading">
               <div class="nqdefeat-scene" aria-hidden="true">
                 ${retrato ? `<img src="${escapeHtml(retrato)}" alt="" width="176" height="176">` : ''}
+                <i></i><i></i><i></i>
               </div>
-              <div>
+              <div class="nqdefeat-result">
                 <p class="nqnarr-chapter">Fim da jornada</p>
                 <h2 id="nqDefeatTitle">Derrota</h2>
                 <p class="nqdefeat-lives">
-                  <span class="nqdefeat-hearts" aria-hidden="true">${'<span>♡</span>'.repeat(totalVidas)}</span>
+                  <span class="nqdefeat-hearts" aria-hidden="true">${'<span><svg viewBox="0 0 24 24"><path d="M12 21 4 13C-2 6 6 0 12 6 18 0 26 6 20 13Z"/></svg></span>'.repeat(totalVidas)}</span>
+                  <span class="nq-sr-only">As vidas acabaram.</span>
                   <span>0 de ${totalVidas} ${totalVidas === 1 ? 'vida' : 'vidas'}</span>
                 </p>
-                <p>As vidas acabaram.</p>
+                <dl class="nqdefeat-stats">
+                  <div><dt>Nível</dt><dd>${state.level}</dd></div>
+                  <div><dt>Pontos</dt><dd>${state.score.toLocaleString('pt-BR')}</dd></div>
+                </dl>
               </div>
             </div>
-            <p class="nqdefeat-progress">Você chegou a ${state.correctTotal} de 100 acertos.${proximoSelo ? ` Faltaram ${proximoSelo.required - state.correctTotal} para o selo ${escapeHtml(proximoSelo.name)}.` : ''}</p>
-            <dl class="nqdefeat-stats">
-              <div><dt>Acertos</dt><dd>${state.correctTotal}</dd></div>
-              <div><dt>Nível</dt><dd>${state.level}</dd></div>
-              <div><dt>Pontos</dt><dd>${state.score.toLocaleString('pt-BR')}</dd></div>
-            </dl>
-            ${temas.length ? `<p class="nqdefeat-topics"><span>Temas para revisar</span>${temas.map(escapeHtml).join(' · ')}</p>` : ''}
+            <div class="nqdefeat-recap">
+              <p class="nqdefeat-progress"><span><strong>${state.correctTotal}</strong> de 100 acertos</span><span>${selos} de ${BADGES.length} selos</span></p>
+              <ol class="nqdefeat-path" aria-label="Selos da jornada" style="--nqdefeat-fill:${progresso}%">
+                ${BADGES.map(badge => {
+                  const obtido = state.correctTotal >= badge.required;
+                  return `<li class="${obtido ? 'is-earned' : badge === proximoSelo ? 'is-next' : ''}">
+                    <img src="assets/badges/badge${badge.id}-384.webp" width="56" height="56" alt="">
+                    <span class="nq-sr-only">${escapeHtml(badge.name)}, ${obtido ? 'conquistado' : 'não alcançado'}, </span>${badge.required}<span class="nq-sr-only"> acertos</span>
+                  </li>`;
+                }).join('')}
+              </ol>
+              ${proximoSelo ? `<p class="nqdefeat-next">${faltam === 1 ? 'Faltou 1 acerto' : 'Faltaram ' + faltam} para o selo <strong>${escapeHtml(proximoSelo.name)}</strong>.</p>` : ''}
+              ${temas.length ? `<p class="nqdefeat-topics"><span>Temas para revisar</span>${temas.map(escapeHtml).join(' · ')}</p>` : ''}
+            </div>
+            <footer class="nqnarr-footer nqdefeat-actions">
+              <button class="nqnarr-primary" data-defeat="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg>Tentar de novo</button>
+              ${erros ? `<button class="nqdefeat-secondary" data-defeat="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Revisar ${erros} ${erros > 1 ? 'erros' : 'erro'}</button>` : ''}
+              ${podeBonus ? `<button class="nqdefeat-secondary" data-defeat="bonus">Usar pergunta bônus (${cost} ouro)</button>` : ''}
+              <button class="nqdefeat-secondary" data-defeat="ranking">${pendingScore ? 'Registrar no ranking' : 'Ver ranking'}</button>
+            </footer>
           </div>
-          <footer class="nqnarr-footer nqdefeat-actions">
-            <button class="nqnarr-primary" data-defeat="restart">Tentar de novo</button>
-            ${podeBonus ? `<button class="nqdefeat-secondary" data-defeat="bonus">Usar pergunta bônus (${cost} ouro)</button>` : ''}
-            ${erros ? `<button class="nqdefeat-secondary" data-defeat="review">Revisar ${erros} ${erros > 1 ? 'erros' : 'erro'}</button>` : ''}
-            <button class="nqdefeat-secondary" data-defeat="ranking">${pendingScore ? 'Registrar no ranking' : 'Ver ranking'}</button>
-          </footer>
         </section>`;
       modal.addEventListener('click', event => {
         const acao = event.target.closest('[data-defeat]')?.dataset.defeat;
@@ -1628,5 +1643,10 @@
         else ui.boardBtn?.click();
       });
       document.body.appendChild(modal);
-      nqDialogo(modal, { painel: modal.querySelector('.nqdefeat-card') });
+      const painel = modal.querySelector('.nqdefeat-card');
+      nqDialogo(modal, { painel });
+      // Em telas baixas o botão pode ficar abaixo da dobra. Comece pelo resumo visível.
+      if (painel.querySelector('[data-defeat="restart"]').getBoundingClientRect().bottom > painel.getBoundingClientRect().bottom) {
+        painel.querySelector('.nqnarr-reading').focus({ preventScroll: true });
+      }
     }

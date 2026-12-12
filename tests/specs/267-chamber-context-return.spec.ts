@@ -1,4 +1,5 @@
 // Native Guest routes and local progress; no product/controller, RNG or clock replacement.
+import { answerCouncil } from '../helpers/chamber';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'no-preference'}});
@@ -171,7 +172,7 @@ async function completeWithoutInterpreting(page){
  for(let step=0;step<10&&!await page.locator('.ab-summary-view').count();step++){
   if(await page.locator('.ab-option:not(:disabled)').count())await page.locator('.ab-option:not(:disabled)').first().click();
   else if(await page.locator('#abNumInput:not(:disabled)').count()){await page.locator('#abNumInput').fill('0');await page.locator('[data-ab-num-submit]').click();}
-  else{await page.locator('[data-ab-card-id]').first().click();await page.locator('[data-ab-cards-submit]').click();}
+  else await answerCouncil(page);
   await page.locator('.ab-next').click();
  }
  await expect(page.locator('.ab-summary-view')).toBeVisible();

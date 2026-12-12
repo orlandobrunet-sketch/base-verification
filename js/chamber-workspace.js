@@ -92,7 +92,7 @@
     [...s.undo].reverse().forEach(fn => fn());
     s.visibility.forEach((inert, node) => { node.classList.remove('nql-hidden'); node.inert = inert; });
     s.owned.forEach(node => node.remove());
-    overlay.classList.remove('nq-chamber-workspace','nq-chamber-natural'); s.root.classList.remove('nql-intro','nql-cardflow');
+    overlay.classList.remove('nq-chamber-workspace','nq-chamber-natural'); s.root.classList.remove('nql-intro');
     states.delete(overlay);
   }
   function fit(s) {
@@ -207,15 +207,9 @@
     const paging=pager(s,collection,cards,4,'Página',Math.max(0,Math.min(Math.ceil(cards.length/4)-1,start)));collection.querySelector('.ab-grid').before(paging.nav);
     s.hub={tabs:selection,paging};memory.page=paging.page;
   }
-  function context(s, continuous = false) {
+  function context(s) {
     const context=s.root.querySelector('.ab-context');if(!context)return;
     const story=context.querySelector('.ab-narrative'),gas=context.querySelector('.ab-gas-grid'),heading=context.querySelector('.ab-patient-heading');
-    if(continuous){
-      const details=make(s,'details','nql-case-context',context),summary=make(s,'summary','',details);
-      summary.textContent='Resumo clínico ';
-      const hint=make(s,'span','nql-context-hint',summary);hint.textContent='História e exames';
-      move(s,story,details);move(s,gas,details);return;
-    }
     const bar=make(s,'div','nql-context-tabs');heading.after(bar);
     const key=context.querySelector('.ab-title')?.textContent||'',mem=memories.get(s.overlay);
     const selection=tabs(s,bar,[{label:'História',node:story},{label:'Exames',node:gas}],mem.contextKey===key?mem.contextTab:1,'Informações do paciente',i=>{mem.contextKey=key;mem.contextTab=i;});
@@ -223,25 +217,23 @@
   }
   function act(s,body) {
     const stable=[body.querySelector('.ab-act-header'),body.querySelector('.ab-prompt')],grim=body.querySelector('#abGrimoirePanel'),grimBtn=body.querySelector('[data-ab-grimoire]'),feedback=body.querySelector('#abFeedback'),next=body.querySelector('.ab-next'),hasFeedback=feedback&&!feedback.hidden;
-    const question=make(s,'section','nql-question'),comment=make(s,'section','nql-comment'),instructions=make(s,'section','nql-instructions'),tools=make(s,'div','nql-body-tools');
+    const question=make(s,'section','nql-question'),comment=make(s,'section','nql-comment'),tools=make(s,'div','nql-body-tools');
     const native=[...body.children].filter(n=>!s.owned.includes(n)&&!stable.includes(n)&&n!==grim&&n!==grimBtn&&n!==feedback&&n!==next);
-    native.forEach(node=>move(s,node,node.matches('.ab-ddx-narrative,.ab-ddx-arquivista,.ab-ddx-instruction,.ab-ddx-judgment')?instructions:question));
-    move(s,feedback,comment);body.append(question,instructions,comment);if(grim)move(s,grim,body);if(next)move(s,next,body);
-    const continuous=!!question.querySelector('.ab-ddx-table');
-    const items=[{label:continuous?'Cartas':'Questão',node:question}];if(instructions.textContent.trim())items.push({label:'Orientações',node:instructions});if(hasFeedback)items.push({label:'Comentário',node:comment});else conceal(s,comment,true);
+    native.forEach(node=>move(s,node,question));
+    move(s,feedback,comment);body.append(question,comment);if(grim)move(s,grim,body);if(next)move(s,next,body);
+    const council=!!question.querySelector('.ab-council');
+    const items=[{label:council?'Hipóteses':'Questão',node:question}];
+    if(hasFeedback)items.push({label:'Comentário',node:comment});else conceal(s,comment,true);
     let previous=hasFeedback?items.length-1:0,mode='regular';
     const control=items.length>1||grimBtn
-      ? tabs(s,tools,items,previous,'Conteúdo do ato',i=>{previous=i;if(mode==='grim'&&grim&&!grim.hidden){grim.hidden=true;grimBtn?.setAttribute('aria-expanded','false');}mode='regular';if(grim)conceal(s,grim,true);},continuous)
+      ? tabs(s,tools,items,previous,'Conteúdo do ato',i=>{previous=i;if(mode==='grim'&&grim&&!grim.hidden){grim.hidden=true;grimBtn?.setAttribute('aria-expanded','false');}mode='regular';if(grim)conceal(s,grim,true);},council)
       : null;
     if(control)stable[stable.length-1].after(tools);
-    if(!instructions.textContent.trim())conceal(s,instructions,true);
     if(grimBtn)move(s,grimBtn,tools);
     if(grim&&grimBtn){conceal(s,grim,true);const observer=new MutationObserver(()=>{if(!grim.hidden){mode='grim';control.suspend();conceal(s,grim,false);after(s);}else if(mode==='grim'){mode='regular';control.select(previous);}});observer.observe(grim,{attributes:true,attributeFilter:['hidden']});s.observers.push(observer);}
     if(hasFeedback){const picked=question.querySelector('.ab-option.wrong')||question.querySelector('.ab-option.correct'),correct=question.querySelector('.ab-option.correct');if(picked&&correct){const summary=make(s,'p','nql-choice-summary',comment);summary.textContent='Sua resposta: '+picked.textContent.trim()+'. Resposta correta: '+correct.textContent.trim()+'.';comment.prepend(summary);}}
-    if(!continuous){
-      reader(s,instructions,90);reader(s,feedback?.querySelector('.ab-feedback-body'),next?90:40);
-      if(grim&&grimBtn){const observer=new MutationObserver(()=>{const text=grim.querySelector('.ab-grimoire-body');if(text&&!s.readers.some(r=>r.root===text)){reader(s,text,next?90:40);after(s);}});observer.observe(grim,{childList:true});s.observers.push(observer);}
-    }
+    if(hasFeedback)reader(s,feedback?.querySelector('.ab-feedback-body'),next?90:40);
+    if(grim&&grimBtn){const observer=new MutationObserver(()=>{const text=grim.querySelector('.ab-grimoire-body');if(text&&!s.readers.some(r=>r.root===text)){reader(s,text,next?90:40);after(s);}});observer.observe(grim,{childList:true});s.observers.push(observer);}
   }
   function summary(s,body){
     const text=body.querySelector('.ab-summary-text'),stats=body.querySelector('.ab-summary-stats'),refs=body.querySelector('.ab-refs'),actions=body.querySelector('.ab-summary-actions'),overview=make(s,'section','nql-summary-overview'),bar=make(s,'div','nql-summary-nav');
@@ -262,7 +254,16 @@
     const s={overlay,root,owned:[],undo:[],visibility:new Map(),readers:[],observers:[]};states.set(overlay,s);if(!memories.has(overlay))memories.set(overlay,{contextKey:'',contextTab:1});overlay.classList.add('nq-chamber-workspace');
     if(overlay.dataset.abTela==='santuario'){overlay.classList.add('nq-chamber-natural');}
     else if(overlay.dataset.abTela==='hub'){overlay.classList.add('nq-chamber-natural');hub(s);}
-    else{const body=root.querySelector('.ab-body');if(body?.classList.contains('ab-body--intro')){root.classList.add('nql-intro');overlay.classList.add('nq-chamber-natural');}else{const continuous=!!body?.querySelector('.ab-ddx-table');if(continuous){root.classList.add('nql-cardflow');overlay.classList.add('nq-chamber-natural');}context(s,continuous);if(body?.classList.contains('ab-summary-view'))summary(s,body);else if(body)act(s,body);}}
+    else {
+      const body=root.querySelector('.ab-body');
+      if(body?.classList.contains('ab-body--intro')){
+        root.classList.add('nql-intro');overlay.classList.add('nq-chamber-natural');
+      } else {
+        context(s);
+        if(body?.classList.contains('ab-summary-view'))summary(s,body);
+        else if(body)act(s,body);
+      }
+    }
     fit(s);after(s);window.NQChamberExpansion?.mount(overlay);
     if(hadFocus){const fallback=overlay.dataset.abTela==='hub'?root.querySelector('.nql-hub-nav [aria-selected="true"]')||root.querySelector('.ab-title'):expansionFocus||root.querySelector('.ab-prompt,.ab-summary-title,.ab-title');const target=active?.isConnected&&visible(active)&&!active.closest('[inert]')?active:fallback;focusNative(target);if(overlay.dataset.abTela==='hub')revealFocused(target);}
     finishHubReturn(overlay);

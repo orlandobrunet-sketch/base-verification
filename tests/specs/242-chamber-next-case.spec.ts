@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openChamberCase } from '../helpers/chamber';
+import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { chamberCatalog } from '../helpers/chamber-catalog';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -25,7 +25,7 @@ async function finish(page: Page, id = 'aldric', refuseSave = false) {
   for (const [index, act] of acts.entries()) {
     if (act.kind === 'mc') await page.locator('.ab-option').filter({ hasText: act.options.find((o: any) => o.correct).label }).click();
     else if (act.kind === 'num') { await page.locator('#abNumInput').fill(String(act.target)); await page.locator('[data-ab-num-submit]').click(); }
-    else { for (const card of act.cards.filter((c: any) => c.correct)) await page.locator(`[data-ab-card-id="${card.id}"]`).click(); await page.locator('[data-ab-cards-submit]').click(); }
+    else await answerCouncil(page, act.cards.filter((c: any) => c.correct).map((c: any) => c.id));
     if (refuseSave && index === acts.length - 1) await page.evaluate(() => {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) { if (key === 'nq-acidbase-progress') throw Error('Technical refusal'); return set.call(this, key, value); };
@@ -119,10 +119,9 @@ test('resultado revisa erros e consultas antes da resposta sem alterar o caso sa
       await page.locator('[data-ab-num-submit]').click();
     } else {
       const choice = act.cards.find((option: any) => !option.correct);
-      await page.locator(`[data-ab-card-id="${choice.id}"]`).click();
-      await page.locator('[data-ab-cards-submit]').click();
+      await answerCouncil(page, [choice.id]);
     }
-    feedbacks.push((await page.locator('#abFeedback .ab-feedback-body').textContent())!);
+    feedbacks.push((await page.locator('#abFeedback .ab-feedback-body, .ab-council .ab-ddx-feedback').textContent())!);
     if (index === acts.length - 1) { await grimoire.click(); await grimoire.click(); }
     await page.locator('.ab-next').click();
   }

@@ -1,4 +1,4 @@
-import { openChamberCase } from '../helpers/chamber';
+import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
 import { desktopCinemaEligible } from '../helpers/cinema';
@@ -34,7 +34,7 @@ async function abrir(page: Page, largura = 1280) {
     expect(await intro.evaluate(el=>el.contains(document.activeElement))).toBe(true);
     await page.keyboard.press('Escape');
     await expect(intro).toBeHidden();
-    await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio'})).toBeFocused();
+    await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio', exact: true})).toBeFocused();
   }
 }
 
@@ -52,9 +52,10 @@ async function responderEAvancar(page: Page) {
   } else if (await page.locator('[data-ab-pick]:not([disabled])').count()) {
     await page.locator('[data-ab-pick]').first().click();
   } else {
-    await page.locator('[data-ab-cards-submit]').click();
+    await answerCouncil(page);
   }
-  await expect(page.locator('.ab-next')).toBeFocused();
+  await expect(page.locator('.ab-council').or(page.locator('.ab-next')).first()).toBeVisible();
+  await expect(page.locator(await page.locator('.ab-council').count() ? '.ab-hypothesis' : '.ab-next')).toBeFocused();
   await page.locator('.ab-next').click();
 }
 
@@ -63,7 +64,7 @@ test('é página, e a jornada fica fora de alcance', async ({ page }) => {
   const pagina = page.locator('#acidBaseOverlay');
   await expect(pagina).toHaveAttribute('role', 'main');
   expect(await pagina.evaluate(el => getComputedStyle(el).position)).not.toBe('fixed');
-  await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
   await expect(page.locator('#mainApp')).toBeHidden();
   expect(await page.locator('#mainApp').evaluate((el: HTMLElement) => el.inert)).toBe(true);
 });

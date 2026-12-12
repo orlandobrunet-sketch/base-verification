@@ -10,7 +10,7 @@ const records = Array.from({ length: 24 }, (_, i) => ({
   total_correct: 800 - i * 10, total_games: 12 + i, best_level: 12 - i % 8,
 }));
 
-async function openRanking(page: Page, beforeOpening?: () => Promise<void>) {
+async function openRanking(page: Page, beforeOpening?: () => Promise<void>, rows = records) {
   const requests = { records: 0, profiles: 0, writes: [] as string[] };
   await page.route('**/*', route => {
     const request = route.request();
@@ -21,11 +21,11 @@ async function openRanking(page: Page, beforeOpening?: () => Promise<void>) {
     }
     if (url.pathname.startsWith('/rest/v1/leaderboard')) {
       requests.records++;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(records) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
     }
     if (url.pathname.startsWith('/rest/v1/profiles_stats')) {
       requests.profiles++;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(records) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
     }
     return url.hostname === 'localhost' ? route.continue() : route.abort();
   });
@@ -34,8 +34,39 @@ async function openRanking(page: Page, beforeOpening?: () => Promise<void>) {
   await page.evaluate(() => (0, eval)('state.lastSubmittedName = "Ana da coleção"'));
   await beforeOpening?.();
   await page.locator('[data-atrium-route="ranking"]').click();
-  await expect(page.locator('#boardBody tr')).toHaveCount(records.length);
+  await expect(page.locator('#boardBody tr')).toHaveCount(rows.length);
   return requests;
+}
+
+for (const count of [1, 2]) {
+  test(`ranking com ${count} participante(s) preserva nomes, posições e métrica nos dois percursos`, async ({ page }) => {
+    const rows = records.slice(0, count);
+    rows[0] = { ...rows[0], player_name: 'FranciscaDeAlbuquerqueAlmeida', character_name: '' };
+    await page.setViewportSize({ width: 320, height: 740 });
+    await openRanking(page, undefined, rows);
+    for (const popup of [true, false]) {
+      if (!popup) {
+        await page.locator('#closeBoard').click();
+        await page.evaluate(() => (window as any).openDashboard({ tab: 'ranking' }));
+      }
+      const root = page.locator(popup ? '#boardModal' : '#nqdPane-ranking');
+      const podium = root.locator('.nqd-ranking-podium');
+      await expect(podium.locator('li')).toHaveCount(count);
+      await expect(podium.locator('li').first()).toContainText('900 pontos');
+      await expect(podium.locator('strong').first()).toHaveText(rows[0].player_name);
+      await expect(podium.locator('.nqd-ranking-avatar').first()).toHaveText('F');
+      expect(await podium.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+      expect(await podium.locator('strong').first().evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await root.locator('[data-arg="global"]').click();
+      await expect(podium.locator('li').first()).toContainText('800 acertos');
+      const search = root.locator(popup ? '#boardSearch' : '#nqDashLbSearch');
+      await search.fill('Francisca');
+      await expect(podium).toHaveCount(0);
+      await expect(root.locator('tbody tr')).toHaveCount(1);
+      await search.clear();
+      await expect(podium.locator('li')).toHaveCount(count);
+    }
+  });
 }
 
 test('Escape keeps the static popup reusable and restores focus to its opener', async ({ page }) => {
@@ -118,6 +149,7 @@ test('search, own position, both tabs and refresh keep their original data behav
   await expect(page.locator('#boardSearch')).toHaveValue('');
   await expect(page.locator('#boardBody tr')).toHaveCount(records.length);
   await expect(page.locator('#boardBody tr.rank-me')).toBeInViewport();
+  await expect(page.locator('#boardModal .nqd-ranking-podium li')).toHaveCount(3);
   await page.locator('.board-tab-btn[data-arg="global"]').click();
   await expect(page.locator('#boardHead')).toContainText('Acertos');
   await expect(page.locator('#boardBody')).toContainText('800');
@@ -145,6 +177,7 @@ for (const width of [320, 390]) {
     expect(dimensions.left).toBeGreaterThanOrEqual(0);
     expect(dimensions.right).toBeLessThanOrEqual(dimensions.max);
     expect(dimensions.scrollable).toBe(true);
+    expect(await page.locator('#boardModal .board-table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     for (const button of await page.locator('#boardModal button').all()) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

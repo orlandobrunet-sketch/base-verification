@@ -15,6 +15,26 @@ async function enter(page: Page, saved = false) {
   await expect(page.locator('#welcomeScreen')).toBeVisible();
 }
 
+test('as cinco rotas e cada banner cabem na janela com uma jornada salva', async ({page}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({width:1600,height:795});
+  await enter(page,true);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width,height] of [[1600,795],[1536,763],[1920,954],[1366,768],[1280,720],[1024,768],[1280,650]]) {
+    await page.setViewportSize({width,height});
+    const geometry = await page.evaluate(() => {
+      const showcase = document.querySelector('#atriumShowcase')!;
+      return [...showcase.querySelectorAll<HTMLButtonElement>('[data-showcase-go]')].map(dot => {
+        dot.click();
+        const box = showcase.getBoundingClientRect();
+        const cta = showcase.querySelector('[data-showcase-slide]:not([hidden]) button')!.getBoundingClientRect();
+        return box.bottom <= innerHeight && cta.bottom <= box.bottom && cta.height >= 40 && window.scrollY === 0;
+      });
+    });
+    expect(geometry, width+' × '+height).toEqual([true,true,true,true,true]);
+  }
+});
+
 test('a vitrine apresenta os cinco modos abaixo das rotas e navega por botões e pontos', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page);
@@ -64,6 +84,10 @@ test('a vitrine troca sozinha, para ao focar e pode ser pausada', async ({ page 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
   await enter(page);
+  // The guest button can land under the first banner after the portal closes.
+  // Move off the carousel to exercise automatic playback, then pause by focus.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#atriumShowcase:hover')).toHaveCount(0);
   const showcase = page.getByRole('region', { name: 'Conheça também' });
   const title = showcase.locator('[data-showcase-slide]:visible h3');
   await expect(title).toHaveText('Câmara do Equilíbrio');

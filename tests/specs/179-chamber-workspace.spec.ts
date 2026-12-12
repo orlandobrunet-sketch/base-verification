@@ -15,16 +15,22 @@ async function continuous(page:Page,control:string){await integrity(page);await 
 
 for(const[width,height]of[[1159,684],[1280,720]])test(`all20 introductions reflow and first questions retain their frame${width}x${height}`,async({page})=>{test.setTimeout(120000);await prepare(page,width,height);await fits(page);const people=await page.evaluate(()=>Object.values((window as any).NQChamberArt.portraits) as any[]);await page.evaluate(ids=>{localStorage.setItem('nq-acidbase-progress',JSON.stringify({completed:ids}));(window as any).showAcidBaseMinigame();},people.map(p=>p.id));for(const p of people){await openChamberCase(page,p.id);await expect(page.locator(`[data-ab-portrait="${p.id}"]`)).toBeVisible();await expect(page.locator('.ab-context .ab-title')).toHaveText(p.name);const authored=chamberCatalog.find(c=>c.id===p.id);await expect(page.locator('.ab-intro-route li strong')).toHaveText(authored.acts.map((a:any)=>a.kind==='cards'?'Conselho de Diagnósticos':a.kind==='num'?'Análise numérica':'Decisão clínica'));await continuous(page,'[data-ab-start-acts]');await page.locator('[data-ab-start-acts]').click();await fits(page);const total=await page.locator('.ab-option').count();if(total)expect(await page.locator('.ab-option:visible').count()).toBe(total);await page.locator('[data-ab-close]').click();await page.evaluate(()=>(window as any).showAcidBaseMinigame());}});
 test('patient pages and keyboard tabs never change native progress',async({page})=>{await prepare(page);const before=await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'));const overview=page.getByRole('tab',{name:'Visão geral',exact:true});await overview.focus();await page.keyboard.press('ArrowRight');await expect(page.getByRole('tab',{name:`Casos clínicos (${chamberCatalog.length})`,exact:true})).toBeFocused();expect(await page.locator('.ab-case:visible').count()).toBe(4);await fits(page);const nav=page.getByRole('navigation',{name:'Página',exact:true});for(let i=0;i<4;i++){await nav.getByRole('button',{name:'Próxima',exact:true}).click();await fits(page);}await expect(nav).toContainText('Página 5 de 5');expect(await page.locator('.ab-case:visible').count()).toBe(4);await page.getByRole('tab',{name:`Casos clínicos (${chamberCatalog.length})`,exact:true}).focus();await page.keyboard.press('Home');await expect(overview).toBeFocused();expect(await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'))).toBe(before);});
-test('card selection survives continuous comparison and commentary remains complete',async({page})=>{
+test('o conselho mantém as decisões ao rever pistas e consultar o Grimório',async({page})=>{
  await prepare(page);await openChamberCase(page,'aldric');await page.locator('[data-ab-start-acts]').click();
  for(let i=0;i<3;i++){if(await page.locator('#abNumInput:not([disabled])').count()){await page.locator('#abNumInput').fill('10');await page.locator('[data-ab-num-submit]').click();}else await page.locator('[data-ab-pick]').first().click();await fits(page);await page.locator('.ab-next').click();}
- await expect(page.getByRole('tab',{name:'Cartas',exact:true})).toBeVisible();
- const cards=page.locator('[data-ab-card-id]'),total=await cards.count();await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(total);
- await cards.first().click();await expect(page.locator('#abDdxCount')).toHaveText('1');await cards.last().click();await expect(page.locator('#abDdxCount')).toHaveText('2');
- await cards.first().scrollIntoViewIfNeeded();await expect(cards.first()).toHaveAttribute('aria-pressed','true');
- await page.getByRole('tab',{name:'Orientações',exact:true}).click();await integrity(page);await page.getByRole('tab',{name:'Cartas',exact:true}).click();await expect(page.locator('#abDdxCount')).toHaveText('2');
- await page.locator('[data-ab-cards-submit]').click();await expect(page.getByRole('tab',{name:'Comentário',exact:true})).toHaveAttribute('aria-selected','true');
- await expect(page.locator('.nql-reader-controls')).toHaveCount(0);await expect(page.locator('.ab-feedback-body')).not.toBeEmpty();await continuous(page,'.ab-next');
+ const steps=page.locator('[data-ab-hypothesis]');
+ await expect(page.locator('[data-ab-card-id]')).toHaveCount(1);
+ await page.locator('[data-ab-include]').click();
+ await steps.last().click();await page.locator('[data-ab-include]').click();
+ await steps.first().click();await expect(page.locator('[data-ab-include]')).toHaveAttribute('aria-pressed','true');
+ const grim=page.locator('[data-ab-grimoire]');
+ await grim.click();await expect(page.locator('#abGrimoirePanel')).toBeVisible();await grim.click();
+ await integrity(page);await expect(page.locator('.ab-council-count')).toContainText('2 incluídas');
+ const total=await steps.count();
+ for(let i=1;i<total-1;i++){await steps.nth(i).click();await page.locator('[data-ab-exclude]').click();}
+ await page.locator('[data-ab-cards-submit]').click();
+ await expect(page.locator('.ab-causal-chain')).not.toBeEmpty();
+ await continuous(page,'.ab-next');
 });
 
 for(const motion of ['reduce','no-preference'] as const)test(`enlarged text and narrower viewport restore accessible native reflow (${motion})`,async({page})=>{

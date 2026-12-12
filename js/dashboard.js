@@ -2832,21 +2832,7 @@
   }
 
   function _rankingAvatar(row, nivel) {
-    const pastas = { 'Dr. Nephros': 'clerigo_renal', 'Dra. Aquaria': 'maga_metabolica', 'Dr. Glomerulus': 'guerreiro_glomerular' };
-    const avatar = document.createElement('span');
-    avatar.className = 'nqd-ranking-avatar';
-    avatar.setAttribute('aria-hidden', 'true');
-    const pasta = pastas[row.character_name];
-    if (pasta) {
-      const img = document.createElement('img');
-      img.src = `assets/classes-cinema/${pasta}/nivel_${String(Math.min(10, Math.max(1, nivel))).padStart(2, '0')}.webp`;
-      img.alt = '';
-      img.loading = 'lazy';
-      avatar.appendChild(img);
-    } else {
-      avatar.textContent = (row.player_name || 'A').trim().charAt(0).toLocaleUpperCase('pt-BR');
-    }
-    return avatar;
+    return _rankingPortrait(row, nivel);
   }
 
   function _renderLbRows(wrap, data, query, mode) {
@@ -2883,24 +2869,7 @@
       wrap.appendChild(context);
     }
 
-    if (!normalized && ranked.length >= 3) {
-      const podium = document.createElement('ol');
-      podium.className = 'nqd-ranking-podium';
-      podium.setAttribute('aria-label', 'Três primeiros colocados');
-      ranked.slice(0, 3).forEach(entry => {
-        const item = document.createElement('li');
-        item.dataset.rank = String(entry.rank);
-        const rankLabel = document.createElement('span');
-        rankLabel.textContent = `${entry.rank}º`;
-        const player = document.createElement('strong');
-        player.textContent = entry.row.player_name || 'Anônimo';
-        const score = document.createElement('small');
-        score.textContent = `${_formatNumber(isGlobal ? entry.row.total_correct : entry.row.score)} ${isGlobal ? 'acertos' : 'pontos'}`;
-        item.append(_rankingAvatar(entry.row, _number(isGlobal ? entry.row.best_level : entry.row.level, 1)), rankLabel, player, score);
-        podium.appendChild(item);
-      });
-      wrap.appendChild(podium);
-    }
+    if (!normalized) wrap.appendChild(_rankingPodium(data, isGlobal));
 
     const table = document.createElement('table');
     table.className = 'nqd-ranking-table';
@@ -2920,6 +2889,7 @@
     const tbody = document.createElement('tbody');
     filtered.forEach(({ row, rank: originalRank }) => {
       const tr = document.createElement('tr');
+      tr.dataset.rank = String(originalRank);
       const isCurrentUser = !!(authId && row.user_id === authId);
       if (isCurrentUser) {
         tr.className = 'is-user';

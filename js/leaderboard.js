@@ -427,18 +427,73 @@
       'Dr. Glomerulus': 'assets/classes-cinema/guerreiro_glomerular/nivel_01.webp'
     };
 
+    // A mesma insígnia no Átrio e no Painel. Só caminhos locais de classes conhecidas.
+    function _rankingPortrait(row, level) {
+      const avatar = document.createElement('span');
+      avatar.className = 'nqd-ranking-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      const initial = () => {
+        avatar.textContent = Array.from(String(row.player_name || '').trim())[0]?.toLocaleUpperCase('pt-BR') || 'A';
+      };
+      if (Object.prototype.hasOwnProperty.call(_CHAR_AVATARS, row.character_name)) {
+        const img = document.createElement('img');
+        const stage = Math.min(10, Math.max(1, Math.trunc(Number(level) || 1)));
+        img.alt = '';
+        img.addEventListener('error', initial, { once: true });
+        img.src = _CHAR_AVATARS[row.character_name].replace('nivel_01', 'nivel_' + String(stage).padStart(2, '0'));
+        avatar.appendChild(img);
+      } else initial();
+      return avatar;
+    }
+
+    function _rankingPodium(rows, isGlobal) {
+      const podium = document.createElement('ol');
+      podium.className = 'nqd-ranking-podium';
+      podium.setAttribute('aria-label', rows.length >= 3 ? 'Três primeiros colocados' : 'Pódio da classificação');
+      rows.slice(0, 3).forEach((row, i) => {
+        const item = document.createElement('li');
+        item.dataset.rank = String(i + 1);
+        const rank = document.createElement('span');
+        rank.className = 'nqr-place';
+        rank.textContent = (i + 1) + 'º';
+        const player = document.createElement('strong');
+        player.textContent = row.player_name || 'Anônimo';
+        const score = document.createElement('small');
+        const total = Number(isGlobal ? row.total_correct : row.score) || 0;
+        score.textContent = total.toLocaleString('pt-BR') + (isGlobal ? ' acerto' : ' ponto') + (total === 1 ? '' : 's');
+        const crest = document.createElement('div');
+        crest.className = 'nqr-crest';
+        crest.setAttribute('aria-hidden', 'true');
+        // Ramos gravados em espelho. Os valores do jogador entram apenas por textContent.
+        crest.innerHTML = '<svg viewBox="0 0 160 100" fill="currentColor" focusable="false"><path d="M69 95Q27 91 18 47Q26 84 69 95M19 54Q7 41 19 23Q23 38 19 54M24 67Q8 63 4 45Q17 51 24 67M35 81Q16 79 8 64Q24 67 35 81M51 91Q34 95 20 81Q37 80 51 91M21 60Q21 43 31 38Q30 51 21 60M30 74Q25 59 34 52Q36 65 30 74M43 85Q34 74 39 66Q46 75 43 85"/><path stroke="currentColor" fill="none" d="M68 95Q18 88 18 39"/></svg>';
+        crest.append(crest.firstChild.cloneNode(true), _rankingPortrait(row, isGlobal ? row.best_level : row.level));
+        item.append(crest, rank, player, score);
+        podium.appendChild(item);
+      });
+      return podium;
+    }
+
     function _setBoardMode(mode) {
       if (mode !== 'record' && mode !== 'global') return;
       if (mode === _boardMode) return;
       _boardMode = mode;
-      document.querySelectorAll('.board-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.arg === mode));
-      const sub = document.querySelector('.board-subtitle');
-      if (sub) sub.textContent = mode === 'global' ? 'Quem mais acertou ao longo da jornada' : 'Os maiores nefrologistas do reino';
       renderBoard(true);
     }
     window._setBoardMode = _setBoardMode;
 
     function _setBoardHead() {
+      document.querySelectorAll('.board-tab-btn').forEach(btn => {
+        const active = btn.dataset.arg === _boardMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      const sub = document.querySelector('.board-subtitle');
+      if (sub) sub.textContent = _boardMode === 'global' ? 'Total de acertos em todas as partidas' : 'Melhor pontuação em uma partida';
+      const wrap = ui.boardBody.closest('.board-table-wrap');
+      wrap.querySelector('.nqd-ranking-podium')?.remove();
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'Classificação dos jogadores');
       const head = document.getElementById('boardHead');
       if (!head) return;
       head.innerHTML = (_boardMode === 'global')
@@ -448,6 +503,11 @@
 
     function _renderCurrentRows(query) {
       if (!_boardViewVisible() || _boardDataMode !== _boardMode) return;
+      const wrap = ui.boardBody.closest('.board-table-wrap');
+      const podium = wrap.querySelector('.nqd-ranking-podium');
+      if ((query || '').trim() || !_boardFullData.length) podium?.remove();
+      else if (!podium) wrap.prepend(_rankingPodium(_boardFullData, _boardMode === 'global'));
+      wrap.scrollTop = 0;
       if (_boardMode === 'global') _renderProfileRows(_boardFullData, query);
       else _renderBoardRows(_boardFullData, query);
     }
@@ -646,6 +706,7 @@
       const loading = document.getElementById('boardLoading');
       const updateEl = document.getElementById('boardLastUpdate');
       const searchEl = document.getElementById('boardSearch');
+      if (searchEl) searchEl.placeholder = 'Buscar jogador';
       _setBoardHead();
       // Keep keyboard focus on a stable, editable control before disabling the
       // retry. Otherwise the dialog's focus repair must choose an unrelated tab.
@@ -664,6 +725,15 @@
         retryButton.disabled = true;
         retryButton.setAttribute('aria-busy', 'true');
       } else ui.boardBody.innerHTML = '';
+      // A troca do pódio pelo carregamento altera a altura no zoom de texto.
+      // Reposicione apenas o controle que ainda detém o foco.
+      const revealFocused = () => {
+        const active = document.activeElement;
+        if (active && (active === refresh || active === searchEl)) {
+          active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
+      };
+      revealFocused();
       /* `boardFetch` agora lança quando não conseguiu dado nenhum. Sem este
        * bloco, a falha deixaria o spinner girando e a tabela vazia — pior que
        * a mensagem errada que existia antes. */
@@ -702,6 +772,7 @@
         return;
       } finally {
         _finishBoardViewLoad(request);
+        if (current()) requestAnimationFrame(() => { if (current()) revealFocused(); });
       }
       if (!current()) return;
       const restoreFocus = canRestoreRetryFocus();
@@ -749,7 +820,7 @@
           if (!_boardViewVisible() || _boardDataMode !== _boardMode) return;
           if (searchEl) { searchEl.value = ''; _renderCurrentRows(''); }
           const myRow = ui.boardBody.querySelector('tr.rank-me');
-          if (myRow) myRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (myRow) myRow.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
           else _toast('Você ainda não está no ranking. Termine uma partida!', 'info');
         });
       }
