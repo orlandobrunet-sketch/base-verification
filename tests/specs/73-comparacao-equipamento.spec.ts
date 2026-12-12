@@ -30,6 +30,8 @@ test('compara os atributos em linhas e identifica as consequências das escolhas
   await expect(dialogo.locator('.nqec-verdict')).toContainText('Ele é melhor nos quatro atributos.');
   await expect(dialogo.locator('.nqec-new')).toContainText('Amuleto do Rim Imortal');
   await expect(dialogo.locator('.nqec-new')).toContainText('Lendário');
+  await expect(dialogo.locator('.nqec-new .nq-equipment-effect')).toContainText('Revive');
+  await expect(dialogo.locator('.nqec-current .nq-equipment-effect')).toContainText('Dica do Oráculo');
   await expect(dialogo.locator('.nqec-comparison tbody tr')).toHaveCount(4);
   await expect(dialogo.locator('.nqec-comparison tbody tr').first()).toContainText('+2');
   await expect(page.getByRole('button', { name: 'Equipar novo: Amuleto do Rim Imortal; vender Orbe da Cistatina por 150 de ouro' })).toBeFocused();

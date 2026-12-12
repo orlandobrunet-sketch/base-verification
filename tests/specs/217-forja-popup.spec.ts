@@ -37,7 +37,7 @@ test('resultado abre em diálogo real sem deslocar as opções de forja',async({
   await expect(page.getByRole('button',{name:'Forjar item aleatório',exact:true})).toBeFocused();
   expect(await page.evaluate(()=>(0,eval)('state.gold'))).toBe(4700);
 });
-for(const [rarity,bg] of [['common','rgb(28, 37, 48)'],['uncommon','rgb(16, 44, 35)'],['rare','rgb(17, 40, 63)'],['epic','rgb(39, 25, 53)'],['legendary','rgb(53, 41, 20)']]){
+for(const [rarity,bg] of [['common','rgb(28, 37, 48)'],['uncommon','rgb(16, 44, 35)'],['rare','rgb(17, 40, 63)'],['epic','rgb(39, 25, 53)'],['legendary','rgb(53, 41, 20)'],['mythic','rgb(55, 30, 48)']]){
   test(`card ${rarity} usa fundo da raridade e preserva o item realmente equipado`,async({page})=>{
     const item=await openForge(page,rarity);await page.getByRole('button',{name:'Forjar item aleatório',exact:true}).click();
     const card=page.locator('#forjaResultDialog .nq-forja-item-final');await expect(card).toHaveAttribute('data-rarity',rarity);
@@ -75,6 +75,48 @@ test('manter o equipamento exibe a peça original e identifica a venda da nova',
   await expect(dialog.getByRole('heading',{level:3})).toHaveText('Equipamento anterior');
   await expect(dialog.locator('.nq-forja-venda')).toContainText(item.name+' vendido');
   await expect(dialog.locator('.nq-forja-recibo dt')).toHaveText(['Custo da forja','Venda','Saldo final']);
+});
+
+test('a comparação alinha valores, identifica efeitos usados e não consome a escolha', async ({page}) => {
+  await openForge(page, 'legendary');
+  await page.evaluate(() => {
+    (0, eval)(`
+      state.equipment.helmet = {...items.helmet.find(i => i.n === 'Máscara N95')};
+      state.legendaryAbilityUsed = {...state.legendaryAbilityUsed, 'Máscara N95': true};
+      rollItem = () => ({slot:'helmet',item:{...items.helmet.find(i => i.n === 'Elmo do Filtrador Supremo')}});
+    `);
+  });
+  await page.getByRole('button', {name:'Forjar item aleatório',exact:true}).click();
+  const dialog = page.locator('#forjaResultDialog');
+  const novo = dialog.locator('.nq-forja-item-novo');
+  const atual = dialog.locator('.nq-forja-item-atual');
+  await expect(dialog).toHaveAccessibleName('Você forjou Elmo do Filtrador Supremo. Equipar o novo item?');
+  await expect(novo.locator('.nq-equipment-effect')).toContainText('+25% de ouro por acerto');
+  await expect(atual.locator('.nq-equipment-effect')).toContainText('Já usado nesta jornada');
+  const paid = () => page.evaluate(() => (0,eval)('JSON.stringify([state.equipment,state.forjaPending,state.gold,state.legendaryAbilityUsed])'));
+  const before = await paid();
+  const rows = dialog.locator('.nq-forja-balanco tbody tr');
+  await expect(rows).toHaveCount(4);
+  const deltas = await page.evaluate(() => (0,eval)(`['atk','def','kno','luck'].map(k => {
+    const p = state.forjaPending;
+    return p.novo[k] - p.atual[k];
+  })`) as number[]);
+  await expect(rows.locator('td:last-child span')).toHaveText(deltas.map(n => (n>0?'+':'')+n));
+  for (const [width,height] of [[390,844],[320,568]]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => document.fonts.ready);
+    const left = (await novo.boundingBox())!, right = (await atual.boundingBox())!;
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+    expect(Math.abs(left.y - right.y)).toBeLessThan(1);
+    await expect(dialog.locator('[data-arg="substituir"]')).toBeInViewport({ratio:1});
+    await expect(dialog.locator('[data-arg="manter"]')).toBeInViewport({ratio:1});
+  }
+  await page.evaluate(() => {document.documentElement.style.fontSize='32px'});
+  expect(await dialog.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await paid()).toEqual(before);
+  await dialog.locator('[data-arg="manter"]').click();
+  await expect(dialog.locator('.nq-forja-estado span')).toHaveText('Mantido');
+  await expect(dialog.locator('.nq-equipment-effect')).toContainText('Já usado nesta jornada');
 });
 
 test('compra com saldo exato fecha sem perder foco nem estilos de rolagem',async({page})=>{
