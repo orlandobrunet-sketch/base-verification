@@ -91,5 +91,30 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
   await expect(outcome).toHaveText('Correto');
   await expect(next).toHaveAccessibleDescription('Correto');
   await expect(next).toBeFocused();
+  await next.click();
+  await page.locator('#abNumInput').fill(String(acts[2].target));
+  await page.locator('[data-ab-num-submit]').click();
+  await next.click();
+  await expect(board).toHaveAttribute('data-ab-act-kind', 'cards');
+  const include = board.locator('[data-ab-include]');
+  if (isMobile) {
+    const fold = page.locator('.abx-context-fold summary');
+    await fold.click();
+    await expect(page.locator('.ab-context .ab-gas-grid')).toBeVisible();
+    await fold.click();
+  } else {
+    await expect(page.getByRole('tab', { name: 'Hipóteses', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'História', exact: true }).click();
+    await expect(page.locator('.ab-context .ab-narrative')).toBeVisible();
+    await page.getByRole('tab', { name: 'Exames', exact: true }).click();
+    const exams = await page.locator('.ab-context .ab-gas-grid').boundingBox();
+    const prompt = await board.locator('.ab-prompt').boundingBox();
+    expect(exams!.x + exams!.width).toBeLessThanOrEqual(prompt!.x);
+    await expect(include).toBeInViewport({ ratio: 1 });
+  }
+  await include.scrollIntoViewIfNeeded();
+  await expect(include).toBeInViewport({ ratio: 1 });
+  await include.click({ trial: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   expect(errors).toEqual([]);
 });

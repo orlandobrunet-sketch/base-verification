@@ -139,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.86',
+          release: 'nefroquest@17.87',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -203,8 +203,8 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=17.85">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.85">
-  <link rel="stylesheet" href="styles/lumen/game.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.87">
+  <link rel="stylesheet" href="styles/lumen/game.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=17.84">
@@ -213,7 +213,7 @@
   <link rel="stylesheet" href="styles/lumen/header.css?v=15.91">
   <link rel="stylesheet" href="styles/lumen/modes.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/exam.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/equipment.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/equipment.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/boss.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/cinemalayout.css?v=16.43">
   <link rel="stylesheet" href="styles/lumen/cinemaboss.css?v=16.43">
@@ -223,14 +223,14 @@
   <link rel="stylesheet" href="styles/lumen/cinemamotion.css?v=16.42">
   <link rel="stylesheet" href="styles/lumen/bossfinishing.css?v=17.17">
   <link rel="stylesheet" href="styles/lumen/ritual.css?v=17.24">
-  <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.55">
+  <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/oracle.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/chamber-desktop.css?v=17.69">
-  <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.69">
+  <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/chamber-expansion.css?v=17.85">
-  <link rel="stylesheet" href="styles/lumen/chamber-flashcards.css?v=17.85">
-  <link rel="stylesheet" href="styles/lumen/chamber-entrance.css?v=17.65">
+  <link rel="stylesheet" href="styles/lumen/chamber-flashcards.css?v=17.87">
+  <link rel="stylesheet" href="styles/lumen/chamber-entrance.css?v=17.87">
   <script>
     // Version beacon - one policy for every public label; technical release remains monotonic.
     (function() {
@@ -1015,7 +1015,7 @@
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">Ácido-base · 20 casos</p>
                   <h3>Câmara do Equilíbrio</h3>
-                  <p>Leia gasometrias, calcule compensações e descubra o distúrbio escondido, sem cronômetro.</p>
+                  <p>Interprete a gasometria e investigue cada caso sem cronômetro.</p>
                   <button type="button" class="nql-showcase__cta" data-action="showAcidBaseMinigame">Entrar na Câmara</button>
                 </div>
               </article>
@@ -1024,7 +1024,7 @@
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">Reflexo clínico</p>
                   <h3>Julgamento Rápido</h3>
-                  <p>Afirmações em sequência veloz: verdadeiro ou falso? Bata o seu recorde.</p>
+                  <p>Verdadeiro ou falso? Decida rápido e bata seu recorde.</p>
                   <button type="button" class="nql-showcase__cta" data-action="showStandaloneMinigame">Começar desafio</button>
                 </div>
               </article>
@@ -1033,7 +1033,7 @@
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">Treino de prova</p>
                   <h3>Prova Simulada</h3>
-                  <p>Escolha quantas questões e o tempo total. Ao final, veja o desempenho por tema.</p>
+                  <p>Defina o tempo e o número de questões. Veja o resultado por tema.</p>
                   <button type="button" class="nql-showcase__cta" data-action="startExamMode">Montar prova</button>
                 </div>
               </article>
@@ -1042,7 +1042,7 @@
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">Estudo dirigido</p>
                   <h3>Ponto Fraco</h3>
-                  <p>Questões dos temas em que você mais erra, para transformar lacuna em domínio.</p>
+                  <p>Pratique os temas em que você mais erra.</p>
                   <button type="button" class="nql-showcase__cta" data-action="startWeakPointStudy">Treinar meu ponto fraco</button>
                 </div>
               </article>
@@ -1051,7 +1051,7 @@
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">No seu ritmo</p>
                   <h3>Modo de Estudo</h3>
-                  <p>Escolha um tema e estude com explicação e referência a cada questão.</p>
+                  <p>Estude por tema com explicações e referências.</p>
                   <button type="button" class="nql-showcase__cta" data-action="showTopicSelector">Escolher tema</button>
                 </div>
               </article>
@@ -2026,16 +2026,16 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.86"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.87"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
   <script defer src="js/utils.js?v=17.68"></script>
   <script defer src="js/audio.js?v=17.85"></script>
-  <script defer src="js/leaderboard.js?v=17.55"></script>
+  <script defer src="js/leaderboard.js?v=17.87"></script>
   <script defer src="js/study-mode.js?v=17.85"></script>
-  <script defer src="js/game.js?v=17.86"></script>
+  <script defer src="js/game.js?v=17.87"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.83"></script>
   <script defer src="js/auth.js?v=17.65"></script>
@@ -2053,27 +2053,27 @@
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
   <script defer src="js/admin.js?v=17.43"></script>
-  <script defer src="js/minigame.js?v=17.47"></script>
+  <script defer src="js/minigame.js?v=17.87"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-victory-epilogue.js?v=17.64"></script>
   <script defer src="js/cinema-victory-bridge.js?v=17.21"></script>
   <script defer src="js/chamber-art.js?v=17.64"></script>
   <script defer src="js/chamber-expansion.js?v=17.64"></script>
-  <script defer src="js/chamber-workspace.js?v=17.64"></script>
+  <script defer src="js/chamber-workspace.js?v=17.87"></script>
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.85"></script>
+  <script defer src="js/minigame-acidbase.js?v=17.87"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
   <script defer src="js/cinema-entry-bridge.js?v=16.91"></script>
   <script defer src="js/achievements.js?v=17.34"></script>
   <script defer src="js/changelog.js?v=17.15"></script>
-  <script defer src="js/equipment-preview.js?v=16.62"></script>
+  <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=17.15"></script>
-  <script defer src="js/dashboard.js?v=17.85"></script>
+  <script defer src="js/dashboard.js?v=17.87"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

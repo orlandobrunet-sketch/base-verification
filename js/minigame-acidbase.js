@@ -37,7 +37,7 @@
     p.grimoireUses = p.grimoireUses || {};
     p.grimoireUses[caseId] = (p.grimoireUses[caseId] || 0) + (grimoireUses || 0);
     if (!_saveProgress(p, binding)) return false;
-    // Aciona a conquista "Alquimista Renal" (zerar os 6 casos), se elegível.
+    // A regra de Alquimista Renal pertence ao sistema de conquistas.
     try { if (typeof checkAchievements === 'function') checkAchievements(); } catch {}
     // Sincroniza imediatamente o caso concluído para a nuvem
     try {
@@ -86,12 +86,6 @@
   function _buildCardsAct({ prompt, instruction, cards, grimoire }){
     return { kind: 'cards', prompt, instruction, cards: _shuffle(cards), grimoire };
   }
-  // Falas do Arquivista e narrativas do ato (genéricas a todos os casos).
-  const _DDX_NARRATIVE_PRE = 'O diagnóstico principal foi aceito. Mas a Câmara exige domínio do padrão, não apenas do caso. O Arquivista espalha cartas lacradas sobre a mesa — algumas pertencem ao mesmo distúrbio ácido-base, outras são armadilhas. Os mecanismos só serão revelados após o julgamento.';
-  const _DDX_NARRATIVE_POST = 'O Arquivista abre os selos. As cartas verdadeiras brilham; as armadilhas revelam seu engano fisiológico.';
-  const _DDX_ARQUIVISTA_PRE = 'Não basta nomear o distúrbio. É preciso reconhecer seus imitadores.';
-  const _DDX_ARQUIVISTA_PERFECT = 'Você não decorou: reconheceu o mecanismo.';
-  const _DDX_ARQUIVISTA_PARTIAL = 'A armadilha mais comum é confundir qualquer bicarbonato baixo com acidose de ânion gap alto.';
 
   // ── Grimório: a fisiologia por trás de cada fórmula ─────────────────────
   // Complementa a regra de bolso com o mecanismo, sem revelar a resposta do ato.
@@ -2273,10 +2267,12 @@
     const nextCase = CASES.find(c => !completed.has(c.id) && _isPlayable(c, completed));
     // Coordinates are percentages of the tabletop. The same stations follow
     // a shorter, winding itinerary when the atlas is held vertically.
-    const landscape = [[5,60],[10,40],[17,38],[23,56],[29,73],[37,77],[43,64],[46,43],[52,28],[59,26],
-      [65,36],[67,55],[61,72],[67,83],[75,75],[78,52],[81,33],[86,21],[92,34],[94,57],[96,88]];
-    const portrait = [[10,17],[27,10],[45,16],[67,12],[88,20],[86,36],[68,32],[49,38],[31,29],[12,36],
-      [11,53],[28,59],[46,49],[64,56],[85,50],[89,68],[72,77],[53,66],[32,75],[12,73],[22,93]];
+    // Nos trechos quase verticais, reserve pelo menos 30% dos 150px de altura
+    // mínima para que os alvos de toque de 44px não se interceptem.
+    const landscape = [[5,60],[11,40],[17,38],[23,56],[29,73],[35,77],[41,68],[45,37],[51,24],[57,23],
+      [63,24],[67,54],[60,72],[67,84],[74,80],[77,50],[81,20],[87,14],[93,24],[94,56],[96,88]];
+    const portrait = [[11,11],[30,9],[49,11],[68,9],[89,11],[89,31],[69,29],[49,31],[30,29],[11,31],
+      [11,51],[30,49],[49,51],[68,49],[89,51],[89,71],[69,69],[49,71],[30,69],[11,71],[22,90]];
     const itinerary = points => {
       let path = `M ${points[0].join(' ')}`;
       for (let i = 1; i < points.length; i++) {
@@ -2388,7 +2384,7 @@
             </div>
             <nav class="ab-campaign-map" aria-label="Mapa dos casos">
               <div class="ab-atlas-key">
-                <h2>Mapa dos casos</h2>
+                <h2>Jornada para a Câmara do Equilíbrio</h2>
                 <ul aria-label="Legenda dos casos">${mapKey}</ul>
               </div>
               <div class="ab-atlas-land">
@@ -2618,6 +2614,157 @@
     window.NQChamberWorkspace?.mount(overlay);
   }
 
+  // One decision at a time. Persist the cursor separately from the scored selection.
+  function _councilHTML(act, result) {
+    const reviewed = result?.confirmed;
+    const selected = new Set(result?.selectedIds);
+    const misses = reviewed && act.cards.filter(c => selected.has(c.id) !== c.correct).length;
+    return `<section class="ab-council" aria-label="Diagnóstico diferencial">
+      <div class="ab-council-head">
+        <strong ${reviewed ? 'id="abFeedbackOutcome"' : ''}>${reviewed
+          ? (misses ? misses + ' a rever' : 'Todas as decisões corretas')
+          : 'Decida uma por vez'}</strong>
+        <span class="ab-council-count" role="status" aria-live="polite" aria-atomic="true"></span>
+      </div>
+      <nav class="ab-council-steps" aria-label="Hipóteses do Conselho">
+        ${act.cards.map((_, i) => `<button type="button" data-ab-hypothesis="${i}">${i+1}</button>`).join('')}
+      </nav>
+      <article class="ab-hypothesis" tabindex="-1" ${reviewed ? 'aria-describedby="abVerdict abFeedbackOutcome"' : ''} aria-labelledby="abHypothesisTitle"></article>
+      ${reviewed ? `<div class="ab-council-turn">
+          <button type="button" data-ab-prev>← Anterior</button>
+          <button type="button" data-ab-forward>Próxima hipótese →</button>
+        </div>
+        <div data-ab-case-physiology></div>
+        <details class="ab-council-report"><summary>Resumo das decisões</summary>${_cardsFeedback(act, result).html}</details>`
+        : `<div class="ab-council-decide">
+          <button type="button" data-ab-exclude>Descartar</button>
+          <button type="button" data-ab-include>Incluir</button>
+        </div>
+        <div class="ab-council-check">
+          <button type="button" data-ab-cards-clear>Recomeçar seleção</button>
+          <button type="button" class="ab-btn-primary" data-ab-cards-submit hidden>Conferir Conselho</button>
+          <small>${act.instruction || ''}</small>
+        </div>`}
+    </section>`;
+  }
+
+  function _mountCouncil(card, overlay, kase, sess) {
+    const index = sess.actIdx;
+    const act = kase.acts[index];
+    const result = sess.cardResults[index];
+    const sel = sess.cardSel[index];
+    const deck = card.querySelector('.ab-council');
+    const sheet = deck.querySelector('.ab-hypothesis');
+    const count = deck.querySelector('.ab-council-count');
+    const steps = [...deck.querySelectorAll('[data-ab-hypothesis]')];
+    const submit = deck.querySelector('[data-ab-cards-submit]');
+    const reviewed = !!result?.confirmed;
+    const states = sess.council ||= {};
+    const state = states[index] ||= { cursor: 0, decided: new Set() };
+    const missed = c => sel.has(c.id) !== c.correct;
+    const isCurrent = () => _abCurrent(overlay) && deck.isConnected && sess.actIdx === index;
+
+    function show(i, focus = false) {
+      if (!isCurrent() || !act.cards[i]) return;
+      state.cursor = i;
+      if (reviewed) state.reviewIndex = i;
+      const c = act.cards[i];
+      const done = state.decided.size === steps.length;
+      steps.forEach((button, n) => {
+        const {id} = act.cards[n];
+        const status = reviewed ? (missed(act.cards[n]) ? 'rever' : 'acerto')
+          : !state.decided.has(id) ? 'pendente' : sel.has(id) ? 'incluída' : 'descartada';
+        button.dataset.decision = status;
+        button.setAttribute('aria-label', `Hipótese ${n + 1}, ${status}`);
+        if (n === i) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+      count.textContent = reviewed ? `Hipótese ${i+1} de ${steps.length}` :
+        `${state.decided.size} de ${steps.length} avaliadas · ${sel.size} ${sel.size === 1 ? 'incluída' : 'incluídas'}`;
+      sheet.dataset.abCardId = c.id;
+      const heading = `<h3 id="abHypothesisTitle">${c.title}</h3>`;
+      const clues = `<dl><div><dt>Pista clínica</dt><dd>${c.pre.clinical}</dd></div>
+        <div><dt>Laboratório</dt><dd>${c.pre.lab}</dd></div></dl>`;
+      if (reviewed) {
+        const chosen = sel.has(c.id);
+        sheet.dataset.result = missed(c) ? 'review' : 'right';
+        const verdict = c.correct
+          ? (chosen ? 'Incluída corretamente' : 'Faltou incluir')
+          : (chosen ? 'Deveria ser descartada' : 'Descartada corretamente');
+        // Preserve the authored chain verbatim. Break only at explicit causal arrows.
+        const chain = c.reveal.mechanism.split(/\s*→\s*/);
+        sheet.innerHTML = `<span id="abVerdict" class="ab-verdict">${verdict}</span>${heading}
+          <p class="ab-council-why">${c.reveal.why}</p>
+          <h4>Como acontece</h4><ol class="ab-causal-chain">${chain.map(part => `<li>${part}</li>`).join('')}</ol>
+          <details><summary>Rever as pistas</summary>${clues}</details>`;
+        deck.querySelector('[data-ab-prev]').disabled = i === 0;
+        deck.querySelector('[data-ab-forward]').disabled = i === steps.length - 1;
+      } else {
+        sheet.innerHTML = heading + clues;
+        const decided = state.decided.has(c.id);
+        deck.querySelector('[data-ab-include]').setAttribute('aria-pressed', String(decided && sel.has(c.id)));
+        deck.querySelector('[data-ab-exclude]').setAttribute('aria-pressed', String(decided && !sel.has(c.id)));
+        deck.querySelector('[data-ab-cards-clear]').disabled = !state.decided.size;
+        submit.hidden = !done;
+        deck.querySelector('.ab-council-check small').hidden = done;
+      }
+      if (focus) {
+        sheet.focus({preventScroll: true});
+        const bounds = sheet.getBoundingClientRect();
+        const actions = deck.querySelector('.ab-council-decide, .ab-council-turn').getBoundingClientRect();
+        if (bounds.top < 0 || actions.bottom > innerHeight) {
+          sheet.scrollIntoView({block:'start', behavior:'instant'});
+        }
+      }
+    }
+
+    steps.forEach((button, i) => {
+      button.onclick = () => show(i, true);
+      button.onkeydown = event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const target = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:steps.length-1}[event.key];
+        if (!steps[target]) return;
+        event.preventDefault();
+        show(target);
+        steps[target].focus();
+      };
+    });
+    if (reviewed) {
+      state.reviewIndex ??= Math.max(0, act.cards.findIndex(missed));
+      const turn = delta => show(state.cursor + delta, true);
+      deck.querySelector('[data-ab-prev]').onclick = () => turn(-1);
+      deck.querySelector('[data-ab-forward]').onclick = () => turn(1);
+      window.NQChamberFlashcards?.mount(deck.querySelector('[data-ab-case-physiology]'), kase.id);
+      _appendNextBtn(card, overlay, kase, sess);
+      show(state.reviewIndex);
+    } else {
+      function decide(include) {
+        if (!isCurrent()) return;
+        const {id} = act.cards[state.cursor];
+        if (include) sel.add(id); else sel.delete(id);
+        state.decided.add(id);
+        for (let offset = 1; offset < steps.length; offset++) {
+          const next = (state.cursor + offset) % steps.length;
+          if (!state.decided.has(act.cards[next].id)) return show(next, true);
+        }
+        show(state.cursor);
+        submit.focus();
+      }
+      // The same buttons remain in place between hypotheses. A double click
+      // or a held Enter must not decide the next card or submit the result.
+      deck.querySelector('[data-ab-include]').onclick = e => { if (e.detail < 2) decide(true); };
+      deck.querySelector('[data-ab-exclude]').onclick = e => { if (e.detail < 2) decide(false); };
+      submit.onkeydown = e => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); };
+      deck.querySelector('[data-ab-cards-clear]').onclick = () => {
+        sel.clear(); state.decided.clear(); show(0, true);
+      };
+      submit.onclick = () => {
+        if (isCurrent() && state.decided.size === steps.length && !sess.cardResults[index]) _handleAnswerCards(overlay, kase, sess);
+      };
+      show(state.cursor);
+    }
+  }
+
   function _renderAct(overlay, kase, sess){
     if (!_abCurrent(overlay)) return;
     const act = kase.acts[sess.actIdx];
@@ -2669,62 +2816,14 @@
       // Estado persistido por actIdx (sobrevive a voltar/avançar pelos dots).
       sess.cardSel = sess.cardSel || {};
       sess.cardResults = sess.cardResults || {};
-      const sel = sess.cardSel[sess.actIdx] = sess.cardSel[sess.actIdx] || new Set();
-      const result = sess.cardResults[sess.actIdx];
-
-      if (result && result.confirmed) {
-        // ── Pós-confirmação: selos rompidos, mecanismos revelados ──────────
-        const selSet = new Set(result.selectedIds);
-        const cardsHtml = act.cards.map(c => {
-          const picked = selSet.has(c.id);
-          let status, badge;
-          if (c.correct && picked)       { status = 'correct';  badge = 'Correta'; }
-          else if (c.correct && !picked) { status = 'missed';   badge = 'Você esqueceu'; }
-          else if (!c.correct && picked) { status = 'wrong';    badge = 'Armadilha'; }
-          else                           { status = 'rejected'; badge = 'Rejeitada corretamente'; }
-          return `
-            <div class="ab-ddx-card revealed ${status}" aria-disabled="true">
-              <span class="ab-ddx-card-badge">${badge}</span>
-              <span class="ab-ddx-card-title">${c.title}</span>
-              <div class="ab-ddx-card-reveal">
-                <div class="ab-ddx-reveal-block"><span class="ab-ddx-reveal-label">Mecanismo</span>${c.reveal.mechanism}</div>
-                <div class="ab-ddx-reveal-block"><span class="ab-ddx-reveal-label">Por que importa</span>${c.reveal.why}</div>
-              </div>
-            </div>`;
-        }).join('');
-        bodyHTML = `
-          <div class="ab-ddx-judgment">
-            <p class="ab-ddx-narrative">${_DDX_NARRATIVE_POST}</p>
-            <p class="ab-ddx-arquivista">Arquivista: “${result.perfect ? _DDX_ARQUIVISTA_PERFECT : _DDX_ARQUIVISTA_PARTIAL}”</p>
-          </div>
-          <div class="ab-ddx-table ab-ddx-table--revealed">${cardsHtml}</div>`;
-      } else {
-        // ── Pré-confirmação: cartas lacradas, só pistas ────────────────────
-        const cardsHtml = act.cards.map(c => {
-          const isSel = sel.has(c.id);
-          return `
-            <button type="button" class="ab-ddx-card${isSel?' selected':''}" data-ab-card-id="${c.id}" aria-pressed="${isSel?'true':'false'}">
-              <span class="ab-ddx-card-check" aria-hidden="true">✓</span>
-              <span class="ab-ddx-card-title">${c.title}</span>
-              <div class="ab-ddx-card-pre">
-                <div class="ab-ddx-clue"><span class="ab-ddx-clue-label">Pista clínica</span>${c.pre.clinical}</div>
-                <div class="ab-ddx-clue"><span class="ab-ddx-clue-label">Pista laboratorial</span>${c.pre.lab}</div>
-              </div>
-            </button>`;
-        }).join('');
-        bodyHTML = `
-          <div class="ab-ddx-narrative">${_DDX_NARRATIVE_PRE}</div>
-          <p class="ab-ddx-arquivista">Arquivista: “${_DDX_ARQUIVISTA_PRE}”</p>
-          ${act.instruction ? `<div class="ab-ddx-instruction">${act.instruction}</div>` : ''}
-          <div class="ab-ddx-table">${cardsHtml}</div>
-          <div class="ab-ddx-counter" role="status" aria-live="polite" aria-atomic="true">Selecionadas: <strong id="abDdxCount">${sel.size}</strong></div>
-          <div class="ab-ddx-actions">
-            <button type="button" class="ab-btn-secondary ab-ddx-clear" data-ab-cards-clear>Limpar seleção</button>
-            <button type="button" class="ab-btn-primary ab-ddx-submit" data-ab-cards-submit>Conferir Conselho</button>
-          </div>`;
-      }
+      sess.cardSel[sess.actIdx] ||= new Set();
+      bodyHTML = _councilHTML(act, sess.cardResults[sess.actIdx]);
     }
 
+    // O cabeçalho do ato já identifica o Conselho. Preserve o enunciado de cada caso.
+    const prompt = act.kind === 'cards'
+      ? act.prompt.replace('<strong>Ato IV — O Conselho dos Diagnósticos.</strong><br>', '')
+      : act.prompt;
     const grimoireBtn = act.grimoire
       ? `<button type="button" class="ab-grimoire-btn" data-ab-grimoire aria-expanded="false" aria-controls="abGrimoirePanel">📖 Consultar Grimório</button>`
       : '';
@@ -2738,7 +2837,7 @@
             <div class="ab-act-count"><strong>Ato ${sess.actIdx + 1} de ${kase.acts.length}</strong><span>${reviewing ? 'Revisão · ' : ''}${_ACT_KIND_LABELS[act.kind]}</span></div>
             <nav class="ab-progress" aria-label="Etapas do caso" data-ab-reached="${reached}"${reached > previousReach ? ' data-ab-advanced' : ''}>${progressSteps}</nav>
           </header>
-          <div class="ab-prompt">${act.prompt}</div>
+          <div class="ab-prompt">${prompt}</div>
           ${grimoireBtn}
           <div class="ab-grimoire-panel" id="abGrimoirePanel" hidden></div>
           ${bodyHTML}
@@ -2804,37 +2903,22 @@
         }, 30);
       }
     } else if (act.kind === 'cards') {
-      const result = sess.cardResults[sess.actIdx];
-      if (result && result.confirmed) {
-        // Já julgado: mostra o feedback global e libera o avanço.
-        const fb = _cardsFeedback(act, result);
-        _showFeedback(card, fb.ok, fb.html);
-        _appendNextBtn(card, overlay, kase, sess);
-      } else {
-        const sel = sess.cardSel[sess.actIdx];
-        const countEl = card.querySelector('#abDdxCount');
-        card.querySelectorAll('[data-ab-card-id]').forEach(b => {
-          b.onclick = () => {
-            const id = b.getAttribute('data-ab-card-id');
-            const nowSel = !sel.has(id);
-            if (nowSel) sel.add(id); else sel.delete(id);
-            b.classList.toggle('selected', nowSel);
-            b.setAttribute('aria-pressed', nowSel ? 'true' : 'false');
-            if (countEl) countEl.textContent = sel.size;
-          };
-        });
-        card.querySelector('[data-ab-cards-clear]').onclick = () => {
-          sel.clear();
-          card.querySelectorAll('[data-ab-card-id]').forEach(b => {
-            b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false');
-          });
-          if (countEl) countEl.textContent = 0;
-        };
-        card.querySelector('[data-ab-cards-submit]').onclick = () => _handleAnswerCards(overlay, kase, sess);
-      }
+      _mountCouncil(card, overlay, kase, sess);
     }
     window.NQChamberWorkspace?.mount(overlay);
-    if (!(act.kind === 'num' && !actRes)) _abFocar(card, '.ab-prompt');
+    if (act.kind === 'cards' && sess.cardResults[sess.actIdx]) _abFocar(card, '.ab-hypothesis');
+    else if (!(act.kind === 'num' && !actRes)) {
+      _abFocar(card, '.ab-prompt');
+      if (act.kind === 'cards') {
+        // Em celulares curtos, mantenha o enunciado e a primeira decisão juntos
+        // sempre que couberem. A história e os exames continuam logo acima.
+        const actions = card.querySelector('.ab-council-decide');
+        const promptEl = card.querySelector('.ab-prompt');
+        if (actions && actions.getBoundingClientRect().bottom > innerHeight) {
+          promptEl.scrollIntoView({block:'start', behavior:'instant'});
+        }
+      }
+    }
   }
 
   // Constrói o feedback (reutilizado na 1ª resposta e ao revisitar pelos dots).
@@ -3058,6 +3142,33 @@
     title.after(fragment);
   }
 
+  function _abHasMastery(){
+    const badges = typeof getUnlockedAchievements === 'function' && getUnlockedAchievements();
+    return Array.isArray(badges) && badges.includes('acid_base_master');
+  }
+
+  function _abVictoryHTML(earned){
+    // Cada estrela do aro representa um caso do catálogo. A conquista é
+    // apenas exibida aqui, nunca gravada nem concedida pelo encerramento.
+    const stars = CASES.map((_, i) => `<path transform="rotate(${360 * i / CASES.length} 150 150)" d="M150 3l4 8-4 8-4-8Z"/>`).join('');
+    return `<section class="ab-victory" aria-labelledby="abVictoryTitle">
+      <div class="ab-victory-emblem" aria-hidden="true">
+        ${earned ? '<img src="assets/achievements/alquimia.webp" alt="" width="512" height="512">' : `<span>${CASES.length}/${CASES.length}</span>`}
+        <svg viewBox="0 0 300 300" focusable="false">
+          <circle cx="150" cy="150" r="139" fill="none" stroke="currentColor" stroke-width=".6"/>
+          <circle cx="150" cy="150" r="130" fill="none" stroke="currentColor" stroke-dasharray="1 5.8" stroke-width="3"/>
+          <g fill="currentColor">${stars}</g>
+        </svg>
+      </div>
+      <div class="ab-victory-copy">
+        <p class="ab-victory-kicker">Vitória na Câmara do Equilíbrio</p>
+        <h2 id="abVictoryTitle" aria-describedby="abVictoryStatus">${earned ? 'Alquimista Renal' : 'Equilíbrio restaurado'}</h2>
+        <p id="abVictoryStatus">${earned ? 'Conquista desbloqueada' : 'Percurso concluído'} · ${CASES.length}/${CASES.length} casos</p>
+        <button type="button" class="ab-btn-primary" data-ab-sanctuary>Ir ao Santuário</button>
+      </div>
+    </section>`;
+  }
+
   async function _renderSummary(overlay, kase, sess){
     if (sess.loadingSummary) return;
     // A late response belongs to this view, never to a revisited act or another case.
@@ -3066,11 +3177,13 @@
     // A conclusão é gravada no clique explícito, antes de esperar pelas fontes:
     // sair durante o carregamento não pode desfazer o caso já resolvido.
     if (!sess.completionStored) {
+      const previous = _loadProgress(overlay._abBinding).completed;
       if (!_markCompleted(kase.id, sess.grimoireUses, overlay._abBinding)) {
         if (typeof _toast === 'function') _toast('Não foi possível salvar este caso. Tente concluir novamente.', 'warning');
         return;
       }
       sess.completionStored = true;
+      sess.newCaseCompleted = !Array.isArray(previous) || !previous.includes(kase.id);
       window.playSound?.('levelup');
     }
     if (typeof refsDB !== 'object' && typeof window.carregarDadosGrimorio === 'function') {
@@ -3103,6 +3216,8 @@
     const completed = new Set(_loadProgress(overlay._abBinding).completed || []);
     const allCompleted = CASES.every(meta => completed.has(meta.id));
     // Com os 20 casos concluídos, em qualquer ordem, o destino é o Santuário.
+    const victory = allCompleted && sess.newCaseCompleted && !sess.showSourcesOnSummary;
+    const earned = allCompleted && _abHasMastery();
     const canContinue = !allCompleted && !!nextCase && completed.has(kase.id) && _isPlayable(nextCase, completed);
     // Didactic notes remain distinct from traceable clinical sources.
     const refs = (kase.acts || []).filter(a => a.grimoire).map(a => a.grimoire);
@@ -3118,6 +3233,7 @@
     _abRenderCard(card, `
       ${_abHeaderHTML()}
       <div class="ab-scroll ab-result">
+        ${victory ? _abVictoryHTML(earned) : ''}
         ${_contextHeaderHTML(kase)}
         <div class="ab-body ab-summary-view">
           <header class="ab-result-heading">
@@ -3125,6 +3241,7 @@
             <h3 class="ab-summary-title">${flawless ? 'Diagnóstico Impecável' : 'Caso concluído'}</h3>
           </header>
           <div class="ab-summary-text">${kase.summary}</div>
+          ${!victory && earned ? '<p class="ab-mastery">Alquimista Renal · Conquista obtida</p>' : ''}
           <div class="ab-summary-stats">
             <div><span>Erros</span><strong>${sess.wrongAttempts}</strong></div>
             <div><span>Grimório</span><strong>${sess.grimoireUses}×</strong></div>
@@ -3136,7 +3253,7 @@
               <span id="abResultNextLabel" class="ab-result-next-label">Próximo caso — ${nextCase.character}</span>
               <span id="abResultNextTitle" class="ab-result-next-title">${nextCase.title}</span>
             </button>` : ''}
-            ${allCompleted ? '<button type="button" class="ab-btn-primary" data-ab-sanctuary>Ir ao Santuário</button>' : ''}
+            ${allCompleted && !victory ? '<button type="button" class="ab-btn-primary" data-ab-sanctuary>Ir ao Santuário</button>' : ''}
             <button type="button" class="${canContinue || allCompleted ? 'ab-btn-secondary' : 'ab-btn-primary'}" data-ab-back>${allCompleted ? 'Ver percurso concluído' : '← Voltar à Câmara'}</button>
             <button type="button" class="ab-btn-secondary" data-ab-replay>↻ Jogar novamente (novos valores)</button>
           </div>
@@ -3169,7 +3286,7 @@
     window.NQChamberWorkspace?.mount(overlay);
     // O layout recolhe os exames em telas pequenas. Só então a posição
     // do título corresponde à que o jogador verá ao concluir o caso.
-    _abFocar(card, '.ab-summary-title');
+    _abFocar(card, victory ? '#abVictoryTitle' : '.ab-summary-title');
     if (sess.showSourcesOnSummary) {
       card.querySelectorAll('.nql-summary-nav [role=tab]')[1]?.click();
       const firstSource = card.querySelector('[data-ab-source-id] a, [data-ab-sources-retry]');

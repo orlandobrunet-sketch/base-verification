@@ -292,3 +292,136 @@
 }
 @keyframes ab-trace-engraving { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
 @keyframes ab-engraving-breath { 50% { transform: scale(1.055, 1.045); } }
+
+/* Desfecho da campanha. A balança é a arte da conquista do jogador.
+   A revisão e as fontes continuam no fluxo natural logo abaixo do pórtico. */
+.ab-victory {
+  grid-column: 1 / -1;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 18px clamp(12px, 3vw, 32px);
+  border-block: 1px solid #d3ae6685;
+  background:
+    radial-gradient(ellipse at 85% 0%, #c1813536, transparent 45%),
+    radial-gradient(ellipse at 8% 100%, #2f9fbe55, transparent 52%), #071322;
+  font-family: var(--nql-font-body, "Source Sans 3", sans-serif);
+}
+.ab-victory::before, .ab-victory::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ab-victory::before {
+  background: url("../../assets/scenes/chamber-sanctuary.webp") left 47% / 180% auto no-repeat;
+  opacity: .24;
+  mask-image: linear-gradient(90deg, #000, transparent 48% 60%, #000);
+}
+.ab-victory::after {
+  background:
+    radial-gradient(circle at 14% 61%, #9feffd 1px, transparent 2px) 0 0 / 107px 77px,
+    radial-gradient(circle at 76% 45%, #ffda8f 1px, transparent 2px) 0 0 / 149px 112px;
+  opacity: .5;
+  mask-image: linear-gradient(90deg, #000, transparent 43% 83%, #000);
+}
+.ab-victory-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #060e18 58%, #020814bb 63%, transparent 68%);
+  color: #f8d899;
+}
+.ab-victory-emblem svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 4px #f6b34c94);
+}
+.ab-victory-emblem img {
+  width: 78%;
+  height: auto;
+  mask-image: radial-gradient(circle, #000 65%, transparent 78%);
+}
+.ab-victory-emblem span { font: 600 1.5rem/1.1 var(--nql-font-display, Georgia, serif); }
+.ab-victory-emblem:has(img)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 28% 52%, #35e6ff94, transparent 20%),
+    radial-gradient(circle at 72% 52%, #ffb83487, transparent 20%);
+}
+.ab-victory-copy { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.ab-victory-copy .ab-victory-kicker {
+  margin: 0;
+  font: 600 .8125rem/1.4 var(--nql-font-body, sans-serif);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #aae8ec;
+}
+.ab-victory-copy #abVictoryTitle {
+  margin: 6px 0;
+  font: 700 clamp(2rem, 4vw, 3.75rem)/1.04 var(--nql-font-display, Alegreya, Georgia, serif);
+  letter-spacing: -.025em;
+  color: #fff1c8;
+  text-shadow: 0 0 26px #dfa25046;
+}
+#abVictoryTitle:focus-visible { outline: 2px solid #9ce8ed; outline-offset: 4px; }
+#abVictoryStatus, .ab-mastery { margin: 0; color: #f7d499; font-size: 1rem; line-height: 1.45; }
+.ab-victory-copy .ab-btn-primary {
+  min-height: 46px;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 10px 22px;
+  border-radius: 4px 18px 4px 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #251b0d;
+  background: linear-gradient(115deg,#ffebbc,#d8b16d);
+  box-shadow: inset 0 1px #fff3cb, 0 4px #594427, 0 4px 22px #ffbc5030;
+}
+.ab-victory-copy .ab-btn-primary:is(:focus-visible,:hover) { background: #ffedbc; }
+.acid-base-page:not(.nq-chamber-workspace) .ab-victory { margin-bottom: 16px; }
+.ab-result:has(.ab-victory) .ab-result-heading .ab-summary-title { font-size: 1.625rem; }
+.ab-result:has(.ab-victory) .ab-result-heading .abx-chapter-seal { width: 58px; }
+/* O anúncio do próprio título substitui apenas o aviso duplicado desta medalha. */
+body:has(.ab-victory img) #nqAchievementCelebrations .ach-notification:has(img[src$="/alquimia.webp"]) { display: none; }
+@media (max-width: 38rem) {
+  .ab-victory { grid-template-columns: minmax(0,1fr); gap: 7px; margin-inline: -12px; padding: 10px 8px 18px; text-align: center; }
+  .ab-victory::before { background-size: cover; mask-image: linear-gradient(#000,transparent 90%); }
+  .ab-victory-emblem { width: min(66%, 23svh, 200px); }
+  .ab-victory-copy #abVictoryTitle { font-size: clamp(1.25rem, 8.75vw, 2rem); }
+  .ab-victory-copy .ab-btn-primary { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-abx-motion-enabled="true"] .ab-victory-emblem svg { animation: ab-halo-arrival 1.7s cubic-bezier(.17,.84,.26,1) both; }
+  [data-abx-motion-enabled="true"] .ab-victory-emblem img { animation: ab-balance-arrival 1s cubic-bezier(.13,.7,.34,1) both; }
+  [data-abx-motion-enabled="true"] .ab-victory-emblem::after { animation: ab-alchemy 1.7s .15s ease-in-out 2; }
+  [data-abx-motion-enabled="true"] .ab-victory::after { animation: ab-victory-sparks 4.5s ease-out both; }
+}
+@keyframes ab-halo-arrival {
+  from { opacity: .2; transform: rotate(-90deg) scale(.68); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+@keyframes ab-balance-arrival {
+  from { opacity: .25; transform: translateY(10%) scale(.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ab-alchemy { 50% { opacity: .2; transform: scale(1.12); } }
+@keyframes ab-victory-sparks {
+  from { background-position: 0 60px, 0 90px; opacity: 0; }
+  40% { opacity: .95; }
+  to { background-position: 0 0, 0 0; opacity: .5; }
+}

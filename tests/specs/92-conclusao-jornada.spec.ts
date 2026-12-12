@@ -3,13 +3,14 @@ import { injectGameState } from '../helpers/game';
 import { medirContraste } from '../helpers/contraste';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
-async function abrir(page: Page) {
+async function abrir(page: Page, comTrofeu = false) {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await injectGameState(page, { gold: 0 });
   await page.waitForLoadState('load');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#forgeBtn:visible, .mdock-btn.forge-item:visible').first().focus();
+  if (comTrofeu) await page.evaluate(() => (0, eval)('saveUnlockedAchievements(["arqui_nefromante_slayer"])'));
   await page.evaluate(() => (0, eval)('state.score=25000;state.level=15;state.gold=800;state.correctTotal=100;state.gameCompleted=true;showGameCompletionModal();'));
   const card = page.getByRole('dialog', { name: 'Jornada concluída', exact: true });
   await expect(card).toBeVisible();
@@ -44,6 +45,41 @@ test('conclusão mostra arte e resultados reais; continuar preserva a jornada', 
   expect(saved.correctTotal).toBe(100);
   expect(saved.score).toBe(25000);
   await expect(page.locator('#forgeBtn:visible, .mdock-btn.forge-item:visible').first()).toBeFocused();
+});
+
+test('vitória com troféu mostra cena, resultados e ações juntos, mesmo em 320 × 568', async ({ page }) => {
+  const card = await abrir(page, true);
+  await expect(card.locator('.nqvictory-awarded strong')).toHaveText('Campeão da Nefrologia');
+  await expect.poll(() => card.locator('img').evaluateAll(imgs => imgs.length === 2 &&
+    imgs.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  for (const viewport of [{width:1280, height:720}, {width:390, height:844}, {width:320, height:568}]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(card.getByRole('button', { name: 'Continuar jogando' })).toBeFocused();
+    await expect(card.locator('.nqvictory-awarded img')).toBeInViewport({ratio: .99});
+    await expect(card.locator('.nqvictory-stats')).toBeInViewport({ratio: .99});
+    await expect(card.locator('.nqvictory-end')).toBeInViewport({ratio: .99});
+    expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+    expect(await card.getByRole('region').evaluate(el => Math.max(
+      el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth
+    ))).toBeLessThanOrEqual(1);
+  }
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect.poll(() => card.locator('.nqvictory-sparks g').first().evaluate(el => el.getAnimations().length)).toBeGreaterThan(0);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(() => card.evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
+});
+
+test('vitória em paisagem abre na cena e permite avançar até a última ação pelo teclado', async ({ page }) => {
+  await page.setViewportSize({width:740, height:360});
+  const card = await abrir(page, true);
+  await expect(card.getByRole('region')).toBeFocused();
+  expect(await card.evaluate(el => el.scrollTop)).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(card.getByRole('button', { name: 'Continuar jogando' })).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+  await expect(card.locator('.nqvictory-end')).toBeFocused();
+  await expect(card.locator('.nqvictory-end')).toBeInViewport();
 });
 
 test('encerrar remove celebração e deixa o envio da pontuação acessível', async ({ page }) => {

@@ -5,7 +5,7 @@
   if (!scope) return;
   const selector = '.slot-diablo[data-slot]';
   const rarityMeta = {
-    common: ['Comum', '#b7cadc'], rare: ['Raro', '#89c8d1'],
+    common: ['Comum', '#b7cadc'], uncommon: ['Incomum', '#8eddb4'], rare: ['Raro', '#89c8d1'],
     epic: ['Épico', '#bab2ed'], legendary: ['Lendário', '#f0dba8'], mythic: ['Mítico', '#edf2ff']
   };
   // Masters originais só são solicitados ao abrir a inspeção e quando a
@@ -101,19 +101,26 @@
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Fechar detalhes do equipamento');
   closeButton.hidden = true;
-  header.append(slotLabel, title, rarity, closeButton);
+  header.append(slotLabel, rarity, closeButton);
+  const stage = make('div', 'nqe-preview-stage');
   const art = make('div', 'nqe-preview-art');
+  stage.append(art);
   const stats = make('dl', 'nqe-preview-stats');
   const values = {};
   for (const [key, label] of [['atk', 'Ataque'], ['def', 'Defesa'], ['kno', 'Conhec.'], ['luck', 'Sorte']]) {
     const row = make('div', 'nqe-preview-stat');
+    row.dataset.stat = key;
     const value = make('dd', '', '0');
     values[key] = value;
     row.append(make('dt', '', label), value);
     stats.append(row);
   }
+  const effect = make('p', 'nqe-preview-effect');
+  const status = make('strong');
+  const benefit = make('span');
+  effect.append(status, benefit);
   const desc = make('p', 'nqe-preview-desc');
-  panel.append(header, art, stats, desc);
+  panel.append(header, stage, title, stats, effect, desc);
   document.body.append(panel);
 
   function slotFrom(target) {
@@ -308,7 +315,13 @@
     rarity.textContent = starter ? 'Inicial · sem bônus' : meta[0];
     panel.style.setProperty('--nqe-rarity', starter ? rarityMeta.common[1] : meta[1]);
     for (const key of Object.keys(values)) values[key].textContent = statValue(source, key, starter);
-    const description = source.getAttribute('data-item-desc') || '';
+    // Consulta ao abrir, mesmo se a habilidade foi usada desde a montagem do HUD.
+    const ability = !starter && typeof _dadosEfeitoEquipamento === 'function' && _dadosEfeitoEquipamento(title.textContent);
+    effect.hidden = !ability;
+    status.textContent = ability?.status || '';
+    benefit.textContent = ability?.efeito || '';
+    effect.classList.toggle('is-spent', !!ability?.usado);
+    const description = (ability ? source.getAttribute('data-item-lore') : null) ?? source.getAttribute('data-item-desc') ?? '';
     desc.textContent = starter
       ? 'Equipamento inicial da classe. Este slot ainda não tem bônus de um item forjado.'
       : (description.length > 330 ? description.slice(0, 327).trimEnd() + '…' : description);

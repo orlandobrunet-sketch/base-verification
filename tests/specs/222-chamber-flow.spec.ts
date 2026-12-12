@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {openChamberCase} from '../helpers/chamber';
+import {answerCouncil, openChamberCase} from '../helpers/chamber';
 import {chamberCatalog} from '../helpers/chamber-catalog';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -30,86 +30,110 @@ async function reachCards(page:Page){
 }
 async function intactWidth(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
 
-for(const width of[1159,1440])test(`all council cards remain comparable and selections survive context/reflow at ${width}`,async({page})=>{
-  await open(page,width,684);await reachCards(page);
-  const cards=page.locator('[data-ab-card-id]');await expect(cards).toHaveCount(council.cards.length);
-  await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(council.cards.length);
-  await expect(page.getByRole('navigation',{name:'Carta',exact:true})).toHaveCount(0);
-  const before=await cards.evaluateAll(ns=>ns.map(n=>({id:n.getAttribute('data-ab-card-id'),text:n.textContent})));
-  const progress=await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'));
-  await cards.first().click();await cards.last().click();await expect(page.locator('#abDdxCount')).toHaveText('2');
-  const details=page.locator('.nql-case-context');
-  const workspace=await page.locator('.nq-chamber-workspace').count();
-  if(workspace){
-    await details.locator('summary').click();await expect(details.locator('.ab-narrative')).toBeVisible();await expect(details.locator('.ab-gas-grid')).toBeVisible();
-    await details.locator('summary').click();await expect(details).not.toHaveAttribute('open');
-    await page.getByRole('tab',{name:'Orientações',exact:true}).click();await page.getByRole('tab',{name:'Cartas',exact:true}).click();
+for (const width of [1159,1440]) test(`uma hipótese por vez, escolhas preservadas em ${width}px e texto a 200%`, async ({page}) => {
+  await open(page,width,684); await reachCards(page);
+  const progress = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
+  const card = page.locator('[data-ab-card-id]');
+  const steps = page.locator('[data-ab-hypothesis]');
+  await expect(card).toHaveCount(1);
+  await expect(steps).toHaveCount(council.cards.length);
+  const first = await card.getAttribute('data-ab-card-id');
+  await page.locator('[data-ab-include]').click();
+  await expect(card).not.toHaveAttribute('data-ab-card-id',first!);
+  await steps.last().click(); await page.locator('[data-ab-include]').click();
+  await expect(page.locator('.ab-council-count')).toContainText('2 incluídas');
+  await page.locator('[data-ab-goto="2"]').click();
+  await page.locator('[data-ab-goto="3"]').click();
+  await page.setViewportSize({width:1280,height:760});
+  for (const size of [32,16]) {
+    await page.evaluate(size => document.documentElement.style.fontSize = size+'px',size);
+    await steps.first().click();
+    await expect(card).toHaveAttribute('data-ab-card-id',first!);
+    await expect(page.locator('[data-ab-include]')).toHaveAttribute('aria-pressed','true');
+    await steps.last().click();
+    await expect(page.locator('[data-ab-include]')).toHaveAttribute('aria-pressed','true');
+    await intactWidth(page);
   }
-  expect(await cards.evaluateAll(ns=>ns.map(n=>({id:n.getAttribute('data-ab-card-id'),text:n.textContent})))).toEqual(before);
-  await page.setViewportSize({width:1280,height:760});await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(council.cards.length);
-  await page.evaluate(()=>document.documentElement.style.fontSize='32px');await expect(page.locator('html')).toHaveCSS('font-size','32px');await expect(page.locator('#acidBaseOverlay')).not.toHaveClass(/nq-chamber-workspace/);await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(council.cards.length);await intactWidth(page);
-  await page.evaluate(()=>document.documentElement.style.fontSize='16px');await expect(page.locator('html')).toHaveCSS('font-size','16px');await expect(page.locator('#abDdxCount')).toHaveText('2');
-  if(workspace)await expect(page.locator('#acidBaseOverlay')).toHaveClass(/nq-chamber-workspace/);
-  expect(await cards.evaluateAll(ns=>ns.map(n=>({id:n.getAttribute('data-ab-card-id'),text:n.textContent})))).toEqual(before);
-  await expect(cards.first()).toHaveAttribute('aria-pressed','true');await expect(cards.last()).toHaveAttribute('aria-pressed','true');
-  await cards.last().scrollIntoViewIfNeeded();await expect(cards.last()).toBeInViewport();
-  await page.locator('[data-ab-cards-submit]').scrollIntoViewIfNeeded();await expect(page.locator('[data-ab-cards-submit]')).toBeInViewport({ratio:1});
-  expect(await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'))).toBe(progress);await intactWidth(page);
-  await page.locator('[data-ab-cards-submit]').click();await page.locator('.ab-next').click();
-  await page.locator('[data-ab-pick]').first().click();await page.locator('.ab-next').click();
+  await expect(page.locator('[data-ab-cards-submit]')).toBeHidden();
+  await expect(page.locator('.ab-causal-chain, [data-ab-case-physiology]')).toHaveCount(0);
+  for (let i = 1; i < council.cards.length - 1; i++) {
+    await steps.nth(i).click(); await page.locator('[data-ab-exclude]').click();
+  }
+  expect(await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'))).toBe(progress);
+  await expect(page.locator('[data-ab-cards-submit]')).toBeFocused();
+  await page.locator('[data-ab-cards-submit]').click(); await page.locator('.ab-next').click();
+  await page.locator('[data-ab-pick]').first().click(); await page.locator('.ab-next').click();
   await expect(page.locator('.ab-summary-stats strong').nth(1)).toHaveText('0×');
 });
 
-test('revealed council keeps all four outcomes and complete mechanisms in one collection',async({page})=>{
-  await open(page);await reachCards(page);
-  const correct=council.cards.filter((c:any)=>c.correct),wrong=council.cards.filter((c:any)=>!c.correct);
-  await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(council.cards.length);
-  for(const c of[correct[0],wrong[0]])await page.locator(`[data-ab-card-id="${c.id}"]`).click();
-  await page.locator('[data-ab-cards-submit]').click();const tab=page.getByRole('tab',{name:'Cartas',exact:true});if(await tab.isVisible())await tab.click();
-  await expect(page.locator('.ab-ddx-card.revealed:visible')).toHaveCount(council.cards.length);
-  for(const status of['correct','missed','wrong','rejected'])expect(await page.locator('.ab-ddx-card.'+status).count()).toBeGreaterThan(0);
-  await expect(page.locator('.ab-ddx-table .nql-reader-controls')).toHaveCount(0);
-  for(const c of council.cards){const card=page.locator('.ab-ddx-card.revealed').filter({has:page.locator('.ab-ddx-card-title',{hasText:c.title})});
-    const text=await page.evaluate(c=>{const decode=(html:string)=>{const e=document.createElement('div');e.innerHTML=html;return e.textContent||'';};return{mechanism:decode(c.reveal.mechanism),why:decode(c.reveal.why)};},c);
-    await expect(card.locator('.ab-ddx-reveal-block').nth(0)).toContainText(text.mechanism);
-    await expect(card.locator('.ab-ddx-reveal-block').nth(1)).toContainText(text.why);
-  }
-  for(const[font,width]of[[16,1159],[32,1159],[32,320]]){
+test('revisão abre no primeiro erro e mantém o mecanismo, pistas e motivo de cada decisão',async({page})=>{
+  await open(page); await reachCards(page);
+  const correct=council.cards.find((c:any)=>c.correct), wrong=council.cards.find((c:any)=>!c.correct);
+  await answerCouncil(page,[correct.id,wrong.id]);
+  const sheet = page.locator('[data-ab-card-id]');
+  await expect(sheet).toHaveAttribute('data-result','review');
+  await expect(sheet).toHaveAccessibleDescription(/Faltou incluir|Deveria ser descartada/);
+  await expect(sheet).toBeFocused();
+  const verdicts = new Set();
+  for (const width of [1159,390,320]) {
     await page.setViewportSize({width,height:740});
-    await page.evaluate(font=>document.documentElement.style.fontSize=font+'px',font);await expect(page.locator('html')).toHaveCSS('font-size',font+'px');
-    if(font===32)await expect(page.locator('#acidBaseOverlay')).not.toHaveClass(/nq-chamber-workspace/);
-    const overlaps=await page.locator('.ab-ddx-card.revealed').evaluateAll(nodes=>nodes.map(n=>({title:n.querySelector('.ab-ddx-card-title')!.textContent,badgeBottom:n.querySelector('.ab-ddx-card-badge')!.getBoundingClientRect().bottom,titleTop:n.querySelector('.ab-ddx-card-title')!.getBoundingClientRect().top})).filter(x=>x.badgeBottom>x.titleTop-4));
-    expect(overlaps,`badge/title spacing at ${font}px`).toEqual([]);
-    const escapes=await page.locator('.ab-ddx-card.revealed').evaluateAll(nodes=>nodes.flatMap(n=>{const box=n.getBoundingClientRect(),table=n.parentElement!.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(n);const textOutside=[...range.getClientRects()].filter(r=>r.width&&r.height&&(r.right>box.right-3||r.left<box.left+3));return box.right>table.right+1||box.left<table.left-1||textOutside.length?[{title:n.querySelector('.ab-ddx-card-title')!.textContent,cardWidth:box.width,tableWidth:table.width,textOutside:textOutside.length}]:[];}));
-    expect(escapes,`card/text boundaries at ${width}px and ${font}px font`).toEqual([]);
+    await page.evaluate(w=>document.documentElement.style.fontSize=w===320?'32px':'16px',width);
+    for (const step of await page.locator('[data-ab-hypothesis]').all()) {
+      await step.click();
+      const id = await sheet.getAttribute('data-ab-card-id');
+      const c = council.cards.find((item:any)=>item.id===id);
+      await expect(sheet.locator('h3')).toHaveText(c.title);
+      verdicts.add(await sheet.locator('.ab-verdict').textContent());
+      const mechanism = await sheet.locator('li').allTextContents();
+      expect(mechanism.join('→')).toEqual(c.reveal.mechanism.replace(/\s*→\s*/g,'→'));
+      await expect(sheet.locator('.ab-council-why')).toHaveText(c.reveal.why);
+      expect(await sheet.evaluate(n=>n.scrollWidth <= n.clientWidth+1 && n.querySelector('.ab-verdict')!.getBoundingClientRect().bottom <= n.querySelector('h3')!.getBoundingClientRect().top + 1)).toBe(true);
+    }
+    await intactWidth(page);
   }
-  await page.locator('.ab-ddx-card.revealed').last().scrollIntoViewIfNeeded();await expect(page.locator('.ab-ddx-card.revealed').last()).toBeInViewport();
-  await page.locator('.ab-next').scrollIntoViewIfNeeded();await expect(page.locator('.ab-next')).toBeInViewport({ratio:1});await intactWidth(page);
+  expect(verdicts.size).toBe(4);
+  await sheet.locator('summary').click();await expect(sheet.locator('dl')).toBeVisible();
+  await page.locator('[data-ab-case-physiology] summary').click();
+  await page.locator('[data-ab-case-physiology] .nqfc-reveal').click();
+  await expect(page.locator('[data-ab-case-physiology] .nqfc-prose')).toBeVisible();
+  await intactWidth(page);
 });
 
-test('keyboard reaches context, every card and confirmation with accessible comparisons',async({page},info)=>{
+test('teclado, foco e anúncio das decisões antes e depois do julgamento',async({page},info)=>{
   await open(page);await reachCards(page);
   const audit=async(label:string)=>{const a=await new AxeBuilder({page}).include('#acidBaseOverlay').analyze();await info.attach('axe-'+label,{body:JSON.stringify(a.violations,null,2),contentType:'application/json'});expect(a.violations.filter(v=>v.impact==='serious'||v.impact==='critical')).toEqual([]);};
-  const details=page.locator('.nql-case-context');if(await details.count()){
-    const summary=details.locator('summary');await summary.focus();await page.keyboard.press('Enter');await expect(details).toHaveAttribute('open','');await expect(details.locator('.ab-narrative')).toBeVisible();
-    await page.keyboard.press('Space');await expect(details).not.toHaveAttribute('open');await expect(summary).toBeFocused();await expect(summary).toBeInViewport({ratio:1});
+  await audit('cards');
+  const steps=page.locator('[data-ab-hypothesis]');
+  await steps.first().focus();await page.keyboard.press('End');await expect(steps.last()).toBeFocused();
+  await page.keyboard.press('Home');await expect(steps.first()).toBeFocused();
+  await expect(page.locator('.ab-council-count')).toHaveAttribute('role','status');
+  await expect(page.locator('.ab-council-count')).toHaveAttribute('aria-live','polite');
+  for(let i=0;i<council.cards.length;i++){
+    await page.locator('[data-ab-exclude]').focus();await page.keyboard.press('Space');
+    await expect(steps.nth(i)).toHaveAttribute('data-decision','descartada');
   }
-  await audit('cards');const cards=page.locator('[data-ab-card-id]');await cards.first().focus();await page.keyboard.press('Space');await expect(cards.first()).toHaveAttribute('aria-pressed','true');
-  for(let i=1;i<await cards.count();i++){await page.keyboard.press('Tab');await expect(cards.nth(i)).toBeFocused();await expect(cards.nth(i)).toBeInViewport();}
-  await page.keyboard.press('Tab');await expect(page.locator('[data-ab-cards-clear]')).toBeFocused();await page.keyboard.press('Tab');await expect(page.locator('[data-ab-cards-submit]')).toBeFocused();await expect(page.locator('[data-ab-cards-submit]')).toBeInViewport({ratio:1});
-  await page.keyboard.press('Enter');await expect(page.locator('.ab-next')).toBeFocused();await expect(page.locator('.ab-next')).toBeInViewport({ratio:1});await audit('commentary');
-  const tab=page.getByRole('tab',{name:'Cartas',exact:true});if(await tab.isVisible())await tab.click();await audit('revealed');await intactWidth(page);
+  await expect(page.locator('[data-ab-cards-submit]')).toBeFocused();
+  await page.keyboard.press('Enter'); await expect(page.locator('.ab-hypothesis')).toBeFocused();
+  await audit('review');
+  await page.locator('[data-ab-forward]').focus();await page.keyboard.press('Enter');
+  await expect(page.locator('.ab-hypothesis')).toBeFocused();
+  await page.locator('.ab-next').press('Enter'); await expect(page.locator('.ab-council')).toHaveCount(0);
 });
 
-test('council permits zero, one and all selections, clearing without a hidden minimum',async({page})=>{
-  await open(page);await reachCards(page);const cards=page.locator('[data-ab-card-id]');
-  await expect(page.locator('[data-ab-card-id]:visible')).toHaveCount(council.cards.length);
-  await expect(page.locator('.ab-ddx-counter')).toHaveAttribute('role','status');await expect(page.locator('.ab-ddx-counter')).toHaveAttribute('aria-live','polite');await expect(page.locator('.ab-ddx-counter')).toHaveAttribute('aria-atomic','true');
-  await expect(page.locator('#abDdxCount')).toHaveText('0');await cards.first().click();await expect(page.locator('#abDdxCount')).toHaveText('1');
-  await cards.first().click();await expect(page.locator('#abDdxCount')).toHaveText('0');
-  for(const card of await cards.all())await card.click();await expect(page.locator('#abDdxCount')).toHaveText(String(council.cards.length));
-  await page.locator('[data-ab-cards-clear]').click();await expect(page.locator('#abDdxCount')).toHaveText('0');
-  await expect(page.locator('[data-ab-cards-submit]')).toBeEnabled();await page.locator('[data-ab-cards-submit]').click();await expect(page.locator('.ab-next')).toBeVisible();
+test('trocar decisões e limpar não revela o gabarito nem confirma antes do fim',async({page})=>{
+  await open(page);await reachCards(page);
+  const total=council.cards.length, report=page.locator('.ab-council-count');
+  const include=page.locator('[data-ab-include]');
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await include.tap();
+  else await include.dblclick();
+  await expect(report).toContainText('1 de '+total);
+  for(let i=1;i<total;i++)await include.click();
+  await expect(report).toContainText(total+' incluídas');
+  await page.locator('[data-ab-exclude]').click(); await expect(report).toContainText((total-1)+' incluídas');
+  await page.locator('[data-ab-cards-clear]').click();await expect(report).toContainText('0 incluídas');
+  await expect(page.locator('[data-ab-cards-submit]')).toBeHidden();
+  await expect(page.locator('.ab-causal-chain')).toHaveCount(0);
+  await answerCouncil(page);await expect(page.locator('.ab-next')).toBeVisible();
 });
 
 test('hub and opening are compact, catalogue-labelled and preview only neutral step formats',async({page})=>{

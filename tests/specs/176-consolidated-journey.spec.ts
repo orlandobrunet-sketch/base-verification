@@ -1,4 +1,5 @@
 import{test,expect}from'@playwright/test';import{enterGame}from'../helpers/game';
+import { answerCouncil } from '../helpers/chamber';
 import{advanceToFilm}from'../helpers/cinema';
 import{chamberCatalog}from'../helpers/chamber-catalog';
 import path from'node:path';import{mkdirSync}from'node:fs';
@@ -15,7 +16,7 @@ test('combined normal entry, Chamber, boss, epilogue and continuation',async({pa
  await advanceToFilm(cinema);await expect.poll(()=>cinema.locator('video').evaluate((v:HTMLVideoElement)=>!v.paused&&v.currentTime>.1)).toBe(true);await expect(cinema.locator('video')).toHaveJSProperty('muted',true);
  await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);await expect(page.locator('#question')).not.toBeEmpty();
  const origin=page.locator('#forgeBtn:visible');await origin.focus();await page.evaluate(()=>(window as any).showAcidBaseMinigame());await expect(cinema).toBeVisible();await expect(cinema.locator('video')).toHaveJSProperty('muted',true);await page.keyboard.press('Tab');expect(await cinema.evaluate(el=>el.contains(document.activeElement))).toBe(true);await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);
- const hub=page.locator('#acidBaseOverlay');await expect(hub).toHaveAttribute('data-ab-tela','hub');await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio'})).toBeFocused();
+ const hub=page.locator('#acidBaseOverlay');await expect(hub).toHaveAttribute('data-ab-tela','hub');await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio', exact: true})).toBeFocused();
  await expect(hub.locator('.ab-next-case')).toBeVisible();await expect(hub.locator('.ab-lead')).toContainText(`${chamberCatalog.length} casos clínicos`);await page.screenshot({path:path.join(dir,'chamber-hub.png'),fullPage:true});
  const progressBefore=await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'));
  await expect(hub.locator('[data-entry-replay="chamber"]')).toHaveCount(0);
@@ -25,8 +26,9 @@ test('combined normal entry, Chamber, boss, epilogue and continuation',async({pa
  for(let i=0;i<8&&!await page.locator('.ab-summary-view').count();i++){
   if(await page.locator('#abNumInput:not([disabled])').count()){await page.locator('#abNumInput').fill('10');await page.locator('[data-ab-num-submit]').click();}
   else if(await page.locator('[data-ab-pick]:not([disabled])').count())await page.locator('[data-ab-pick]').first().click();
-  else await page.locator('[data-ab-cards-submit]').click();
-  await expect(page.locator('.ab-next')).toBeFocused();await page.locator('.ab-next').click();
+  else await answerCouncil(page);
+  await expect(page.locator(await page.locator('.ab-council').count() ? '.ab-hypothesis' : '.ab-next')).toBeFocused();
+  await page.locator('.ab-next').click();
  }
  await expect(page.locator('.ab-summary-view')).toBeVisible();await page.screenshot({path:path.join(dir,'chamber-summary.png'),fullPage:true});
  const completed=await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'));expect(completed).toContain('aldric');

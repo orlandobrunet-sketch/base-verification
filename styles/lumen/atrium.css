@@ -1599,12 +1599,9 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
 
 /* 17.69 · Título das rotas numa linha: o bloco sobe e abre espaço para a vitrine. */
 #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head h2 {
-  font-size: clamp(1.5rem, 2.05vw, 2.15rem);
+  font-size: clamp(1.25rem, 1.88vw, 1.875rem);
 }
-@media (min-width: 64rem) {
-  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head h2,
-  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head h2 > span { white-space: nowrap; }
-}
+/* O título pode quebrar com a fonte ampliada. */
 #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head h2 > span { display: inline; }
 
 /* 17.69 · Vitrine de modos (abaixo das rotas). */
@@ -1712,6 +1709,58 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__cta { max-width: 100%; white-space: normal; padding-inline: 12px; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__glyph,
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__art { opacity: .18; }
+}
+
+/* Em duas colunas, a vitrine e as rotas dividem a altura útil da janela.
+   Só mínimos: texto ampliado e avisos podem aumentar a altura naturalmente. */
+@media (min-width: 55.001rem) {
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__topbar {
+    min-height: clamp(3.5rem, 8dvh, 4.75rem);
+    padding-block: .3rem;
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__main { padding-top: clamp(.5rem, 2dvh - .4rem, 1rem); }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head p { margin-bottom: .4rem; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-status {
+    border: 0; margin-top: .4rem; min-height: 0; padding: 0 0 .65rem;
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-list {
+    gap: clamp(4px, .75dvh, 8px) !important; margin-top: 0 !important;
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route {
+    min-height: clamp(3rem, 12dvh - 2rem, 4.75rem) !important;
+    padding-block: .3rem !important;
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+    gap: .35rem clamp(.5rem, 1.5vw, 2rem); margin-top: clamp(.35rem, 1.2dvh, 1rem);
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__head { display: contents; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__controls { grid-area: 1 / 3; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__dots { grid-area: 1 / 2; margin: 0; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__viewport { grid-column: 1 / -1; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__slide {
+    min-height: clamp(9.75rem, 21dvh, 12.5rem); padding: clamp(10px, 1.5dvh, 18px) 1rem;
+  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__copy { max-width: max(60%, min(15.5rem, 80%)); }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__copy h3 { font-size: clamp(1.24rem, 5cqw, 1.52rem); }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__copy p:not(.nql-showcase__kicker) { margin-bottom: .5rem; }
+  #welcomeScreen[data-nq-ui="lumen"] [data-showcase-slide="balance"] .nql-showcase__art {
+    inset: 0 0 0 auto; width: 56%; object-position: 41% 42%;
+    mask-image: linear-gradient(90deg, transparent, #000 44%);
+  }
+  @container nql-atrium (max-width: 70rem) {
+    #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head p { display: none; }
+    #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route { min-height: clamp(3rem, 11dvh - 1.75rem, 4.75rem) !important; }
+    #welcomeScreen[data-nq-ui="lumen"] .nql-showcase { gap: .25rem .35rem; grid-template-columns: minmax(0, 1fr) auto; }
+    #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__controls { grid-area: 1 / 2; }
+    #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__dots { grid-area: 2 / 1 / 3 / -1; }
+    #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__viewport { grid-row: 3; }
+    #welcomeScreen[data-nq-ui="lumen"] [data-showcase-slide="balance"] .nql-showcase__art { opacity: .58; }
+  }
+}
+@media (min-width: 55.001rem) and (max-height: 735px) {
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head p { display: none; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-list { gap: .25rem !important; }
 }
 
 /* Átrio · estandartes dos guardiões e gestos de cada rota. */

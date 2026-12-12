@@ -62,6 +62,10 @@ test('foco e hover ampliam arte e atributos reais sem equipar ou consumir habili
   await expect(preview).toBeVisible();
   await expect(preview.locator('h3')).toHaveText('Elmo do Filtrador Supremo');
   await expect(preview.locator('.nqe-preview-rarity')).toHaveText('Lendário');
+  await expect(preview.locator('.nqe-preview-effect strong')).toHaveText('Passivo');
+  await expect(preview.locator('.nqe-preview-effect span')).toHaveText('+25% de ouro por acerto');
+  await expect(preview.locator('.nqe-preview-desc')).not.toContainText('+25%');
+  expect(await preview.locator('.nqe-preview-stage').evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
   expect(await preview.locator('dd').allTextContents()).toEqual(['2', '3', '4', '5']);
   const image = await pixelsDaArte(page);
   expect(image.source).toBeGreaterThanOrEqual(image.display * image.ratio);
@@ -80,6 +84,22 @@ test('foco e hover ampliam arte e atributos reais sem equipar ou consumir habili
   await expect(preview).toBeVisible();
   expect(await snapshot(page)).toBe(before);
   if (process.env.NQ_CAPTURE_DIR) await page.screenshot({ path: process.env.NQ_CAPTURE_DIR + '/equipment-' + test.info().project.name + '-2x.png' });
+});
+
+test('inspeção distingue habilidade disponível de já usada sem consumir o efeito', async ({ page }) => {
+  const preview = await abrir(page);
+  await page.evaluate(() => (0, eval)(`state.equipment.helmet={n:'Máscara N95',rar:'rare',atk:0,def:3,kno:0,luck:1};
+    state.legendaryAbilityUsed={};renderHUD()`));
+  for (const used of [false, true]) {
+    if (used) await page.evaluate(() => (0, eval)("state.legendaryAbilityUsed['Máscara N95']=true"));
+    const before = await snapshot(page);
+    await page.locator(HELMET).tap();
+    await expect(preview.locator('.nqe-preview-effect strong')).toHaveText(used ? 'Já usado nesta jornada' : 'Uso único');
+    await expect(preview.locator('.nqe-preview-effect span')).toHaveText('1º erro não tira vida');
+    await expect(preview.locator('.nqe-preview-desc')).not.toContainText('1º erro');
+    await preview.getByRole('button', { name: 'Fechar detalhes do equipamento' }).tap();
+    expect(await snapshot(page)).toBe(before);
+  }
 });
 
 test('Enter e Espaço fixam detalhes; Escape e fechar devolvem foco sem avançar a questão', async ({ page }) => {
@@ -165,6 +185,11 @@ test(`toque e texto a 200% em ${width}px mantêm leitura, enquadro e ações for
   await expect(preview).toBeVisible();
   expect(await snapshot(page)).toBe(before);
   await preview.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const header = (await preview.locator('.nqe-preview-header').boundingBox())!;
+  const lore = (await preview.locator('.nqe-preview-desc').boundingBox())!;
+  expect(header.height).toBeLessThanOrEqual(60);
+  expect(lore.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(lore.y + lore.height).toBeLessThanOrEqual(700);
   const close = preview.getByRole('button', { name: 'Fechar detalhes do equipamento' });
   await expect(close).toBeVisible();
   expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -174,6 +199,7 @@ test(`toque e texto a 200% em ${width}px mantêm leitura, enquadro e ações for
   await page.locator('#equipList .slot-diablo.starter').first().scrollIntoViewIfNeeded();
   await page.locator('#equipList .slot-diablo.starter').first().tap();
   await expect(preview.locator('.nqe-preview-rarity')).toHaveText('Inicial · sem bônus');
+  await expect(preview.locator('.nqe-preview-effect')).toBeHidden();
   expect(await preview.locator('dd').allTextContents()).toEqual(['0', '0', '0', '0']);
   await dentroDaTela(page);
 });
@@ -405,6 +431,7 @@ test.describe('arte em alta densidade', () => {
 
 for (const [rarity, label, top] of [
   ['common', 'Comum', 'rgb(24, 37, 58)'],
+  ['uncommon', 'Incomum', 'rgb(22, 58, 47)'],
   ['rare', 'Raro', 'rgb(20, 57, 63)'],
   ['epic', 'Épico', 'rgb(56, 42, 80)'],
   ['legendary', 'Lendário', 'rgb(73, 57, 25)'],

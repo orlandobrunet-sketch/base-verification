@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openChamberCase } from '../helpers/chamber';
+import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { chamberCatalog } from '../helpers/chamber-catalog';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -25,7 +25,7 @@ async function finish(page: Page, id: string) {
   for (const act of acts) {
     if (act.kind === 'mc') await page.locator('.ab-option').filter({ hasText: act.options.find((o: any) => o.correct).label }).click();
     else if (act.kind === 'num') { await page.locator('#abNumInput').fill(String(act.target)); await page.locator('[data-ab-num-submit]').click(); }
-    else { for (const card of act.cards.filter((c: any) => c.correct)) await page.locator(`[data-ab-card-id="${card.id}"]`).click(); await page.locator('[data-ab-cards-submit]').click(); }
+    else await answerCouncil(page, act.cards.filter((c: any) => c.correct).map((c: any) => c.id));
     await page.locator('.ab-next').click();
   }
   await expect(page.locator('.ab-summary-title')).toBeVisible();
@@ -43,13 +43,26 @@ for (const [label, last] of [['em ordem (Mireth)', 'mireth'], ['fora de ordem (A
     const state = await progress(page);
     expect(state.completed).toHaveLength(20);
     expect(state.achievements.filter((a: string) => a === 'acid_base_master')).toHaveLength(1);
+    const victory = page.locator('.ab-victory');
+    const title = victory.getByRole('heading', { name: 'Alquimista Renal' });
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    await expect(victory).toContainText('Conquista desbloqueada · 20/20 casos');
+    await expect(victory.locator('img')).toHaveAttribute('src', 'assets/achievements/alquimia.webp');
+    await victory.locator('img').evaluate(el => (el as HTMLImageElement).decode());
+    await expect(victory.locator('svg path')).toHaveCount(ids.length);
+    await expect(victory.locator('svg')).toHaveCSS('animation-name', 'none');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const sanctuary = page.getByRole('button', { name: 'Ir ao Santuário', exact: true });
+    await expect(sanctuary).toBeInViewport({ ratio: 1 });
     await expect(sanctuary).toHaveClass(/ab-btn-primary/);
     await expect(page.locator('[data-ab-continue-case]')).toHaveCount(0);
     await page.locator('[data-ab-replay]').click();
     await page.locator('[data-ab-start-acts]').click();
     await finish(page, last);
     const again = await progress(page);
+    await expect(victory).toHaveCount(0);
+    await expect(page.locator('.ab-mastery')).toHaveText('Alquimista Renal · Conquista obtida');
     expect(again.completed.filter((id: string) => id === last)).toHaveLength(1);
     expect(again.achievements.filter((a: string) => a === 'acid_base_master')).toHaveLength(1);
     await page.getByRole('button', { name: 'Ir ao Santuário', exact: true }).click();
@@ -67,6 +80,7 @@ for (const [label, last] of [['em ordem (Mireth)', 'mireth'], ['fora de ordem (A
     const state = await progress(page);
     expect(state.completed).toHaveLength(19);
     expect(state.achievements).not.toContain('acid_base_master');
+    await expect(page.locator('.ab-victory, .ab-mastery')).toHaveCount(0);
     await expect(page.locator('[data-ab-sanctuary]')).toHaveCount(0);
     await expect(page.locator('[data-ab-back]')).toHaveText('← Voltar à Câmara');
   });
