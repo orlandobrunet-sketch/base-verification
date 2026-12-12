@@ -90,7 +90,7 @@ for (const escolha of ['manter', 'substituir'] as const) {
     await expect(page.locator('#forjaResultDialog')).toHaveJSProperty('open', true);
 
     const equipar = page.getByRole('button', { name: /^Equipar .+ vira 20 de ouro$/ });
-    const manter = page.getByRole('button', { name: /^Manter Item de teste \w+.+ vira \d+ de ouro$/ });
+    const manter = page.getByRole('button', { name: /^Manter atual, Item de teste \w+.+ vira \d+ de ouro$/ });
     await expect(equipar).toBeFocused();
     await semPopups(page);
 

@@ -14148,28 +14148,311 @@ li.nq-exam-opcao { cursor: default; }
 @media(prefers-reduced-motion:reduce){#equipCompareOverlay .nqec-new img{animation:none}}
 
 
-/* Recompensa de equipamento — apresentação aprovada, mecânicas preservadas. */
-.nqreward-card{--rarity:#edce83;container-type:inline-size;container-name:nqreward;width:min(100%,560px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid #708391;border-radius:12px;background:linear-gradient(135deg,#182d3bed,#0c1723eb 70%);box-shadow:0 30px 90px #0009,inset 0 1px #d8edf218}.nqreward-card[data-rarity=epic]{--rarity:#c7a2ed}.nqreward-reading{padding:24px 28px 20px;min-height:0;overflow-y:auto;scrollbar-width:thin}.nqreward-intro{color:var(--soft);font-size:.86rem;margin:0 0 18px}.nqreward-hero{display:grid;grid-template-columns:142px minmax(0,1fr);gap:22px;align-items:center}.nqreward-art{position:relative;width:142px;aspect-ratio:1;height:auto;display:grid;place-items:center;border:1px solid var(--rarity);border-radius:8px;padding:5px;background:linear-gradient(135deg,color-mix(in srgb,var(--rarity) 14%,#0b1521),#0b1521);overflow:hidden;box-shadow:0 8px 20px #0004}.nqreward-art:before,.nqreward-art:after{content:'';position:absolute;width:13px;height:13px;border:solid var(--rarity);pointer-events:none;z-index:1}.nqreward-art:before{top:7px;left:7px;border-width:1px 0 0 1px}.nqreward-art:after{bottom:7px;right:7px;border-width:0 1px 1px 0}.nqreward-art img{width:100%;height:100%;object-fit:contain;border-radius:4px;animation:nqRewardReveal .6s ease-out both}.nqreward-identity{min-width:0}.nqreward-identity h3{font:600 1.5rem/1.3 Cinzel,serif;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere;margin:0 0 12px}.nqreward-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--soft)}.nqreward-rarity{padding:4px 9px;border:1px solid color-mix(in srgb,var(--rarity) 65%,transparent);background:color-mix(in srgb,var(--rarity) 15%,transparent);border-radius:4px;color:var(--rarity)}.nqreward-description{margin:19px 0 20px;font-size:.98rem;line-height:1.6;color:var(--soft)}.nqreward-stats-title{font-weight:400;color:var(--soft);font-size:.84rem;margin:0 0 11px}.nqreward-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:15px 0;margin:0}.nqreward-stat{display:flex;flex-direction:column;text-align:center;min-width:0;padding:0 5px;border-right:1px solid var(--rule)}.nqreward-stat:last-child{border-right:0}.nqreward-stat dt{order:1;font-size:.74rem;line-height:1.4;color:var(--soft);margin-top:7px;overflow-wrap:anywhere}.nqreward-stat dd{order:0;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:1.15rem;font-weight:700;color:var(--ink)}.nqreward-stat svg{width:17px;height:17px;flex:none;color:var(--soft);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.nqreward-footer{padding:17px 28px 20px;flex:none;background:#0a15214d}.nqreward-primary{display:block;width:100%;min-height:48px;background:var(--gold);color:#12212b;border:1px solid #f3d991;border-radius:6px;padding:11px 16px;font-weight:700;font-size:1rem}.nqreward-primary:hover{background:#f4d995}@keyframes nqRewardReveal{from{opacity:0;filter:brightness(.7)}to{opacity:1;filter:brightness(1)}}
-@media(max-width:600px){.nqreward-reading{padding:20px 20px 18px;scrollbar-width:none}.nqreward-reading::-webkit-scrollbar{display:none}.nqreward-intro{text-align:center;margin-bottom:14px}.nqreward-hero{display:flex;flex-direction:column;gap:16px;text-align:center}.nqreward-art{width:126px}.nqreward-identity h3{font-size:1.3rem;margin-bottom:10px}.nqreward-meta{justify-content:center}.nqreward-description{font-size:.94rem;line-height:1.55;margin:17px 0 18px}.nqreward-footer{padding:15px 20px 18px}}
-@container nqreward (max-width:26rem){.nqreward-identity h3{font-size:1.12rem}.nqreward-intro{font-size:.8rem}.nqreward-meta{font-size:.8rem}.nqreward-description{font-size:.85rem;line-height:1.5}.nqreward-art{width:120px}.nqreward-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.nqreward-stat:nth-child(2){border-right:0}.nqreward-stat dd{font-size:1rem}.nqreward-stat dt{font-size:.74rem}.nqreward-stats-title{font-size:.8rem}.nqreward-primary{font-size:.85rem}}
-@container nqreward (max-width:12rem){.nqreward-stats{grid-template-columns:1fr;row-gap:12px}.nqreward-stat{flex-direction:row;justify-content:space-between;align-items:center;border-right:0;padding:0 2px}.nqreward-stat dt{order:0;text-align:left;margin:0}.nqreward-stat dd{order:1}}
-@media(prefers-reduced-motion:reduce){.nqreward-art img{animation:none}}
-
-.nqreward-overlay{padding:12px;background:#02060b9c;backdrop-filter:blur(5px)}
-.nqreward-overlay .nqreward-card{--ink:#f1ecdf;--soft:#bdcbd6;--gold:#edce83;--rule:#344c5e;padding:0;text-align:left;background:linear-gradient(135deg,#182d3bed,#0c1723eb 70%)!important;border:1px solid #708391!important;border-radius:12px!important;box-shadow:0 30px 90px #0009,inset 0 1px #d8edf218!important;animation:none}
-.nqreward-card::before,.nqreward-card::after{display:none!important}
-.nqreward-card[data-rarity=common]{--rarity:#c4cbd3}.nqreward-card[data-rarity=uncommon]{--rarity:#a4d5b0}.nqreward-card[data-rarity=rare]{--rarity:#a2c8ed}
-.nqreward-card .nqreward-art img{border:0;margin:0;filter:none;background:transparent;max-width:none}
-.nqreward-card .nqreward-identity h3{color:var(--ink)!important;letter-spacing:-.02em!important;text-transform:none}
-.nqreward-card .nqreward-intro{color:var(--soft);font-size:.86rem;margin:0 0 18px}
-.nqreward-card .nqreward-description{color:var(--soft);font-size:.98rem;margin:19px 0 20px}
-.nqreward-overlay .nqreward-card .nqreward-primary{min-height:48px;font-family:Philosopher,sans-serif;line-height:1.3;margin:0;background:var(--gold);color:#12212b;border:1px solid #f3d991;box-shadow:none;letter-spacing:normal;text-transform:none;font-size:1rem}
-.nqreward-card .nqreward-note{color:var(--soft);margin:14px 0 0}
-.nqreward-card :focus-visible{outline:2px solid #9fe1e8;outline-offset:3px}
-@media(max-width:600px){.nqreward-card .nqreward-intro{margin-bottom:14px}.nqreward-card .nqreward-description{font-size:.94rem;margin:17px 0 18px}}
-@container nqreward (max-width:26rem){.nqreward-card .nqreward-intro{font-size:.8rem}.nqreward-card .nqreward-description{font-size:.85rem}.nqreward-card .nqreward-primary{font-size:.85rem}}
-
-.nqreward-overlay .nqreward-card{max-width:560px}
+/* Equipamento encontrado. A luz parte da base do estojo, como no baú. */
+.nqreward-overlay {
+  padding: 12px;
+  background: #02050bbd;
+  backdrop-filter: blur(6px);
+  animation: none;
+}
+.nqreward-overlay .nqreward-card {
+  --ink: #fff2d7;
+  --soft: #c3cfdf;
+  --rule: #a4bcd12e;
+  --rarity: #edce83;
+  container: nqreward / inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 646px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-family: var(--nql-font-body);
+  background: #0c111a !important;
+  border: 1px solid color-mix(in srgb, var(--rarity) 54%, #142237) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 96px #000b, 0 0 56px color-mix(in srgb, var(--rarity) 10%, transparent) !important;
+  animation: none;
+}
+.nqreward-card::before, .nqreward-card::after { display: none !important; }
+.nqreward-reading {
+  --pad: clamp(14px, 5cqi, 28px);
+  min-height: 0;
+  padding: 0 var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.nqreward-card .nqreward-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8em;
+  margin: 0;
+  padding: 15px 0;
+  color: var(--rarity);
+  text-align: center;
+  text-transform: uppercase;
+  font: 500 .78rem/1.4 var(--nql-font-instrument);
+  letter-spacing: .12em;
+}
+.nqreward-intro::before, .nqreward-intro::after {
+  content: "";
+  width: 17%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: .55;
+}
+.nqreward-intro::after { transform: scaleX(-1); }
+.nqreward-hero {
+  --light-x: 21%;
+  --light-y: 88%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(148px, 36%) minmax(0, 1fr);
+  gap: clamp(18px, 5cqi, 32px);
+  align-items: center;
+  padding: 20px var(--pad);
+  margin-inline: calc(-1 * var(--pad));
+  border-block: 1px solid var(--rule);
+  background:
+    radial-gradient(ellipse at var(--light-x) var(--light-y), color-mix(in srgb, var(--rarity) 32%, transparent), transparent 59%),
+    linear-gradient(110deg, #07101b76, #0e1521ee 57%, #101723),
+    url("assets/bg-hall.jpg") center 55% / cover;
+}
+.nqreward-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--rarity) 64%, transparent);
+  border-radius: 10px;
+  padding: 5px;
+  background:
+    linear-gradient(90deg, transparent, var(--rarity), #fffbe4, var(--rarity), transparent) center 94% / 86% 1px no-repeat,
+    radial-gradient(ellipse 58% 12% at 50% 95%, #ffe8acac, transparent 80%),
+    radial-gradient(ellipse 62% 74% at 50% 95%, color-mix(in srgb, var(--rarity) 43%, transparent), transparent),
+    #0a0e1a;
+  box-shadow: 0 12px 28px #03061066, inset 0 0 24px color-mix(in srgb, var(--rarity) 13%, transparent);
+}
+.nqreward-art::before, .nqreward-art::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border: solid var(--rarity);
+  pointer-events: none;
+}
+.nqreward-art::before { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+.nqreward-art::after { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+.nqreward-card .nqreward-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  object-fit: contain;
+  background: transparent;
+  mix-blend-mode: lighten;
+  filter: none;
+}
+.nqreward-identity { min-width: 0; }
+.nqreward-card .nqreward-identity h3 {
+  margin: 0;
+  color: var(--ink) !important;
+  font: 600 clamp(1.6rem, 5.8cqi, 2.38rem)/1.07 var(--nql-font-display) !important;
+  text-transform: none;
+  letter-spacing: -.02em !important;
+  text-wrap: balance;
+}
+.nqreward-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25em .8em;
+  margin-top: .45rem;
+  color: var(--soft);
+}
+.nqreward-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: .7em;
+  color: var(--rarity);
+  font: 600 .86rem/1.4 var(--nql-font-instrument);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.nqreward-rarity::before {
+  content: "";
+  width: .42em;
+  height: .42em;
+  transform: rotate(45deg);
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.nqreward-card .nqreward-description, .nqreward-card .nqreward-note {
+  margin: .86rem 0 0;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.nqreward-card .nqreward-note {
+  padding-block: .55rem;
+  border-block: 1px solid var(--rule);
+  color: #f5d791;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.nqreward-stats-title {
+  margin: .86rem 0 .44rem;
+  font: 600 1rem/1.35 var(--nql-font-body);
+  color: var(--ink);
+}
+.nqreward-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(12px, 4cqi, 26px);
+  margin: 0;
+}
+.nqreward-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  padding: .54rem 0;
+  border-top: 1px solid var(--rule);
+}
+.nqreward-stat:nth-child(1) { --ink-stat: #ffae8f; }
+.nqreward-stat:nth-child(2) { --ink-stat: #98ceff; }
+.nqreward-stat:nth-child(3) { --ink-stat: #cdb2ff; }
+.nqreward-stat:nth-child(4) { --ink-stat: #87e7c4; }
+.nqreward-stat dt { color: #e5ebf6; font-size: 1rem; }
+.nqreward-stat dd {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  white-space: nowrap;
+  margin: 0;
+  color: var(--ink-stat);
+  font: 500 1.28rem/1.25 var(--nql-font-instrument);
+}
+.nqreward-stat svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nqreward-footer { flex: none; padding: 14px clamp(14px, 5cqi, 28px) 20px; }
+.nqreward-overlay .nqreward-card .nqreward-primary {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 12px;
+  font: 700 1rem/1.3 var(--nql-font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  color: #20190e;
+  background: linear-gradient(115deg, #f5df9a, #e3bd71);
+  border: 1px solid #e9c575;
+  border-radius: 7px;
+  box-shadow: inset 0 -2px #a46d36;
+}
+.nqreward-primary:hover { filter: brightness(1.08); }
+.nqreward-card :focus-visible { outline: 2px solid #9fe1e8; outline-offset: 3px; }
+.nqreward-card .nqreward-reading:focus-visible { outline-offset: -3px; }
+@container nqreward (max-width: 28rem) {
+  .nqreward-card .nqreward-intro { letter-spacing: .06em; padding-block: 11px; }
+  .nqreward-hero {
+    --light-x: 50%;
+    --light-y: clamp(126px, 21svh, 188px);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 11px;
+    text-align: center;
+    padding-block: 12px;
+    background-image:
+      radial-gradient(ellipse 60% 50% at var(--light-x) var(--light-y), color-mix(in srgb, var(--rarity) 33%, transparent), transparent),
+      linear-gradient(#09152480, #0c111a 87%),
+      url("assets/bg-hall.jpg");
+  }
+  .nqreward-art { width: min(100%, var(--light-y)); }
+  .nqreward-meta { justify-content: center; margin-top: .15rem; }
+  .nqreward-card .nqreward-description { margin-top: .68rem; font-size: .96rem; }
+  .nqreward-stats-title { margin-top: .65rem; }
+  .nqreward-stats { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .nqreward-stat { padding-block: .4rem; }
+  .nqreward-stat dt { font-size: .9rem; }
+  .nqreward-stat dd { font-size: 1.12rem; }
+  .nqreward-footer { padding-block: 11px 14px; }
+}
+@container nqreward (max-width: 20rem) {
+  .nqreward-intro::before, .nqreward-intro::after { width: 9%; }
+  .nqreward-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nqreward-stat { flex-direction: column-reverse; gap: .12rem; }
+  .nqreward-meta { font-size: .94rem; }
+}
+@media (max-height: 640px) {
+  @container nqreward (min-width: 18rem) and (max-width: 28rem) {
+    .nqreward-card .nqreward-intro { padding-block: 8px; }
+    .nqreward-hero { gap: 6px; padding-block: 8px; }
+    .nqreward-card .nqreward-identity h3 { font-size: 1.37rem !important; }
+    .nqreward-card .nqreward-description { margin-top: .4rem; line-height: 1.32; }
+    .nqreward-stats-title { margin: .35rem 0 .2rem; }
+    .nqreward-stats { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .nqreward-stat { flex-direction: row; padding-block: .35rem; }
+    .nqreward-stat dt { font-size: .84rem; }
+    .nqreward-stat dd { gap: .22em; font-size: 1rem; }
+    .nqreward-footer { padding-block: 9px 10px; }
+  }
+}
+@container nqreward (max-width: 15rem) {
+  .nqreward-intro::before, .nqreward-intro::after { display: none; }
+  .nqreward-stats { grid-template-columns: minmax(0, 1fr); }
+  .nqreward-stat { flex-direction: column-reverse; gap: .18rem; }
+  .nqreward-card .nqreward-identity h3 { font-size: 1.24rem !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nqreward-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    transform-origin: var(--light-x) var(--light-y);
+    background: repeating-conic-gradient(from -16deg at var(--light-x) var(--light-y), transparent, var(--rarity) 5deg, transparent 11deg 20deg);
+    mask-image: radial-gradient(ellipse 250px 350px at var(--light-x) var(--light-y), #000, transparent);
+    animation: nq-reward-light .86s ease-out both;
+  }
+  .nqreward-card .nqreward-art img { animation: nq-reward-rise .6s cubic-bezier(.18,.7,.35,1) backwards; }
+  .nqreward-identity { animation: nq-reward-title .45s .14s ease-out backwards; }
+  @keyframes nq-reward-light {
+    from { opacity: 0; transform: scale(.45, .06); }
+    26% { opacity: .52; }
+    to { opacity: 0; transform: scale(1.1, 1.3); }
+  }
+  @keyframes nq-reward-rise {
+    from { opacity: 0; transform: translateY(7%) scale(.84); filter: brightness(1.85); }
+    58% { opacity: 1; transform: translateY(-1%) scale(.98); filter: brightness(1.24); }
+  }
+  @keyframes nq-reward-title { from { opacity: 0; transform: translateY(6px); } }
+}
+@media (forced-colors: active) {
+  .nqreward-card .nqreward-art img { mix-blend-mode: normal; }
+}
 /* Pergaminho encontrado — superfície aprovada, textos preservados. */
 #chestModal{padding:12px;background:#02060b9c;backdrop-filter:blur(5px)}
 #chestModal .nqscroll-dialog{--ink:#f1ecdf;--soft:#bdcbd6;--gold:#edce83;--rule:#344c5e;--rarity:#c4cbd3;font-family:Philosopher,sans-serif;container-type:inline-size;container-name:nqscroll;display:flex;flex-direction:column;width:min(100%,680px);max-width:680px;max-height:calc(100dvh - 24px);min-height:0;padding:0;overflow:hidden;color:var(--ink);text-align:left;border:1px solid #708391!important;border-radius:12px!important;background:linear-gradient(135deg,color-mix(in srgb,var(--rarity) 12%,#182d3b),#0c1723eb 75%)!important;box-shadow:0 30px 90px #0009,inset 0 1px #d8edf218!important;animation:none}
@@ -14980,11 +15263,11 @@ body [role="dialog"] a[href]{color:var(--nq-accent-cyan);text-decoration:underli
 .nqreward-card[data-rarity="epic"],#chestModal .nqscroll-dialog[data-rarity="epic"],.nqec-item[data-rarity="epic"]{--rarity:var(--nq-accent-violet)}
 .nqreward-card[data-rarity="legendary"],#chestModal .nqscroll-dialog[data-rarity="legendary"],.nqec-item[data-rarity="legendary"]{--rarity:var(--nq-accent-gold)}
 .nqreward-card[data-rarity="mythic"],#chestModal .nqscroll-dialog[data-rarity="mythic"],.nqec-item[data-rarity="mythic"]{--rarity:var(--nq-accent-rose)}
-.nqreward-overlay .nqreward-card,#chestModal .nqscroll-dialog{border-color:color-mix(in srgb,var(--rarity) 40%,transparent)!important;background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--rarity) 12%,transparent),transparent 65%),linear-gradient(135deg,#192733,#0b141d 70%)!important}.nqreward-rarity,#chestModal .nqscroll-rarity{background:color-mix(in srgb,var(--rarity) 19%,transparent)}.nqreward-intro{color:var(--rarity)!important}.nqec-rarity{color:var(--rarity)}.nqec-item{border-color:color-mix(in srgb,var(--rarity) 40%,transparent);background:color-mix(in srgb,var(--rarity) 8%,#0b141d)}
-.nqreward-stat:nth-child(1) dd,.nqreward-stat:nth-child(1) svg,.nqlore-stats>div:nth-child(1) dd{color:var(--nq-accent-amber)}
-.nqreward-stat:nth-child(2) dd,.nqreward-stat:nth-child(2) svg,.nqlore-stats>div:nth-child(2) dd{color:var(--nq-accent-cyan)}
-.nqreward-stat:nth-child(3) dd,.nqreward-stat:nth-child(3) svg,.nqlore-stats>div:nth-child(3) dd{color:var(--nq-accent-violet)}
-.nqreward-stat:nth-child(4) dd,.nqreward-stat:nth-child(4) svg,.nqlore-stats>div:nth-child(4) dd{color:var(--nq-accent-green)}
+#chestModal .nqscroll-dialog{border-color:color-mix(in srgb,var(--rarity) 40%,transparent)!important;background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--rarity) 12%,transparent),transparent 65%),linear-gradient(135deg,#192733,#0b141d 70%)!important}#chestModal .nqscroll-rarity{background:color-mix(in srgb,var(--rarity) 19%,transparent)}.nqec-rarity{color:var(--rarity)}.nqec-item{border-color:color-mix(in srgb,var(--rarity) 40%,transparent);background:color-mix(in srgb,var(--rarity) 8%,#0b141d)}
+.nqlore-stats>div:nth-child(1) dd{color:var(--nq-accent-amber)}
+.nqlore-stats>div:nth-child(2) dd{color:var(--nq-accent-cyan)}
+.nqlore-stats>div:nth-child(3) dd{color:var(--nq-accent-violet)}
+.nqlore-stats>div:nth-child(4) dd{color:var(--nq-accent-green)}
 #chestModal .nqscroll-reward strong{color:var(--nq-accent-gold)}#chestModal .nqscroll-sections section:nth-child(2) h4{color:var(--nq-accent-green)}#chestModal .nqscroll-sections section:nth-child(3) h4{color:var(--nq-accent-violet)}#chestModal .nqscroll-sections section:nth-child(4) h4{color:var(--nq-accent-cyan)}
 
 /* Variantes com estilos legados mais específicos. */

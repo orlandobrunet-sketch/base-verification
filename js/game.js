@@ -4294,7 +4294,7 @@
       "Bisturi de Plantão": "O bisturi básico de todo interno. Com ele, você corta através da confusão clínica e inicia sua jornada na nefrologia.",
       "Lâmina da Alça": "Forjada na Alça de Henle, esta arma canaliza o poder da concentração urinária para atacar os males renais.",
       "Lança Glomerular": "Imbuída com a força dos glomérulos, perfura as barreiras da doença com precisão cirúrgica.",
-      "Espada Nefroprotetora": "Uma lâmina lendária que corta através da fibrose e protege os néfrons da destruição.",
+      "Espada Nefroprotetora": "Uma lâmina de luz que protege os néfrons nas batalhas mais difíceis.",
       "Excalibur do Néfron": "A arma suprema dos guardiões renais. Apenas os mais sábios podem empunhar seu poder de cura absoluta.",
       "Túnica de Residência": "O manto básico de todo residente. Oferece proteção mínima, mas representa o início da jornada.",
       "Jaleco de Plantão": "Testado em incontáveis plantões, absorve o cansaço e protege contra os golpes da exaustão.",
@@ -4536,13 +4536,13 @@
       'Armadura Primeva':'🛡️ Salva última vida',
       'Amuleto do Rim Imortal':'💜 Revive 1×',
       'Relíquia do Título':'📖 Pular 1 questão',
-      'Cetro do Néfron Eterno':'💰 +30 ouro (streak≥5)',
-      'Armadura da Homeostase Perfeita':'🛡️ DEF amplificado',
-      'Elmo do Filtrador Supremo':'✨ +25% ouro sempre',
+      'Cetro do Néfron Eterno':'💰 +30 de ouro a partir do 5º acerto seguido',
+      'Armadura da Homeostase Perfeita':'🛡️ Aumenta a chance de bloqueio por ponto de defesa',
+      'Elmo do Filtrador Supremo':'✨ +25% de ouro por acerto',
       'Máscara N95':'🧪 1º erro não tira vida',
       'Ressurreição Plena':'👑 Revive com vida cheia',
-      'Espada Nefroprotetora':'🎯 50/50 em 1 difícil',
-      'Orbe da Cistatina':'🔮 Dica do Oráculo (1 difícil)',
+      'Espada Nefroprotetora':'🎯 Elimina duas alternativas erradas em uma questão difícil',
+      'Orbe da Cistatina':'🔮 Dica do Oráculo em uma questão difícil',
       'Égide Dialítica':'❤️ +1 vida máxima · a vida extra vem cheia na primeira vez em que for equipada na jornada',
     };
 
@@ -5688,7 +5688,9 @@
         const arte = getItemIcon(item.n, slot);
         return `<article class="nqec-item ${novo ? 'nqec-new' : 'nqec-current'}" data-rarity="${escapeHtml(item.rar)}">
           <div class="nqec-art">${arte ? `<img src="${escapeHtml(arte)}" alt="">` : `<span aria-hidden="true">${_TEMP_SLOT_EMOJI[slot] || '·'}</span>`}</div>
-          <div><small>${novo ? 'Novo equipamento' : 'Equipado agora'}</small><h3>${escapeHtml(item.n)}</h3><span class="nqec-rarity">${_rarLabel[item.rar] || escapeHtml(item.rar)}</span></div>
+          <div><small>${novo ? 'Novo equipamento' : 'Equipado agora'}</small><h3>${escapeHtml(item.n)}</h3><span class="nqec-rarity">${_rarLabel[item.rar] || escapeHtml(item.rar)}</span>
+            ${_efeitoEquipamento(item)}
+          </div>
         </article>`;
       };
       overlay.innerHTML = `
@@ -5750,7 +5752,7 @@
           if (!_forjaTransacao(() => { _equipJourneyItem(slot, item); })) return;
         } else _equipJourneyItem(slot, item);
         const msg = `⬆️ Equipou **${item.n}** (${_rarLabel[item.rar] || item.rar}) no slot ${slotLabels[slot]||slot}.`;
-        if (onDone) onDone(msg);
+        if (onDone) onDone(msg, { choice: 'equip' });
         renderHUD(); updateBadges(); saveGame();
         return;
       }
@@ -5770,7 +5772,7 @@
             _equipJourneyItem(slot, item);
           }
           const msg = `⬆️ ${slotLabels[slot]}: **${currentItem.n}** → **${item.n}**. ${currentItem.n} convertido em ${val}💰.`;
-          if (onDone) onDone(msg);
+          if (onDone) onDone(msg, { choice: 'equip', previous: currentItem });
           renderHUD(); updateBadges(); saveGame();
         },
         () => {
@@ -5781,7 +5783,7 @@
             if (!_forjaTransacao(() => { _stateData.gold += val; })) return;
           } else state.gold += val;
           const msg = `💰 ${item.n} (${_rarLabel[item.rar] || item.rar}) vendido por ${val}💰 — ${slotLabels[slot]} atual mantida.`;
-          if (onDone) onDone(msg);
+          if (onDone) onDone(msg, { choice: 'sell', previous: currentItem });
           renderHUD(); updateBadges(); saveGame();
         }
       );
@@ -7036,29 +7038,55 @@
       }
     }
 
-    function _forjaCartaoItem(item, slot, rotulo, comparaCom, variante = '') {
+    const _atributosEquipamento = [['atk', 'Ataque'], ['def', 'Defesa'], ['kno', 'Conhecimento'], ['luck', 'Sorte']];
+    const _iconesDeAtributo = {
+      atk: 'M4 20 18 6m-5-2h7v7M4 14l6 6m-7 1 3-3',
+      def: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 11l3 3 5-6',
+      kno: 'M3 4h5c3 0 4 2 4 3v14c0-3-4-4-9-3zM21 4h-5c-3 0-4 2-4 3v14c0-3 4-4 9-3z',
+      luck: 'M12 12C2-3-4 16 12 12C27 2 8-4 12 12C22 27 28 8 12 12C-3 22 16 28 12 12M12 12l5 9'
+    };
+
+    function _simboloDeAtributo(k) {
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${_iconesDeAtributo[k]}"/></svg>`;
+    }
+
+    // Mostrar a disponibilidade não deve consumir o efeito nem alterar o equipamento.
+    function _efeitoEquipamento(item) {
+      const nome = item?.n;
+      const passivo = _PASSIVE_LEGS.has(nome);
+      if ((!passivo && !_ACTIVE_LEGS.has(nome)) || !_LEG_LABELS[nome]) return '';
+      const usado = !passivo && !!state.legendaryAbilityUsed?.[nome];
+      const status = usado ? 'Já usado nesta jornada' : passivo ? 'Passivo' : 'Uso único';
+      const efeito = _LEG_LABELS[nome].replace(/^\S+\s+/u, '');
+      return `<p class="nq-equipment-effect${usado ? ' is-spent' : ''}"><strong>${status}</strong> ${escapeHtml(efeito)}</p>`;
+    }
+
+    function _compararNaForja(novo, atual) {
+      return `<table class="nq-forja-balanco">
+        <caption class="nq-sr-only">Mudança ao equipar a peça nova</caption>
+        <thead><tr><th scope="col">Atributo</th><th scope="col">Novo</th><th scope="col">Atual</th><th scope="col">Diferença</th></tr></thead>
+        <tbody>${_atributosEquipamento.map(([k, nome]) => {
+          const antes = atual[k] || 0, depois = novo[k] || 0;
+          const diferenca = depois - antes;
+          return `<tr data-forge-stat="${k}">
+            <th scope="row">${_simboloDeAtributo(k)}${nome}</th>
+            <td data-label="Novo">${depois}</td><td data-label="Atual">${antes}</td>
+            <td data-label="Diferença" class="${diferenca > 0 ? 'pos' : diferenca < 0 ? 'neg' : 'equal'}">
+              <span>${diferenca > 0 ? '+' : ''}${diferenca}</span>
+            </td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    function _forjaCartaoItem(item, slot, rotulo, variante = '') {
       const vazio = !item || item.n === 'Vazio';
       const icone = vazio ? '' : getItemIcon(item.n, slot);
       const arte = vazio ? ''
         : icone ? `<img src="${escapeHtml(icone)}" alt="">`
         : `<span class="nq-forja-emoji" aria-hidden="true">${_TEMP_SLOT_EMOJI[slot] || '·'}</span>`;
-      const attrs = [['atk', 'Ataque'], ['def', 'Defesa'], ['kno', 'Conhecimento'], ['luck', 'Sorte']];
-      const valor = k => {
-        const v = vazio ? 0 : (item[k] || 0);
-        if (!comparaCom) return `<strong>${v}</strong>`;
-        const d = v - (comparaCom[k] || 0);
-        // O maior valor de cada atributo ganha destaque nos dois lados da comparação.
-        const forte = `<strong${d > 0 ? ' class="nq-forja-vence"' : ''}>${v}</strong>`;
-        if (variante === 'atual') return forte;
-        return `${forte} <span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : 'equal'}">(${d > 0 ? '+' : ''}${d})</span>`;
-      };
+      const valor = k => `<strong>${item[k] || 0}</strong>`;
       if (variante === 'final' && !vazio) {
-        const marcas = {
-          atk: 'M4 20 18 6m-5-2h7v7M4 14l6 6m-7 1 3-3',
-          def: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 11l3 3 5-6',
-          kno: 'M3 4h5c3 0 4 2 4 3v14c0-3-4-4-9-3zM21 4h-5c-3 0-4 2-4 3v14c0-3 4-4 9-3z',
-          luck: 'M12 12C2-3-4 16 12 12C27 2 8-4 12 12C22 27 28 8 12 12C-3 22 16 28 12 12M12 12l5 9'
-        };
         return `
           <article class="nq-forja-item nq-forja-item-final" data-rarity="${escapeHtml(item.rar || 'common')}" aria-labelledby="forjaPeca">
             <div class="nq-forja-vitrine">
@@ -7071,9 +7099,10 @@
                 ${escapeHtml(slotLabels[slot] || slot)}
               </p>
               <h3 id="forjaPeca">${escapeHtml(item.n)}</h3>
-              <dl class="nq-forja-atributos">${attrs.map(([k, nome]) => `
+              ${_efeitoEquipamento(item)}
+              <dl class="nq-forja-atributos">${_atributosEquipamento.map(([k, nome]) => `
                 <div data-forge-stat="${k}">
-                  <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${marcas[k]}"/></svg>${nome}</dt>
+                  <dt>${_simboloDeAtributo(k)}${nome}</dt>
                   <dd>${valor(k)}</dd>
                 </div>`).join('')}
               </dl>
@@ -7082,16 +7111,17 @@
       }
       return `
         <article class="nq-forja-item${variante ? ` nq-forja-item-${variante}` : ''}" data-rarity="${escapeHtml(item?.rar || 'common')}">
-          ${rotulo ? `<p class="nq-forja-rotulo">${variante === 'novo' ? '<span class="nq-forja-selo">Novo</span> ' : ''}${rotulo}</p>` : ''}
+          ${rotulo ? `<p class="nq-forja-rotulo"><span class="nq-forja-selo">${rotulo}</span> ${escapeHtml(_rarLabel[item.rar] || item.rar)}</p>` : ''}
           <div class="nq-forja-item-topo">
             <div class="nq-forja-arte${vazio ? ' nq-forja-arte-vazia' : ` nq-forja-arte-${escapeHtml(item.rar)}`}">${arte}</div>
             <div>
               <h3>${vazio ? 'Vazio' : escapeHtml(item.n)}</h3>
-              <p>${escapeHtml(slotLabels[slot] || slot)}${vazio ? '' : ` · <span class="rar-${escapeHtml(item.rar)}">${escapeHtml(_rarLabel[item.rar] || item.rar)}</span>`}</p>
+              ${variante ? '' : `<p>${escapeHtml(slotLabels[slot] || slot)}${vazio ? '' : ` · <span class="rar-${escapeHtml(item.rar)}">${escapeHtml(_rarLabel[item.rar] || item.rar)}</span>`}</p>`}
             </div>
           </div>
-          ${vazio && !comparaCom ? '<p class="nq-forja-vazio">Nenhum item neste espaço.</p>'
-            : `<dl class="nq-forja-atributos">${attrs.map(([k, nome]) => `<div><dt>${nome}</dt><dd>${valor(k)}</dd></div>`).join('')}</dl>`}
+          ${_efeitoEquipamento(item)}
+          ${variante ? '' : vazio ? '<p class="nq-forja-vazio">Nenhum item neste espaço.</p>'
+            : `<dl class="nq-forja-atributos">${_atributosEquipamento.map(([k, nome]) => `<div><dt>${nome}</dt><dd>${valor(k)}</dd></div>`).join('')}</dl>`}
         </article>`;
     }
 
@@ -7102,6 +7132,8 @@
       if (melhor === 4) return 'Ele é melhor nos quatro atributos.';
       if (pior === 4) return 'Ele é pior nos quatro atributos.';
       if (!melhor && !pior) return 'Ele tem os mesmos atributos do atual.';
+      if (!pior) return `Ele é melhor em ${melhor === 1 ? 'um atributo' : melhor + ' atributos'}.`;
+      if (!melhor) return `Ele é pior em ${pior === 1 ? 'um atributo' : pior + ' atributos'}.`;
       return `Ele é melhor em ${melhor} e pior em ${pior} dos quatro atributos.`;
     }
 
@@ -7112,19 +7144,24 @@
         const vendeAtual = _itemSellVal(atual);
         const vendeNovo = _itemSellVal(novo);
         return `
-          <h2 id="forjaResultadoTitulo">Você forjou ${escapeHtml(novo.n)}</h2>
-          <p>${_forjaVeredito(novo, atual)} Escolha qual fica em ${(slotLabels[slot] || slot).toLowerCase()}. O outro será vendido.</p>
-          <p class="nq-forja-pago">${custo} de ouro já usados. Sua escolha está salva, inclusive se você recarregar.</p>
+          <h2 id="forjaResultadoTitulo"><span class="nq-sr-only">Você forjou ${escapeHtml(novo.n)}. </span>Equipar o novo item?</h2>
+          <p class="nq-forja-parecer">${_forjaVeredito(novo, atual)}</p>
           <div class="nq-forja-duelo">
-            <div class="nq-forja-lado nq-forja-lado-novo">
-              ${_forjaCartaoItem(novo, slot, 'Recém-forjado', atual, 'novo')}
-              <button type="button" class="btn gold" data-action="decidirForja" data-arg="substituir" aria-describedby="forjaSaldoEquipar">Equipar ${escapeHtml(novo.n)}<span class="nq-forja-btn-sub">${escapeHtml(atual.n)} vira ${vendeAtual} de ouro</span></button>
-              <p id="forjaSaldoEquipar" class="nq-forja-saldo">Saldo final: <strong>${state.gold + vendeAtual} de ouro</strong></p>
+            ${_forjaCartaoItem(novo, slot, 'Novo', 'novo')}
+            ${_forjaCartaoItem(atual, slot, 'Atual', 'atual')}
+          </div>
+          ${_compararNaForja(novo, atual)}
+          <p class="nq-forja-pago">${custo} de ouro pagos · Compra salva</p>
+          <div class="nq-forja-acoes">
+            <div>
+              <button type="button" class="btn gold" data-action="decidirForja" data-arg="substituir" aria-describedby="forjaSaldoEquipar"
+                aria-label="Equipar novo, ${escapeHtml(novo.n)}. ${escapeHtml(atual.n)} vira ${vendeAtual} de ouro">Equipar novo<span class="nq-forja-btn-sub">Atual vira ${vendeAtual} de ouro</span></button>
+              <p id="forjaSaldoEquipar" class="nq-forja-saldo">Saldo final <strong>${state.gold + vendeAtual} de ouro</strong></p>
             </div>
-            <div class="nq-forja-lado nq-forja-lado-atual">
-              ${_forjaCartaoItem(atual, slot, 'Equipado agora', novo, 'atual')}
-              <button type="button" class="btn sec" data-action="decidirForja" data-arg="manter" aria-describedby="forjaSaldoManter">Manter ${escapeHtml(atual.n)}<span class="nq-forja-btn-sub">${escapeHtml(novo.n)} vira ${vendeNovo} de ouro</span></button>
-              <p id="forjaSaldoManter" class="nq-forja-saldo">Saldo final: <strong>${state.gold + vendeNovo} de ouro</strong></p>
+            <div>
+              <button type="button" class="btn sec" data-action="decidirForja" data-arg="manter" aria-describedby="forjaSaldoManter"
+                aria-label="Manter atual, ${escapeHtml(atual.n)}. ${escapeHtml(novo.n)} vira ${vendeNovo} de ouro">Manter atual<span class="nq-forja-btn-sub">Novo vira ${vendeNovo} de ouro</span></button>
+              <p id="forjaSaldoManter" class="nq-forja-saldo">Saldo final <strong>${state.gold + vendeNovo} de ouro</strong></p>
             </div>
           </div>`;
       }
@@ -7132,7 +7169,7 @@
         const { item, slot, custo, venda, vendido, manteve } = f.ultimo;
         return `
           <h2 id="forjaResultadoTitulo">Forja concluída</h2>
-          ${_forjaCartaoItem(item, slot, manteve ? 'Mantido' : 'Equipado', null, 'final')}
+          ${_forjaCartaoItem(item, slot, manteve ? 'Mantido' : 'Equipado', 'final')}
           ${vendido ? `<p class="nq-forja-venda">Item ${escapeHtml(vendido)} vendido.</p>` : ''}
           <footer class="nq-forja-extrato">
             <dl class="nq-forja-recibo">
@@ -7562,20 +7599,19 @@
       saveGame();
     }
 
-    function showForgePopup(item, slot, gains, title = '🔨 Forja Concluída!'){
+    function showForgePopup(item, slot, outcome, title = '🔨 Forja Concluída!'){
       const icon = getItemIcon(item.n, slot);
       const desc = itemDescriptions[item.n] || '';
-      const rarLabels = {common:'Comum', uncommon:'Incomum', rare:'Raro', epic:'Épico', legendary:'Lendário'};
-      const rarity = Object.hasOwn(rarLabels, item.rar) ? item.rar : 'common';
-      const intro = title === '🔨 Forja Concluída!' ? 'Forja concluída' : title.replace(/^[^\p{L}]+/u, '').replace(/!$/, '');
-      const symbols = {
-        atk:'<path d="m5 19 14-14m-5 0h5v5M4 15l5 5m-7 2 4-4"/>',
-        def:'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/>',
-        kno:'<path d="M12 5v15m0-15C8 2 3 3 3 3v15s5-1 9 2c4-3 9-2 9-2V3s-5-1-9 2"/>',
-        luck:'<path d="M12 12C1 9 3 1 8 3c4 1 4 9 4 9Zm0 0C9 1 17 1 19 6c1 4-7 6-7 6Zm0 0c11-3 12 5 7 7-4 1-7-7-7-7Zm0 0c3 11-5 12-7 7-1-4 7-7 7-7Zm0 0 9 9"/>'
-      };
-      const stats = [['atk','Ataque'],['def','Defesa'],['kno','Conhecimento'],['luck','Sorte']].map(([key,label]) =>
-        `<div class="nqreward-stat"><dt>${label}</dt><dd><svg aria-hidden="true" viewBox="0 0 24 24">${symbols[key]}</svg><span>${escapeHtml(String(item[key] ?? 0))}</span></dd></div>`).join('');
+      const rarity = Object.hasOwn(_rarLabel, item.rar) ? item.rar : 'common';
+      const vendido = outcome?.choice === 'sell';
+      const anterior = outcome?.previous;
+      const intro = vendido ? 'Peça vendida'
+        : outcome?.choice === 'equip' ? 'Peça equipada'
+        : title === '🔨 Forja Concluída!' ? 'Forja concluída' : title.replace(/^[^\p{L}]+/u, '').replace(/!$/, '');
+      const recibo = vendido ? `+${_itemSellVal(item)} de ouro · Você manteve ${anterior.n}.`
+        : anterior && anterior.n !== 'Vazio' ? `+${_itemSellVal(anterior)} de ouro pela venda de ${anterior.n}.` : '';
+      const stats = _atributosEquipamento.map(([key, label]) =>
+        `<div class="nqreward-stat" data-forge-stat="${key}"><dt>${label}</dt><dd>${_simboloDeAtributo(key)}<span>${escapeHtml(String(item[key] ?? 0))}</span></dd></div>`).join('');
       const popup = document.createElement('div');
       popup.className='forge-popup nqreward-overlay';
       popup.innerHTML=`
@@ -7585,13 +7621,14 @@
             <div class="nqreward-hero">
               <div class="nqreward-art"><img src="${escapeHtml(icon)}" alt=""></div>
               <div class="nqreward-identity"><h3>${escapeHtml(item.n)}</h3>
-                <div class="nqreward-meta"><span>${escapeHtml(slotLabels[slot] || slot)}</span><span class="nqreward-rarity">${rarLabels[rarity]}</span></div>
+                <div class="nqreward-meta"><span>${escapeHtml(slotLabels[slot] || slot)}</span><span class="nqreward-rarity">${_rarLabel[rarity]}</span></div>
+                ${vendido ? '' : _efeitoEquipamento(item)}
               </div>
             </div>
-            ${desc ? `<p class="nqreward-description">${escapeHtml(desc)}</p>` : ''}
-            <h4 class="nqreward-stats-title">Bônus do equipamento</h4>
+            ${recibo ? `<p class="nqreward-note">${escapeHtml(recibo)}</p>` : ''}
+            ${!vendido && desc ? `<p class="nqreward-description">${escapeHtml(desc)}</p>` : ''}
+            <h4 class="nqreward-stats-title">${vendido ? 'Atributos da peça vendida' : 'Bônus do equipamento'}</h4>
             <dl class="nqreward-stats">${stats}</dl>
-            ${gains.length === 0 ? '<p class="nqreward-note">Nenhum atributo melhorou desta vez...</p>' : ''}
           </div>
           <footer class="nqreward-footer"><button class="btn gold nqreward-primary" data-close-closest=".forge-popup">Continuar</button></footer>
         </div>
@@ -8080,7 +8117,7 @@
           } else state.gold+=_itemSellVal(reward.item);
           state.score+=20+state.chestsOpened*5;r.phase='consumed';r.choice=choice;
         }))return;
-        finish();showForgePopup(reward.item,reward.slot,[], '🛡️ Equipamento Encontrado!');
+        finish();showForgePopup(reward.item, reward.slot, { choice, previous: currentItem });
       };
       _withdrawChestReward(entry);
       if(!currentItem || currentItem.n==='Vazio')resolve('equip');
@@ -8143,8 +8180,8 @@
         const chestPoints = 20 + state.chestsOpened * 5;
         state.score += chestPoints;
         
-        equipOrSell(rolled.slot, rolled.item, (msg) => {
-          showForgePopup(rolled.item, rolled.slot, [`⚔️ ATK ${rolled.item.atk}`, `🛡️ DEF ${rolled.item.def}`, `📚 CONH ${rolled.item.kno}`, `🍀 SORTE ${rolled.item.luck}`], '🛡️ Equipamento Encontrado!');
+        equipOrSell(rolled.slot, rolled.item, (msg, outcome) => {
+          showForgePopup(rolled.item, rolled.slot, outcome);
           log(`🎁 Baú de Equipamento! ${msg}`);
           renderHUD();
           updateBadges();

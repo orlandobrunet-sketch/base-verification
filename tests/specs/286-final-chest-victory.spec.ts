@@ -180,6 +180,10 @@ for (const reward of ['article', 'keep', 'replace'] as const) {
       await expect(comparison).toHaveCount(0);
       const equipmentReward = page.locator('.forge-popup');
       await expect(equipmentReward.getByRole('heading', { name: 'Touca Plissada' })).toBeVisible();
+      await expect(equipmentReward.locator('.nqreward-intro')).toHaveText(reward === 'keep' ? 'Peça vendida' : 'Peça equipada');
+      await expect(equipmentReward.locator('.nqreward-note')).toHaveText(reward === 'keep'
+        ? '+20 de ouro · Você manteve Gorro de CTI.'
+        : '+80 de ouro pela venda de Gorro de CTI.');
       await expect(page.locator('#victoryModal, #nqVictoryCinema[open]')).toHaveCount(0);
       await equipmentReward.getByRole('button', { name: 'Continuar', exact: true }).click();
       await expect(equipmentReward).toHaveCount(0);

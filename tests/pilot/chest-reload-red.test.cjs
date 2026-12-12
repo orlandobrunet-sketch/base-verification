@@ -185,9 +185,12 @@ for(const choice of ['equip','sell'])test('real game durable equipment '+choice+
   p.beginTransaction();const receipt=p.stageChest();p.updateChest(receipt.id,r=>{r.phase='prepared';r.reward={kind:'equipment',slot:'weapon',item:{n:'New',rar:'common',atk:1,def:0,kno:0,luck:0}};});
   p.commit(f.ctx.state,p.classBenefits);
   f.ctx.showEquipComparePopup=(slot,old,item,equip,sell)=>{f.decide=choice==='equip'?equip:sell;};
+  const shown=[];
+  f.ctx.showForgePopup=(item,slot,result)=>shown.push([item.n,slot,result.choice,result.previous.n]);
   f.flush();f.advance(1);f.eval('_claimDurableChest(_pendingChestRewards[0])');
   assert.equal(p.load().score,0,'presentation must not grant credit');
   f.decide();f.decide();
+  assert.deepEqual(shown,[['New','weapon',choice,'Old']]);
   assert.equal(p.load().score,20);assert.equal(p.load().gold,20);
   assert.equal(p.load().equipment.weapon.n,choice==='equip'?'New':'Old');
   assert.equal(p.chestReceipts()[0].phase,'consumed');p.release();
