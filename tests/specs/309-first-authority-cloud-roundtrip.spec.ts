@@ -270,9 +270,13 @@ test('a confirmação vazia atrasada preserva o avanço e permite ida e volta en
   try {
     const first = await device(browser, account, isMobile);
     contexts.push(first.context);
-    await expect(first.page.locator('#cloudSyncStatus')).toContainText(/Salvo neste aparelho|Salvo na nuvem/);
+    // Em um navegador mais lento o primeiro envio pode ter começado antes
+    // desta leitura. A resposta só é liberada pelo teste após o primeiro acerto.
+    const syncStatus = first.page.locator('#cloudSyncStatus');
+    await expect(syncStatus).toContainText(/Salvo neste aparelho|Salvo na nuvem|Salvando na nuvem/);
     await first.page.clock.fastForward(2200);
     await expect.poll(() => !!account.emptyResponse).toBe(true);
+    await expect(syncStatus).toContainText('Salvando na nuvem');
     const empty = copy(account.row);
     await startNormalCharacter(first.page, 'nephros', 'easy');
     await answerThroughUI(first.page);

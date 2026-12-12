@@ -13,7 +13,7 @@
  function prepare(authority,remote,{localProgress=null}={}){
   const local=authority.exportCloud().state,state=remoteState(remote,local.owner);
   const token=Object.freeze({local:copy(local),remote:copy(state),version:remote.version,
-   warning:'Os progressos não serão somados. Continuar neste aparelho mantém a nuvem sem alterações. Ao usar a nuvem, a jornada local e seus baús ficam arquivados neste aparelho, sem reaplicar recompensas.'});
+   warning:'Escolha uma jornada. Os progressos não se somam. Se continuar aqui, a nuvem fica intacta. Se usar a nuvem, a jornada deste aparelho e seus baús ficam arquivados aqui, sem repetir recompensas.'});
   decisions.set(token,{localFingerprint:authority.fingerprint(),auxiliaryFingerprint:authority.auxiliaryFingerprint(),remote:copy(remote),remoteFingerprint:fp(state),localProgress:copy(localProgress)});
   return token;
  }

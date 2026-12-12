@@ -246,6 +246,7 @@ test('um save local sem checkpoint pede escolha quando a nuvem já foi esvaziada
     await expect(dialog).toBeVisible();
     expect(await saved(a)).toMatchObject({ xp: 40, correctTotal: 2 });
     expect(backend.writes).toHaveLength(0);
+    await expect(dialog.locator('[data-cloud-summary="remote"]')).toHaveText('Sem jornada em andamento');
     await dialog.getByRole('button', { name: 'Usar jornada da nuvem', exact: true }).click();
     await expect(dialog).toBeHidden();
     expect(await saved(a)).toMatchObject({ save: null });
@@ -379,15 +380,23 @@ test('falha de envio conserva o save local e uma retentativa confirma o avanço'
 test('escolher a jornada local permite repetir o envio após falha sem perder a alternativa remota', async ({ browser, baseURL, isMobile }) => {
   await withDevices(browser, baseURL!, isMobile, async (a, b, backend) => {
     const remote = journey({ saveRevision: 'remote-choice', timestamp: CLOCK + 2000, xp: 177, correctTotal: 5, gold: 77 });
-    const local = journey({ saveRevision: 'local-choice', timestamp: CLOCK + 3000, xp: 160, correctTotal: 6, gold: 99 });
+    const local = journey({ saveRevision: 'local-choice', timestamp: CLOCK + 3000, xp: 160, correctTotal: 1, gold: 99 });
     await replaceLocal(a, remote);
     await sync(a);
     await replaceLocal(b, local);
     await sync(b);
     const dialog = b.getByRole('dialog', { name: 'Sincronização da jornada' });
     await expect(dialog).toBeVisible();
-    backend.failNextWrite = true;
+    await expect(dialog.getByRole('heading')).toBeFocused();
     const chooseLocal = dialog.getByRole('button', { name: 'Usar jornada deste aparelho', exact: true });
+    const chooseRemote = dialog.getByRole('button', { name: 'Usar jornada da nuvem', exact: true });
+    await expect(chooseLocal).toHaveAccessibleDescription(/1 acerto · 160 XP.*3 vidas · 99 de ouro/);
+    await expect(chooseRemote).toHaveAccessibleDescription(/5 acertos · 177 XP.*3 vidas · 77 de ouro/);
+    await b.keyboard.press('Shift+Tab');
+    await expect(chooseRemote).toBeFocused();
+    await b.keyboard.press('Tab');
+    await expect(chooseLocal).toBeFocused();
+    backend.failNextWrite = true;
     await chooseLocal.click();
     await expect(dialog.getByRole('status')).toContainText(/não foi possível|tente novamente/i);
     await expect(chooseLocal).toBeEnabled();
