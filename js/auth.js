@@ -120,23 +120,10 @@
     // Capture the callback before the SDK removes it. Never echo a URL error message.
     let _expiredAuthLink = [location.search, location.hash].some(part =>
       new URLSearchParams(part.slice(1)).get('error_code') === 'otp_expired');
-    let _paymentResumeWaitingForReady = false;
 
     function _finishAuthStartup() {
       clearTimeout(window.__nqAuthStartupTimer);
       document.documentElement.classList.remove('nq-auth-pending');
-    }
-    function _resumePaymentAfterLogin() {
-      if (typeof window._resumePendingPayment === 'function') {
-        window._resumePendingPayment();
-        return;
-      }
-      if (_paymentResumeWaitingForReady) return;
-      _paymentResumeWaitingForReady = true;
-      document.addEventListener('DOMContentLoaded', () => {
-        _paymentResumeWaitingForReady = false;
-        if (authUser && typeof window._resumePendingPayment === 'function') window._resumePendingPayment();
-      }, { once: true });
     }
 
     (function initSupaAuth() {
@@ -204,8 +191,6 @@
         _finishAuthStartup();
         // The winning auth event owns startup routing when getSession is stale.
         _consumeLoginIntent();
-        // O módulo de pagamentos pode ainda estar na fila de scripts defer.
-        if (authUser) _resumePaymentAfterLogin();
       };
       _supaClient.auth.onAuthStateChange(_authSessionHandler);
 
@@ -346,7 +331,7 @@
           refreshWelcomeSave();
           if (musicEnabled && !welcomeMusicStarted) startWelcomeMusic();
         }
-        if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) closeAuthModal();
+        if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) _hideAuthModal();
         _maybePromptNickname();
       } else if (_guestMode) {
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.add('visible'));
@@ -369,6 +354,11 @@
       document.getElementById('authModal').classList.add('show');
     }
     function closeAuthModal() {
+      // Fechar o portal abandona a escolha. No sucesso, só ocultamos o formulário.
+      window._clearPendingPlan?.();
+      _hideAuthModal();
+    }
+    function _hideAuthModal() {
       _resetAuthFeedback();
       const modal = document.getElementById('authModal');
       modal.classList.remove('show');
@@ -559,7 +549,7 @@
         await _authSessionHandler('SIGNED_IN', session);
       }
       if (revision !== _authFormRevision) return;
-      if (authUser && (!session || authUser.id === session.user?.id)) closeAuthModal();
+      if (authUser && (!session || authUser.id === session.user?.id)) _hideAuthModal();
       else _setAuthMsg('Não foi possível confirmar o acesso. Tente entrar novamente.', 'error');
     }
     function _ensureSupaClient(entry) {
@@ -645,6 +635,7 @@
       }
       btn.disabled = true; btn.textContent = 'Entrando...';
       const captchaToken = _cfCaptchaToken();
+      const checkout = window._pendingPlanForLogin?.();
       try {
         _markExplicitLoginIntent(true);
         const { data, error } = await _supaClient.auth.signInWithPassword({
@@ -665,6 +656,7 @@
           _markAuthInvalid(['authEmail', 'authPassword']);
         } else {
           await _finishEmailSession(data?.session, generation, revision);
+          window._resumePendingPayment?.(checkout, data?.session?.user?.id);
           if (!authUser) _markExplicitLoginIntent(false);
         }
       } catch { _markExplicitLoginIntent(false); if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
@@ -708,6 +700,7 @@
       }
       btn.disabled = true; btn.textContent = 'Criando conta...';
       const captchaToken = _cfCaptchaToken();
+      const checkout = window._pendingPlanForLogin?.();
       try {
         const { data, error } = await _supaClient.auth.signUp({
           email, password,
@@ -717,9 +710,11 @@
             ...(captchaToken ? { captchaToken } : {})
           }
         });
-        if (revision !== _authFormRevision) return;
         if (!error && data?.session?.user?.id) {
           await _finishEmailSession(data.session, generation, revision);
+          window._resumePendingPayment?.(checkout, data.session.user.id);
+        } else if (revision !== _authFormRevision) {
+          return;
         } else if (error) {
           const message = /already registered|already been registered/i.test(error.message || '')
             ? 'Este email já possui cadastro. Entre ou redefina sua senha.'
