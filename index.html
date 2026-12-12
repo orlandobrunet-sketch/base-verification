@@ -39,7 +39,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/styles.css?v=17.79">
+  <link rel="preload" as="image" href="/landing/assets/nefron-glomerulo.webp" fetchpriority="high">
+  <!-- A Home usa ?release= para a chave incluir a versão mesmo no SW anterior, que descarta ?v=. -->
+  <link rel="stylesheet" href="/landing/styles.css?release=17.84">
 
   <meta property="og:title" content="NefroQuest — Domine a nefrologia. Evolua a cada decisão.">
   <meta property="og:description" content="Da formação à atualização na especialidade: questões, revisão adaptativa, tutor educacional de IA e evidências organizadas.">
@@ -86,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@17.83',
+            release: 'nefroquest@17.84',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05
           });
@@ -136,7 +138,7 @@
   </header>
 
   <main id="conteudo">
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <section class="hero" id="top" data-stage="0" aria-labelledby="hero-title">
       <div class="hero-shell">
         <div class="hero-copy">
           <p class="eyebrow reveal">Estudantes de medicina <i>•</i> Residentes <i>•</i> Nefrologistas</p>
@@ -145,97 +147,151 @@
             <em class="reveal" style="--i:2">Evolua a cada decisão.</em>
           </h1>
           <p class="hero-sub reveal" style="--i:3">
-            Da graduação à atualização na especialidade: questões comentadas, revisão adaptativa, evidências organizadas e IA para entender cada erro — em uma jornada para aprender e se manter atualizado.
+            Da graduação à atualização na especialidade: questões comentadas, revisão adaptativa, evidências organizadas e IA para entender cada erro.
           </p>
           <div class="hero-actions reveal" style="--i:4">
             <a class="btn btn-primary" href="https://nefroquest.com/jogar/" data-cta="hero-primary">
               <span>Começar grátis</span>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="btn btn-text" href="#como-funciona">Ver como funciona <span aria-hidden="true">↓</span></a>
+            <a class="btn btn-text" href="#experiencia">Explorar o néfron <span aria-hidden="true">↓</span></a>
           </div>
           <ul class="hero-trust reveal" style="--i:5" aria-label="Condições para começar">
             <li><span class="status-dot" aria-hidden="true"></span> Sem cartão</li>
             <li><span class="status-dot" aria-hidden="true"></span> Modo visitante</li>
-            <li><span class="status-dot" aria-hidden="true"></span> Da formação à especialidade</li>
           </ul>
         </div>
 
-        <div class="hero-lab reveal" style="--i:3" data-nephron-lab data-flow-stage="0">
-          <div class="lab-readout" aria-hidden="true"><span>Atlas de Maestria</span><i>conduza o Lúmen pelo ciclo</i></div>
-          <div class="hero-atlas" data-nephron-atlas>
-            <svg class="nephron-map" data-nephron viewBox="20 0 500 680" aria-hidden="true" focusable="false">
-              <defs>
-                <linearGradient id="nephron-gradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#e7c56a"/>
-                  <stop offset=".5" stop-color="#65d0d6"/>
-                  <stop offset="1" stop-color="#e7c56a"/>
-                </linearGradient>
-                <radialGradient id="capsule-glow">
-                  <stop offset="0" stop-color="#65d0d6" stop-opacity=".16"/>
-                  <stop offset="1" stop-color="#65d0d6" stop-opacity="0"/>
-                </radialGradient>
-                <filter id="nephron-glow" x="-60%" y="-60%" width="220%" height="220%">
-                  <feGaussianBlur stdDeviation="4" result="blur"/>
-                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
-                <radialGradient id="probe-halo">
-                  <stop offset="0" stop-color="#f1cf7a" stop-opacity=".34"/>
-                  <stop offset=".48" stop-color="#65d0d6" stop-opacity=".12"/>
-                  <stop offset="1" stop-color="#65d0d6" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <g class="atlas-grid">
-                <path d="M0 90H560M0 180H560M0 270H560M0 360H560M0 450H560M0 540H560M0 630H560"/>
-                <path d="M70 0V680M140 0V680M210 0V680M280 0V680M350 0V680M420 0V680M490 0V680"/>
-              </g>
-              <circle class="nephron-halo" cx="165" cy="147" r="138"/>
-              <circle class="nephron-capsule" cx="165" cy="147" r="104"/>
-              <circle class="nephron-capsule nephron-capsule--inner" cx="165" cy="147" r="80"/>
-              <path class="nephron-shadow" d="M78 148C61 80 110 45 165 67c47 19-39 82 18 105 57 22 89-46 43-81-50-38-135-3-123 66 11 59 121 43 149 94 32 60-14 103 8 171 18 56 81 82 109 21 30-65-18-102-41-53-22 49 17 131 75 146 52 14 52-47 53-84v158"/>
-              <path class="nephron-path" id="nephron-lumen-path" data-nephron-path d="M78 148C61 80 110 45 165 67c47 19-39 82 18 105 57 22 89-46 43-81-50-38-135-3-123 66 11 59 121 43 149 94 32 60-14 103 8 171 18 56 81 82 109 21 30-65-18-102-41-53-22 49 17 131 75 146 52 14 52-47 53-84v158"/>
-              <path class="nephron-progress" data-nephron-progress pathLength="1" d="M78 148C61 80 110 45 165 67c47 19-39 82 18 105 57 22 89-46 43-81-50-38-135-3-123 66 11 59 121 43 149 94 32 60-14 103 8 171 18 56 81 82 109 21 30-65-18-102-41-53-22 49 17 131 75 146 52 14 52-47 53-84v158"/>
-              <path class="nephron-flow" d="M78 148C61 80 110 45 165 67c47 19-39 82 18 105 57 22 89-46 43-81-50-38-135-3-123 66 11 59 121 43 149 94 32 60-14 103 8 171 18 56 81 82 109 21 30-65-18-102-41-53-22 49 17 131 75 146 52 14 52-47 53-84v158"/>
-              <g class="lumen-carriers" aria-hidden="true">
-                <circle class="lumen-carrier lumen-carrier--cyan" r="3"><animateMotion dur="8.4s" begin="-1.2s" repeatCount="indefinite"><mpath href="#nephron-lumen-path"/></animateMotion></circle>
-                <circle class="lumen-carrier lumen-carrier--gold" r="2.5"><animateMotion dur="8.4s" begin="-3.9s" repeatCount="indefinite"><mpath href="#nephron-lumen-path"/></animateMotion></circle>
-                <circle class="lumen-carrier lumen-carrier--cyan" r="2"><animateMotion dur="8.4s" begin="-6.6s" repeatCount="indefinite"><mpath href="#nephron-lumen-path"/></animateMotion></circle>
-              </g>
-              <g class="solute-field" aria-hidden="true">
-                <text class="solute-field__label" x="340" y="42">ELETRÓLITOS EM OBSERVAÇÃO</text>
-                <g class="solute-tag" transform="translate(44 268)"><circle r="2"/><text x="8" y="4">Na⁺</text></g>
-                <g class="solute-tag" transform="translate(82 380)"><circle r="2"/><text x="8" y="4">K⁺</text></g>
-                <g class="solute-tag" transform="translate(142 530)"><circle r="2"/><text x="8" y="4">HCO₃⁻</text></g>
-                <g class="solute-tag" transform="translate(274 620)"><circle r="2"/><text x="8" y="4">H⁺</text></g>
-                <g class="solute-tag" transform="translate(445 280)"><circle r="2"/><text x="8" y="4">Ca²⁺</text></g>
-                <g class="solute-tag" transform="translate(486 425)"><circle r="2"/><text x="-8" y="4" text-anchor="end">Mg²⁺</text></g>
-              </g>
-              <g class="lumen-chamber lumen-chamber--filter is-active" data-flow-event="0" data-nephron-node="0" transform="translate(96 117)"><circle class="lumen-chamber__ring" r="18"/><circle class="lumen-chamber__core" r="4"/><path class="lumen-chamber__sign" d="M-10-5h7M3-5h7M-7 5H7"/></g>
-              <g class="lumen-chamber lumen-chamber--interpret" data-flow-event="1" data-nephron-node="1" transform="translate(248 246)"><circle class="lumen-chamber__ring" r="18"/><circle class="lumen-chamber__core" r="4"/><path class="lumen-chamber__sign" d="M-9 8 0-8 9 8M0-8V8"/></g>
-              <g class="lumen-chamber lumen-chamber--retain" data-flow-event="2" data-nephron-node="2" transform="translate(332 450)"><circle class="lumen-chamber__ring" r="18"/><circle class="lumen-chamber__core" r="4"/><path class="lumen-chamber__sign" d="M-7-3a8 8 0 1 0 5-7M-2-10h-6v6"/></g>
-              <g class="lumen-chamber lumen-chamber--mastery" data-flow-event="3" data-nephron-node="3" transform="translate(456 540)"><circle class="lumen-chamber__ring" r="18"/><circle class="lumen-chamber__core" r="4"/><path class="lumen-chamber__sign" d="M0-14v5M14 0H9M0 14V9M-14 0h5"/></g>
-              <circle class="nephron-probe-halo" data-nephron-probe-halo cx="78" cy="148" r="18"/>
-              <circle class="nephron-probe" data-nephron-probe cx="78" cy="148" r="5"/>
-            </svg>
-            <span class="atlas-caption">Traçado vivo · ciclo de aprendizagem</span>
+        <section class="hero-lab" id="experiencia" aria-label="Mergulho no néfron" tabindex="-1">
+          <div class="scenery" aria-hidden="true">
+            <div class="backdrop">
+              <div class="film on" data-film="0" style="--focus:67% 41%;--start-scale:1.015;--end-scale:1.065;--start-x:0%;--start-y:0%;--end-x:-0.4%;--end-y:0.2%">
+                <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                  <image width="600" height="400" href="/landing/assets/nefron-glomerulo.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <g>
+                    <path class="spark" pathLength="100" d="M65 43 C138 53 179 82 225 111 S290 169 327 161 C365 151 387 129 416 146 S449 179 475 189 S525 204 576 183" stroke="#f3bb88" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:4.6s;--delay:-0.65s"/>
+                    <path class="spark" pathLength="100" d="M65 43 C138 53 179 82 225 111 S290 169 327 161 C365 151 387 129 416 146 S449 179 475 189 S525 204 576 183" stroke="#f3bb88" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:4.6s;--delay:-0.65s"/>
+                    <path class="spark" pathLength="100" d="M65 43 C138 53 179 82 225 111 S290 169 327 161 C365 151 387 129 416 146 S449 179 475 189 S525 204 576 183" stroke="#fff6cd" stroke-width="2" opacity="1" style="--len:0.4;--from:8;--to:-103;--speed:4.6s;--delay:-0.65s"/>
+                    <path class="spark" pathLength="100" d="M217 231 C250 281 311 303 371 286 S463 262 494 231" stroke="#f3bb88" stroke-width="0.9" opacity="0.52" style="--len:1.2;--from:8;--to:-103;--speed:5.8999999999999995s;--delay:-2.2s"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="film" data-film="1" style="--focus:75% 42%;--start-scale:1.025;--end-scale:1.107;--start-x:0%;--start-y:0%;--end-x:-0.45%;--end-y:0.4%">
+                <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                  <image width="600" height="400" href="/landing/assets/nefron-proximal.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <g>
+                    <path class="spark" pathLength="100" d="M73 337 C144 284 204 282 281 253 S395 221 428 190 S459 156 482 146" stroke="#ffe8a1" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.4s;--delay:-0.4s"/>
+                    <path class="spark" pathLength="100" d="M73 337 C144 284 204 282 281 253 S395 221 428 190 S459 156 482 146" stroke="#ffe8a1" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.4s;--delay:-0.4s"/>
+                    <path class="spark" pathLength="100" d="M73 337 C144 284 204 282 281 253 S395 221 428 190 S459 156 482 146" stroke="#fff6cd" stroke-width="2" opacity="1" style="--len:0.4;--from:8;--to:-103;--speed:5.4s;--delay:-0.4s"/>
+                    <path class="spark" pathLength="100" d="M152 256 C212 229 290 234 357 214 S434 175 478 150" stroke="#ffe8a1" stroke-width="0.9" opacity="0.52" style="--len:1.2;--from:8;--to:-103;--speed:6.7s;--delay:-2.2s"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="film" data-film="2" style="--focus:67% 70%;--start-scale:1.045;--end-scale:1.025;--start-x:0%;--start-y:-1%;--end-x:0%;--end-y:1.1%">
+                <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                  <image width="600" height="400" href="/landing/assets/nefron-alca.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <g>
+                    <path class="spark" pathLength="100" d="M352 -13 C352 54 345 121 346 185 S354 277 379 307 S445 321 462 286 C487 230 496 151 518 87 S545 18 548 -12" stroke="#e9f3b7" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.85s;--delay:-0.72s"/>
+                    <path class="spark" pathLength="100" d="M352 -13 C352 54 345 121 346 185 S354 277 379 307 S445 321 462 286 C487 230 496 151 518 87 S545 18 548 -12" stroke="#e9f3b7" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.85s;--delay:-0.72s"/>
+                    <path class="spark" pathLength="100" d="M352 -13 C352 54 345 121 346 185 S354 277 379 307 S445 321 462 286 C487 230 496 151 518 87 S545 18 548 -12" stroke="#fff6cd" stroke-width="2" opacity="1" style="--len:0.4;--from:8;--to:-103;--speed:5.85s;--delay:-0.72s"/>
+                    <path class="spark" pathLength="100" d="M359 181 C361 236 370 285 394 303 S442 303 453 275" stroke="#e9f3b7" stroke-width="0.9" opacity="0.52" style="--len:1.2;--from:8;--to:-103;--speed:7.1499999999999995s;--delay:-2.2s"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="film" data-film="3" style="--focus:72% 44%;--start-scale:1.062;--end-scale:1.014;--start-x:-0.7%;--start-y:0.55%;--end-x:0%;--end-y:0%">
+                <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                  <image width="600" height="400" href="/landing/assets/nefron-coletor.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <g>
+                    <path class="spark" pathLength="100" d="M34 379 C138 334 198 311 277 287 S342 260 377 236 S406 207 428 179" stroke="#fff0c0" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.65s;--delay:-0.2s"/>
+                    <path class="spark" pathLength="100" d="M34 379 C138 334 198 311 277 287 S342 260 377 236 S406 207 428 179" stroke="#fff0c0" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.65s;--delay:-0.2s"/>
+                    <path class="spark" pathLength="100" d="M34 379 C138 334 198 311 277 287 S342 260 377 236 S406 207 428 179" stroke="#fff6cd" stroke-width="2" opacity="1" style="--len:0.4;--from:8;--to:-103;--speed:5.65s;--delay:-0.2s"/>
+                    <path class="spark" pathLength="100" d="M169 379 C236 324 283 325 335 281 S403 231 425 197" stroke="#fff0c0" stroke-width="0.9" opacity="0.52" style="--len:1.2;--from:8;--to:-103;--speed:6.95s;--delay:-2.2s"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
           </div>
-          <div class="flow-deck" id="flow-deck" data-flow-insight aria-live="off">
-            <div class="flow-deck__index"><span data-flow-kicker>01 · Filtra</span><i data-flow-count>1 / 4</i></div>
-            <div class="mastery-runes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-            <strong data-flow-title>O desafio encontra o seu momento.</strong>
-            <small data-flow-copy>O motor lê seu desempenho por tema e calibra a próxima questão.</small>
-            <div class="flow-deck__proof"><span data-flow-mechanism>IRT · calibração por categoria</span><b data-flow-reward>Runa da decisão</b></div>
-            <div class="flow-deck__meter" aria-hidden="true"><i></i></div>
+          <div class="scene-top"><span class="scene-eyebrow">Mergulho no néfron</span>
+            <div class="crest-group">
+              <div class="crest-label"><span class="crest-title">Runas da jornada</span><span class="crest-name">Runa da decisão</span>
+              </div>
+              <svg class="sigil" viewBox="0 0 60 70" aria-hidden="true" focusable="false">
+                <defs><linearGradient id="alloy" x1="0" y1="0" x2=".8" y2="1">
+                <stop stop-color="#fcf1be"/>
+                <stop offset=".43" stop-color="#d2ad6c"/>
+                <stop offset=".64" stop-color="#9e7447"/>
+                <stop offset="1" stop-color="#e9cb8a"/></linearGradient><radialGradient id="blazonGlow">
+                <stop stop-color="#ffd891" stop-opacity=".8"/>
+                <stop offset="1" stop-color="#ffdc9d" stop-opacity="0"/></radialGradient></defs>
+                <ellipse class="sigil-glow" cx="30" cy="33" rx="29" ry="32" fill="url(#blazonGlow)"/>
+                <path d="M6 13 20 11l10-6 10 6 14 2-2.5 25C50 48 40 56 30 63 20 56 10 48 8.5 38Z" fill="#0c1b21" fill-opacity=".94" stroke="#cfb783" stroke-width=".9"/>
+                <path d="m10 16 12-1.7 8-5 8 5L50 16l-2.3 21.5C46 46 38 53 30 58.5 22 53 14 46 12.3 37.5Z" fill="none" stroke="#8e846b" stroke-width=".55"/>
+                <g stroke-linejoin="round">
+                  <path class="shard lit" d="m15 19 10 3 3 10-6-4-3-5-4-1z"/>
+                  <path class="shard" d="m45 19-10 3-3 10 6-4 3-5 4-1z"/>
+                  <path class="shard" d="m16 31 7 4 4-1-1 9 3 7-7-8-2-5z"/>
+                  <path class="shard" d="m44 31-7 4-4-1 1 9-3 7 7-8 2-5z"/>
+                </g>
+                <path class="gem" d="m30 24 3.5 9-3.5 8-3.5-8z"/>
+                <circle cx="30" cy="16" r="1.1" fill="#d9bc81"/>
+              </svg>
+            </div>
           </div>
-          <div class="flow-node-controls" role="group" aria-label="Etapas do Atlas de Maestria">
-            <button type="button" class="flow-node-control is-current" data-flow-stage="0" data-node-x="96" data-node-y="117" aria-pressed="true" aria-controls="flow-deck" aria-label="Filtra, etapa 1 de 4: o desafio encontra o seu momento"><span>01</span><i aria-hidden="true"></i><b>Filtra</b></button>
-            <button type="button" class="flow-node-control" data-flow-stage="1" data-node-x="248" data-node-y="246" aria-pressed="false" aria-controls="flow-deck" aria-label="Interpreta, etapa 2 de 4: o erro revela onde decidir" tabindex="-1"><span>02</span><i aria-hidden="true"></i><b>Interpreta</b></button>
-            <button type="button" class="flow-node-control" data-flow-stage="2" data-node-x="332" data-node-y="450" aria-pressed="false" aria-controls="flow-deck" aria-label="Retém, etapa 3 de 4: o conhecimento volta antes de apagar" tabindex="-1"><span>03</span><i aria-hidden="true"></i><b>Retém</b></button>
-            <button type="button" class="flow-node-control" data-flow-stage="3" data-node-x="456" data-node-y="540" aria-pressed="false" aria-controls="flow-deck" aria-label="Conquista, etapa 4 de 4: seu domínio clínico ganha forma" tabindex="-1"><span>04</span><i aria-hidden="true"></i><b>Conquista</b></button>
+          <div aria-hidden="true"></div>
+          <div class="caption">
+            <div class="passages">
+              <div class="passage active" id="passage-0" role="tabpanel" aria-labelledby="tab-0" aria-hidden="false">
+                <div class="locator">01 / 04 &nbsp;·&nbsp; Glomérulo</div>
+                <h2>Uma questão no seu ritmo.</h2>
+                <p>Seu histórico em cada tema ajuda a ajustar a dificuldade da próxima questão.</p>
+              </div>
+              <div class="passage" id="passage-1" role="tabpanel" aria-labelledby="tab-1" aria-hidden="true">
+                <div class="locator">02 / 04 &nbsp;·&nbsp; Túbulo proximal</div>
+                <h2>A pista que muda a resposta.</h2>
+                <p>Compare sua escolha com o comentário e descubra onde o raciocínio mudou.</p>
+              </div>
+              <div class="passage" id="passage-2" role="tabpanel" aria-labelledby="tab-2" aria-hidden="true">
+                <div class="locator">03 / 04 &nbsp;·&nbsp; Alça de Henle</div>
+                <h2>O que você estudou volta.</h2>
+                <p>A revisão espaçada traz questões do seu histórico de volta em novos intervalos.</p>
+              </div>
+              <div class="passage" id="passage-3" role="tabpanel" aria-labelledby="tab-3" aria-hidden="true">
+                <div class="locator">04 / 04 &nbsp;·&nbsp; Ducto coletor</div>
+                <h2>Seu avanço ganha forma.</h2>
+                <p>XP, equipamentos e conquistas registram o caminho que você percorreu no jogo.</p>
+              </div>
+            </div>
+            <button class="next" aria-label="Avançar para túbulo proximal" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12h15m-6-6 6 6-6 6"/>
+              </svg>
+            </button>
           </div>
-        </div>
+          <div class="flow-node-controls" role="tablist" aria-label="Escolher etapa do mergulho">
+            <button class="tab" role="tab" id="tab-0" aria-controls="passage-0" aria-selected="true" tabindex="0" type="button"><i class="bar" aria-hidden="true"></i>
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 16 16">
+                <path d="M2 7h5m2 0h5M4 10h8m-6 3h4"/>
+              </svg><span>Filtra</span>
+            </button>
+            <button class="tab" role="tab" id="tab-1" aria-controls="passage-1" aria-selected="false" tabindex="-1" type="button"><i class="bar" aria-hidden="true"></i>
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 16 16">
+                <path d="M2 13 8 2l6 11M8 3v10m-4 0h8"/>
+              </svg><span>Interpreta</span>
+            </button>
+            <button class="tab" role="tab" id="tab-2" aria-controls="passage-2" aria-selected="false" tabindex="-1" type="button"><i class="bar" aria-hidden="true"></i>
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 16 16">
+                <path d="M11 4a5 5 0 1 0 2 5M11 2v3H8"/>
+              </svg><span>Retém</span>
+            </button>
+            <button class="tab" role="tab" id="tab-3" aria-controls="passage-3" aria-selected="false" tabindex="-1" type="button"><i class="bar" aria-hidden="true"></i>
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 16 16">
+                <path d="M8 1.5 14 4v4c0 3.1-2.6 5.2-6 7.1C4.6 13.2 2 11.1 2 8V4Z M8 4v6 M5.5 7H10.5"/>
+              </svg><span>Conquista</span>
+            </button>
+          </div>
+          <div class="scene-status" role="status" id="announcer"></div>
+        </section>
       </div>
-
     </section>
 
     <div id="biblioteca">
@@ -780,6 +836,6 @@
     <p>© 2026 NefroQuest · Conteúdo para fins educacionais.</p>
   </footer>
 
-  <script src="/landing/script.js?v=17.79"></script>
+  <script src="/landing/script.js?release=17.84"></script>
 </body>
 </html>

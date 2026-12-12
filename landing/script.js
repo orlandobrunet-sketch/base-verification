@@ -11,7 +11,6 @@
   var bossVisible = false;
   var finaleVisible = false;
   var scrollTicking = false;
-  var heroLab = document.querySelector('[data-nephron-lab]');
 
   // O menu pode ocupar duas linhas quando o visitante amplia o texto.
   // Seu tamanho real mantém o atlas e os destinos das âncoras abaixo dele.
@@ -45,295 +44,130 @@
     heroReveals.forEach(reveal);
   });
 
-  /* Percorra o Fluxo: o cursor é magnetizado ao traçado real do néfron. */
-  if (heroLab) {
-    var nephronAtlas = heroLab.querySelector('[data-nephron-atlas]');
-    var nephron = heroLab.querySelector('[data-nephron]');
-    var nephronPath = heroLab.querySelector('[data-nephron-path]');
-    var nephronProgress = heroLab.querySelector('[data-nephron-progress]');
-    var nephronProbe = heroLab.querySelector('[data-nephron-probe]');
-    var nephronProbeHalo = heroLab.querySelector('[data-nephron-probe-halo]');
-    var nephronNodes = Array.prototype.slice.call(heroLab.querySelectorAll('[data-nephron-node]'));
-    var flowEvents = Array.prototype.slice.call(heroLab.querySelectorAll('[data-flow-event]'));
-    var flowControls = Array.prototype.slice.call(heroLab.querySelectorAll('[data-flow-stage]'));
-    var flowInsight = heroLab.querySelector('[data-flow-insight]');
-    var flowKicker = heroLab.querySelector('[data-flow-kicker]');
-    var flowTitle = heroLab.querySelector('[data-flow-title]');
-    var flowCopy = heroLab.querySelector('[data-flow-copy]');
-    var flowCount = heroLab.querySelector('[data-flow-count]');
-    var flowMechanism = heroLab.querySelector('[data-flow-mechanism]');
-    var flowReward = heroLab.querySelector('[data-flow-reward]');
-    var flowStages = [
-      { kicker: '01 · Filtra', title: 'O desafio encontra o seu momento.', copy: 'O motor lê seu desempenho por tema e calibra a próxima questão.', mechanism: 'IRT · calibração por categoria', reward: 'Runa da decisão' },
-      { kicker: '02 · Interpreta', title: 'O erro revela onde decidir.', copy: 'O comentário compara sua escolha ao ponto que muda o raciocínio.', mechanism: 'Comentário · Oráculo no contexto', reward: 'Runa do discernimento' },
-      { kicker: '03 · Retém', title: 'O conhecimento volta antes de apagar.', copy: 'A revisão reaparece no intervalo certo, priorizando suas lacunas.', mechanism: 'FSRS · revisão espaçada', reward: 'Runa da memória' },
-      { kicker: '04 · Conquista', title: 'Seu domínio clínico ganha forma.', copy: 'XP, classe e equipamentos revelam o que você domina — e o que ainda falta.', mechanism: 'Mapa de domínio · progressão RPG', reward: 'Brasão de maestria' }
+  /* Mergulho no néfron: a barra visível também é o relógio da cena. */
+  const scene = document.getElementById('experiencia');
+  if (scene) {
+    const DURATION = 7200;
+    const sections = [
+      { anatomy: 'Glomérulo', chapter: 'Filtra', reward: 'Runa da decisão' },
+      { anatomy: 'Túbulo proximal', chapter: 'Interpreta', reward: 'Runa do discernimento' },
+      { anatomy: 'Alça de Henle', chapter: 'Retém', reward: 'Runa da memória' },
+      { anatomy: 'Ducto coletor', chapter: 'Conquista', reward: 'Brasão de maestria' }
     ];
-    var stageProgress = [.07, .34, .64, .92];
-    var pathLength = nephronPath && typeof nephronPath.getTotalLength === 'function' ? nephronPath.getTotalLength() : 0;
-    var pathSamples = [];
-    var currentProgress = stageProgress[0];
-    var targetProgress = stageProgress[0];
-    var selectedStage = -1;
-    var pendingPointer = null;
-    var heroFlowFrame = 0;
-    var heroVisible = true;
-    var userHasInteracted = false;
-    var candidateStage = -1;
-    var candidateSince = 0;
-    var lumenPulseTimer = 0;
-    var lumenPulseLast = 0;
-    var lumenCarriersRunning = false;
-
-    function buildPathSamples() {
-      if (!pathLength) return;
-      pathSamples = [];
-      for (var sampleIndex = 0; sampleIndex < 128; sampleIndex += 1) {
-        var progress = sampleIndex / 127;
-        var point = nephronPath.getPointAtLength(pathLength * progress);
-        pathSamples.push({ x: point.x, y: point.y, progress: progress });
+    const hero = document.querySelector('.hero');
+    const films = [...scene.querySelectorAll('[data-film]')];
+    const passages = [...scene.querySelectorAll('.passage')];
+    const tabs = [...scene.querySelectorAll('[role=tab]')];
+    const shards = [...scene.querySelectorAll('.shard')];
+    const forward = scene.querySelector('.next');
+    const notice = document.querySelector('#announcer');
+    const narrow = matchMedia('(max-width:820px)');
+    let index = 0, clock = null, inView = false, focusHeld = false;
+    function freezeOrPlay() {
+      const playing = inView && !document.hidden && !reduceQuery.matches && !focusHeld;
+      hero.classList.toggle('frozen',!playing);
+      if (!clock) return;
+      if (playing) { if (clock.playState !== 'running') clock.play(); }
+      else if (clock.playState === 'running') clock.pause();
+    }
+    function startClock() {
+      if (clock) { clock.onfinish = null; clock.cancel(); clock = null; }
+      if (!reduceQuery.matches && typeof Element.prototype.animate === 'function') {
+        const bar = tabs[index].querySelector('.bar');
+        const timer = bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:DURATION,fill:'both',easing:'linear'});
+        timer.pause();
+        timer.onfinish = () => { if (clock === timer) show((index+1)%sections.length,false); };
+        clock = timer;
       }
-      flowControls.forEach(function (control, controlIndex) {
-        var nodeX = Number(control.dataset.nodeX);
-        var nodeY = Number(control.dataset.nodeY);
-        var closest = pathSamples[0];
-        var shortest = Infinity;
-        pathSamples.forEach(function (sample) {
-          var dx = sample.x - nodeX;
-          var dy = sample.y - nodeY;
-          var distance = dx * dx + dy * dy;
-          if (distance < shortest) {
-            shortest = distance;
-            closest = sample;
-          }
-        });
-        stageProgress[controlIndex] = closest.progress;
+      freezeOrPlay();
+    }
+    function show(i,manual) {
+      index = i;
+      hero.dataset.stage = String(i);
+      const active = sections[i];
+      films.forEach((film,n) => {
+        // Preserve a posição da câmera até o fim da fusão entre as cenas.
+        if (n === i || reduceQuery.matches) film.classList.remove('leaving');
+        else if (film.classList.contains('on')) film.classList.add('leaving');
+        film.classList.toggle('on', n === i);
       });
-    }
-
-    function clientPointToSvg(clientX, clientY) {
-      if (!nephron || typeof nephron.createSVGPoint !== 'function') return null;
-      var matrix = nephron.getScreenCTM();
-      if (!matrix) return null;
-      var point = nephron.createSVGPoint();
-      point.x = clientX;
-      point.y = clientY;
-      return point.matrixTransform(matrix.inverse());
-    }
-
-    function positionProbe(progress) {
-      if (!nephronPath || !pathLength) return;
-      var bounded = Math.max(0, Math.min(1, progress));
-      var point = nephronPath.getPointAtLength(pathLength * bounded);
-      [nephronProbe, nephronProbeHalo].forEach(function (element) {
-        if (!element) return;
-        element.setAttribute('cx', point.x.toFixed(2));
-        element.setAttribute('cy', point.y.toFixed(2));
+      tabs.forEach((tab,n) => {
+        const selected = i===n;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.classList.toggle('visited',n<i);
+        passages[n].classList.toggle('active', selected);
+        passages[n].setAttribute('aria-hidden', String(!selected));
+        shards[n].classList.toggle('lit',n<=i);
       });
-      if (nephronProgress) nephronProgress.style.strokeDasharray = bounded.toFixed(3) + ' 1';
+      scene.querySelector('.crest-name').textContent=active.reward;
+      scene.querySelector('.crest-title').textContent=i===3?'Ciclo completo':'Runas da jornada';
+      const following=sections[(i+1)%sections.length];
+      forward.setAttribute('aria-label',(i===3?'Recomeçar no glomérulo':'Avançar para '+following.anatomy.toLocaleLowerCase('pt-BR')));
+      if (manual) notice.textContent=active.anatomy+'. '+active.chapter+'. '+active.reward+'.';
+      startClock();
     }
-
-    function pauseLumen() {
-      window.clearTimeout(lumenPulseTimer);
-      lumenPulseTimer = 0;
-      if (nephronAtlas) nephronAtlas.classList.remove('is-lumen-pulse');
-      if (nephron && typeof nephron.pauseAnimations === 'function') nephron.pauseAnimations();
-      lumenCarriersRunning = false;
-    }
-
-    function pulseLumen(force) {
-      if (reduced || document.hidden || !heroVisible || !nephronAtlas) return;
-      var now = performance.now();
-      if (!lumenCarriersRunning && nephron && typeof nephron.unpauseAnimations === 'function') {
-        nephron.unpauseAnimations();
-        lumenCarriersRunning = true;
-      }
-      if (force || now - lumenPulseLast >= 900) {
-        nephronAtlas.classList.remove('is-lumen-pulse');
-        void nephronAtlas.offsetWidth;
-        nephronAtlas.classList.add('is-lumen-pulse');
-        lumenPulseLast = now;
-      }
-      window.clearTimeout(lumenPulseTimer);
-      lumenPulseTimer = window.setTimeout(pauseLumen, 1300);
-    }
-
-    function stageForProgress(progress) {
-      var nearest = 0;
-      var distance = Infinity;
-      stageProgress.forEach(function (stagePoint, index) {
-        var currentDistance = Math.abs(stagePoint - progress);
-        if (currentDistance < distance) {
-          nearest = index;
-          distance = currentDistance;
-        }
-      });
-      return distance <= .032 ? nearest : -1;
-    }
-
-    function updateInsight(index) {
-      if (!flowInsight || !flowStages[index]) return;
-      var stage = flowStages[index];
-      if (flowKicker) flowKicker.textContent = stage.kicker;
-      if (flowTitle) flowTitle.textContent = stage.title;
-      if (flowCopy) flowCopy.textContent = stage.copy;
-      if (flowCount) flowCount.textContent = (index + 1) + ' / ' + flowStages.length;
-      if (flowMechanism) flowMechanism.textContent = stage.mechanism;
-      if (flowReward) flowReward.textContent = stage.reward;
-      flowInsight.classList.remove('is-changing');
-      void flowInsight.offsetWidth;
-      flowInsight.classList.add('is-changing');
-    }
-
-    function selectStage(index, preserveTarget) {
-      var selected = Math.max(0, Math.min(flowStages.length - 1, index));
-      var changed = selected !== selectedStage;
-      selectedStage = selected;
-      heroLab.setAttribute('data-flow-stage', String(selected));
-      nephronNodes.forEach(function (node, nodeIndex) {
-        node.classList.toggle('is-active', nodeIndex === selected);
-      });
-      flowEvents.forEach(function (eventNode, eventIndex) {
-        eventNode.classList.toggle('is-active', eventIndex === selected);
-      });
-      flowControls.forEach(function (control, controlIndex) {
-        var isCurrent = controlIndex === selected;
-        control.classList.toggle('is-current', isCurrent);
-        control.setAttribute('aria-pressed', String(isCurrent));
-        control.tabIndex = isCurrent ? 0 : -1;
-      });
-      if (!preserveTarget) targetProgress = stageProgress[selected];
-      if (changed) {
-        updateInsight(selected);
-      }
-      requestFlowFrame();
-    }
-
-    function cancelIntro() {
-      if (userHasInteracted) return;
-      userHasInteracted = true;
-    }
-
-    function findClosestProgress(clientX, clientY) {
-      var local = clientPointToSvg(clientX, clientY);
-      if (!local || !pathSamples.length) return null;
-      var closest = pathSamples[0];
-      var shortest = Infinity;
-      pathSamples.forEach(function (sample) {
-        var dx = sample.x - local.x;
-        var dy = sample.y - local.y;
-        var distance = dx * dx + dy * dy;
-        if (distance < shortest) {
-          shortest = distance;
-          closest = sample;
-        }
-      });
-      return shortest <= 1600 ? closest.progress : null;
-    }
-
-    function runFlowFrame() {
-      heroFlowFrame = 0;
-      if (!heroVisible || document.hidden) return;
-      if (pendingPointer) {
-        var closestProgress = findClosestProgress(pendingPointer.x, pendingPointer.y);
-        pendingPointer = null;
-        if (closestProgress !== null) {
-          nephronAtlas.classList.add('is-tracing');
-          targetProgress = closestProgress;
-          var nextStage = stageForProgress(targetProgress);
-          if (nextStage === selectedStage || nextStage < 0) {
-            candidateStage = -1;
-            candidateSince = 0;
-          } else if (nextStage !== candidateStage) {
-            candidateStage = nextStage;
-            candidateSince = performance.now();
-          } else if (performance.now() - candidateSince >= 110) {
-            selectStage(candidateStage, true);
-            candidateStage = -1;
-            candidateSince = 0;
-          }
-          pulseLumen(false);
-        } else {
-          nephronAtlas.classList.remove('is-tracing');
-          targetProgress = stageProgress[selectedStage];
-          candidateStage = -1;
-          candidateSince = 0;
-        }
-      }
-      if (candidateStage >= 0 && performance.now() - candidateSince >= 110) {
-        selectStage(candidateStage, true);
-        candidateStage = -1;
-        candidateSince = 0;
-      }
-      var distance = targetProgress - currentProgress;
-      currentProgress = reduced ? targetProgress : currentProgress + distance * .12;
-      if (Math.abs(distance) < .0008) currentProgress = targetProgress;
-      positionProbe(currentProgress);
-      if (pendingPointer || candidateStage >= 0 || Math.abs(targetProgress - currentProgress) >= .0008) requestFlowFrame();
-    }
-
-    function requestFlowFrame() {
-      if (!heroFlowFrame) heroFlowFrame = window.requestAnimationFrame(runFlowFrame);
-    }
-
-    if (nephronAtlas) {
-      nephronAtlas.addEventListener('pointermove', function (event) {
-        if (reduced || event.pointerType === 'touch') return;
-        cancelIntro();
-        pendingPointer = { x: event.clientX, y: event.clientY };
-        requestFlowFrame();
-      });
-      nephronAtlas.addEventListener('pointerleave', function () {
-        nephronAtlas.classList.remove('is-tracing');
-        pendingPointer = null;
-        candidateStage = -1;
-        candidateSince = 0;
-        targetProgress = stageProgress[selectedStage];
-        requestFlowFrame();
-      });
-    }
-
-    flowControls.forEach(function (control, index) {
-      function activate(event) {
-        cancelIntro();
-        selectStage(index, false);
-        pulseLumen(true);
-        if (event && event.type === 'click') control.focus({ preventScroll: true });
-      }
-      control.addEventListener('pointerenter', activate);
-      control.addEventListener('click', activate);
-      control.addEventListener('focus', activate);
-      control.addEventListener('keydown', function (event) {
-        var next = index;
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % flowControls.length;
-        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + flowControls.length) % flowControls.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = flowControls.length - 1;
-        else return;
-        event.preventDefault();
-        flowControls[next].focus();
+    tabs.forEach((tab,n)=>{
+      tab.addEventListener('click',()=>show(n,true));
+      tab.addEventListener('keydown',e=>{
+        const to={ArrowLeft:(n+3)%4,ArrowRight:(n+1)%4,Home:0,End:3}[e.key];
+        if(to===undefined)return;
+        e.preventDefault();
+        focusHeld=true;
+        show(to,true);
+        tabs[to].focus();
       });
     });
-
-    buildPathSamples();
-    selectStage(0, false);
-    pauseLumen();
-
+    forward.addEventListener('click',()=>show((index+1)%4,true));
+    scene.addEventListener('focusin',e=>{
+      focusHeld=e.target.matches(':focus-visible');
+      freezeOrPlay();
+    });
+    scene.addEventListener('focusout',()=>queueMicrotask(()=>{
+      focusHeld=scene.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+      freezeOrPlay();
+    }));
+    scene.addEventListener('pointerdown',()=>{focusHeld=false;freezeOrPlay();});
+    // A mesma janela no SVG mantém os pulsos alinhados à arte em cada recorte.
+    function frameScene() {
+      const crop = narrow.matches ? 'xMaxYMid slice' : 'xMidYMid slice';
+      films.forEach(film => film.querySelector('svg').setAttribute('preserveAspectRatio', crop));
+    }
+    // O brilho percorre a arte sem animar as três cenas ocultas.
+    films.forEach((film, n) => {
+      film.addEventListener('transitionend', e => {
+        if (e.target === film && e.propertyName === 'opacity') film.classList.remove('leaving');
+      });
+      const layer = film.querySelector('g');
+      for (let i = 0; i < 12; i++) {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('class', 'nephron-dust');
+        dot.setAttribute('cx', String(100 + (83 * i + n * 11) % 470));
+        dot.setAttribute('cy', String(36 + (39 * i + n * 29) % 340));
+        dot.setAttribute('r', i % 4 ? '.72' : '1.12');
+        dot.style.animationDelay = -(i * .72 + .3) + 's';
+        dot.style.animationDuration = (7 + i % 5) + 's';
+        layer.append(dot);
+      }
+    });
+    if (narrow.addEventListener) {
+      narrow.addEventListener('change', frameScene);
+      reduceQuery.addEventListener('change', startClock);
+    } else {
+      narrow.addListener(frameScene);
+      reduceQuery.addListener(startClock);
+    }
+    document.addEventListener('visibilitychange', freezeOrPlay);
+    frameScene();
+    hero.style.setProperty('--time', DURATION+'ms');
+    show(0, false);
     if ('IntersectionObserver' in window) {
-      var heroLabObserver = new IntersectionObserver(function (entries) {
-        heroVisible = entries.some(function (entry) { return entry.isIntersecting; });
-        if (nephronAtlas) nephronAtlas.classList.toggle('is-paused', !heroVisible);
-        if (!heroVisible) pauseLumen();
-        if (heroVisible) requestFlowFrame();
-      }, { threshold: .08 });
-      heroLabObserver.observe(heroLab);
-    }
-    document.addEventListener('visibilitychange', function () {
-      if (nephronAtlas) nephronAtlas.classList.toggle('is-paused', document.hidden || !heroVisible);
-      if (document.hidden || !heroVisible) pauseLumen();
-      if (!document.hidden && heroVisible) requestFlowFrame();
-    });
-
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting && entry.intersectionRatio >= .12;
+        freezeOrPlay();
+      }, {threshold:[0,.12]}).observe(scene);
+    } else inView = true;
+    freezeOrPlay();
   }
 
   /* Biblioteca Cinética: o acervo responde à posição do leitor, sem autoplay. */

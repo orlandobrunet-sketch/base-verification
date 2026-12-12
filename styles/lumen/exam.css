@@ -52,7 +52,17 @@ body.nq-studying:has(#examPage) { overflow: visible !important; }
 @media (max-width: 700px) {
   #examPage .nq-exam-setup { grid-template-columns: minmax(0, 1fr); }
   #examPage .nq-exam-brief { border-left: 0; border-top: 1px solid #607480; }
-  #examPage .nq-exam-config, #examPage .nq-exam-brief { padding: 20px 16px; }
+  #examPage .nq-exam-intro { padding-block: 14px; }
+  #examPage .nq-exam-intro > h1 { margin-bottom: 6px; }
+  #examPage .nq-exam-intro > p { margin-block: 6px 16px; line-height: 1.5; }
+  #examPage .nq-exam-config, #examPage .nq-exam-brief { padding: 14px 16px; }
+  #examPage .nq-exam-config legend { padding-bottom: 12px; }
+  #examPage .nq-exam-config label { margin-bottom: 4px; }
+  #examPage .nq-exam-config p { margin-block: 4px 14px; }
+  #examPage .nq-exam-brief h2 { margin-bottom: 8px !important; }
+  #examPage .nq-exam-brief p { line-height: 1.5; margin-bottom: 10px; }
+  #examPage .nq-exam-intro .nq-exam-acoes { margin-top: 14px; gap: 10px; }
+  #examPage .nq-exam-intro .nq-exam-acoes .btn { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   #examPage .nq-exam-cabecalho { grid-template-columns: minmax(0, 1fr); }
   #examPage .nq-exam-titulo { display: none; }
   #examPage .nq-exam-opcao { padding: 12px; gap: 10px; }

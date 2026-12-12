@@ -255,6 +255,51 @@
 #forjaPage .nq-forja-item[data-rarity="rare"] { --forge-item-bg:#11283f; --forge-item-accent:#9ac9ff; }
 #forjaPage .nq-forja-item[data-rarity="epic"] { --forge-item-bg:#271935; --forge-item-accent:#d1a6ff; }
 #forjaPage .nq-forja-item[data-rarity="legendary"] { --forge-item-bg:#352914; --forge-item-accent:#f0cf7c; }
+#forjaPage .nq-forja-item-final[data-rarity] {
+  --forge-item-glow:var(--forge-item-accent);
+  background-image:radial-gradient(ellipse at 15% 30%, color-mix(in srgb,var(--forge-item-accent) 13%,transparent),transparent 54%);
+}
+/* O recibo ocupa três linhas quando o prêmio ocupa a largura do celular.
+   Em tamanho ampliado os valores podem voltar para baixo dos rótulos. */
+@container nqForjaResultado (max-width:34rem) {
+  #forjaPage[data-forge-state="complete"] .nq-forja-item-final {
+    margin-top:.8rem;
+    gap:.45rem;
+    text-align:center;
+  }
+  #forjaPage .nq-forja-item-final .nq-forja-arte {
+    width:min(100%,clamp(140px,19svh,180px));
+  }
+  #forjaPage .nq-forja-item-final .nq-forja-atributos { gap:.45rem .75rem; }
+  #forjaPage[data-forge-state="complete"] .nq-forja-recibo {
+    grid-template-columns:minmax(0,1fr);
+    margin-top:.25rem;
+    padding-block:.65rem;
+    gap:.25rem;
+  }
+  #forjaPage .nq-forja-recibo div {
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:0 .5rem;
+    flex-wrap:wrap;
+  }
+  #forjaPage .nq-forja-recibo dd { margin:0; }
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:761px) {
+  #forjaPage .nq-forja-banner::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    inset:2% 8% 28% 46%;
+    background:radial-gradient(ellipse at 28% 75%,#fc8a2738,transparent 53%);
+    animation:nq-ember-light 3.2s ease-out 1;
+  }
+  @keyframes nq-ember-light {
+    0%,45% { opacity:.15; }
+    21%,100% { opacity:1; }
+  }
+}
 #forjaPage .nq-forja-item[data-rarity] h3, #forjaPage .nq-forja-item[data-rarity] .nq-forja-rotulo { color:var(--forge-item-accent); }
 #forjaPage .nq-forja-item[data-rarity] .nq-forja-selo { background:var(--forge-item-accent); color:#0a1119; }
 #forjaPage .nq-forja-item:has(.nq-forja-vazio) { border-color:#425563; background:transparent; }

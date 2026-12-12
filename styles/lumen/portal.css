@@ -1367,8 +1367,8 @@ body.nql-auth-open {
   }
 
   .nql-portal__main {
-    padding: 1.25rem 1rem 2rem;
-    gap: 2.25rem;
+    padding: 1.15rem 1rem 1.5rem;
+    gap: 1.35rem;
   }
 
   .nql-portal__story h1 {
@@ -1388,16 +1388,16 @@ body.nql-auth-open {
   }
 
   .nql-portal__entry {
-    padding: 1.35rem 1rem 1.15rem;
+    padding: 1.05rem 1rem 1.15rem;
   }
 
   .nql-portal__entry-head {
-    min-height: 4rem;
+    min-height: 3.25rem;
   }
 
   .nql-portal__route {
     grid-template-columns: 2.7rem minmax(0, 1fr) 1.25rem;
-    min-height: 4.9rem;
+    min-height: 4.25rem;
     padding-inline: .7rem;
     gap: .55rem;
   }
@@ -1423,13 +1423,14 @@ body.nql-auth-open {
 
   #authModal[data-nq-ui="lumen"] {
     align-items: end;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
   }
 
   #authModal[data-nq-ui="lumen"] .nql-portal-auth {
     width: 100%;
-    height: 94svh;
-    max-height: 94svh;
+    height: min(94svh, 43rem);
+    max-height: min(94svh, 100dvh);
     border-right: 0;
     border-bottom: 0;
     border-left: 0;

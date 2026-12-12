@@ -60,7 +60,7 @@
             <div class="nqnarr-reading" role="region" tabindex="0" aria-label="Dados e preferências da conta">
               <header class="nqaccount-heading"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="7"/><path d="M10 40v-5c0-8 28-8 28 0v5M17 40h14"/></svg><h2 id="accountTitle">Minha Conta</h2></header>
               <div class="nqaccount-fields">
-                <div class="nqaccount-field nqaccount-wide"><label for="acctNickname">Apelido <span>Aparece no ranking</span></label><input id="acctNickname" type="text" placeholder="ex.: NefroMestre — não precisa ser seu nome real" maxlength="40"></div>
+                <div class="nqaccount-field nqaccount-wide"><label for="acctNickname">Apelido <span>Aparece no ranking</span></label><input id="acctNickname" type="text" placeholder="Ex. NefroMestre" maxlength="40" aria-describedby="acctNicknameHint"><small id="acctNicknameHint">Pode ser um nome fictício.</small></div>
                 <div class="nqaccount-field nqaccount-wide"><label for="acctEmail">Email</label><input id="acctEmail" type="email" placeholder="seu@email.com" disabled></div>
                 <div class="nqaccount-field nqaccount-wide"><label for="acctIdentity">Modo preferido</label><select id="acctIdentity"><option value="">Não definido</option><option value="study">📖 Estudar</option><option value="combat">⚔️ Combater</option></select></div>
                 <p class="nqaccount-group nqaccount-wide">Opcional<span>Não aparece para outros jogadores.</span></p>

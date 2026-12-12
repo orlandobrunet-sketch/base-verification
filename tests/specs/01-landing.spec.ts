@@ -48,7 +48,7 @@ test.describe('Landing comercial', () => {
     expect(presentation.objectFit).toBe('cover');
   });
 
-  test('mantém a gramática cromática clínica da experiência Lúmen', async ({ page }) => {
+  test('integra as quatro cenas à página e preserva a paleta de leitura', async ({ page }) => {
     const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
       links.map((link) => new URL((link as HTMLLinkElement).href).pathname + new URL((link as HTMLLinkElement).href).search)
     );
@@ -60,37 +60,62 @@ test.describe('Landing comercial', () => {
       return {
         clinical: root.getPropertyValue('--clinical').trim(),
         readable: root.getPropertyValue('--readable').trim(),
-        hero: getComputedStyle(document.querySelector('.hero')!).backgroundImage,
-        heroFieldContent: getComputedStyle(document.querySelector('.hero')!, '::after').content,
-        atlasBorder: getComputedStyle(document.querySelector('.hero-atlas')!).borderTopColor,
-        console: getComputedStyle(document.querySelector('.flow-deck')!).backgroundImage,
-        consoleBorder: getComputedStyle(document.querySelector('.flow-deck')!).borderTopColor,
-        currentStage: getComputedStyle(document.querySelector('.flow-node-control.is-current')!).backgroundImage,
         proof: getComputedStyle(document.querySelector('.proof-ledger')!).backgroundImage,
+        mask: getComputedStyle(document.querySelector('.scenery')!, '::after').backgroundImage,
+        frames: [...document.querySelectorAll('.film image')].map(image => image.getAttribute('href')),
       };
     });
     expect(palette.clinical).toBe('#69bde7');
     expect(palette.readable).toBe('#8c9cb6');
-    expect(palette.hero).toContain('radial-gradient');
-    expect(palette.hero).toContain('linear-gradient(112deg');
-    expect(palette.hero).toContain('rgb(8, 13, 24) 48%');
-    expect(palette.hero).toContain('rgb(13, 31, 54) 48%');
-    expect(palette.heroFieldContent).toBe('none');
-    // Atlas e cartão usam superfícies quentes e translúcidas; o fluxo mantém
-    // as cores clínicas acima. Verificamos a direção, sem fixar um tom exato.
-    const atlasBorder = palette.atlasBorder.match(/[\d.]+/g)!.map(Number);
-    expect(atlasBorder).toHaveLength(4);
-    expect(atlasBorder[0]).toBeGreaterThan(atlasBorder[2]);
-    expect(atlasBorder[3]).toBeGreaterThan(0);
-    expect(atlasBorder[3]).toBeLessThan(.5);
-    expect(palette.console).toContain('radial-gradient');
-    const consoleBorder = palette.consoleBorder.match(/[\d.]+/g)!.map(Number);
-    expect(consoleBorder).toHaveLength(4);
-    expect(consoleBorder[0]).toBeGreaterThan(consoleBorder[2]);
-    expect(consoleBorder[3]).toBeGreaterThan(0);
-    expect(consoleBorder[3]).toBeLessThan(.5);
-    expect(palette.currentStage).toContain('rgba(214, 169, 74, 0.2)');
     expect(palette.proof).toContain('linear-gradient');
+    expect(palette.mask).toContain('linear-gradient');
+    expect(palette.frames).toEqual(['glomerulo', 'proximal', 'alca', 'coletor'].map(name =>
+      '/landing/assets/nefron-' + name + '.webp'));
+    const scene = page.getByRole('region', { name: 'Mergulho no néfron' });
+    await expect(scene.locator('.film.on .spark').first()).toBeVisible();
+    await expect(scene.getByRole('tab')).toHaveCount(4);
+    await expect(scene.getByRole('tabpanel')).toHaveCount(1);
+    await expect(scene.locator('.crest-name')).toHaveText('Runa da decisão');
+    await expect(scene.locator('.shard.lit')).toHaveCount(1);
+    const images = await scene.locator('image').evaluateAll(nodes => Promise.all(nodes.map(async el => {
+      const image = new Image();
+      image.src = el.getAttribute('href')!;
+      await image.decode();
+      return image.naturalWidth;
+    })));
+    expect(images.every(width => width >= 1200)).toBe(true);
+  });
+
+  test('o mergulho avança pelo relógio, pausa fora da tela e volta ao glomérulo', async ({ page }) => {
+    const scene = page.locator('#experiencia');
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    await scene.scrollIntoViewIfNeeded();
+    const state = () => scene.locator('[aria-selected=true] .bar').evaluate(el => el.getAnimations()[0]?.playState);
+    await expect.poll(state).toBe('running');
+    await page.locator('#metodo').scrollIntoViewIfNeeded();
+    await expect.poll(state).toBe('paused');
+    await scene.scrollIntoViewIfNeeded();
+    for (const [i, name] of ['Túbulo proximal', 'Alça de Henle', 'Ducto coletor', 'Glomérulo'].entries()) {
+      await expect.poll(state).toBe('running');
+      await scene.locator('[aria-selected=true] .bar').evaluate(el => el.getAnimations()[0].finish());
+      await expect(scene.getByRole('tabpanel')).toContainText(name);
+      await expect(scene.locator('.film.on')).toHaveAttribute('data-film', String((i + 1) % 4));
+      await expect(scene.locator('.shard.lit')).toHaveCount(1 + (i + 1) % 4);
+    }
+  });
+
+  test('toque, setas e movimento reduzido preservam o controle de cada etapa', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const scene = page.locator('#experiencia');
+    await scene.getByRole('tab', { name: 'Interpreta' }).click();
+    await expect(scene.getByRole('tabpanel')).toContainText('Túbulo proximal');
+    await scene.getByRole('tab', { name: 'Interpreta' }).press('ArrowRight');
+    await expect(scene.getByRole('tab', { name: 'Retém' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(scene.locator('.crest-name')).toHaveText('Brasão de maestria');
+    expect(await scene.locator('.bar').evaluateAll(nodes => nodes.flatMap(el => el.getAnimations()).length)).toBe(0);
+    await scene.getByRole('button', { name: 'Recomeçar no glomérulo' }).click();
+    await expect(scene.getByRole('tabpanel')).toContainText('Glomérulo');
   });
 
   test('alinha o início do atlas ao conteúdo e preserva o respiro do portal', async ({ page }) => {

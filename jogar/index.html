@@ -139,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.83',
+          release: 'nefroquest@17.84',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -201,20 +201,20 @@
   </style>
   <link rel="stylesheet" href="style.css?v=17.81">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
-  <link rel="stylesheet" href="styles/lumen/shell.css?v=16.18">
-  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.70">
-  <link rel="stylesheet" href="styles/lumen/game.css?v=17.81">
-  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.06">
-  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.50">
-  <link rel="stylesheet" href="styles/lumen/skills.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/forge.css?v=16.85">
+  <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/game.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/skills.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/forge.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/header.css?v=15.91">
-  <link rel="stylesheet" href="styles/lumen/modes.css?v=17.81">
-  <link rel="stylesheet" href="styles/lumen/exam.css?v=17.15">
-  <link rel="stylesheet" href="styles/lumen/equipment.css?v=16.62">
-  <link rel="stylesheet" href="styles/lumen/boss.css?v=16.84">
+  <link rel="stylesheet" href="styles/lumen/modes.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/exam.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/equipment.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/boss.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/cinemalayout.css?v=16.43">
   <link rel="stylesheet" href="styles/lumen/cinemaboss.css?v=16.43">
   <link rel="stylesheet" href="styles/lumen/cinemaframe.css?v=16.28">
@@ -224,8 +224,8 @@
   <link rel="stylesheet" href="styles/lumen/bossfinishing.css?v=17.17">
   <link rel="stylesheet" href="styles/lumen/ritual.css?v=17.24">
   <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.55">
-  <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.55">
-  <link rel="stylesheet" href="styles/lumen/oracle.css?v=16.25">
+  <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/oracle.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/chamber-desktop.css?v=17.69">
   <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.69">
   <link rel="stylesheet" href="styles/lumen/chamber-expansion.css?v=17.64">
@@ -890,21 +890,22 @@
 
           <div class="nql-atrium__resume-shell">
             <article id="welcomeSavedInfo" class="welcome-saved-info nql-atrium__saved" style="display:none;" aria-labelledby="wsSavedChar">
-              <div class="wsaved-top">
-                <span class="wsaved-label"><i aria-hidden="true"></i> Jornada ativa</span>
-                <span class="wsaved-time-lbl" id="wsSavedTime"></span>
-                <span class="wsaved-time-lbl" id="cloudSyncStatus" role="status" hidden></span>
-              </div>
-              <div class="wsaved-bottom">
-                <div class="wsaved-identity">
-                  <span class="wsaved-avatar-frame"><img id="wsSavedAvatar" alt="" loading="eager" decoding="async"></span>
-                  <div class="wsaved-info">
-                    <div class="wsaved-charname" id="wsSavedChar">-</div>
-                    <p id="wsSavedCharacterTitle">Jornada em curso</p>
-                    <p class="wsaved-context">Dificuldade <strong id="wsSavedDifficulty">-</strong></p>
+              <div class="wsaved-scene">
+                <span class="wsaved-avatar-frame" aria-hidden="true"><img id="wsSavedAvatar" alt="" loading="eager" decoding="async"></span>
+                <div class="wsaved-top">
+                  <span class="wsaved-label"><i aria-hidden="true"></i> Jornada ativa</span>
+                  <div class="wsaved-status">
+                    <span class="wsaved-time-lbl" id="wsSavedTime"></span>
+                    <span class="wsaved-time-lbl" id="cloudSyncStatus" role="status" hidden></span>
                   </div>
                 </div>
-
+                <div class="wsaved-info">
+                  <div class="wsaved-charname" id="wsSavedChar">-</div>
+                  <p id="wsSavedCharacterTitle">Jornada em curso</p>
+                  <p class="wsaved-context">Dificuldade <strong id="wsSavedDifficulty">-</strong></p>
+                </div>
+              </div>
+              <div class="wsaved-bottom">
                 <div class="wsaved-progress">
                   <div class="wsaved-progress-meta">
                     <span>Próxima evolução · <strong id="wsSavedNextLevel">Nível -</strong></span>
@@ -930,11 +931,20 @@
                 </div>
 
                 <div class="wsaved-level">
-                  <span>Nível</span>
-                  <strong id="wsSavedLevel">-</strong>
-                  <div class="wsaved-support">
-                    <span><strong id="wsSavedScore">-</strong> pontos</span>
-                    <span><i aria-hidden="true">♥</i><strong id="wsSavedLives">-</strong> <span id="wsSavedLivesLabel">vidas</span></span>
+                  <div class="wsaved-stat-level">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 6-8 11-8-5-8-11V5Z"/><path d="m8.5 13 3.5-4 3.5 4"/></svg>
+                    <strong id="wsSavedLevel">-</strong>
+                    <span>Nível</span>
+                  </div>
+                  <div class="wsaved-stat-score">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-4 3h8m-6-3h4"/></svg>
+                    <strong id="wsSavedScore">-</strong>
+                    <span>Pontos</span>
+                  </div>
+                  <div class="wsaved-stat-lives">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.6 12.6A5.6 5.6 0 0 1 12 5.2a5.6 5.6 0 0 1 8.4 7.4Z"/></svg>
+                    <strong id="wsSavedLives">-</strong>
+                    <span id="wsSavedLivesLabel">vidas</span>
                   </div>
                 </div>
               </div>
@@ -2010,7 +2020,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.83"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.84"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -2026,7 +2036,7 @@
   <script defer src="js/portal.js?v=17.15"></script>
   <script defer src="js/atrium.js?v=17.70"></script>
   <script defer src="js/paywall.js?v=17.81"></script>
-  <script defer src="js/account.js?v=17.34"></script>
+  <script defer src="js/account.js?v=17.84"></script>
   <script defer src="js/boss.js?v=17.37"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>
   <script defer src="js/cinema-equipment-seals.js?v=16.43"></script>

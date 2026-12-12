@@ -17,11 +17,18 @@
 #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight .nqd-primary-action { width:auto; min-height:48px; margin:0; padding:.8rem 1rem; font-size:.9rem; white-space:normal; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight .nqd-meter { margin-top:.85rem; }
 
-#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase { margin:1.5rem 0 2rem; padding:1.25rem 0 1.5rem; border-bottom:1px solid #c6ae7733; }
-#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:.65rem 1rem; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase { margin:1rem 0 1.5rem; padding:.5rem 0 1.5rem; border-bottom:1px solid #c6ae7733; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase header { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase h2 { margin:.3rem 0 0; color:#f2e7cb; font:600 1.3rem/1.25 var(--nql-font-display); }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase header > span { color:#aebfca; font-size:.8rem; }
-#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); gap:.75rem; margin:1rem 0 0; padding:0; list-style:none; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: .75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase li { min-width:0; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase .nqd-trophy-edit {
   display:inline-flex;
@@ -30,6 +37,7 @@
   height:auto;
   min-height:44px;
   max-width:100%;
+  margin-inline-start:auto;
   padding:.6rem .75rem;
   color:#f2e7cb;
   border:1px solid #c3a66355;
@@ -61,12 +69,48 @@
 }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-selection-status { margin:.5rem 0 0; color:#b9c5ce; font-size:.84rem; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-selection-status:empty { margin:0; }
-#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button { display:flex; flex-direction:column; align-items:center; gap:.35rem; width:100%; height:100%; padding:.7rem .5rem; border:1px solid #c3a6633d; border-radius:10px; background:linear-gradient(#151b1b,#0e1217); color:#f2e7cb; cursor:zoom-in; font-family:var(--nql-font-body); }
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  width: 100%;
+  height: 100%;
+  padding: .7rem .5rem;
+  border: 1px solid #c3a6633d;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 30%, #263346, transparent 65%), #0f1726;
+  color: #f2e7cb;
+  cursor: zoom-in;
+  font-family: var(--nql-font-body);
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button:is(:hover, :focus-visible) {
+  border-color: var(--achievement-accent);
+  box-shadow: inset 0 -2px var(--achievement-accent), inset 0 0 24px #e4c26c10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button { transition: border-color .2s, box-shadow .2s; }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase img { transition: translate .2s ease-out; }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button:is(:hover, :focus-visible) img { translate: 0 -3px; }
+}
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase img { display:block; width:80px; height:80px; object-fit:contain; }
 /* Achievement art is a square painting, unlike the transparent journey seals: frame it like the catalog card. */
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase [data-achievement-preview] img { box-sizing:border-box; border:1px solid var(--nqd-gold-rule); border-radius:9px; background:#09111b; box-shadow:0 6px 14px #0006; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button span { font-size:.82rem; line-height:1.35; overflow-wrap:anywhere; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase button small { color:#adbec9; font-size:.68rem; line-height:1.4; }
+/* Poucos troféus usam toda a prateleira, com título e origem ao lado da arte. */
+@container achievement-pane (min-width: 65rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .2rem .85rem;
+    padding: .9rem;
+    text-align: left;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) img { grid-row: 1 / 3; }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) button span { align-self: end; font: 600 1.0625rem/1.2 var(--nql-font-display); }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) button small { align-self: start; font-size: .8rem; }
+}
 #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-empty { margin:1rem 0 0; padding:1rem 1.2rem; border-left:2px solid #bda267; background:#151a1d; color:#c5cfd4; font-size:.95rem; line-height:1.6; }
 
 #nqDashboard[data-nq-ui="lumen"] .nqd-badge-path-header { margin-top:1.5rem; }
@@ -136,9 +180,10 @@
  #nqDashboard[data-nq-ui="lumen"] .nqd-badge-path { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @container achievement-pane (max-width:26rem) {
- #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight { grid-template-columns:minmax(0,1fr); text-align:center; padding:1.25rem; }
- #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight-art { justify-self:center; width:152px; height:152px; }
+ #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight { grid-template-columns:minmax(0,1fr); text-align:center; padding:1rem; gap:.7rem; background:radial-gradient(ellipse at 50% 15%, #2c61724d, transparent 60%), #0c1420; }
+ #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight-art { justify-self:center; width:116px; height:116px; }
  #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight > .nqd-primary-action { width:100%; }
+ #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase .nqd-trophy-edit { width: 100%; }
  #nqDashboard[data-nq-ui="lumen"] .nqd-badge-path { grid-template-columns:repeat(2,minmax(0,1fr)); }
  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul { grid-template-columns:repeat(2,minmax(0,1fr)); }
  #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-tools { align-items:stretch; }
