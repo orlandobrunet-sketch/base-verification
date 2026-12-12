@@ -409,6 +409,11 @@ main, .nav, .footer { position: relative; z-index: 1; }
 .hero.frozen .nephron-dust,.hero.frozen .film svg,.hero.frozen .spark,.hero.frozen .sigil-glow { animation-play-state: paused }
 .hero-shell { width: min(1580px,91%); margin-inline: auto; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); gap: clamp(30px,4.3vw,80px); padding: 20px 0 36px; min-height: min(860px,calc(100svh - var(--landing-nav-height,76px))); }
 .hero-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+@media (min-width:1081px) {
+  .hero-copy { margin-inline-start: clamp(0px, 20vw - 13rem, 6rem) }
+  /* Reserve largura para a fonte alternativa sem deslocar o néfron. */
+  .hero-title, .hero-sub { margin-inline-end: max(-4vw, -4rem) }
+}
 .hero .eyebrow { display: flex; gap: .25em .8em; flex-wrap: wrap; color: #e0ccaa; margin-bottom: clamp(17px,3vh,30px); }
 .hero .eyebrow i { color: #87b5a9; font-style: normal; }
 .scene-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

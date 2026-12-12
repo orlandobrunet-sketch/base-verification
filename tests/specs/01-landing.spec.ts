@@ -149,6 +149,35 @@ test.describe('Landing comercial', () => {
     }
   });
 
+  test('aproxima a chamada do néfron no desktop e mantém a margem original no celular', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [1580, 1366, 1024, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const layout = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const shell = box('.hero-shell');
+        const copy = box('.hero-copy');
+        const lab = box('.hero-lab');
+        return {
+          inset: copy.left - shell.left,
+          aligned: ['.eyebrow', '.hero-title', '.hero-sub', '.hero-actions', '.hero-trust']
+            .every(selector => Math.abs(box('.hero-copy ' + selector).left - copy.left) < 1),
+          gap: lab.left - copy.right,
+          right: shell.right - lab.right,
+        };
+      });
+      expect(layout.aligned).toBe(true);
+      if (width >= 1366) {
+        expect(layout.inset).toBeGreaterThanOrEqual(width * 0.04);
+        expect(layout.inset).toBeLessThanOrEqual(width * 0.08);
+        expect(layout.gap).toBeGreaterThan(30);
+        expect(Math.abs(layout.right)).toBeLessThan(1);
+      } else {
+        expect(layout.inset).toBe(0);
+      }
+    }
+  });
+
   test('mantém a régua do atlas visível em desktop com pouca altura útil', async ({ page }) => {
     await page.setViewportSize({ width: 1536, height: 764 });
     await page.goto('/');
