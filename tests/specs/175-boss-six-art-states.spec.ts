@@ -5,7 +5,7 @@ test('wrong answer, replay and reload preserve fifth artwork and rewards',async(
  test.skip(!await page.evaluate(()=>matchMedia('(min-width:769px) and (hover:hover) and (pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches),'Desktop artwork only');
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});
- await injectGameState(page,{correctTotal:95,narrativeShown:95,level:12,score:45000,gold:5000,bossIntroShown:true,lives:5,maxLives:5},{replaceSnapshot:true});
+ await injectGameState(page,{correctTotal:95,narrativeShown:95,level:12,score:45000,gold:5000,bossIntroShown:true,lives:5,maxLives:5},{replaceSnapshot:true,asGuest:true});
  const key=()=>page.evaluate(()=>(window as any).NQBossCinema.inspection.image.artKey);
  await expect.poll(key).toBe('hit5');
  await page.waitForFunction(()=>!(0,eval)('_loadingNextQuestion'));

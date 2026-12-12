@@ -2,6 +2,7 @@
   --nqfc-brass: #e4c58a;
   --nqfc-ink: #e9efe8;
   --nqfc-note: #bdc9c7;
+  container: flashcards / inline-size;
   margin-block: 1rem;
   border-block: 1px solid #b29b674f;
   color: var(--nqfc-ink);
@@ -14,6 +15,7 @@
   min-height: 48px;
   padding: .55rem .8rem;
   list-style: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .nqfc-handle::-webkit-details-marker { display: none; }
@@ -31,6 +33,15 @@
   font: 600 1.12em/1.35 var(--nql-font-display, Georgia, serif);
 }
 .nqfc-archive > .nqfc-handle { grid-template-columns: minmax(0, 1fr) auto; }
+@container flashcards (max-width: 18em) {
+  .nqfc-deck > .nqfc-handle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: .25rem;
+    gap: .25em;
+  }
+  .nqfc-handle .nqfc-total { grid-column: 1; grid-row: 2; }
+  .nqfc-handle::after { grid-column: 2; grid-row: 1; }
+}
 .nqfc-case-field {
   display: grid;
   gap: .32rem;

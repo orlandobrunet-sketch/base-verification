@@ -9,6 +9,38 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await expect(page.locator('#landingScreen')).toBeVisible();
   });
 
+  test('alterna os três retratos em conjunto e mantém o Portal utilizável se um falhar', async ({ page }) => {
+    const control = page.getByRole('button', { name: 'Ver nível 1', exact: true });
+    const pictures = page.locator('#portalHeroes img');
+    const levels = () => pictures.evaluateAll(imgs => imgs.map(img =>
+      (img as HTMLImageElement).src.match(/nivel_(\d+)/)?.[1]));
+    await expect(control).toBeVisible();
+    await expect.poll(levels).toEqual(['10', '10', '10']);
+    await page.evaluate(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function () {
+        if (this.src.includes('maga_metabolica/nivel_01')) {
+          HTMLImageElement.prototype.decode = decode;
+          return Promise.reject(new Error('Imagem indisponível'));
+        }
+        return decode.call(this);
+      };
+    });
+    await control.click();
+    await expect(page.locator('#portalHeroLevel')).toContainText('Tente de novo');
+    expect(await levels()).toEqual(['10', '10', '10']);
+    await expect(control).toBeEnabled();
+    await control.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#portalHeroLevel')).toHaveText('Guardiões · Nível 1');
+    expect(await levels()).toEqual(['01', '01', '01']);
+    await expect(page.locator('#portalHeroes [data-guardian="aquaria"] img')).toHaveAttribute('src', /maga_metabolica/);
+    await page.getByRole('button', { name: 'Ver nível 10', exact: true }).click();
+    await expect.poll(levels).toEqual(['10', '10', '10']);
+    await expect(page.locator('[data-portal-route="guest"]')).toBeVisible();
+    await expect(page.locator('#charSelectModal')).not.toBeVisible();
+  });
+
   test('carrega a página real sem expor a landing legada', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Heróis da jornada' }).getByRole('listitem')).toHaveCount(3);

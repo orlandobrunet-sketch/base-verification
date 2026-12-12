@@ -372,7 +372,6 @@
       `;
       document.body.appendChild(modal);
       nqDialogo(modal);
-      playSound('levelup');
     }
 
     // ============ SISTEMA DE SAVE/LOAD (localStorage) ============
@@ -6027,7 +6026,7 @@
             ledger.goldGranted += pilotAnswer.gold;
           }
         }
-        checkGoldMilestone(prevGold);
+        checkGoldMilestone(prevGold, !!lv);
         if (pilotAnswer) {
           pilotAnswer.baseXP = xp; pilotAnswer.baseGold = g;
           if (lv) checkExtraLife();
@@ -6149,10 +6148,11 @@
           // Verificar vida extra
           if (!pilotAnswer) checkExtraLife();
         } else {
-          playSound('correct');
+          // A sequência ganha um motivo próprio só quando o multiplicador sobe.
+          const newMultiplier = sm.mult > getStreakMultiplier(state.streak - 1).mult;
+          playSound(newMultiplier ? 'streak' : 'correct');
           triggerHapticFeedback('correct');
         }
-        if(state.streak >= 3) playSound('streak');
         // Verificar narrativa a cada 5 acertos
         checkNarrative();
         // Auto-save após acerto
@@ -6977,7 +6977,6 @@
     let _forja = null;
     let _forjaSequence = 0;
 
-    const _forjaTexto = m => String(m ?? '').replace(/\*\*/g, '');
     const _forjaCopia = value => JSON.parse(JSON.stringify(value));
 
     function _forjaBloqueio(tipo) {
@@ -7053,6 +7052,34 @@
         if (variante === 'atual') return forte;
         return `${forte} <span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : 'equal'}">(${d > 0 ? '+' : ''}${d})</span>`;
       };
+      if (variante === 'final' && !vazio) {
+        const marcas = {
+          atk: 'M4 20 18 6m-5-2h7v7M4 14l6 6m-7 1 3-3',
+          def: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 11l3 3 5-6',
+          kno: 'M3 4h5c3 0 4 2 4 3v14c0-3-4-4-9-3zM21 4h-5c-3 0-4 2-4 3v14c0-3 4-4 9-3z',
+          luck: 'M12 12C2-3-4 16 12 12C27 2 8-4 12 12C22 27 28 8 12 12C-3 22 16 28 12 12M12 12l5 9'
+        };
+        return `
+          <article class="nq-forja-item nq-forja-item-final" data-rarity="${escapeHtml(item.rar || 'common')}" aria-labelledby="forjaPeca">
+            <div class="nq-forja-vitrine">
+              <div class="nq-forja-arte">${arte}</div>
+              <span class="nq-forja-raridade">${escapeHtml(_rarLabel[item.rar] || item.rar || 'Comum')}</span>
+            </div>
+            <div class="nq-forja-ficha">
+              <p class="nq-forja-estado">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>${rotulo}</span>
+                ${escapeHtml(slotLabels[slot] || slot)}
+              </p>
+              <h3 id="forjaPeca">${escapeHtml(item.n)}</h3>
+              <dl class="nq-forja-atributos">${attrs.map(([k, nome]) => `
+                <div data-forge-stat="${k}">
+                  <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${marcas[k]}"/></svg>${nome}</dt>
+                  <dd>${valor(k)}</dd>
+                </div>`).join('')}
+              </dl>
+            </div>
+          </article>`;
+      }
       return `
         <article class="nq-forja-item${variante ? ` nq-forja-item-${variante}` : ''}" data-rarity="${escapeHtml(item?.rar || 'common')}">
           ${rotulo ? `<p class="nq-forja-rotulo">${variante === 'novo' ? '<span class="nq-forja-selo">Novo</span> ' : ''}${rotulo}</p>` : ''}
@@ -7102,17 +7129,21 @@
           </div>`;
       }
       if (f.ultimo) {
-        const { item, slot, msg, custo, venda } = f.ultimo;
+        const { item, slot, custo, venda, vendido, manteve } = f.ultimo;
         return `
           <h2 id="forjaResultadoTitulo">Forja concluída</h2>
-          <p>${escapeHtml(_forjaTexto(msg))}</p>
-          ${_forjaCartaoItem(item, slot, 'Equipado agora', null, 'final')}
-          <dl class="nq-forja-recibo">
-            <div><dt>Custo da forja</dt><dd>${custo} ouro</dd></div>
-            <div><dt>Venda de equipamento</dt><dd>+${venda} ouro</dd></div>
-            <div><dt>Saldo final</dt><dd>${state.gold} ouro</dd></div>
-          </dl>
-          <button type="button" class="btn sec nq-forja-nova" data-action="forjarOutroItem">Forjar outro item</button>`;
+          ${_forjaCartaoItem(item, slot, manteve ? 'Mantido' : 'Equipado', null, 'final')}
+          ${vendido ? `<p class="nq-forja-venda">Item ${escapeHtml(vendido)} vendido.</p>` : ''}
+          <footer class="nq-forja-extrato">
+            <dl class="nq-forja-recibo">
+              <div><dt>Custo da forja</dt><dd>−${custo} ouro</dd></div>
+              ${venda || vendido ? `<div><dt>Venda</dt><dd>+${venda} ouro</dd></div>` : ''}
+              <div><dt>Saldo final</dt><dd>${state.gold} ouro</dd></div>
+            </dl>
+            <button type="button" class="btn sec nq-forja-nova" data-action="forjarOutroItem">Forjar outro item
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+            </button>
+          </footer>`;
       }
       return `<div class="nq-forja-convite">
         <h2>Dê forma ao próximo equipamento</h2>
@@ -7351,7 +7382,7 @@
           return;
         }
         const msg = `${mantido.n} equipado. ${vendido.n} vendido por ${venda} de ouro.`;
-        _forja.ultimo = { item: { ...mantido }, slot: p.slot, custo: p.custo, venda, msg };
+        _forja.ultimo = { item: { ...mantido }, slot: p.slot, custo: p.custo, venda, msg, vendido: vendido.n, manteve: !substituir };
         log(`🔨 Forja concluída! ${msg}`);
         renderHUD();
         updateBadges();
@@ -7577,7 +7608,7 @@
     // 100 de ouro — nunca mais (mesmo após gastar e reacumular, ou recarregar).
     let _goldMilestoneShown = (() => { try { return nqProgressStorage().getItem(GOLD_MILESTONE_KEY) === '1'; } catch (e) { return false; } })();
 
-    function checkGoldMilestone(prevGold) {
+    function checkGoldMilestone(prevGold, leveledUp = false) {
       if (isProgressSandbox()) return;
       if (_goldMilestoneShown) return;
       if (prevGold < GOLD_MILESTONE && state.gold >= GOLD_MILESTONE) {
@@ -7585,14 +7616,14 @@
         _recordCharacterProgress(() => { try { nqProgressStorage().setItem(GOLD_MILESTONE_KEY, '1'); } catch (e) {} });
         const binding = _captureJourneyBinding();
         const announce = () => setTimeout(() => {
-          if (_matchesJourneyBinding(binding) && state.gameStarted) showGoldMilestonePopup();
+          if (_matchesJourneyBinding(binding) && state.gameStarted) showGoldMilestonePopup(leveledUp);
         }, 600);
         if (_pilotAnswerTransaction) _afterCharacterCommit(announce);
         else announce();
       }
     }
 
-    function showGoldMilestonePopup() {
+    function showGoldMilestonePopup(leveledUp = false) {
       document.getElementById('goldMilestonePopup')?.remove();
       const popup = document.createElement('div');
       popup.id = 'goldMilestonePopup';
@@ -7646,7 +7677,8 @@
         </section>`;
       document.body.appendChild(popup);
       nqDialogo(popup, { painel: popup.querySelector('.nqgold-card') });
-      playSound('chest');
+      // O anúncio de ouro pode abrir junto com a evolução da mesma resposta.
+      if (!leveledUp) playSound('chest');
     }
 
     // Sistema de Baús
@@ -7877,16 +7909,27 @@
       popup.innerHTML = `
         <div class="narrative-card nqch-dialog" aria-describedby="nqchStory">
           <div class="nqch-reading" tabindex="0" role="region" aria-label="Narrativa do baú">
+            <div class="nqch-vault">
+              <span class="nqch-inscription" aria-hidden="true">Relíquia encontrada</span>
+              <button type="button" class="nqch-art" aria-label="Abrir baú pela ilustração" data-action="_animateAndClaimChest" data-pass-this="1">
+                <span class="nqch-window" aria-hidden="true">
+                  <span class="nqch-state nqch-body"><img src="assets/chests/reliquias-sprites.png" alt=""></span>
+                  <span class="nqch-state nqch-lid"><img src="assets/chests/reliquias-sprites.png" alt=""></span>
+                  <span class="nqch-state nqch-open"><img src="assets/chests/reliquias-sprites.png" alt=""></span>
+                  <span class="nqch-key"></span>
+                  <span class="nqch-glow"></span>
+                  <span class="nqch-motes"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+              </button>
+            </div>
             <h3 id="nqchTitle">Baú de Relíquias Ancestrais</h3>
-            <button type="button" class="nqch-art" aria-label="Abrir baú pela ilustração" data-action="_animateAndClaimChest" data-pass-this="1"><span class="nqch-window" aria-hidden="true"><span class="nqch-state nqch-body"><img src="assets/chests/reliquias-sprites.png" alt=""></span><span class="nqch-state nqch-lid"><img src="assets/chests/reliquias-sprites.png" alt=""></span><span class="nqch-state nqch-open"><img src="assets/chests/reliquias-sprites.png" alt=""></span><span class="nqch-glow"></span><span class="nqch-motes"><i></i><i></i><i></i></span></span></button>
-            <p class="nqch-story" id="nqchStory">Enquanto purifica os néfrons das correntes urêmicas, uma pulsação dourada sob as névoas chama sua atenção. Você encontrou um baú misterioso deixado pelos antigos patronos da nefrologia.</p>
+            <p class="nqch-story" id="nqchStory">Entre as névoas, uma pedra azul acende na fechadura. Dentro do baú, os antigos guardiões deixaram um pergaminho ou um equipamento para sua jornada.</p>
           </div>
           <footer class="nqch-footer"><button type="button" class="nqch-trigger" data-action="_animateAndClaimChest" data-pass-this="1">Abrir baú</button></footer>
         </div>`;
       document.body.appendChild(popup);
       nqDialogo(popup);
       popup.querySelector('.nqch-trigger').focus({ preventScroll: true });
-      playSound('chest');
       _watchChestRewards();
     }
     window.triggerChestRewardPopup = triggerChestRewardPopup;
@@ -7909,7 +7952,7 @@
       popup.querySelectorAll('button').forEach(button => { button.disabled = true; });
       popup.querySelector('.nqch-trigger').textContent = 'Abrindo baú…';
       popup.querySelector('.nqch-reading').focus({ preventScroll: true });
-      playSound('click');
+      playSound('chest');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       entry.claimTimer = setTimeout(() => {
         entry.claimTimer = null;
@@ -8080,7 +8123,6 @@
         if (!isProgressSandbox()) nqProgressStorage().setItem('nefroquest_total_accumulated_knowledge', String(newKnoTotal));
         
         showChestModal(randomArticle, knoGain, chestPoints);
-        playSound('chest');
         log(`📚 Baú aberto: ${randomArticle.titulo} — +${knoGain} Conhecimento, +${chestPoints} pontos!`);
         
         renderHUD();
@@ -8534,7 +8576,7 @@
       };
     }
 
-    function openOraculoFromJourney() {
+    function openOraculoFromJourney(trigger) {
       // No Confronto Final (últimas 10 questões) o Oráculo é silenciado.
       if (typeof isBossBattle === 'function' && isBossBattle()) {
         _showOracleBlockedNarrative();
@@ -8548,7 +8590,7 @@
       }
       // O contexto é da apresentação respondida, vinculado à mesma sessão.
       window.setMentorQuestion?.(_mentorJourneyQuestion());
-      if (typeof window.openMentorModal === 'function') window.openMentorModal();
+      if (typeof window.openMentorModal === 'function') window.openMentorModal(trigger);
     }
     window.openOraculoFromJourney = openOraculoFromJourney;
 
@@ -9664,6 +9706,11 @@
       const fn = window[action];
       if (typeof fn !== 'function') return;
 
+      // No Safari, um toque pode deixar o foco no corpo da página.
+      // Painel e Novidades guardam o controle ativo para devolvê-lo ao sair.
+      if ((action === 'openDashboard' || action === 'showChangelog') && document.activeElement !== el) {
+        el.focus({ preventScroll: true });
+      }
       // data-args='[1,"foo",true]' — múltiplos argumentos via JSON
       if (el.dataset.args !== undefined) {
         try {

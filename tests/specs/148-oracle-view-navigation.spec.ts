@@ -42,6 +42,21 @@ async function campaign(page: Page) {
     scroll: window.scrollY,
   }));
 }
+test('o campo e Enviar acompanham a altura útil e a volta por toque preserva o foco', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page);
+  await trigger(page).evaluate(el => (el as HTMLElement).click());
+  const input = page.locator('#mentorInput');
+  await input.fill('Rascunho');
+  for (const [width, height] of [[390, 490], [839, 412], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(input).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('#oraclePage .mentor-send-btn')).toBeInViewport({ ratio: 0.99 });
+    await expect(input).toHaveValue('Rascunho');
+  }
+  await input.press('Escape');
+  await expect(trigger(page)).toBeFocused();
+});
 test('voltar preserva pergunta, resposta, tempo, posição e foco; reabrir mantém conversa e rascunho', async ({ page }, info) => {
   const bodies: any[] = [];
   await page.route('**/functions/v1/ai-mentor', r => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: { reply: 'Resposta simulada ' + bodies.length } }); });

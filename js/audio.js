@@ -214,9 +214,13 @@ function stopBgMusic() {
   transitionBgMusic('stopped');
 }
 function playSound(name) {
-  if (_cinemaAudioOwners.size || !soundEnabled || !SFX[name] || sfxVolume === 0) return;
-  SFX[name].currentTime = 0; SFX[name].volume = sfxVolume;
-  SFX[name].play().catch(() => {});
+  if (document.hidden || _cinemaAudioOwners.size || !soundEnabled || sfxVolume === 0 || !Object.hasOwn(SFX, name)) return;
+  const track = SFX[name];
+  // Vida extra, troféu e evolução podem celebrar a mesma resposta.
+  if (name === 'levelup' && !track.paused && !track.ended) return;
+  track.currentTime = 0;
+  track.volume = sfxVolume;
+  track.play().catch(() => {});
 }
 function setMusicVolume(value) {
   musicVolume = _audioVolume(value, musicVolume);

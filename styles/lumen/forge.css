@@ -73,7 +73,7 @@
 #forjaPage .nq-forja-arte-vazia { background: transparent; border-style: dashed; }
 #forjaPage .nq-forja-emoji { font-size: 2rem; }
 #forjaPage .nq-forja-item-novo { background: #192843; border-color: #bca76b; padding: 1.25rem; }
-#forjaPage .nq-forja-item-novo .nq-forja-arte, #forjaPage .nq-forja-item-final .nq-forja-arte { flex-basis: 5.5rem; width: 5.5rem; max-width: 100%; height: auto; aspect-ratio: 1; border-radius: .75rem; }
+#forjaPage .nq-forja-item-novo .nq-forja-arte { flex-basis: 5.5rem; width: 5.5rem; max-width: 100%; height: auto; aspect-ratio: 1; border-radius: .75rem; }
 #forjaPage .nq-forja-item-novo h3 { font-size: 1.65rem; color: var(--nql-mastery); }
 #forjaPage .nq-forja-item-atual { opacity: 1; }
 #forjaPage .nq-forja-rotulo { margin: 0 0 .75rem; color: var(--nql-text-soft); font-size: .88rem; }
@@ -93,10 +93,6 @@
 #forjaPage .nq-forja-btn-sub { display: block; margin-top: .4rem; font-size: .9rem; font-weight: 400; opacity: 1; }
 #forjaPage .nq-forja-saldo { margin: .5rem 0 0; color: var(--nql-text-soft); font-size: .9rem; }
 #forjaPage .nq-forja-saldo strong { color: var(--nql-text); }
-#forjaPage .nq-forja-recibo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.2rem 0 0; }
-#forjaPage .nq-forja-recibo div { min-width: 0; }
-#forjaPage .nq-forja-recibo dt { color: var(--nql-text-soft); font-size: .9rem; }
-#forjaPage .nq-forja-recibo dd { margin: .25rem 0 0; color: var(--nql-mastery); font-family: var(--nql-font-instrument); }
 #forjaPage .nq-forja-nova { width: 100%; margin-top: 1rem; }
 #forjaPage .nq-forja-equipamento { padding: 0; border: 1px solid #414a4d; border-radius: .6rem; background: #0b0d0e; }
 #forjaPage .nq-forja-equipamento summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: 1rem 1.25rem; cursor: pointer; color: var(--nql-text); }
@@ -127,7 +123,6 @@
   #forjaPage .nq-forja-item-topo .nq-forja-arte { flex: none; align-self: flex-start; width: min(5.5rem, 100%); height: auto; aspect-ratio: 1; }
   #forjaPage .nq-forja-opcoes, #forjaPage .nq-forja-acoes, #forjaPage .nq-forja-grade { grid-template-columns: minmax(0, 1fr); }
   #forjaPage .nq-forja-atributos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #forjaPage .nq-forja-recibo { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   #forjaPage .nq-forja-equipamento summary { flex-wrap: wrap; gap: .25rem; }
   #forjaPage .nq-forja-cabecalho > .btn { flex-basis: 100%; }
   #forjaPage .nq-forja-banner { min-height: 0; padding: 1.25rem; }
@@ -146,8 +141,8 @@
   100% { box-shadow: none; }
 }
 @keyframes nq-forja-golpe {
-  0% { transform: scale(.72); background: #f6d38a; }
-  18% { transform: scale(.98); background: #f6d38a; }
+  0% { transform: scale(.72); background: var(--forge-flash, #f6d38a); }
+  18% { transform: scale(.98); background: var(--forge-flash, #f6d38a); }
   30% { transform: scale(.88); }
   44% { transform: scale(1); }
   58% { transform: scale(.95); }
@@ -155,7 +150,7 @@
 }
 @keyframes nq-forja-surge {
   0%, 18% { opacity: 0; filter: brightness(2.6); }
-  100% { opacity: 1; filter: none; }
+  100% { opacity: 1; }
 }
 
 /* As duas forjas dividem as linhas: título, texto, botão e motivo ficam na mesma
@@ -174,39 +169,6 @@
   #forjaPage .nq-forja-opcoes .nq-forja-opcao { display: flex; grid-row: auto; grid-template-rows: none; container-type: inline-size; }
 }
 
-/* Uma peça de equipamento é o prêmio: pedestal amplo, recibo próximo e leitura
-   concentrada. O card não acompanha a largura inteira da oficina. */
-#forjaPage[data-forge-state="complete"] #forjaResultado { text-align: center; }
-#forjaPage[data-forge-state="complete"] #forjaResultado > p { margin-inline: auto; }
-#forjaPage .nq-forja-item-final {
-  --forge-item-glow: #b0bdd1;
-  display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: .6rem 1.75rem;
-  width: min(100%, 760px); margin: 1.4rem auto 0; padding: 1.5rem;
-  text-align: left; border-color: color-mix(in srgb, var(--forge-item-glow) 65%, #233345);
-  background: radial-gradient(ellipse at 12% 50%, color-mix(in srgb, var(--forge-item-glow) 12%, transparent), transparent 60%), #101824;
-  box-shadow: inset 0 0 0 3px #080e1780, 0 12px 32px #0003;
-}
-#forjaPage .nq-forja-item-final:has(.rar-epic) { --forge-item-glow: #c4a2f0; }
-#forjaPage .nq-forja-item-final:has(.rar-legendary) { --forge-item-glow: #edce83; }
-#forjaPage .nq-forja-item-final .nq-forja-item-topo { display: contents; }
-#forjaPage .nq-forja-item-final .nq-forja-rotulo { grid-column: 2; grid-row: 1; margin: 0; color: var(--forge-item-glow); }
-#forjaPage .nq-forja-item-final .nq-forja-arte {
-  grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 180px; max-width: 100%;
-  border: 1px solid color-mix(in srgb, var(--forge-item-glow) 65%, transparent);
-  background: radial-gradient(circle, color-mix(in srgb, var(--forge-item-glow) 17%, transparent), #080e17 75%);
-  box-shadow: inset 0 0 24px #0008, 0 0 24px color-mix(in srgb, var(--forge-item-glow) 10%, transparent);
-}
-#forjaPage .nq-forja-item-final .nq-forja-item-topo > div:last-child { grid-column: 2; grid-row: 2; }
-#forjaPage .nq-forja-item-final .nq-forja-atributos { grid-column: 2; grid-row: 3; align-self: end; margin-top: .6rem; }
-#forjaPage[data-forge-state="complete"] :is(.nq-forja-recibo, .nq-forja-nova) { max-width: 760px; margin-inline: auto; text-align: left; }
-#forjaPage[data-forge-state="complete"] .nq-forja-recibo { padding: 1rem 0; border-bottom: 1px solid #dfc28026; }
-#forjaPage[data-forge-state="complete"] .nq-forja-nova { display: block; text-align: center; }
-@container nqForjaResultado (max-width: 34rem) {
-  #forjaPage .nq-forja-item-final { display: flex; flex-direction: column; align-items: stretch; gap: .8rem; padding: min(1.25rem, 16px); }
-  #forjaPage .nq-forja-item-final .nq-forja-item-topo { display: flex; flex-direction: column; align-items: stretch; }
-  #forjaPage .nq-forja-item-final .nq-forja-arte { width: min(180px, 100%); flex: none; align-self: center; }
-  #forjaPage .nq-forja-item-final .nq-forja-atributos { align-self: stretch; }
-}
 #forjaPage .nq-forja-opcao > .btn { min-height: 3.5rem; font-size: 1.08rem; font-weight: 700; letter-spacing: .01em; transition: filter .15s, box-shadow .15s, transform .15s; }
 #forjaPage .nq-forja-opcao[data-forge-kind="comum"] > .btn:not(:disabled) { background: linear-gradient(180deg, #4a2f1c, #2d1c11); border-color: #d08a52; color: #fbe6d2; box-shadow: inset 0 1px 0 #ffd7ae33, 0 0 0 1px #d08a5226, 0 .5rem 1.25rem -.6rem #e99b6880; }
 #forjaPage .nq-forja-opcao[data-forge-kind="lendario"] > .btn:not(:disabled) { background: linear-gradient(180deg, #f1d68e, #c9a54f); border-color: #f4dc9a; color: #1b1406; box-shadow: inset 0 1px 0 #fff6d999, 0 .5rem 1.4rem -.6rem #e7c87399; }
@@ -255,37 +217,6 @@
 #forjaPage .nq-forja-item[data-rarity="rare"] { --forge-item-bg:#11283f; --forge-item-accent:#9ac9ff; }
 #forjaPage .nq-forja-item[data-rarity="epic"] { --forge-item-bg:#271935; --forge-item-accent:#d1a6ff; }
 #forjaPage .nq-forja-item[data-rarity="legendary"] { --forge-item-bg:#352914; --forge-item-accent:#f0cf7c; }
-#forjaPage .nq-forja-item-final[data-rarity] {
-  --forge-item-glow:var(--forge-item-accent);
-  background-image:radial-gradient(ellipse at 15% 30%, color-mix(in srgb,var(--forge-item-accent) 13%,transparent),transparent 54%);
-}
-/* O recibo ocupa três linhas quando o prêmio ocupa a largura do celular.
-   Em tamanho ampliado os valores podem voltar para baixo dos rótulos. */
-@container nqForjaResultado (max-width:34rem) {
-  #forjaPage[data-forge-state="complete"] .nq-forja-item-final {
-    margin-top:.8rem;
-    gap:.45rem;
-    text-align:center;
-  }
-  #forjaPage .nq-forja-item-final .nq-forja-arte {
-    width:min(100%,clamp(140px,19svh,180px));
-  }
-  #forjaPage .nq-forja-item-final .nq-forja-atributos { gap:.45rem .75rem; }
-  #forjaPage[data-forge-state="complete"] .nq-forja-recibo {
-    grid-template-columns:minmax(0,1fr);
-    margin-top:.25rem;
-    padding-block:.65rem;
-    gap:.25rem;
-  }
-  #forjaPage .nq-forja-recibo div {
-    display:flex;
-    align-items:baseline;
-    justify-content:space-between;
-    gap:0 .5rem;
-    flex-wrap:wrap;
-  }
-  #forjaPage .nq-forja-recibo dd { margin:0; }
-}
 @media (prefers-reduced-motion:no-preference) and (min-width:761px) {
   #forjaPage .nq-forja-banner::after {
     content:"";
@@ -305,4 +236,337 @@
 #forjaPage .nq-forja-item:has(.nq-forja-vazio) { border-color:#425563; background:transparent; }
 @media (max-width: 40rem) {
   #forjaPage .nq-forja-dialogo { width:calc(100% - 1rem); max-height:calc(100svh - 1rem); }
+}
+
+/* Ficha da peça. A oficina continua atrás do diálogo, sem mudar a posição das opções. */
+#forjaPage[data-forge-state="complete"] .nq-forja-dialogo {
+  width: min(828px, calc(100% - 22px));
+  max-height: calc(100dvh - 22px);
+  border-color: #95794e;
+  border-radius: 16px;
+  background: #0c111a;
+  box-shadow: 0 24px 96px #000c, 0 0 56px #f49e3f12;
+}
+#forjaPage[data-forge-state="complete"] .nq-forja-dialogo::backdrop {
+  background: #02050bbd;
+  backdrop-filter: blur(6px);
+}
+#forjaPage[data-forge-state="complete"] #forjaResultado {
+  padding: 0;
+  background: #0c111a;
+  outline: none;
+}
+#forjaPage[data-forge-state="complete"] .nq-forja-fechar {
+  border: 1px solid #8e9ba75e;
+  border-radius: 50%;
+  color: #e6e4d8;
+  background: #0b101a9c;
+}
+#forjaPage[data-forge-state="complete"] #forjaResultadoTitulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  min-height: 60px;
+  margin: 0;
+  padding: .9rem 55px;
+  font: 500 .79rem/1.45 var(--nql-font-instrument);
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: .16em;
+  color: #e8ce97;
+  background: linear-gradient(90deg,#131b26, #161b24 50%,#10141d);
+  text-wrap: balance;
+}
+#forjaResultadoTitulo::before, #forjaResultadoTitulo::after {
+  width: 14%;
+  height: 1px;
+  flex-shrink: 1;
+  background: linear-gradient(90deg, transparent, #f2d99c8a);
+}
+#forjaPage[data-forge-state="complete"] #forjaResultadoTitulo::before,
+#forjaPage[data-forge-state="complete"] #forjaResultadoTitulo::after { content: ""; }
+#forjaResultadoTitulo::after { transform: rotate(180deg); }
+#forjaPage .nq-forja-item-final[data-rarity] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 39% minmax(0,1fr);
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  border: solid color-mix(in srgb,var(--forge-item-accent) 34%,transparent);
+  border-width: 1px 0;
+  border-radius: 0;
+  background-image:
+    radial-gradient(ellipse at 24% 0%, color-mix(in srgb,var(--forge-item-accent) 20%,transparent), transparent 54%),
+    linear-gradient(120deg,#070c15a3,#0d1421e6 65%,#0f1522b8);
+}
+#forjaPage .nq-forja-item-final::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(0deg, #070b14e6, transparent 35%, #0c111acc), url("../../assets/scenes/forge-panorama-dark.webp") 76% 55% / cover;
+  mask-image: linear-gradient(90deg, #000d, #000a 29%, #0004 43%, transparent 65%);
+  pointer-events: none;
+}
+.nq-forja-vitrine {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  position: relative;
+  padding: 12px 0 22px;
+}
+#forjaPage .nq-forja-item-final .nq-forja-vitrine .nq-forja-arte {
+  --forge-flash: radial-gradient(ellipse 49% 47% at 50% 69%, #fff4cb, #ffaf4266 43%, transparent 100%);
+  /* O fundo azul quase preto faz parte dos PNGs. O metal recebe a luz da oficina. */
+  position: relative;
+  mix-blend-mode: lighten;
+  width: min(100%, 302px);
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1.1;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg,transparent 9%,var(--forge-item-accent),#fff3c2,var(--forge-item-accent), transparent 91%) center 94% / 94% 1px no-repeat,
+    radial-gradient(ellipse 48% 18% at 50% 95%, #f879303b, transparent);
+}
+#forjaPage .nq-forja-vitrine .nq-forja-arte img {
+  width: 100%;
+  height: 95%;
+  min-height: 0;
+  object-fit: contain;
+  filter: contrast(1.07);
+  mix-blend-mode: lighten;
+}
+@media (forced-colors: active) {
+  #forjaPage .nq-forja-item-final .nq-forja-vitrine .nq-forja-arte,
+  #forjaPage .nq-forja-vitrine .nq-forja-arte img { mix-blend-mode: normal; filter: none; }
+}
+#forjaPage .nq-forja-vitrine .nq-forja-emoji { font-size: 4.2rem; }
+.nq-forja-raridade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75em;
+  max-width: 100%;
+  padding: .18rem .6rem;
+  font: 600 .86rem/1.4 var(--nql-font-instrument);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--forge-item-accent);
+  text-shadow: 0 0 8px #000;
+}
+.nq-forja-raridade::before, .nq-forja-raridade::after {
+  content: "";
+  width: .42em;
+  height: .42em;
+  transform: rotate(45deg);
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.nq-forja-ficha { min-width: 0; padding: 26px clamp(18px,4cqi,34px) 26px 12px; }
+#forjaPage .nq-forja-ficha .nq-forja-estado {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25em .95em;
+  color: #c2cadd;
+  font-size: .94rem;
+}
+.nq-forja-estado span {
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  color: #9ee2bf;
+  font-weight: 600;
+}
+.nq-forja-estado span::after { content: ""; width: 1px; height: .95em; background: #fff4; margin-left: .7em; }
+#forjaPage .nq-forja-item-final svg, #forjaPage .nq-forja-nova svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#forjaPage .nq-forja-item-final #forjaPeca {
+  font: 600 clamp(1.6rem, 4.7cqi, 2.48rem)/1.06 var(--nql-font-display);
+  color: #fff2d7;
+  text-wrap: balance;
+  letter-spacing: -.02em;
+  margin: .42em 0 .65em;
+}
+#forjaPage .nq-forja-item-final .nq-forja-atributos {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0 1.25rem;
+  margin: 0;
+}
+#forjaPage .nq-forja-item-final .nq-forja-atributos div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  border-color: #a4bcd12e;
+  padding: .67rem .12rem;
+}
+.nq-forja-ficha [data-forge-stat="atk"] { --ink: #ffae8f; }
+.nq-forja-ficha [data-forge-stat="def"] { --ink: #98ceff; }
+.nq-forja-ficha [data-forge-stat="kno"] { --ink: #cdb2ff; }
+.nq-forja-ficha [data-forge-stat="luck"] { --ink: #87e7c4; }
+#forjaPage .nq-forja-ficha dt {
+  display: flex;
+  gap: .55em;
+  align-items: center;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+  color: #e5ebf6;
+}
+#forjaPage .nq-forja-ficha dt svg { color: var(--ink); width: 1.38em; height: 1.38em; }
+#forjaPage .nq-forja-ficha dd {
+  color: var(--ink);
+  font-size: 1.28rem;
+  line-height: 1.25;
+  margin: 0;
+}
+#forjaPage #forjaResultado .nq-forja-venda { margin: .85rem 1.35rem 0; font-size: .95rem; max-width: none; }
+.nq-forja-extrato { display:flex; align-items:center; gap:1rem; padding: 20px 24px; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo { display: flex; flex: 1; margin: 0; gap: 1.5rem; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo div+div { border-left: 1px solid #ffffff26; padding-left: 1.5rem; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo div { min-width: 0; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo dt { color: #b6c6d8; font-size: .9rem; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo dd { font: 500 1rem/1.55 var(--nql-font-instrument); margin: 0; color:#ede3cd; }
+#forjaPage .nq-forja-extrato .nq-forja-recibo div:last-child dd { color:#f6d285; }
+#forjaPage .nq-forja-extrato .nq-forja-nova {
+  width:auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .8em;
+  margin: 0;
+  padding-inline: 1.35em;
+  color: #20190e;
+  background: linear-gradient(115deg,#f5df9a,#e3bd71);
+  border-color:#e9c575;
+  box-shadow: inset 0 -2px #a46d36;
+  font-weight: 700;
+}
+@container nqForjaResultado (max-width: 45rem) {
+  #forjaPage .nq-forja-item-final[data-rarity] { grid-template-columns: 36% minmax(0,1fr); }
+  #forjaPage .nq-forja-item-final .nq-forja-atributos { gap:0 .7rem; }
+  #forjaPage .nq-forja-ficha dt { font-size:.88rem; gap:.38em; }
+  .nq-forja-extrato { flex-direction: column; align-items: stretch; padding: 14px 5%; }
+  #forjaPage .nq-forja-extrato .nq-forja-recibo { justify-content: space-around; gap: .25rem; }
+  #forjaPage .nq-forja-extrato .nq-forja-recibo div+div { padding-left:0; border: none; }
+  #forjaPage .nq-forja-extrato .nq-forja-recibo div { text-align:center; }
+}
+@container nqForjaResultado (max-width: 37.5rem) {
+  #forjaPage .nq-forja-item-final[data-rarity] { grid-template-columns:minmax(0,1fr); }
+  #forjaPage .nq-forja-item-final::before { mask-image: linear-gradient(#000d, #0006 36%, transparent 65%); }
+  .nq-forja-vitrine { padding: 4px 0 0; }
+  #forjaPage .nq-forja-item-final .nq-forja-vitrine .nq-forja-arte { width: min(96%,clamp(162px,24svh,240px)); }
+  .nq-forja-ficha { padding: .45rem 5% .55rem; }
+  #forjaPage .nq-forja-ficha .nq-forja-estado { justify-content: center; font-size:.85rem; }
+  #forjaPage .nq-forja-item-final #forjaPeca { text-align: center; margin: .25em 0 .55em; }
+  #forjaPage .nq-forja-item-final .nq-forja-atributos div { padding-block: .48rem; }
+  #forjaPage .nq-forja-extrato .nq-forja-nova { width:100%; }
+}
+@container nqForjaResultado (max-width: 21.8rem) {
+  #forjaPage[data-forge-state="complete"] #forjaResultadoTitulo { gap:0; letter-spacing:.08em; }
+  #forjaResultadoTitulo::before, #forjaResultadoTitulo::after { display:none; }
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div {
+    flex-direction:column-reverse; gap:.14rem; position:relative; align-items:center;
+  }
+  #forjaPage .nq-forja-ficha dt svg { position:absolute; top:.48rem; left:calc(50% - 1.6em); }
+  #forjaPage .nq-forja-ficha dd { padding-left:1.3em; }
+  #forjaPage .nq-forja-extrato .nq-forja-recibo {flex-wrap:wrap; column-gap: .55rem;}
+  #forjaPage .nq-forja-extrato .nq-forja-recibo dd {font-size:.89rem;}
+}
+@media (max-height: 640px) {
+  @container nqForjaResultado (min-width: 16.01rem) and (max-width: 37.5rem) {
+    #forjaPage[data-forge-state="complete"] #forjaResultadoTitulo { min-height: 54px; padding-block: .42rem; }
+    #forjaPage .nq-forja-dialogo .nq-forja-fechar { top: 5px; }
+    #forjaPage .nq-forja-item-final .nq-forja-vitrine .nq-forja-arte { width: 148px; }
+    .nq-forja-ficha { padding-block: .15rem; }
+    #forjaPage .nq-forja-item-final #forjaPeca { margin: .12em 0 .38em; font-size:1.45rem; }
+    #forjaPage .nq-forja-item-final .nq-forja-atributos div { padding-block: .24rem; }
+    #forjaPage .nq-forja-ficha .nq-forja-atributos div { gap:.1rem; }
+    .nq-forja-extrato { padding-block: 9px; gap: .45rem; }
+  }
+}
+@container nqForjaResultado (max-width: 16rem) {
+  #forjaPage[data-forge-state="complete"] #forjaResultadoTitulo { padding: 3.4rem .5rem .8rem; gap:0; letter-spacing:.06em; }
+  #forjaPage .nq-forja-item-final #forjaPeca { font-size: 1.16rem; }
+  #forjaPage .nq-forja-item-final .nq-forja-atributos { grid-template-columns:minmax(0,1fr); }
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div { flex-direction:row; }
+  #forjaPage .nq-forja-ficha dt svg { position:static; }
+  #forjaPage .nq-forja-ficha dd { padding:0; }
+  #forjaPage .nq-forja-extrato .nq-forja-recibo { display:grid; grid-template-columns:minmax(0,1fr); }
+  #forjaPage .nq-forja-extrato .nq-forja-nova { padding-inline:.45em; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div { animation: nq-attribute .42s ease-out .26s backwards; }
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div:nth-child(2) { animation-delay:.34s; }
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div:nth-child(3) { animation-delay:.42s; }
+  #forjaPage .nq-forja-ficha .nq-forja-atributos div:nth-child(4) { animation-delay:.5s; }
+  #forjaPage .nq-forja-raridade { animation: nq-attribute .45s ease-out .22s backwards; }
+  @keyframes nq-attribute { from { opacity:0; transform:translateY(7px); } }
+}
+
+/* Reflexo da brasa e faíscas da bigorna. */
+#forjaPage .nq-forja-item-final .nq-forja-arte::before,
+#forjaPage .nq-forja-item-final .nq-forja-arte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#forjaPage .nq-forja-item-final .nq-forja-arte::before {
+  z-index: -1;
+  transform-origin: 50% 94%;
+  background:
+    radial-gradient(ellipse 49% 14% at 50% 93%, #ffef9280, #ff671c88 36%, transparent),
+    radial-gradient(ellipse 53% 61% at 47% 72%, color-mix(in srgb, var(--forge-item-accent, #ffac5c) 45%, transparent), transparent);
+}
+#forjaPage .nq-forja-item-final .nq-forja-arte::after {
+  transform-origin: 50% 95%;
+  background:
+    radial-gradient(ellipse 1px 4px at 8% 63%, #ffe1a1, transparent),
+    radial-gradient(circle at 13% 46%, #ffe4b2 1px, #f85b1c6b 2px, transparent 4px),
+    radial-gradient(circle at 16% 74%, #ffa922 1px, transparent 2px),
+    radial-gradient(circle at 21% 86%, #ffdaa5 1px, transparent 2px),
+    radial-gradient(ellipse 1.5px 3px at 27% 58%, #ffc359, transparent),
+    radial-gradient(circle at 37% 97%, #ffecaa 1px, transparent 2px),
+    radial-gradient(circle at 52% 82%, #ffdd94 1px, transparent 1.5px),
+    radial-gradient(circle at 67% 91%, #ffa351 1px, transparent 2px),
+    radial-gradient(circle at 77% 63%, #fff3c6 1px, transparent 2px),
+    radial-gradient(ellipse 1px 5px at 83% 75%, #ffd18f, transparent),
+    radial-gradient(circle at 91% 42%, #ffbc66 1.1px, transparent 2px),
+    radial-gradient(circle at 95% 82%, #ffa343 1px, transparent 2px),
+    radial-gradient(circle at 89% 56%, #fff3d1 1px, #f5692e70 2px, transparent 4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #forjaPage .nq-forja-item-final .nq-forja-arte::before {
+    animation: nqmw-brasa 2.1s ease-in-out .1s infinite alternate;
+  }
+  #forjaPage .nq-forja-item-final .nq-forja-arte::after {
+    animation: nqmw-fagulhas 3.2s ease-out .16s infinite backwards;
+  }
+}
+@keyframes nqmw-brasa {
+  from { transform: scale(.86, .6); opacity: .65; }
+  to { transform: scale(1.05, 1.1); opacity: 1; }
+}
+@keyframes nqmw-fagulhas {
+  from { transform: scale(.65,.25); opacity: 0; }
+  10% { opacity: 1; }
+  36% { transform: translateY(-12%) scale(1.02); opacity: .9; }
+  88%, to { transform: translate(4%, -50%) scale(1.18); opacity: 0; }
 }

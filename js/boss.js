@@ -676,6 +676,8 @@
         const selected = button.dataset.char === charId;
         button.setAttribute('aria-checked', String(selected));
         button.tabIndex = selected ? 0 : -1;
+        const choice = button.querySelector('.nqc-choose');
+        if (choice) choice.textContent = selected ? 'Selecionado' : 'Selecionar';
       });
       modal.querySelector('#nqcProfileName').textContent = character.name;
       modal.querySelector('#nqcProfileTitle').textContent = character.title;

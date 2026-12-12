@@ -2859,6 +2859,7 @@
     if (!sess.actResults[sess.actIdx]) {            // conta o erro só na 1ª resposta
       const picked = act.options[pickIdx];
       if (!picked.correct) sess.wrongAttempts++;
+      window.playSound?.(picked.correct ? 'correct' : 'wrong');
       sess.actResults[sess.actIdx] = {
         kind: 'mc', pickIdx, correct: picked.correct,
         authoredChoice: picked.authoredIndex ?? pickIdx,
@@ -2881,6 +2882,7 @@
     if (!sess.actResults[sess.actIdx]) {            // conta o erro só na 1ª resposta
       const ok = Math.abs(value - act.target) <= act.tolerance;
       if (!ok) sess.wrongAttempts++;
+      window.playSound?.(ok ? 'correct' : 'wrong');
       sess.actResults[sess.actIdx] = { kind: 'num', value, ok };
     }
     _renderAct(overlay, kase, sess);                // re-renderiza em modo respondido
@@ -2901,6 +2903,7 @@
     });
     const perfect = (missed === 0 && wrong === 0 && correctSel === correctIds.length);
     if (!perfect) sess.wrongAttempts++;
+    window.playSound?.(perfect ? 'correct' : 'wrong');
 
     sess.cardResults = sess.cardResults || {};
     sess.cardResults[sess.actIdx] = { confirmed: true, selectedIds: [...sel], perfect };
@@ -3068,6 +3071,7 @@
         return;
       }
       sess.completionStored = true;
+      window.playSound?.('levelup');
     }
     if (typeof refsDB !== 'object' && typeof window.carregarDadosGrimorio === 'function') {
       sess.loadingSummary = true;

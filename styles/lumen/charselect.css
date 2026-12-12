@@ -172,3 +172,110 @@
 
 /* The preview controls keep an explicit visual action before final confirmation. */
 #charSelectModal[data-presentation="scene"] .nqc-card .nqc-choose { grid-column:2; grid-row:4; color:var(--nqc-accent); font:500 .8rem/1.3 var(--nql-font-body); text-decoration:underline; text-underline-offset:3px; }
+
+/* Cada classe tem um selo próprio. A imagem e a trilha de níveis mantêm o mesmo eixo. */
+#charSelectModal[data-presentation="scene"] {
+  background:
+    radial-gradient(ellipse at 43% 42%,color-mix(in srgb,var(--nqc-accent) 17%,transparent),transparent 56%),
+    linear-gradient(100deg,#070a10f7,#0b1423c9 45%,#080e18f7 77%), url("../../assets/bg-hall.jpg") center / cover;
+}
+#charSelectModal[data-presentation="scene"] .nqc-profile-art { --seal-size:clamp(46px,5.4vw,80px); }
+#charSelectModal[data-presentation="scene"] .nqc-portrait-stage { isolation:isolate; }
+#charSelectModal[data-presentation="scene"] .nqc-portrait-stage,
+#charSelectModal[data-presentation="scene"] .nqc-portrait-stage :is(#nqcProfilePortrait,#nqcProfilePrevious) {
+  border-radius:50% 50% 10% 10% / 48% 48% 10% 10%;
+}
+#charSelectModal[data-presentation="scene"] .nqc-portrait-stage[data-portrait-state="ready"]::after {
+  mask-image:linear-gradient(#000,transparent 90%);
+  box-shadow:inset 0 0 2rem #0007;
+}
+#charSelectModal[data-presentation="scene"] #nqcProfileEmblem {
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+  position:absolute;
+  width:var(--seal-size);
+  aspect-ratio:1;
+  inset:1.4% max(0px, calc(50% - 205px)) auto auto;
+  z-index:2;
+  opacity:1;
+  border-radius:50%;
+  color:var(--nqc-accent);
+  border:1px solid currentColor;
+  background:radial-gradient(circle at 50% 55%,color-mix(in srgb,currentColor 20%,#0d1521), #0a101c 68%);
+  box-shadow:0 0 22px color-mix(in srgb,currentColor 25%,transparent), inset 0 0 0 4px #080f18;
+}
+#charSelectModal[data-presentation="scene"] #nqcProfileEmblem svg {
+  display:block; width:82%; stroke-width:2.4;
+}
+#charSelectModal[data-presentation="scene"] .nqc-path { position:relative; }
+#charSelectModal[data-presentation="scene"] .nqc-path i.is-current { position:relative; }
+#charSelectModal[data-presentation="scene"] .nqc-path i.is-current::after {
+  content:"";
+  position:absolute;
+  inset:-6px;
+  border-radius:50%;
+  border:1px solid var(--nqc-accent);
+  opacity:.45;
+}
+#charSelectModal[data-presentation="scene"] .nqc-card[aria-checked="true"] .nqc-choose {
+  text-decoration:none;
+}
+#charSelectModal[data-presentation="scene"] .nqc-card[aria-checked="true"] .nqc-name::after {
+  content:""; display:inline-block; vertical-align:middle; margin-left:.6em;
+  width:.4em; height:.4em; background:currentColor; transform:rotate(45deg); box-shadow:0 0 .6em currentColor;
+}
+#charSelectModal[data-presentation="scene"] .nqc-card:is(:focus-visible,[aria-checked="true"]) .nqc-art {
+  outline-offset:3px; outline:1px solid color-mix(in srgb,var(--nqc-accent) 48%,transparent);
+}
+#charSelectModal[data-presentation="scene"] .nqc-attributes li {
+  background:linear-gradient(100deg,color-mix(in srgb,var(--nqc-accent) 11%,transparent),transparent);
+  border-inline-start:2px solid var(--nqc-accent);
+  padding:.38rem .65rem;
+  min-width:0;
+}
+#charSelectModal[data-presentation="scene"] .nqc-attributes small { color:#b1c3d2; }
+@container nqcScene (max-width:46rem) {
+  #charSelectModal[data-presentation="scene"] .nqc-profile-art { --seal-size:34px; }
+  #charSelectModal[data-presentation="scene"] #nqcProfileEmblem { top:0; }
+  #charSelectModal[data-presentation="scene"] .nqc-attributes li { padding:.2rem .38rem; }
+  #charSelectModal[data-presentation="scene"] .nqc-grid { gap:.18rem; }
+  #charSelectModal[data-presentation="scene"] .nqc-card { padding:.58rem .65rem; }
+}
+@keyframes nq-crest-guard {
+  from { stroke-dashoffset:220; }
+  to { stroke-dashoffset:0; }
+}
+@keyframes nq-crest-water {
+  0%,100% { transform:translateY(0); }
+  45% { transform:translateY(-7px); }
+  75% { transform:translateY(2px); }
+}
+@keyframes nq-crest-wave { 50% { transform:translateY(4px) scaleX(.86); } }
+@keyframes nq-crest-cell {
+  40% { transform:scale(2); fill:#fff5bf; }
+}
+@keyframes nq-crest-echo { from { transform:scale(.65); opacity:1; } to { transform:scale(1.6); opacity:0; } }
+@media (prefers-reduced-motion:no-preference) {
+  #nqcProfileEmblem .nqinicio-emblem--nephros path {
+    stroke-dasharray:220;
+    animation:nq-crest-guard 1.35s ease-out backwards;
+  }
+  #nqcProfileEmblem .nqinicio-emblem--nephros path:nth-of-type(2) { animation-delay:.2s; }
+  #nqcProfileEmblem .nqinicio-emblem--nephros path:nth-of-type(3) { animation-delay:.45s; }
+  #nqcProfileEmblem .nqinicio-emblem--aquaria path { animation:nq-crest-water 2.35s ease-in-out 2; }
+  #nqcProfileEmblem .nqinicio-emblem--aquaria path:last-child {
+    transform-origin:center;
+    animation-name:nq-crest-wave;
+  }
+  #nqcProfileEmblem .nqinicio-emblem--glomerulus g circle {
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:nq-crest-cell 1.8s ease-in-out 2;
+  }
+  #nqcProfileEmblem .nqinicio-emblem--glomerulus g circle:nth-child(2) { animation-delay:.23s; }
+  #nqcProfileEmblem .nqinicio-emblem--glomerulus g circle:nth-child(3) { animation-delay:.46s; }
+  #nqcProfileEmblem .nqinicio-emblem--glomerulus g circle:nth-child(4) { animation-delay:.69s; }
+  #charSelectModal.show .nqc-path i.is-current::after { animation:nq-crest-echo 2s ease-out 2; }
+  #charSelectModal.show:is([data-page-hidden="true"],[data-art-visible="false"]) #nqcProfileEmblem :is(path,circle) { animation-play-state:paused; }
+}

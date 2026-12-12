@@ -4761,3 +4761,226 @@
 #nqDashboard[data-nq-ui="lumen"] .nqd-error-study { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.65rem 1rem; margin-top:1rem; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-error-study > p { min-width:0; max-width:60ch; color:#c9ced8; font:400 1rem/1.6 var(--nql-font-body); }
 #nqDashboard[data-nq-ui="lumen"] .nqd-error-study > .nqd-action { max-width:100%; min-height:44px; white-space:normal; text-align:left; }
+
+/* Painel · Traços de luz e órbitas de recompensa. O texto e os alvos ficam imóveis. */
+#nqDashboard[data-nq-ui="lumen"] :is(#nqdPane-overview, #nqdPane-achievements) .nqd-primary-action:hover,
+#nqDashboard[data-nq-ui="lumen"] .nqd-achievement:is(:hover, :focus-within) {
+  transform: none;
+}
+
+/* Na trilha, uma estrela marca o próximo objetivo sem alterar o preenchimento. */
+#nqDashboard[data-nq-ui="lumen"] .nqd-stage-trail li.is-next::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 5%;
+  width: 22%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(#fff9dc 45%, #ffcc64);
+  clip-path: polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+}
+
+/* Missões. Os símbolos originais aparecem traço a traço em tons de esmalte. */
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action[data-action-kind="practice"] {
+  --nqd-action-accent: #82deb2;
+  --nqd-next-surface: #10312f;
+  --nqd-next-border: #27504a;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action[data-action-kind="journey"] {
+  --nqd-next-surface: #112d46;
+  --nqd-next-border: #2f536d;
+}
+#nqDashboard[data-nq-ui="lumen"] #nqdPane-overview .nqd-next-actions-list .nqd-next-action {
+  --nqmp-ink: var(--nqd-action-accent, var(--nqd-cyan));
+  background-image:
+    radial-gradient(ellipse 8rem 6rem at 2.88rem 2.88rem, color-mix(in srgb, var(--nqmp-ink) 12%, transparent), transparent),
+    linear-gradient(142deg, transparent, #0c1424ed 87%);
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action:nth-child(2) { --nqmp-wait: .13s; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action:nth-child(3) { --nqmp-wait: .26s; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action .nqd-action-emblem {
+  position: relative;
+  isolation: isolate;
+  color: var(--nqmp-ink);
+  background: none;
+  border: 0;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem .nqd-emblem-orbit { display: none; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 17% 4%;
+  background: linear-gradient(145deg, #fff1 0%, #09122ad1 63%, #08102166);
+  box-shadow: inset 0 0 0 3px #09112140, 0 4px 12px #050c1f44;
+  transform: rotate(45deg) scale(.92);
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem svg {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 32%, transparent));
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem path + path,
+#nqDashboard[data-nq-ui="lumen"] [data-action-kind="gap"] .nqd-action-emblem path { stroke: #ffdc92; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-action:is(:hover, :focus-within) .nqd-action-emblem::before {
+  box-shadow: inset 0 0 0 3px #09112180, inset 0 0 15px color-mix(in srgb,currentColor 22%,transparent), 0 0 12px color-mix(in srgb,currentColor 15%,transparent);
+  border-color: currentColor;
+}
+
+/* Atlas. O traço do eixo nasce no centro. Apenas vértices medidos recebem pulsos. */
+#nqDashboard[data-nq-ui="lumen"] .nqs-chart .nqs-center-star { fill: #ebd48e; opacity: 1; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-chart .nqs-vertex.is-selected .nqs-vertex-point {
+  stroke: #fff6d2;
+  stroke-width: 1.5;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqs-chart .nqs-axis.is-selected .nqs-axis-line {
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--nqs-selected) 44%, transparent));
+}
+
+/* Em telas estreitas o aviso do primeiro acesso não pode alterar o centro do gráfico. */
+@container skill-atlas (max-width: 15rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqs-instrument.is-forming .nqs-astrolabe {
+    display: grid;
+    aspect-ratio: auto;
+    margin-bottom: 1rem;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-instrument.is-forming .nqs-chart,
+  #nqDashboard[data-nq-ui="lumen"] .nqs-instrument.is-forming .nqs-orbit-controls {
+    inset: 0 0 auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-forming-note { margin-top: .55rem; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-orbit-node.is-selected::after { inset: 3px; }
+}
+
+/* Galeria. A caixa do botão permanece imóvel. O ponto percorre a borda por dentro. */
+#nqDashboard[data-nq-ui="lumen"] #nqdPane-achievements .nqd-achievement-spotlight-art {
+  position: relative;
+  aspect-ratio: 1;
+  height: auto;
+  max-width: 100%;
+}
+@media (min-width: 61.26rem) {
+  #nqDashboard[data-nq-ui="lumen"] #nqdPane-achievements .nqd-achievement-spotlight-art {
+    width: min(100%, 136px);
+  }
+}
+#nqDashboard[data-nq-ui="lumen"] #nqdPane-achievements {
+  --nqmp-metal: #efd38c;
+  --nqmp-spark: #fff3bd;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight[data-acquired="false"] {
+  --nqmp-metal: #a4bfcc;
+  --nqmp-spark: #e1edfc;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-achievement-mark .nqd-art-expand { z-index: 1; }
+#nqDashboard[data-nq-ui="lumen"] :is(.nqd-achievement-spotlight-art, .nqd-achievement.is-unlocked .nqd-achievement-mark)::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 7px), var(--nqmp-metal) calc(100% - 6px), transparent calc(100% - 5px)),
+    repeating-conic-gradient(var(--nqmp-metal) 0 .85deg, transparent .9deg 5deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px) calc(100% - 2px), transparent calc(100% - 1px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px) calc(100% - 2px), transparent calc(100% - 1px));
+  opacity: .48;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase li button {
+  position: relative;
+  --nqmp-track: circle(40px at 50% calc(.7rem + 40px));
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase li button:is(:hover, :focus-visible) img { translate: none; }
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase li [data-achievement-preview] img {
+  border: 0;
+  box-shadow: none;
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(closest-side, black 78%, transparent);
+  mask-image: radial-gradient(closest-side, black 78%, transparent);
+}
+#nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase li button::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: calc(.7rem - 1px) 0 auto;
+  width: 82px;
+  height: 82px;
+  margin: auto;
+  border-radius: 50%;
+  border: 1px solid #efc16a69;
+}
+@container achievement-pane (min-width: 65rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) button {
+    --nqmp-track: circle(40px at calc(.9rem + 40px) 50%);
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-trophy-showcase ul:not(:has(li:nth-child(5))) button::before {
+    inset: 0 auto 0 calc(.9rem - 1px);
+  }
+}
+@supports (offset-path: circle(calc(50% - 6px) at center)) {
+  #nqDashboard[data-nq-ui="lumen"] :is(.nqd-trophy-showcase li button, .nqd-achievement-spotlight-art, .nqd-achievement.is-unlocked .nqd-achievement-mark)::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--nqmp-spark);
+    box-shadow: 0 0 5px 1px color-mix(in srgb, var(--nqmp-metal) 85%, transparent), 0 0 14px 3px #f7b64138;
+    offset-path: var(--nqmp-track, circle(calc(50% - 6px) at center));
+    offset-distance: -16%;
+    offset-rotate: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes nqmp-etch { from { stroke-dashoffset: 150; opacity: .25; } to { stroke-dashoffset: 0; opacity: 1; } }
+  @keyframes nqmp-star { 0%, 100% { opacity: 1; } 45% { opacity: .35; transform: scale(.7); } 72% { transform: scale(1.2); } }
+  @keyframes nqmp-beam { from { stroke-dashoffset: 220; } to { stroke-dashoffset: 0; } }
+  @keyframes nqmp-wave { from { transform: scale(.56); opacity: .74; } to { transform: scale(1.72); opacity: 0; } }
+  @keyframes nqmp-glint { 50% { stroke-width: 4; stroke: #fff9d2; fill: #f8e289; } }
+  @keyframes nqmp-orbit { from { offset-distance: -116%; } to { offset-distance: -16%; } }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-stage-trail li.is-next::before {
+    animation: nqmp-star 1.65s .55s ease-in-out 2;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem::before { transition: box-shadow .28s, border-color .28s; }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem svg > :not(.nqd-emblem-orbit) {
+    stroke-dasharray: 150;
+    animation: nqmp-etch 1.05s var(--nqmp-wait, 0s) cubic-bezier(.4,.06,.22,1) backwards;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-action-emblem svg > path:last-child { animation-delay: calc(var(--nqmp-wait, 0s) + .19s); }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-chart .nqs-axis.is-selected .nqs-axis-line {
+    stroke-dasharray: 220;
+    animation: nqmp-beam .52s cubic-bezier(.25,.68,.31,1);
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-vertex.is-selected .nqs-vertex-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nqmp-wave .85s .26s ease-out;
+  }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-component.is-revealed .nqs-vertex-point {
+    animation: nqmp-glint .65s var(--nqmp-arrival, .62s) ease-in-out;
+  }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="1"] { --nqmp-arrival: .75s; }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="2"] { --nqmp-arrival: .88s; }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="3"] { --nqmp-arrival: 1.01s; }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="4"] { --nqmp-arrival: 1.14s; }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="5"] { --nqmp-arrival: 1.27s; }
+  #nqDashboard[data-nq-ui="lumen"] [data-nqs-vertex="6"] { --nqmp-arrival: 1.4s; }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-achievement-spotlight-art::after { animation: nqmp-orbit 4.75s cubic-bezier(.36,.05,.28,1); }
+  #nqDashboard[data-nq-ui="lumen"] :is(.nqd-trophy-showcase li button, .nqd-achievement-spotlight-art, .nqd-achievement.is-unlocked .nqd-achievement-mark)::after {
+    transition: offset-distance 1.15s cubic-bezier(.22,.76,.22,1);
+  }
+  #nqDashboard[data-nq-ui="lumen"] :is(.nqd-trophy-showcase li button, .nqd-achievement-spotlight-art):is(:hover, :focus-visible)::after,
+  #nqDashboard[data-nq-ui="lumen"] .nqd-achievement.is-unlocked:is(:hover, :focus-within) .nqd-achievement-mark::after {
+    offset-distance: 35%;
+  }
+}

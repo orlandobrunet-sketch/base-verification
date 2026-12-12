@@ -149,6 +149,38 @@ test('a conclusão abre o baralho do caso, respeita movimento reduzido e mantém
   expect(errors).toEqual([]);
 });
 
+test('conclusão em 320 px com texto ampliado acomoda título, contagem e referências', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => Math.random = () => 0.5);
+  await page.goto(origin + '/jogar/');
+  await page.evaluate(data => { (window as any).NQChamberClinicalReview = data; }, fixture);
+  await page.locator('[data-portal-route="guest"]').click();
+  await page.locator('[data-atrium-route="modes"]').click();
+  await page.locator('[data-mode-route="balance"]:visible').click();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.caseSounds = [];
+    w.playSound = (name: string) => w.caseSounds.push(name);
+  });
+  await completeAldric(page);
+  expect(await page.evaluate(() => (window as any).caseSounds)).toEqual([
+    ...chamberCatalog.find(patient => patient.id === 'aldric').acts.map(() => 'correct'), 'levelup'
+  ]);
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  const title = page.locator('.nqfc-deck .nqfc-title');
+  await expect(title).toBeVisible();
+  // A auréola decorativa do selo se estende 8 px além do título.
+  // Medir a nota e a área que de fato rola, incluindo uma palavra longa.
+  const note = page.locator('.ab-summary-view .ab-ref-body').first();
+  await expect(note).toBeVisible();
+  await note.evaluate(el => el.append(' ' + 'referencia'.repeat(8)));
+  expect(await note.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await page.locator('.ab-scroll.ab-result').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await title.evaluate(el => el.getBoundingClientRect().bottom <=
+    el.parentElement!.querySelector('.nqfc-total')!.getBoundingClientRect().top + 1)).toBe(true);
+});
+
 test('o destino final permite rever cada atendimento com foco no seletor e oculta a coleção se o catálogo faltar', async ({ page }) => {
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();

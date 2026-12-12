@@ -299,6 +299,7 @@
   min-width: 0;
   padding-top: 0;
   border-top: 0;
+  overflow-wrap: anywhere;
   text-align: start;
 }
 .nq-chamber-expansion .ab-result-heading {
