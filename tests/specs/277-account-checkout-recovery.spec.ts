@@ -120,6 +120,26 @@ test('error persists, keeps the selected plan and retries once explicitly', asyn
   await clean(page, audit);
 });
 
+test('an unusable redirect keeps the previous receipt and offers an explicit retry', async ({ page }) => {
+  const audit = await fixture(page);
+  const previous = JSON.stringify({ owner: ownerA, preferenceId: 'previous-fixture', plan: 'monthly', startedAt: 10 });
+  await page.evaluate(value => sessionStorage.setItem('nq-payment-checkout', value), previous);
+  const original = page.url();
+  await begin(page, 'lifetime');
+  await finish(page, 0, 200, { checkout_url: 'https://[', preference_id: 'unusable-fixture' });
+  const retry = page.getByRole('button', { name: 'Tentar novamente', exact: true });
+  await expect(retry).toBeVisible();
+  await expect(page).toHaveURL(original);
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-checkout'))).toBe(previous);
+  expect(await page.evaluate(() => (window as any).checkoutFixture.requests.length)).toBe(1);
+  await retry.click();
+  await expect.poll(() => page.evaluate(() => (window as any).checkoutFixture.requests.map((r: any) => r.body.plan)))
+    .toEqual(['lifetime', 'lifetime']);
+  await page.keyboard.press('Escape');
+  await expect(pricing(page)).toBeVisible();
+  await clean(page, audit);
+});
+
 test('30-second limit releases a stalled session lookup without creating a checkout', async ({ page }) => {
   const audit = await fixture(page); await freezeClock(page);
   await page.evaluate(() => { (window as any).checkoutFixture.deferSession = true; (window as any).showPricingModal(); });

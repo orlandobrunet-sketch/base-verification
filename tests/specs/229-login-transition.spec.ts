@@ -282,6 +282,41 @@ test('login por email revela o Átrio junto com o fechamento do formulário', as
   await expect(page.locator('#atriumMain')).toBeFocused();
 });
 
+for (const cancel of [true, false]) {
+  test(cancel ? 'fechar o cadastro pago permite entrar depois sem checkout' :
+    'trocar o cadastro pago por login mantém uma única escolha', async ({ page, isMobile }) => {
+    await controlledAuth(page);
+    await page.goto('/jogar/', { waitUntil: 'load' });
+    await page.evaluate(value => {
+      const win = window as any;
+      win.__authFixture.settle(null);
+      win.__loginSession = value;
+      win.__checkoutVisits = [];
+      win._initPayment = (plan: string) => win.__checkoutVisits.push(plan);
+    }, session);
+    await page.evaluate(() => (window as any).showPricingModal());
+    await page.locator('#pricingModal [data-arg="monthly"]').click();
+    await expect(page.locator('#authDisplayName')).toBeVisible();
+    if (cancel) {
+      if (isMobile) await page.locator('#authModal .auth-close-btn').tap();
+      else {
+        await page.locator('#authDisplayName').focus();
+        await page.keyboard.press('Escape');
+      }
+      await expect(page.locator('#authModal')).toBeHidden();
+      await page.locator('.nql-portal [data-action="landingLoginEmail"]').click();
+    } else await page.locator('#tabEntrar').click();
+    await page.locator('#authEmail').fill(session.user.email);
+    await page.locator('#authPassword').fill('fixture-password');
+    await page.clock.install();
+    await page.locator('#authLoginBtn').click();
+    await expect(page.locator('#welcomeScreen')).toBeVisible();
+    await expect(page.locator('#authModal')).toBeHidden();
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => (window as any).__checkoutVisits)).toEqual(cancel ? [] : ['monthly']);
+  });
+}
+
 test('callback antes do módulo de pagamentos não interrompe a entrada', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
