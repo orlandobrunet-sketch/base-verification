@@ -107,7 +107,11 @@ async function device(browser: Browser, account: SharedAccount, mobile: boolean,
     const from = (table: string) => {
       const query: any = { table, columns: '', filters: {} };
       let pending: Promise<any> | undefined;
-      const execute = () => pending ||= win.__accountQuery(query);
+      // The in-memory backend is a browser binding, so Playwright's network
+      // switch alone would still let it receive queries while disconnected.
+      const execute = () => pending ||= (navigator.onLine
+        ? win.__accountQuery(query)
+        : Promise.resolve({ data: null, error: { message: 'Offline' } }));
       const chain: any = {
         select(columns: string) { query.columns = columns; return chain; },
         eq(key: string, value: unknown) { query.filters[key] = value; return chain; },
@@ -173,6 +177,73 @@ async function expectFreshThirdDevice(browser: Browser, account: SharedAccount, 
   await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(3);
   expect(account.row.game_progress.ownerAuthority.state.save.journeyId).toBe(advanced.save.journeyId);
 }
+
+test('um baú obtido no primeiro aparelho e aberto sem rede no segundo volta consumido uma única vez', async ({ browser, isMobile }) => {
+  test.setTimeout(60_000);
+  const account = new SharedAccount();
+  const contexts: BrowserContext[] = [];
+  const cloud = () => account.row.game_progress?.ownerAuthority.state;
+  try {
+    const first = await device(browser, account, isMobile);
+    contexts.push(first.context);
+    await first.page.clock.fastForward(2200);
+    await expect.poll(() => !!account.emptyResponse).toBe(true);
+    account.emptyResponse!();
+    await first.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    await startNormalCharacter(first.page, 'nephros', 'easy');
+    const milestone = first.page.locator('#goldMilestonePopup .nqgold-primary');
+    await first.page.addLocatorHandler(milestone, () => milestone.click());
+    for (let i = 0; i < 5; i++) {
+      await answerThroughUI(first.page);
+      await first.page.clock.runFor(1000);
+    }
+    await first.page.clock.fastForward(10500);
+    await expect.poll(() => cloud()?.receipts[0]?.phase).toBe('earned');
+    await first.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    const pending = cloud();
+    expect(pending.receipts).toHaveLength(1);
+    expect(pending.save.correctTotal).toBe(5);
+    await first.page.goto('about:blank');
+
+    const second = await device(browser, account, !isMobile);
+    contexts.push(second.context);
+    await second.page.locator('#welcomeContinueBtn').click();
+    await expect(second.page.locator('#autoChestPopup')).toBeVisible();
+    expect((await envelope(second.page)).receipts).toEqual(pending.receipts);
+    await second.context.setOffline(true);
+    await second.page.waitForFunction(() => !navigator.onLine);
+    await second.page.locator('#autoChestPopup .nqch-trigger').click();
+    await expect(second.page.locator('#autoChestPopup')).toHaveCount(0);
+    if (await second.page.locator('#ecpKeep').isVisible()) await second.page.locator('#ecpKeep').click();
+    await expect.poll(async () => (await envelope(second.page)).receipts[0]?.phase).toBe('consumed');
+    const redeemed = await envelope(second.page);
+    expect(redeemed.receipts).toMatchObject([{ id: pending.receipts[0].id, phase: 'consumed' }]);
+    expect(redeemed.save.score).toBeGreaterThan(pending.save.score);
+    await second.page.clock.fastForward(10500);
+    await second.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    expect(cloud()).toEqual(pending);
+    await second.context.setOffline(false);
+    await expect.poll(() => cloud()?.receipts).toEqual(redeemed.receipts);
+    await second.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    expect(cloud().save.score).toBe(redeemed.save.score);
+
+    await first.page.goto('/jogar/', { waitUntil: 'load' });
+    await first.page.locator('#welcomeContinueBtn').click();
+    await expect(first.page.locator('#mainApp')).toBeVisible();
+    await first.page.clock.runFor(2000);
+    await expect(first.page.locator('#autoChestPopup, #cloudProgressConflict')).toHaveCount(0);
+    const restored = await envelope(first.page);
+    expect(restored.receipts).toEqual(redeemed.receipts);
+    expect(restored.collections).toEqual(redeemed.collections);
+    for (const field of ['journeyId', 'saveOwner', 'correctTotal', 'gold', 'score', 'xp', 'lives', 'equipment', 'chestsOpened', 'currentQuestionId']) {
+      expect(restored.save[field], field).toEqual(redeemed.save[field]);
+    }
+    expect([...first.errors, ...second.errors]).toEqual([]);
+  } finally {
+    account.emptyResponse?.();
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});
 
 test('a confirmação vazia atrasada preserva o avanço e permite ida e volta entre dois aparelhos', async ({ browser, isMobile }, info) => {
   const account = new SharedAccount();

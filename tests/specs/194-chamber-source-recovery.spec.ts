@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {answerCouncil, openChamberCase} from '../helpers/chamber';
+import {answerCouncil, enterGuestChamber, openChamberCase} from '../helpers/chamber';
 import {chamberCatalog} from '../helpers/chamber-catalog';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'reduce'}});
 async function lastAnswer(page:Page,setup:()=>Promise<void>){
@@ -7,8 +7,7 @@ async function lastAnswer(page:Page,setup:()=>Promise<void>){
  await setup();
  await page.addInitScript(()=>{Math.random=()=>.5;window.requestIdleCallback=()=>1;});
  await page.goto('/jogar/',{waitUntil:'load'});
- await page.evaluate(()=>{document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).showAcidBaseMinigame();});
- const cinema=page.locator('#nqEntryCinema[open]');if(await cinema.count())await page.keyboard.press('Escape');
+ await enterGuestChamber(page);
  await openChamberCase(page,'aldric');await page.locator('[data-ab-start-acts]').click();
  const patient=chamberCatalog.find(p=>p.id==='aldric');
  for(let i=0;i<5;i++){

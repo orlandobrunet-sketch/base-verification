@@ -27,6 +27,7 @@ const CHAVES_DE_CONTA: Record<string, string> = {
   'nefroquest-achievements': '["primeira"]',
   'nefroquest-sr-data': '{"1e5e88e9":{"stability":9}}',
   'nefroquest-all-answered-qids': '["1e5e88e9","66b811c3"]',
+  'nefroquest-mastered-ids': '["offline-A"]',
   'nefroquest-difficulty-votes': '{"1e5e88e9":"hard"}',
   'nefroquest-error-reasons': '{"1e5e88e9":"anchoring"}',
   'nefroquest-rated-questions': '["1e5e88e9"]',
@@ -38,6 +39,7 @@ const CHAVES_DE_CONTA: Record<string, string> = {
   'nq-pending-leaderboard': '{"score":7300,"player_name":"Conta Anterior"}',
   'nq-nickname-asked': '1',
   'nefroquest-study-state': '{"questions":["technical-study"]}',
+  'nefroquest-offline-study-state': '{"questionIds":["technical-offline"],"answer":{"chosen":1}}',
   'nefroquest-exam-state': '{"questions":["technical-exam"]}',
   'nq_last_study': '2026-08-21',
   'unlockedArticles': '["a1"]',
@@ -77,6 +79,25 @@ async function abrirApp(page: Page) {
 }
 
 test.describe('Isolamento de conta no mesmo aparelho', () => {
+  test('sair do jogo em outra aba retira a correção offline da tela sem criar nova sessão', async ({ page, context, baseURL }) => {
+    await abrirApp(page);
+    const study = await context.newPage();
+    const origin = new URL(baseURL!).origin;
+    await study.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+    await study.goto('/offline.html');
+    await study.locator('.nq-off-btn').first().click();
+    await expect(study.locator('#nqOffFeedbackArea')).toBeVisible();
+    await page.evaluate(() => (window as any).clearLocalProgress('logout'));
+    await expect(study.locator('#nqOffCard [role="alert"]')).toContainText('outra aba');
+    await expect(study.locator('.nq-off-btn, #nqOffFeedbackArea')).toHaveCount(0);
+    await expect(study.locator('#nqOffCorrectCount')).toHaveText('0');
+    await study.keyboard.press('Enter');
+    await study.keyboard.press('1');
+    expect(await study.evaluate(() => ['nefroquest-offline-study-state', 'nefroquest-mastered-ids',
+      'nefroquest-all-answered-qids', 'nefroquest-detailed-stats'].map(key => localStorage.getItem(key))))
+      .toEqual([null, null, null, null]);
+  });
+
   test('a saída de uma conta não deixa nenhum dado pedagógico para a próxima', async ({ page }) => {
     await abrirApp(page);
 
@@ -358,6 +379,7 @@ test('callback SDK A→B limpa o histórico de A, importa e envia somente o save
     localStorage.setItem('nefroquest-stats', JSON.stringify({bestScore:9999}));
     localStorage.setItem('nefroquest-achievements', JSON.stringify(['A-only']));
     localStorage.setItem('nq-bib-favorites', JSON.stringify(['A-private']));
+    localStorage.setItem('nefroquest-offline-study-state', JSON.stringify({questionIds:['A-private'],answer:{chosen:1}}));
     (window as any).__sdkFixture.profiles[b.id] = {save:saveB,stats:{bestScore:42},achievements:['B-only']};
     await (window as any).__sdkFixture.callback('SIGNED_IN', {user:b});
   }, {a:USER_A,b:USER_B,saveB:CLOUD_B});
@@ -368,12 +390,14 @@ test('callback SDK A→B limpa o histórico de A, importa e envia somente o save
     stats:JSON.parse(localStorage.getItem('nefroquest-stats')!),
     achievements:JSON.parse(localStorage.getItem('nefroquest-achievements')!),
     favorites:localStorage.getItem('nq-bib-favorites'),
+    offline:localStorage.getItem('nefroquest-offline-study-state'),
     uploads:(window as any).__sdkFixture.uploads,
   }));
   expect(result.save).toMatchObject({saveOwner:'owner-B',character:'aquaria',gold:876});
   expect(result.stats.bestScore).toBe(42);
   expect(result.achievements).toEqual(['B-only']);
   expect(result.favorites).toBeNull();
+  expect(result.offline).toBeNull();
   expect(result.uploads).toHaveLength(1);
   expect(result.uploads[0].owner).toBe('owner-B');
   expect(result.uploads[0].payload.game_progress.save).toMatchObject({saveOwner:'owner-B',gold:876});

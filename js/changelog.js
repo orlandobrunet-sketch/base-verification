@@ -803,7 +803,7 @@
               <span class="rt-name rar-${rarity}">${escapeHtml(name)}</span>
               <span class="rt-rarity-badge rar-bg-${rarity}">${escapeHtml(label)}</span>
             </div>
-            ${itemImg ? `<img src="${escapeHtml(itemImg)}" alt="${escapeHtml(name)}" class="rt-img" onerror="this.style.display='none'" />` : ''}
+            ${itemImg ? `<img src="${escapeHtml(itemImg)}" alt="${escapeHtml(name)}" class="rt-img" />` : ''}
             <div class="rt-stats-grid">
               <div class="rt-stat-row">
                 <span class="rt-stat-label">⚔️ ATK</span>

@@ -1,4 +1,4 @@
-import { openChamberCase } from '../helpers/chamber';
+import { enterGuestChamber, openChamberCase } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,12 +16,7 @@ async function prepare(page: Page, artSource?: string) {
   if (artSource) await page.route('**/js/chamber-art.js*', r => r.fulfill({ contentType: 'application/javascript', body: artSource }));
   await page.goto('/jogar/', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof (window as any).showAcidBaseMinigame === 'function');
-  await page.evaluate(() => {
-    document.getElementById('landingScreen')?.classList.add('hidden');
-    document.getElementById('welcomeScreen')?.classList.add('hidden');
-    (window as any).showAcidBaseMinigame();
-  });
-  if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
+  await enterGuestChamber(page);
 }
 
 function enableAldric(src: string | null = 'assets/chamber/patients/aldric.webp', approved = true) {

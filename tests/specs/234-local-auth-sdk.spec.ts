@@ -9,6 +9,56 @@ const sdkIntegrity = 'sha384-m/8UHFJHeU6nrCKP2hBnAseuvAKUmLF+8e5bWos5CJL023vuxX7
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
+// Use the actual pinned SDK, including event order and the wire format. Only
+// the network is simulated. Never forward a credential or send an email.
+for (const immediate of [true, false]) {
+  test('cadastro pelo SDK local ' + (immediate ? 'com entrada imediata' : 'com confirmação e reenvio'), async ({ page, context, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    const user = {
+      id: '00000000-0000-4000-8000-000000000234', email: 'teste@example.invalid',
+      aud: 'authenticated', user_metadata: { nickname: 'Teste' }, app_metadata: {},
+    };
+    const calls: string[] = [];
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await context.routeWebSocket('**/*', socket => socket.close());
+    await context.route('**/*', route => {
+      const req = route.request(), url = new URL(req.url());
+      if (url.origin === origin && req.method() === 'GET') return route.continue();
+      if (req.method() !== 'POST' || !['/auth/v1/signup', '/auth/v1/resend'].includes(url.pathname)) return route.abort();
+      const data = req.postDataJSON();
+      calls.push([url.pathname, url.searchParams.get('redirect_to'), data.email, data.type].join('|'));
+      const result = url.pathname.endsWith('resend') ? {} : immediate
+        ? { user, token_type: 'bearer', access_token: 'local-test', refresh_token: 'local-refresh', expires_in: 3600 }
+        : user;
+      return route.fulfill({ json: result, headers: { 'access-control-allow-origin': origin } });
+    });
+    await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-portal-route="email"]').click();
+    await page.locator('#tabCadastrar').click();
+    await page.locator('#authDisplayName').fill('Teste');
+    await page.locator('#authEmailReg').fill(user.email);
+    await page.locator('#authPasswordReg').fill('fixture-password');
+    await page.locator('#authPasswordConfirm').fill('fixture-password');
+    await page.locator('#authRegBtn').click();
+    if (immediate) {
+      await expect(page.locator('#welcomeScreen')).toBeVisible();
+      await expect(page.locator('#authModal')).not.toHaveClass(/show/);
+      await expect(page.locator('#authResendBtn')).toBeHidden();
+    } else {
+      await expect(page.locator('#authMsg')).toContainText('link de confirmação');
+      await page.locator('#authResendBtn').click();
+      await expect(page.locator('#authMsg')).toContainText('novo link');
+      await expect(page.locator('#welcomeScreen')).toBeHidden();
+    }
+    expect(calls).toEqual([
+      '/auth/v1/signup|' + origin + '|' + user.email + '|',
+      ...(immediate ? [] : ['/auth/v1/resend|' + origin + '|' + user.email + '|signup']),
+    ]);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('o SDK oficial local inicializa e libera o visitante com o CDN externo bloqueado', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL!).origin;
   const writes: string[] = [];

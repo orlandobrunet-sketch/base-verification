@@ -2027,6 +2027,7 @@
         // 'nq-pending-leaderboard' era o pior deles — uma pontuação não
         // enviada da conta anterior seria publicada no ranking pela próxima.
         'nefroquest-all-answered-qids',
+        'nefroquest-mastered-ids',
         'nefroquest-difficulty-votes',
         'nefroquest-error-reasons',
         'nefroquest-rated-questions',
@@ -2038,6 +2039,7 @@
         'nq-pending-leaderboard',
         'nq-nickname-asked',
         'nefroquest-study-state',
+        'nefroquest-offline-study-state',
         'nefroquest-exam-state',
         'nq_last_study'
       ];
@@ -4439,7 +4441,7 @@
         glomerulus: [[8,'Doutor das Glomerulopatias'],[5,'Pesquisador da Nefroproteção'],[3,'Cientista Renal Júnior'],[1,'Estudante de Nefrologia']]
       };
       const tierFor = (cid, lv) => { for (const [thr,name] of (charTiers[cid]||charTiers.nephros)) if (lv >= thr) return name; return ''; };
-      const _imgTag = (src, alt) => `<img class="ag-img" src="${src}" alt="${alt}" loading="lazy" onerror="this.classList.add('ag-img-err');">`;
+      const _imgTag = (src, alt) => `<img class="ag-img" src="${src}" alt="${alt}" loading="lazy">`;
 
       let charsHtml = '';
       for (const cid of Object.keys(characters)) {
@@ -4597,12 +4599,10 @@
           const _sName = _starter.n;
           const _sEmoji = _starter.e;
           const _sImg = _starter.img;
-          // Encode both the JS string and its HTML attribute. Names and slot
-          // labels must remain intact when the image's error handler runs.
-          const _starterFallback = `<div class="slot-diablo-icon slot-temp-emoji slot-starter-icon item-with-tooltip" data-item-name="${escapeHtml(_sName)}" data-item-desc="" data-slot-label="${escapeHtml(slotLabel)}">${_sEmoji}</div>`;
+          const details = `data-item-name="${escapeHtml(_sName)}" data-item-desc="" data-slot-label="${escapeHtml(slotLabel)}"`;
           const _starterIcon = _sImg
-            ? `<img class="slot-diablo-icon slot-starter-icon item-with-tooltip" loading="lazy" src="${_sImg}?v=11.98" alt="${escapeHtml(_sName)}" data-item-name="${escapeHtml(_sName)}" data-item-desc="" data-slot-label="${escapeHtml(slotLabel)}" onerror="${escapeHtml('this.outerHTML = ' + JSON.stringify(_starterFallback))}" />`
-            : _starterFallback;
+            ? `<img class="slot-diablo-icon slot-starter-icon item-with-tooltip" loading="lazy" src="${_sImg}?v=11.98" alt="${escapeHtml(_sName)}" ${details} data-starter-fallback="${escapeHtml(_sEmoji)}" />`
+            : `<div class="slot-diablo-icon slot-temp-emoji slot-starter-icon item-with-tooltip" ${details}>${escapeHtml(_sEmoji)}</div>`;
           slotInnerHtml = `
             <div class="slot-diablo-filled slot-starter">
               ${_starterIcon}
@@ -9296,12 +9296,26 @@
       _track('error_unhandled_rejection', { msg: String(e.reason).slice(0, 200) });
     });
 
+    // O erro de imagem não borbulha. A captura atende inclusive inventários
+    // montados depois do carregamento, sem executar atributos de HTML.
+    document.addEventListener('error', function({ target: img }) {
+      if (!(img instanceof HTMLImageElement)) return;
+      if (img.classList.contains('ag-img')) img.classList.add('ag-img-err');
+      if (img.classList.contains('rt-img')) img.style.display = 'none';
+      if (!img.matches('.slot-starter-icon[data-starter-fallback]')) return;
+      const fallback = document.createElement('div');
+      fallback.className = img.className;
+      fallback.classList.add('slot-temp-emoji');
+      for (const key of ['itemName', 'itemDesc', 'slotLabel']) fallback.dataset[key] = img.dataset[key] || '';
+      fallback.textContent = img.dataset.starterFallback;
+      img.replaceWith(fallback);
+    }, true);
+
     // Handler global para erros JS síncronos não tratados (TypeError, ReferenceError,
     // etc). Sentry captura, mas GA4 precisa do _track explícito.
     window.addEventListener('error', function(e) {
       // Filtra ruído: erros de carga de recursos (img/script/css) chegam aqui
-      // mas têm e.target em vez de e.message. São tratados em onerror inline
-      // ou ignoráveis. Só logamos erros JS reais.
+      // mas têm e.target em vez de e.message. Só logamos erros JS reais.
       if (!e.message) return;
       _track('error_uncaught', {
         msg: String(e.message).slice(0, 200),
@@ -9715,6 +9729,15 @@
       leitura.setAttribute('role', 'region');
       leitura.setAttribute('tabindex', '0');
       leitura.setAttribute('aria-label', 'Política de privacidade');
+      // A rolagem nativa de End pode terminar depois de um Home rápido.
+      // Só o leitor focado trata as teclas simples. Links mantêm o padrão.
+      leitura.addEventListener('keydown', event => {
+        if (event.target !== leitura || event.defaultPrevented || event.isComposing ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'Home' && event.key !== 'End') return;
+        event.preventDefault();
+        leitura.scrollTo({ top: event.key === 'Home' ? 0 : leitura.scrollHeight, behavior: 'instant' });
+      });
       nqDialogo(modal, { painel: modal });
       leitura.focus({ preventScroll: true });
     }

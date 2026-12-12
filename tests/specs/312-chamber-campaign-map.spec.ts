@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Server } from 'node:http';
 import { chamberCatalog } from '../helpers/chamber-catalog';
 import { answerCouncil, openChamberCase } from '../helpers/chamber';
+import { desktopCinemaEligible } from '../helpers/cinema';
 
 const { createLocalServer } = require('../helpers/local-static-server.cjs');
 let server: Server;
@@ -41,17 +42,38 @@ test.afterAll(async () => {
 test.beforeEach(async ({ page, context }) => {
   await context.route('**/*', route => {
     const request = route.request();
-    return request.method() === 'GET' && new URL(request.url()).origin === origin
-      && request.resourceType() !== 'media' ? route.continue() : route.abort();
+    const url = new URL(request.url());
+    // An aborted movie closes immediately in Chromium but can leave WebKit
+    // waiting for media. Load the local film and use the real skip control.
+    return request.method() === 'GET' && url.origin === origin
+      && (request.resourceType() !== 'media' || url.pathname.endsWith('.mp4')) ? route.continue() : route.abort();
   });
   await context.routeWebSocket('**/*', socket => socket.close());
+  await context.addInitScript(() => {
+    localStorage.setItem('nefroquest-sound', 'off');
+    localStorage.setItem('nefroquest-music', 'off');
+  });
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
 });
 
-async function enterChamber(page: Page) {
+async function enterChamber(page: Page, waitForFrame = false) {
+  const cinematic = await desktopCinemaEligible(page);
+  const intro = page.locator('#nqEntryCinema[open]');
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="balance"]:visible').click();
+  if (cinematic) {
+    await expect(intro).toHaveAttribute('data-kind', 'camara');
+    const skip = intro.getByRole('button', { name: 'Pular introdução', exact: true });
+    if (waitForFrame) {
+      await expect(intro).toHaveAttribute('data-stage', 'ready', { timeout: 10000 });
+      await expect(intro.locator('video')).toHaveJSProperty('muted', true);
+      await expect(intro.locator('video')).toHaveJSProperty('paused', true);
+    }
+    await expect(skip).toBeFocused();
+    await skip.click();
+  }
+  await expect(intro).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();
 }
 
@@ -61,7 +83,33 @@ async function setSession(page: Page, app: Record<string, unknown>, user: Record
   }, { app, user });
 }
 
+for (const width of [1100, 1440]) {
+  test(`pular o filme preserva mapa, legenda e progresso a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    test.skip(!await desktopCinemaEligible(page), 'A abertura com filme exige tela larga e ponteiro preciso');
+    await page.evaluate(() => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ['aldric'] })));
+    const before = await progress(page);
+    await enterChamber(page, true);
+    await page.evaluate(() => document.fonts.ready);
+    const campaign = map(page);
+    const legend = campaign.getByRole('list', { name: 'Legenda dos casos' });
+    await expect(legend.locator('li')).toHaveText(['Próximo', 'Concluído', 'Bloqueado']);
+    await expect(legend).toBeInViewport({ ratio: 1 });
+    const title = await campaign.getByRole('heading').boundingBox();
+    const key = await legend.boundingBox();
+    expect(title && key && (title.x + title.width <= key.x || title.y + title.height <= key.y)).toBeTruthy();
+    await expect(campaign.locator('[aria-current="step"]')).toHaveAttribute('data-ab-map-case', 'mara');
+    await expect(campaign.locator('.ab-campaign-node')).toHaveCount(20);
+    await expectWholeMarker(campaign.locator('.ab-atlas-gate'));
+    await expect(campaign.locator('.ab-atlas-gate > span')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await progress(page)).toBe(before);
+  });
+}
+
 test('os 21 alvos do mapa ficam inteiros e separados na primeira tela', async ({page, isMobile}) => {
+  // Start at the breakpoint. In WebKit a scrollbar there used to leave the
+  // taller mobile layout mounted after the following resize to 1159 px.
   const sizes = isMobile ? [[320,568],[375,667],[390,844],[412,915]] : [[961,650],[1159,684],[1280,720],[1600,795],[1920,954]];
   await page.setViewportSize({width:sizes[0][0],height:sizes[0][1]});
   await enterChamber(page);

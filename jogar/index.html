@@ -103,7 +103,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap" media="print" onload="this.media='all'">
+  <link id="nqDeferredFonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap" media="print">
+  <script>
+    (function (sheet) {
+      function applyFonts() { sheet.media = 'all'; }
+      if (sheet.sheet) applyFonts();
+      else sheet.addEventListener('load', applyFonts, { once: true });
+    })(document.getElementById('nqDeferredFonts'));
+  </script>
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap"></noscript>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap">
   <link rel="prefetch" href="assets/audio/welcome-theme.mp3">
@@ -139,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.87',
+          release: 'nefroquest@17.88',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -202,7 +209,7 @@
   <link rel="stylesheet" href="style.css?v=17.86">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.88">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/game.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
@@ -1799,6 +1806,9 @@
         <button type="button" class="auth-tab" id="tabCadastrar" role="tab" aria-selected="false" aria-controls="authFormCadastrar" data-action="switchAuthTab" data-arg="cadastrar">Criar conta</button>
       </div>
       <div id="authMsg" class="auth-msg" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
+      <div id="authResendWrap" hidden>
+        <button type="button" id="authResendBtn" class="auth-guest-link" data-action="authResendConfirmation">Reenviar confirmação</button>
+      </div>
       <button type="button" class="auth-google-btn" data-action="loginWithGoogle">
         <span class="nql-google-icon" aria-hidden="true"><img src="assets/images/google-g.png" width="20" height="20" alt=""></span>
         Continuar com Google
@@ -1867,10 +1877,6 @@
           <input type="password" id="authPasswordConfirm" placeholder="repita a senha" autocomplete="new-password" minlength="6" required aria-required="true" />
         </div>
         <button type="button" class="auth-submit-btn" id="authRegBtn" data-action="authEmailRegister">Criar conta gratuita</button>
-        <div id="authResendWrap" style="display:none;text-align:center;margin-top:10px;" data-email="">
-          <span style="color:var(--txt-dim);font-size:0.8rem;">Não recebeu? Verifique o spam ou </span>
-          <button type="button" id="authResendBtn" class="auth-guest-link" style="background:none;border:none;padding:0;cursor:pointer;" data-action="authResendConfirmation">reenviar email</button>
-        </div>
       </div>
       </div>
     </div>
@@ -2026,19 +2032,19 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.87"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.88"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
-  <script defer src="js/utils.js?v=17.68"></script>
+  <script defer src="js/utils.js?v=17.88"></script>
   <script defer src="js/audio.js?v=17.85"></script>
   <script defer src="js/leaderboard.js?v=17.87"></script>
   <script defer src="js/study-mode.js?v=17.85"></script>
-  <script defer src="js/game.js?v=17.87"></script>
+  <script defer src="js/game.js?v=17.88"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.83"></script>
-  <script defer src="js/auth.js?v=17.65"></script>
+  <script defer src="js/auth.js?v=17.88"></script>
   <script defer src="js/portal.js?v=17.85"></script>
   <script defer src="js/atrium.js?v=17.70"></script>
   <script defer src="js/paywall.js?v=17.81"></script>
@@ -2060,7 +2066,7 @@
   <script defer src="js/cinema-victory-bridge.js?v=17.21"></script>
   <script defer src="js/chamber-art.js?v=17.64"></script>
   <script defer src="js/chamber-expansion.js?v=17.64"></script>
-  <script defer src="js/chamber-workspace.js?v=17.87"></script>
+  <script defer src="js/chamber-workspace.js?v=17.88"></script>
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
@@ -2070,7 +2076,7 @@
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
   <script defer src="js/cinema-entry-bridge.js?v=16.91"></script>
   <script defer src="js/achievements.js?v=17.34"></script>
-  <script defer src="js/changelog.js?v=17.15"></script>
+  <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=17.15"></script>
   <script defer src="js/dashboard.js?v=17.87"></script>

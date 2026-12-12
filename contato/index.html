@@ -163,7 +163,7 @@
         if (estado.dataset.field === campo.id) { estado.textContent = ''; estado.className = ''; delete estado.dataset.field; }
       });
 
-      function avisar(texto, tipo, campo) {
+      function avisar(texto, tipo, campo, manterFoco) {
         estado.textContent = texto;
         estado.className = tipo;
         if (campo) {
@@ -173,7 +173,10 @@
           if (erro) { erro.textContent = texto; erro.hidden = false; }
           campo.focus();
         } else delete estado.dataset.field;
-        if (tipo === 'ok') { estado.focus({ preventScroll: true }); estado.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }
+        if (tipo === 'ok' && !manterFoco) {
+          estado.focus({ preventScroll: true });
+          estado.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
       }
 
       form.addEventListener('submit', async function (e) {
@@ -188,17 +191,32 @@
         // Robô preencheu a isca: finge sucesso e não envia nada.
         if (document.getElementById('site').value) { form.reset(); return avisar('Mensagem enviada. Obrigado!', 'ok'); }
 
+        var campos = [nome, email, mensagem];
+        var originais = campos.map(function (campo) { return campo.value; });
         botao.disabled = true;
         botao.setAttribute('aria-busy', 'true');
         botao.textContent = 'Enviando…';
         avisar('Enviando…', '');
+        var controller = new AbortController();
+        var timer;
+        var prazo = new Promise(function (_, reject) {
+          timer = setTimeout(function () {
+            controller.abort();
+            reject(new Error('Tempo de confirmação esgotado'));
+          }, 30000);
+        });
         try {
-          var res = await fetch(SUPA_URL + '/functions/v1/send-contact', {
+          var envio = fetch(SUPA_URL + '/functions/v1/send-contact', {
             method: 'POST',
+            signal: controller.signal,
             headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY },
             body: JSON.stringify({ name: nome.value.trim(), email: email.value.trim(), message: '[Contato pelo site]\n\n' + mensagem.value.trim() }),
           });
+          var res = await Promise.race([envio, prazo]);
           if (res.ok) {
+            if (campos.some(function (campo, i) { return campo.value !== originais[i]; })) {
+              return avisar('Mensagem enviada. O novo rascunho continua aqui e ainda não foi enviado.', 'ok', null, true);
+            }
             form.reset();
             contador.textContent = '0 de 2000 caracteres';
             avisar('Mensagem enviada. Obrigado! Respondemos no e-mail que você informou.', 'ok');
@@ -208,8 +226,11 @@
             avisar('Não conseguimos enviar agora (erro ' + res.status + '). Sua mensagem continua aqui; tente de novo em alguns minutos.', 'erro');
           }
         } catch (err) {
-          avisar('Sem conexão com o servidor. Sua mensagem continua aqui; verifique a internet e tente de novo.', 'erro');
+          avisar(controller.signal.aborted
+            ? 'Não foi possível confirmar o envio. Sua mensagem continua aqui. Você pode tentar novamente.'
+            : 'Sem conexão com o servidor. Sua mensagem continua aqui; verifique a internet e tente de novo.', 'erro');
         } finally {
+          clearTimeout(timer);
           botao.disabled = false;
           botao.removeAttribute('aria-busy');
           botao.textContent = 'Enviar mensagem';

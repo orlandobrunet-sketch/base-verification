@@ -115,6 +115,45 @@ test.describe('Sugestão de artigo', () => {
     await expect(page.locator('#bibSuggestEmail')).toHaveValue('ana@exemplo.com');
   });
 
+  for (const etapa of ['sessão', 'envio']) test(`prazo total de 30 s protege o rascunho mesmo com ${etapa} pendente`, async ({ page }) => {
+    await abrirFormulario(page);
+    const envios = await capturarEnvio(page);
+    await preencher(page, { bibSuggestUrl: 'Artigo', bibSuggestName: 'Ana', bibSuggestEmail: 'ana@example.test' });
+    await page.evaluate(() => {
+      const w = window as any;
+      const sessao = new Promise(resolve => { w.__liberar = () => resolve({ data: { session: null } }); });
+      w.__cliente = { auth: { getSession: () => sessao } };
+      (0, eval)('_supaClient = window.__cliente');
+      const original = window.fetch;
+      window.fetch = (url, init) => {
+        if (!String(url).endsWith('/functions/v1/send-contact') || w.__tentarNovamente) return original(url, init);
+        w.__signal = init?.signal;
+        return new Promise(resolve => { w.__liberar = () => resolve(new Response('{}')); });
+      };
+    });
+    await page.clock.install();
+    const botao = page.locator('.bib-submit-btn');
+    await botao.click();
+    await page.clock.fastForward(20000);
+    await expect(botao).toBeDisabled();
+    if (etapa === 'envio') {
+      await page.evaluate(() => (window as any).__liberar());
+      await expect.poll(() => page.evaluate(() => !!(window as any).__signal)).toBe(true);
+    }
+    await page.clock.fastForward(11000);
+    await expect(botao).toBeEnabled();
+    await expect(botao).not.toHaveAttribute('aria-busy', 'true');
+    await page.evaluate(() => (window as any).__liberar());
+    expect(await page.evaluate(() => (window as any).__signal?.aborted ?? null)).toBe(etapa === 'envio' ? true : null);
+    await expect(page.locator('#bibSuggestMsg')).toContainText('Não foi possível confirmar o envio');
+    await expect(page.locator('#bibSuggestUrl')).toHaveValue('Artigo');
+    expect(envios).toHaveLength(0);
+    await page.evaluate(() => { (window as any).__tentarNovamente = true; });
+    await botao.click();
+    await expect(page.locator('#bibSuggestMsg')).toContainText('Sugestão enviada');
+    expect(envios).toHaveLength(1);
+  });
+
   test('sem e-mail válido, nem sai da tela — e o motivo é dito', async ({ page }) => {
     await abrirFormulario(page);
     const enviados = await capturarEnvio(page);

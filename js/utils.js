@@ -989,11 +989,14 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
     async function _bibSubmitSuggest(e) {
       e.preventDefault();
       const form = e.currentTarget;
+      const btn = form.querySelector('.bib-submit-btn');
+      if (btn?.disabled) return;
       const campos = ['bibSuggestUrl', 'bibSuggestReason', 'bibSuggestName', 'bibSuggestEmail']
         .map(id => form.querySelector(`#${id}`));
       const valoresBrutos = campos.map(campo => campo?.value ?? '');
       const [urlVal, reasonVal, nomeVal, emailVal] = valoresBrutos.map(valor => valor.trim());
-      const msgEl     = document.getElementById('bibSuggestMsg');
+      const msgEl = document.getElementById('bibSuggestMsg');
+      msgEl?.setAttribute('role', 'status');
       const recusar = (texto) => {
         if (msgEl) { msgEl.textContent = texto; msgEl.className = 'bib-suggest-msg err'; msgEl.style.display = ''; }
       };
@@ -1006,8 +1009,18 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
        * Recusar aqui, com o motivo, evita a viagem inútil e diz o que fazer. */
       if (!nomeVal) { recusar('Informe seu nome para enviarmos a sugestão.'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { recusar('Informe um e-mail válido — é como respondemos sobre a sugestão.'); return; }
-      const btn = form.querySelector('.bib-submit-btn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+      if (msgEl) { msgEl.textContent = ''; msgEl.style.display = 'none'; }
+      if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Enviando…'; }
+      // Um único prazo inclui a sessão, que pode não responder ao AbortSignal.
+      const controller = new AbortController();
+      let timer;
+      const prazo = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('Tempo de confirmação esgotado'));
+        }, 30000);
+      });
+      const aguardar = operacao => Promise.race([operacao, prazo]);
       try {
         // SUPA_URL é definida em auth.js no escopo global (plain script).
         // window.NQ_CONFIG.SUPA_URL é fallback caso ordem de carregamento mude.
@@ -1020,11 +1033,12 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
           || (typeof SUPA_KEY !== 'undefined' ? SUPA_KEY : '');
         let _authToken = _supaKey;
         try {
-          const _sess = await (typeof _supaClient !== 'undefined' ? _supaClient : null)?.auth?.getSession();
+          const _sess = await aguardar((typeof _supaClient !== 'undefined' ? _supaClient : null)?.auth?.getSession());
           _authToken = _sess?.data?.session?.access_token || _supaKey;
-        } catch {}
-        const res = await fetch(supaUrl + '/functions/v1/send-contact', {
+        } catch (err) { if (controller.signal.aborted) throw err; }
+        const res = await aguardar(fetch(supaUrl + '/functions/v1/send-contact', {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json', apikey: _supaKey, Authorization: `Bearer ${_authToken}` },
           // O contrato é { name, email, message }. `subject` não existe nele e
           // era descartado; o assunto vai no corpo, onde é lido.
@@ -1033,7 +1047,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
             email: emailVal,
             message: `[Sugestão de artigo]\n\nURL/DOI: ${urlVal || '(não informado)'}\n\nJustificativa: ${reasonVal || '(não informada)'}`,
           }),
-        });
+        }));
         if (res.ok) {
           if (msgEl) { msgEl.textContent = 'Sugestão enviada! Obrigado pela contribuição.'; msgEl.className = 'bib-suggest-msg ok'; msgEl.style.display = ''; }
           if (campos.every((campo, i) => (campo?.value ?? '') === valoresBrutos[i])) form.reset();
@@ -1041,9 +1055,12 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
           throw new Error('HTTP ' + res.status);
         }
       } catch {
-        if (msgEl) { msgEl.textContent = 'Erro ao enviar. Tente novamente.'; msgEl.className = 'bib-suggest-msg err'; msgEl.style.display = ''; }
+        recusar(controller.signal.aborted
+          ? 'Não foi possível confirmar o envio. Sua sugestão continua aqui. Você pode tentar novamente.'
+          : 'Erro ao enviar. Tente novamente.');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Enviar sugestão'; }
+        clearTimeout(timer);
+        if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Enviar sugestão'; }
       }
     }
 

@@ -299,7 +299,7 @@
   <!-- Banco de dados de questões (topics) em cache -->
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script src="/js/answer-presentation.js?v=16.09"></script>
-<script src="/data/question-revision-manifest.js?release=17.87"></script>
+<script src="/data/question-revision-manifest.js?release=17.88"></script>
 <script src="/data/question-revision-history.js?release=17.67"></script>
   <script src="/js/question-revisions.js?v=17.27"></script>
   <script src="/data/topics.js?release=17.67"></script>
@@ -337,6 +337,34 @@
 
     const cardContainer = document.getElementById('nqOffCard');
     const correctVal = document.getElementById('nqOffCorrectCount');
+
+    // A troca de conta limpa a chave no jogo. Uma aba offline já aberta
+    // também deve retirar a resposta da tela, sem gravar sobre outra sessão.
+    function retireOfflineStudy() {
+      if (!offlineSavedRaw && !offlineSelectionRaw && !offlineRevisionHold) return;
+      offlineConsultationOnly = true;
+      offlineSavedRaw = offlineOriginalRaw = offlineSelectionRaw = null;
+      offlineRevision = offlineSelection = offlineRevisionHold = null;
+      currentPresentation = offlineAnswer = null;
+      sessionQuestions = [];
+      isAnswered = false;
+      currentIndex = correctCount = 0;
+      correctVal.textContent = '0';
+      document.querySelectorAll('.floating-text').forEach(node => node.remove());
+      cardContainer.innerHTML = '<p role="alert">A sessão de estudo mudou em outra aba. Recarregue esta página para continuar.</p><button class="btn-next" type="button">Recarregar</button>';
+      cardContainer.querySelector('button').addEventListener('click', () => location.reload());
+    }
+    window.addEventListener('storage', event => {
+      if (event.storageArea === localStorage && (event.key === null ||
+          (event.key === OFFLINE_STUDY_SAVE_KEY && event.newValue === null))) retireOfflineStudy();
+    });
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted || !offlineSavedRaw) return;
+      try {
+        if (localStorage.getItem(OFFLINE_STUDY_SAVE_KEY) === offlineSavedRaw) return;
+      } catch {}
+      retireOfflineStudy();
+    });
 
     function escapeHtml(str) {
       if (!str) return '';
