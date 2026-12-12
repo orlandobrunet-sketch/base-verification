@@ -35,15 +35,20 @@ test.afterEach(async ({ context }, info) => {
   if (info.status === info.expectedStatus) expect(runtimeErrors.get(context)).toEqual([]);
 });
 
-async function startStudy(page: Page, prefix: string, count: number, { replaceSavedSession = false } = {}) {
-  await routeTechnicalQuestionBank(page, authors(prefix, count));
+async function enterStudyHub(page: Page) {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  const guest = page.locator('[data-portal-route="guest"]');
-  if (await guest.isVisible()) await guest.click();
+  // A segunda aba restaura o visitante e retira o Portal enquanto o clique espera estabilidade.
+  const returningGuest = await page.evaluate(() => localStorage.getItem('nq_guest_mode') === '1');
+  if (!returningGuest) await page.locator('[data-portal-route="guest"]').click();
   await expect(page.locator('#welcomeScreen')).toBeVisible();
   await page.evaluate(() => (window as any)._loadTopics());
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="study"]:visible').click();
+}
+
+async function startStudy(page: Page, prefix: string, count: number, { replaceSavedSession = false } = {}) {
+  await routeTechnicalQuestionBank(page, authors(prefix, count));
+  await enterStudyHub(page);
   await page.locator('[data-action="startFreeStudyMode"]').click();
   if (replaceSavedSession) {
     const replace = page.locator('[data-study-confirm-start]');
@@ -254,13 +259,7 @@ test('consulta histórica escolhida pelo catálogo ambíguo navega até o result
     policy: { material: true, pending: 'update-required' },
   }));
   await routeTechnicalQuestionBank(page, bank, {}, history);
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  const guest = page.locator('[data-portal-route="guest"]');
-  if (await guest.isVisible()) await guest.click();
-  await expect(page.locator('#welcomeScreen')).toBeVisible();
-  await page.evaluate(() => (window as any)._loadTopics());
-  await page.locator('[data-atrium-route="modes"]').click();
-  await page.locator('[data-mode-route="study"]:visible').click();
+  await enterStudyHub(page);
   await page.locator('[data-action="startFreeStudyMode"]').click();
   await answer(page);
   await next(page);
