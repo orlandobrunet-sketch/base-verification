@@ -459,6 +459,149 @@ test('real cloud loader acquires retired authority before any legacy reconcile o
  } finally {if(resumed)await resumed.release();else await f.n.release();}
 });
 
+async function atriumPair(retainJournal=false) {
+ const f=await fixture();
+ f.n.startJourney({...f.n.loadSave(),journeyId:'stable',level:2,xp:31,chestsOpened:1,lives:4});
+ f.n.mutate(e=>{e.receipts.push({id:'stable:chest:1',journeyId:'stable',phase:'consumed',reward:{points:10}});});
+ const initial=f.build();
+ f.remember({version:7,progress:initial});
+ if(!retainJournal)f.n.authority.acknowledgeCloud(initial.ownerAuthority.state);
+ prepareAtrium(f);
+ const prior=copy(initial.ownerAuthority.state);
+ prior.save.currentQuestionId='next';
+ prior.save.questionPresentation={id:'next'};
+ prior.save.answered=false;
+ const progress=copy(initial);
+ const remote=progress.ownerAuthority.state;
+ Object.assign(remote.save,{currentQuestionId:'next',questionPresentation:{id:'next'},answered:true,correctTotal:2,xp:44,score:20});
+ progress.ownerAuthority.base=cloud.fingerprint(prior);
+ return {f,prior,row:{version:9,progress},remote};
+}
+function prepareAtrium(f){
+ Object.assign(f.ctx,{
+  _cloudConflict:null,_authorityCloudDeferred:new Map(),_continueGamePending:false,_normalJourneyStaging:false,
+  _pilotAnswerTransaction:null,_loadingNextQuestion:false,_forja:null,
+  document:{getElementById:id=>({classList:{contains:name=>name==='hidden'&&id==='mainApp'}})},
+  _readQuestionSaveExtras:save=>save.currentQuestionId!=='bad'
+ });
+ f.ctx.state.gameStarted=false;
+}
+
+test('the Atrium verifies two successive cloud writes and persists only the final state',async()=>{
+ for(const correct of [true,false]){
+  const {f,prior,row,remote}=await atriumPair();
+  try{
+   if(!correct){remote.save.correctTotal=1;remote.save.lives--;}
+   assert.throws(()=>f.n.importCloud(row.progress.ownerAuthority),{code:'CLOUD_CONFLICT'});
+   const original=f.n.envelope();
+   assert.equal(f.reconcile(row),true);
+   assert.deepEqual(f.n.loadSave(),remote.save);
+   assert.deepEqual(f.n.chestReceipts(),original.receipts);
+   assert.equal(f.n.envelope().revision,original.revision+1);
+   assert.equal(f.ctx._cloudCheckpoint('u').version,row.version);
+   assert.equal(f.ctx._cloudCheckpoint('u').authorityBase,cloud.fingerprint(remote));
+   assert.equal(row.progress.ownerAuthority.base,cloud.fingerprint(prior));
+   assert.equal(f.reconcile(row),true);
+   assert.equal(f.n.envelope().revision,original.revision+1);
+   assert.equal(f.counts.stopped,1);
+  }finally{await f.n.release();}
+ }
+});
+
+test('a confirmed initial write can retain its startup journal until the next verified read',async()=>{
+ const {f,row,remote}=await atriumPair(true);
+ try{
+  const journal=f.n.envelope().source.transitionJournal;
+  assert.ok(journal.length);
+  assert.equal(f.reconcile(row),true);
+  assert.deepEqual(f.n.loadSave(),remote.save);
+  assert.equal(f.n.envelope().source.transitionJournal.length,0);
+  assert.equal(f.ctx._cloudCheckpoint('u').version,row.version);
+ }finally{await f.n.release();}
+});
+
+test('a migrated journal must match both the confirmed revision and the frozen first write',async()=>{
+ for(const condition of ['confirmed','revision','digest','end','missing checkpoint']){
+  const save={schemaVersion:7,saveOwner:'u',journeyId:'migrated',character:'nephros',difficulty:'easy',
+   level:1,xp:31,correctTotal:1,currentQuestionId:'first'};
+  const f=await fixture({canonicalRaw:JSON.stringify(save)}),fresh=await fixture({canonicalRaw:'null'});
+  try{
+   assert.equal(f.reconcile({version:1,progress:fresh.build()}),true);
+   const progress=f.build();
+   const upload=f.n.authority.freezeMigratedFirstUpload(2,progress.ownerAuthority,f.ctx.NQQuestionRevisions.digest);
+   if(condition!=='missing checkpoint')f.remember({version:2,progress:{...progress,ownerAuthority:upload}});
+   prepareAtrium(f);
+   const current=f.n.envelope(),pending=current.source.migratedFirstUpload;
+   if(condition==='revision')pending.version++;
+   if(condition==='digest')pending.digest='sha256:'+'0'.repeat(64);
+   if(condition==='end')pending.end={...upload.state,save:{...save,xp:21}};
+   f.map.set(f.n.authority.key,JSON.stringify(current));
+   const prior=copy(upload.state);
+   Object.assign(prior.save,{currentQuestionId:'next',questionPresentation:{id:'next'},answered:false});
+   const next=copy(prior);
+   Object.assign(next.save,{answered:true,correctTotal:2,xp:45});
+   const row={version:f.ctx._cloudCheckpoint('u').version+2,progress:{...progress,
+    ownerAuthority:{format:upload.format,base:cloud.fingerprint(prior),state:next}}};
+   const before=[...f.map];
+   assert.equal(f.reconcile(row),condition==='confirmed',condition);
+   if(condition==='confirmed'){
+    assert.equal(f.n.loadSave().correctTotal,2);
+    assert.equal(f.n.envelope().source.migratedFirstUpload,undefined);
+   }else assert.deepEqual([...f.map],before,condition);
+  }finally{await Promise.all([f.n.release(),fresh.n.release()]);}
+ }
+});
+
+test('an unverified second write never replaces the local journey or imports statistics',async()=>{
+ for(const [label,change] of [
+  ['local answer',({f})=>f.n.save({...f.n.loadSave(),correctTotal:3})],
+  ['local collection',({f})=>f.n.mutate(e=>{e.collections.knowledge++;})],
+  ['local chest',({f})=>f.n.mutate(e=>{e.receipts.push({id:'new',journeyId:'stable',phase:'earned'});})],
+  ['other account',({prior})=>{prior.owner='other';}],
+  ['different journey',({prior})=>{prior.save.journeyId='other';}],
+  ['different epoch',({remote})=>{remote.resetEpoch++;}],
+  ['different character',({remote})=>{remote.save.character='aquaria';}],
+  ['changed collection',({prior})=>{prior.collections.articles=[];}],
+  ['missing receipt',({prior})=>{prior.receipts=[];}],
+  ['receipt reverted',({remote})=>{remote.receipts[0].phase='earned';}],
+  ['receipt changed',({prior})=>{prior.receipts[0].reward.points=90;}],
+  ['level regression',({remote})=>{remote.save.level=1;}],
+  ['XP regression',({remote})=>{remote.save.xp=0;}],
+  ['missing XP',({remote})=>{delete remote.save.xp;}],
+  ['two answers',({prior})=>{prior.save.answered=true;}],
+  ['missing answer',({remote})=>{remote.save.answered=false;}],
+  ['changed options',({remote})=>{remote.save.questionPresentation={id:'next',order:[1,2]};}],
+  ['two successes',({remote})=>{remote.save.correctTotal=3;}],
+  ['changed balance',({prior})=>{prior.save.gold=100;}],
+  ['correct count regression',({prior})=>{prior.save.correctTotal=0;}],
+  ['invalid presentation',({prior})=>{prior.save.currentQuestionId='bad';}],
+  ['invalid answer',({remote})=>{remote.save.currentQuestionId='bad';}],
+  ['pending forge',({prior})=>{prior.save.forjaPending={id:'pending'};}],
+  ['no confirmed checkpoint',({f})=>f.map.delete('nefroquest-authority-cloud-v1:u')],
+  ['one write',({row})=>{row.version=8;}],
+  ['missing intermediate write',({row})=>{row.version=10;}],
+  ['transition journal',({row,remote})=>{row.progress.ownerAuthority.transitionPath=[remote];}],
+  ['active game',({f})=>{f.ctx.document.getElementById=()=>({classList:{contains:()=>false}});}],
+  ['local decision',({f})=>f.ctx._authorityCloudDeferred.set('u','keep')],
+  ['active transaction',({f})=>f.n.beginTransaction()],
+  ['guard disabled',({f})=>{f.ctx.NQ_OWNER_CLOUD_GUARD_VERIFIED=false;}],
+  ['noncanonical base',({row})=>{row.progress.ownerAuthority.base+=' ';}],
+  ['malformed base',({row})=>{row.progress.ownerAuthority.base='{';}]
+ ]){
+  const pair=await atriumPair(),{f,prior,row}=pair;
+  try{
+   const base=row.progress.ownerAuthority.base;
+   change(pair);
+   if(row.progress.ownerAuthority.base===base)row.progress.ownerAuthority.base=cloud.fingerprint(prior);
+   row.progress.achievements=['unverified'];row.progress.stats={gamesPlayed:999};
+   const before=[...f.map];
+   assert.equal(f.reconcile(row),false,label);
+   assert.deepEqual([...f.map],before,label);
+   assert.equal(f.counts.stopped,0,label);
+  }finally{f.n.rollback();await f.n.release();}
+ }
+});
+
 // Offline transitions are deliberately conservative. These regressions must stay
 // blocking until a versioned, server-verified epoch journal replaces rejection.
 test('offline multiple journeys preserve local state after ancestor reads, reload and remote divergence',async()=>{

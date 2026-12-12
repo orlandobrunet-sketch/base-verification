@@ -11,11 +11,11 @@
   delete result.save;delete result.unlockedArticles;delete result.knowledge;
   return result;
  }
- function merge(authority,progress,{serverGuardVerified=false}={}){
+ function merge(authority,progress,{serverGuardVerified=false,catchUp=null}={}){
   if(!serverGuardVerified)fail('CLOUD_GUARD_REQUIRED');
   if(!progress?.ownerAuthority)fail('CLOUD_LEGACY_BLOCKED');
   // Must run BEFORE any legacy merge side effects, so rejection preserves all data.
-  const state=authority.importCloud(progress.ownerAuthority);
+  const state=authority.importCloud(progress.ownerAuthority,catchUp);
   const remaining=copy(progress);delete remaining.ownerAuthority;delete remaining.save;
   delete remaining.unlockedArticles;delete remaining.knowledge;
   return {state,remaining};
