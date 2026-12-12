@@ -5,6 +5,7 @@ const root = resolve(__dirname, '../..');
 const paymentMigrations = [
   '020_atomic_mp_payment.sql',
   '20261110220241_reconcile_mp_refund_without_profile.sql',
+  '20261212135633_reconcile_mp_remaining_grants.sql',
 ];
 const user = '00000000-0000-4000-8000-000000000001';
 const url = process.env.NQ_PAYMENTS_DATABASE_URL;
