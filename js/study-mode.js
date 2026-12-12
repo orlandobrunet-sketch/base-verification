@@ -1950,7 +1950,7 @@
       let mentorBtnInner = '';
       if (!isCorrect && !revision?.historical && !_studyConsultationOnly) {
         if (_canAskMentor()) {
-          mentorBtnInner = `<button class="btn ghost" style="font-size:0.78rem;padding:7px 16px;margin:0;" data-action="openMentorModal">
+          mentorBtnInner = `<button class="btn ghost" style="font-size:0.78rem;padding:7px 16px;margin:0;" data-action="openMentorModal" data-pass-this="1">
                 🔮 Consultar Oráculo
                </button>`;
         } else {
@@ -2321,12 +2321,12 @@
         ${q.exp ? `<details class="nq-oracle-explanation"><summary>Rever explicação</summary><p>${escapeHtml(q.exp)}</p></details>` : ''}`;
     }
 
-    function openMentorModal() {
+    function openMentorModal(trigger = document.activeElement) {
       const q = _mentorCurrentQ;
       if (!_mentorContextValid(q)) { resetMentorQuestion(); return; }
       let view = document.getElementById('oraclePage');
       if (view && !view.hidden) return;
-      _mentorOrigemFoco = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      _mentorOrigemFoco = trigger instanceof HTMLElement ? trigger : null;
       // A rolagem suave do feedback não deve continuar atrás desta tela.
       window.scrollTo({ left: window.scrollX, top: window.scrollY, behavior: 'instant' });
 
@@ -2394,6 +2394,42 @@
       const adaptCase = () => { casePanel.open = !mobile.matches; };
       adaptCase();
       mobile.addEventListener('change', adaptCase);
+      // O teclado pode encolher apenas a área visível, mantendo o layout intacto.
+      // Ajuste só a rolagem do Oráculo e deixe a leitura e o zoom livres.
+      const viewport = window.visualViewport;
+      const columns = view.querySelector('.nq-oracle-columns');
+      const row = view.querySelector('.mentor-input-row');
+      let frame = 0;
+      function fitComposer() {
+        if (view.hidden || !view.isConnected || !row) return;
+        const fit = viewport && Math.abs(viewport.scale - 1) < .01;
+        view.style.height = fit ? viewport.height + 'px' : '';
+        view.style.top = fit ? viewport.offsetTop + 'px' : '';
+        const active = document.activeElement;
+        if (!row.contains(active) || (viewport && !fit)) return;
+        const area = columns.getBoundingClientRect();
+        const group = row.getBoundingClientRect();
+        // Às vezes só o campo e o envio cabem, sem o rótulo ampliado.
+        let target = group;
+        if (group.height > area.height) {
+          const input = row.querySelector('textarea').getBoundingClientRect();
+          const send = row.querySelector('button').getBoundingClientRect();
+          target = send.bottom - input.top + 12 <= area.height
+            ? { top: input.top - 6, bottom: send.bottom + 6 }
+            : active.getBoundingClientRect();
+        }
+        if (target.bottom > area.bottom) columns.scrollTop += Math.ceil(target.bottom - area.bottom);
+        else if (target.top < area.top) columns.scrollTop -= Math.ceil(area.top - target.top);
+      }
+      function scheduleFit() {
+        if (view.hidden || !row) return;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(fitComposer);
+      }
+      row?.addEventListener('focusin', scheduleFit);
+      window.addEventListener('resize', scheduleFit);
+      viewport?.addEventListener('resize', scheduleFit);
+      viewport?.addEventListener('scroll', scheduleFit);
       const ownKeyboard = event => {
         if (!view.isConnected || view.hidden) return;
         if (event.key === 'Escape') {
@@ -2404,6 +2440,11 @@
       };
       window.addEventListener('keydown', ownKeyboard, true);
       view._mentorDispose = () => {
+        cancelAnimationFrame(frame);
+        row?.removeEventListener('focusin', scheduleFit);
+        window.removeEventListener('resize', scheduleFit);
+        viewport?.removeEventListener('resize', scheduleFit);
+        viewport?.removeEventListener('scroll', scheduleFit);
         mobile.removeEventListener('change', adaptCase);
         window.removeEventListener('keydown', ownKeyboard, true);
       };
@@ -2438,7 +2479,11 @@
         window.scrollTo(origin.x, origin.y);
       }
       if (restoreFocus && voltarPara && voltarPara.isConnected) {
-        voltarPara.focus({ preventScroll: true });
+        // A rotação pode trocar o botão da Jornada entre os dois menus.
+        const target = !voltarPara.getClientRects().length && voltarPara.matches('[data-action="openOraculoFromJourney"]')
+          ? Array.from(document.querySelectorAll('[data-action="openOraculoFromJourney"]')).find(el => el.getClientRects().length)
+          : voltarPara;
+        target?.focus({ preventScroll: true });
       }
     }
 

@@ -42,6 +42,11 @@ for(const [rarity,bg] of [['common','rgb(28, 37, 48)'],['uncommon','rgb(16, 44, 
     const item=await openForge(page,rarity);await page.getByRole('button',{name:'Forjar item aleatório',exact:true}).click();
     const card=page.locator('#forjaResultDialog .nq-forja-item-final');await expect(card).toHaveAttribute('data-rarity',rarity);
     await expect(card).toHaveCSS('background-color',bg);await expect(card.getByRole('heading')).toHaveText(item.name);
+    await expect(card.locator('.nq-forja-estado span')).toHaveText('Equipado');
+    await expect(card.locator('.nq-forja-raridade')).not.toBeEmpty();
+    await expect(card.locator('dt svg[aria-hidden="true"]')).toHaveCount(4);
+    await expect(page.locator('.nq-forja-recibo dt')).toHaveText(['Custo da forja','Saldo final']);
+    await expect(page.locator('.nq-forja-venda')).toHaveCount(0);
     expect(await page.evaluate(slot=>(0,eval)(`state.equipment[${JSON.stringify(slot)}].n`),item.slot)).toBe(item.name);
   });
 }
@@ -54,9 +59,22 @@ test('decisão permanece modal até escolher, resolve uma vez e devolve foco à 
   await page.keyboard.press('Tab');await expect(choices.first()).toBeFocused();await choices.first().click();
   expect(await page.evaluate(()=>(0,eval)('state.forjaPending'))).toBeNull();
   expect(await page.evaluate(()=>(0,eval)('state.gold'))).toBe(4720);
+  await expect(dialog.locator('.nq-forja-venda')).toContainText('Equipamento anterior vendido');
+  await expect(dialog.locator('.nq-forja-recibo dd')).toHaveText(['−300 ouro','+20 ouro','4720 ouro']);
   expect(await page.evaluate(slot=>(0,eval)(`state.equipment[${JSON.stringify(slot)}].n`),item.slot)).toBe(item.name);
   await page.keyboard.press('Escape');await expect(page.locator('#forjaResultDialog')).toHaveCount(0);
   await expect(page.locator('#forjaPage')).toBeVisible();
+});
+
+test('manter o equipamento exibe a peça original e identifica a venda da nova',async({page})=>{
+  const item=await openForge(page,'legendary',true);
+  await page.getByRole('button',{name:'Forjar item aleatório',exact:true}).click();
+  const dialog=page.locator('#forjaResultDialog');
+  await dialog.locator('[data-action="decidirForja"][data-arg="manter"]').click();
+  await expect(dialog.locator('.nq-forja-estado span')).toHaveText('Mantido');
+  await expect(dialog.getByRole('heading',{level:3})).toHaveText('Equipamento anterior');
+  await expect(dialog.locator('.nq-forja-venda')).toContainText(item.name+' vendido');
+  await expect(dialog.locator('.nq-forja-recibo dt')).toHaveText(['Custo da forja','Venda','Saldo final']);
 });
 
 test('compra com saldo exato fecha sem perder foco nem estilos de rolagem',async({page})=>{

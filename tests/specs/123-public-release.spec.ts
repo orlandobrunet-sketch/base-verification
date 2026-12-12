@@ -117,6 +117,27 @@ test('Novidades apresenta 2.0, conserva histórico e retorna o foco após fechar
   await expect(launcher).toBeFocused();
 });
 
+test('Painel e Novidades devolvem o foco mesmo quando o toque não foca o botão', async ({ page }) => {
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await injectGameState(page, {}, { asGuest: true });
+  const dashboard = page.locator('.dock-btn.dashboard-btn:visible, .mdock-btn.dashboard:visible');
+  const news = page.locator('#mainApp .game-footer-version');
+  for (const [trigger, surface] of [
+    [dashboard, page.locator('#nqDashboard')],
+    [news, page.locator('.changelog-popup')],
+  ] as const) {
+    await page.locator('#mainApp').focus();
+    await expect(trigger).toBeVisible();
+    // click() reproduz o acionamento sem focar o botão, como no toque do Safari.
+    await trigger.evaluate(el => (el as HTMLElement).click());
+    await expect(surface).toBeVisible();
+    if (trigger === dashboard) await expect(surface).toHaveAttribute('data-dashboard-state', 'ready');
+    await page.keyboard.press('Escape');
+    await expect(surface).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  }
+});
+
 test('Novidades no rodapé da Jornada abre pelo teclado e devolve o foco', async ({ page }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await injectGameState(page, {}, { asGuest: true });

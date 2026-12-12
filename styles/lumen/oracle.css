@@ -68,15 +68,19 @@
     box-shadow: 0 0 0 5px #0d1424, 0 0 0 6px #b399da55, 0 0 42px #708be538;
   }
   .nq-oracle-chat-intro::after {
-    background: conic-gradient(transparent 8%, #e8c87d 21%, transparent 21.3% 58%, #a9e5f0 71%, transparent 71.3%);
-    mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-    transform: translateX(-50%) scale(1.15);
-    animation: oracle-arrival 4s cubic-bezier(.17,.72,.26,1) both;
+    /* Uma cortina de luz revela o Oráculo. A leitura fica imóvel. */
+    background:
+      linear-gradient(112deg, transparent 35%, #8963e854 45%, #fae6ff7a 49%, #a2f9ff42 54%, transparent 65%);
+    background-size: 380% 100%;
+    background-position: 0% 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    animation: oracle-arrival 2.6s cubic-bezier(.17,.72,.26,1) both;
   }
 }
 @keyframes oracle-arrival {
-  from { transform: translateX(-50%) scale(1.15) rotate(-130deg); opacity: 0; }
-  to { transform: translateX(-50%) scale(1.15) rotate(45deg); opacity: 1; }
+  from { background-position: 100% 50%; }
+  to { background-position: 0% 50%; }
 }
 .nq-oracle-view .mentor-msg { max-width: 94%; font-family: inherit; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .nq-oracle-view .mentor-msg-user { color: #e0e7ef; background: #182338; border-color: #7d9ac566; }

@@ -32,7 +32,12 @@ test('arte carregada, ação principal e foco no diálogo', async ({ page }) => 
 test('a animação só recebe a recompensa uma vez, mesmo pelas duas ações', async ({ page }) => {
  await page.emulateMedia({ reducedMotion: 'no-preference' });
  await abrir(page);
- await page.evaluate(() => (0, eval)('window._bauClaims = 0; claimChestReward = () => { window._bauClaims++; };'));
+ await page.evaluate(() => (0, eval)(`
+   window._bauClaims = 0;
+   window._bauSounds = 0;
+   claimChestReward = () => { window._bauClaims++; };
+   playSound = name => { if (name === 'chest') window._bauSounds++; };
+ `));
  await page.getByRole('button', { name: 'Abrir baú', exact: true }).click();
  await expect(page.locator('#autoChestPopup .nqch-dialog')).toHaveAttribute('aria-busy', 'true');
  await expect(page.getByRole('button', { name: 'Abrindo baú…' })).toBeDisabled();
@@ -40,6 +45,7 @@ test('a animação só recebe a recompensa uma vez, mesmo pelas duas ações', a
  expect(await page.evaluate(() => (window as any)._bauClaims)).toBe(0);
  await expect(page.locator('#autoChestPopup')).toHaveCount(0);
  expect(await page.evaluate(() => (window as any)._bauClaims)).toBe(1);
+ expect(await page.evaluate(() => (window as any)._bauSounds)).toBe(1);
  await expect(page.locator('#forgeBtn:visible, .mdock-btn.forge-item:visible').first()).toBeFocused();
 });
 

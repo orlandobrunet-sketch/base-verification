@@ -139,7 +139,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.84',
+          release: 'nefroquest@17.85',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -199,17 +199,17 @@
     #authStartup { display: none; }
     .nq-auth-pending #authStartup { display: grid !important; position: fixed; inset: 0; z-index: 1001; background: #0a0e1a; place-content: center; text-align: center; color: #e9e5d2; }
   </style>
-  <link rel="stylesheet" href="style.css?v=17.81">
+  <link rel="stylesheet" href="style.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/game.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/game.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/forge.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/forge.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/header.css?v=15.91">
   <link rel="stylesheet" href="styles/lumen/modes.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/exam.css?v=17.84">
@@ -225,11 +225,11 @@
   <link rel="stylesheet" href="styles/lumen/ritual.css?v=17.24">
   <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.55">
   <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/oracle.css?v=17.84">
+  <link rel="stylesheet" href="styles/lumen/oracle.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/chamber-desktop.css?v=17.69">
   <link rel="stylesheet" href="styles/lumen/chamber-workspace.css?v=17.69">
-  <link rel="stylesheet" href="styles/lumen/chamber-expansion.css?v=17.64">
-  <link rel="stylesheet" href="styles/lumen/chamber-flashcards.css?v=17.64">
+  <link rel="stylesheet" href="styles/lumen/chamber-expansion.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/chamber-flashcards.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/chamber-entrance.css?v=17.65">
   <script>
     // Version beacon - one policy for every public label; technical release remains monotonic.
@@ -406,19 +406,19 @@
       <div class="nql-portal__main" id="portalMain" role="main" tabindex="-1">
         <section class="nql-portal__story" aria-labelledby="portalTitle">
           <h1 id="portalTitle"><span>Os rins</span><em>precisam de você.</em></h1>
-          <p class="nql-portal__lede">Escolha seu herói, resolva casos clínicos e evolua até enfrentar o Arqui-Nefromante. Sua conta guarda o progresso e as revisões.</p>
-
-          <div class="nql-portal__audience" aria-label="Público do NefroQuest">
-            <span>Estudantes</span>
-            <span>Residentes</span>
-            <span>Nefrologistas</span>
-          </div>
-
-          <ul class="nql-portal__heroes" aria-label="Heróis da jornada">
-            <li><img src="assets/classes-cinema/guerreiro_glomerular/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Glomerulus</strong><small>Guerreiro Glomerular</small></li>
-            <li><img src="assets/classes-cinema/maga_metabolica/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dra. Aquaria</strong><small>Maga Metabólica</small></li>
-            <li><img src="assets/classes-cinema/clerigo_renal/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Nephros</strong><small>Clérigo Renal</small></li>
+          <p class="nql-portal__lede">Escolha seu guardião e resolva casos clínicos até enfrentar o Arqui-Nefromante.</p>
+          <ul id="portalHeroes" class="nql-portal__heroes" aria-label="Heróis da jornada">
+            <li data-guardian="glomerulus"><img src="assets/classes-cinema/guerreiro_glomerular/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Glomerulus</strong><small>Guerreiro Glomerular</small></li>
+            <li data-guardian="aquaria"><img src="assets/classes-cinema/maga_metabolica/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dra. Aquaria</strong><small>Maga Metabólica</small></li>
+            <li data-guardian="nephros"><img src="assets/classes-cinema/clerigo_renal/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Nephros</strong><small>Clérigo Renal</small></li>
           </ul>
+          <div class="nql-portal__evolution" hidden>
+            <span id="portalHeroLevel" role="status">Guardiões · Nível 10</span>
+            <button type="button" aria-controls="portalHeroes">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>
+              <span>Ver nível 1</span>
+            </button>
+          </div>
         </section>
 
         <section class="nql-portal__entry" aria-labelledby="portalEntryTitle" data-route="email">
@@ -426,6 +426,12 @@
             <div>
               <h2 id="portalEntryTitle">Retome sua jornada</h2>
             </div>
+            <svg class="nql-portal__compass" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="35" stroke-dasharray="1 3.58"/>
+              <circle cx="40" cy="40" r="30"/>
+              <path d="m40 16 4 18 20 6-20 5-4 19-5-19-19-5 19-6zM24 24l10 6m22-6-7 9m7 23-10-6m-22 6 7-9"/>
+              <g><circle cx="40" cy="10" r="2.8"/><path d="m40 65 3 5-3 5-3-5z"/></g>
+            </svg>
           </div>
 
           <div class="nql-portal__route-status" aria-live="polite">
@@ -444,7 +450,7 @@
             </button>
 
             <button type="button" class="nql-portal__route nql-portal__route--primary" data-portal-route="email" data-action="landingLoginEmail">
-              <span class="nql-portal__route-index">@</span>
+                <span class="nql-portal__route-index" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span>
               <span class="nql-portal__route-copy">
                 <strong>Entrar com email</strong>
                 <small>Login, cadastro ou recuperação</small>
@@ -453,7 +459,7 @@
             </button>
 
             <button type="button" class="nql-portal__route" data-portal-route="guest" data-action="playAsGuest">
-              <span class="nql-portal__route-index">15</span>
+                <span class="nql-portal__route-index" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 3 20c-2 1-2-1-2-3l2-9q1-4 5-3l4 1 4-1q4-1 5 3l2 9c0 2 0 4-2 3l-3-2Z M5 12h5m-2.5-2.5v5"/><circle cx="15" cy="13" r=".7"/><circle cx="18" cy="10" r=".7"/></svg></span>
               <span class="nql-portal__route-copy">
                 <strong>Experimentar 15 questões</strong>
                 <small>Sem conta. Com conta grátis, são 50</small>
@@ -1482,7 +1488,7 @@
     <!-- Oráculo (sempre visível) -->
     <button type="button" id="oraculoDockBtn"
       class="dock-btn oraculo-dock"
-      data-action="openOraculoFromJourney"
+      data-action="openOraculoFromJourney" data-pass-this="1"
       data-tip="Oráculo">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="10" r="7"/>
@@ -1574,7 +1580,7 @@
     </button>
 
     <!-- Oráculo -->
-    <button type="button" class="mdock-btn oraculo" data-action="openOraculoFromJourney" title="Oráculo">
+    <button type="button" class="mdock-btn oraculo" data-action="openOraculoFromJourney" data-pass-this="1" title="Oráculo">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
         <circle cx="12" cy="10" r="8"/>
         <path d="M5 18a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2H5z"/>
@@ -2020,24 +2026,24 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.84"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.85"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
   <script defer src="js/utils.js?v=17.68"></script>
-  <script defer src="js/audio.js?v=16.28"></script>
+  <script defer src="js/audio.js?v=17.85"></script>
   <script defer src="js/leaderboard.js?v=17.55"></script>
-  <script defer src="js/study-mode.js?v=17.83"></script>
-  <script defer src="js/game.js?v=17.83"></script>
+  <script defer src="js/study-mode.js?v=17.85"></script>
+  <script defer src="js/game.js?v=17.85"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.83"></script>
   <script defer src="js/auth.js?v=17.65"></script>
-  <script defer src="js/portal.js?v=17.15"></script>
+  <script defer src="js/portal.js?v=17.85"></script>
   <script defer src="js/atrium.js?v=17.70"></script>
   <script defer src="js/paywall.js?v=17.81"></script>
   <script defer src="js/account.js?v=17.84"></script>
-  <script defer src="js/boss.js?v=17.37"></script>
+  <script defer src="js/boss.js?v=17.85"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>
   <script defer src="js/cinema-equipment-seals.js?v=16.43"></script>
   <script defer src="js/cinema-poison-portraits.js?v=16.43"></script>
@@ -2058,7 +2064,7 @@
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.69"></script>
+  <script defer src="js/minigame-acidbase.js?v=17.85"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
@@ -2067,7 +2073,7 @@
   <script defer src="js/changelog.js?v=17.15"></script>
   <script defer src="js/equipment-preview.js?v=16.62"></script>
   <script defer src="js/dashboard-skills.js?v=17.15"></script>
-  <script defer src="js/dashboard.js?v=17.74"></script>
+  <script defer src="js/dashboard.js?v=17.85"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

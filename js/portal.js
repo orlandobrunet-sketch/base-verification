@@ -9,7 +9,51 @@
     }
   }
 
+  // A vitrine é independente da seleção da Jornada. A troca só é feita
+  // quando os três retratos estão prontos, inclusive em conexões lentas.
+  function initGuardians() {
+    const list = document.getElementById('portalHeroes');
+    const control = document.querySelector('.nql-portal__evolution');
+    if (!list || !control) return;
+    const button = control.querySelector('button');
+    const label = button.querySelector('span');
+    const status = control.querySelector('[role="status"]');
+    const original = Array.from(list.querySelectorAll('img'));
+    const urls = original.map(img => {
+      const id = img.closest('[data-guardian]')?.dataset.guardian;
+      return document.querySelector(`#charSelectModal .nqc-card[data-char="${id}"] .nqc-art img`)?.src;
+    });
+    if (original.length !== 3 || urls.some(url => !url)) return;
+    const groups = {10: original};
+    let current = 10;
+    control.hidden = false;
+    button.addEventListener('click', async () => {
+      if (button.hasAttribute('aria-busy')) return;
+      const next = current === 10 ? 1 : 10;
+      button.setAttribute('aria-busy', 'true');
+      status.textContent = 'Carregando retratos…';
+      try {
+        const portraits = groups[next] || original.map((img, i) => {
+          const portrait = img.cloneNode();
+          portrait.src = urls[i];
+          return portrait;
+        });
+        await Promise.all(portraits.map(img => img.decode()));
+        portraits.forEach((img, i) => groups[current][i].replaceWith(img));
+        groups[next] = portraits;
+        label.textContent = 'Ver nível ' + current;
+        current = next;
+        status.textContent = 'Guardiões · Nível ' + current;
+      } catch {
+        status.textContent = 'Retratos indisponíveis. Tente de novo.';
+      } finally {
+        button.removeAttribute('aria-busy');
+      }
+    });
+  }
+
   onReady(function initLumenPortal() {
+    initGuardians();
     var entry = document.querySelector('.nql-portal__entry');
     var routes = document.querySelector('.nql-portal__routes');
     var routeStatus = document.getElementById('portalRouteStatus');

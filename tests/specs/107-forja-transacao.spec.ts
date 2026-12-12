@@ -21,8 +21,10 @@ async function abrir(page: Page, gold = 5000, ocupado = true) {
     obtainedItems: ocupado ? Object.values(OCUPADOS).map(item => item.n) : [],
   });
   await page.waitForLoadState('load');
+  await page.waitForFunction(() => !(0, eval)('_loadingNextQuestion'));
   await page.evaluate(() => {
-    (0, eval)('_doSaveGame()');
+    // Consolida o autosave da restauração antes de comparar o save byte a byte.
+    (0, eval)('clearTimeout(_autoSaveTimer); clearTimeout(_saveTimer); _autoSaveTimer = _saveTimer = null; _doSaveGame()');
     (0, eval)('Math.random = () => 0');
   });
   await page.locator('#forgeBtn:visible, .mdock-btn.forge-item:visible').first().click();
@@ -401,6 +403,8 @@ test('aba v6 não apaga o sorteio pago depois que a aba moderna fecha', async ({
   // No item, name or score is disclosed before a guest claims this journey.
   await expect(reopened.locator('#nqSaveRecovery')).not.toContainText(paid.forjaPending.novo.n);
   await reopened.getByRole('button', { name: 'Retomar jornada protegida', exact: true }).click();
+  // Nesta aba o banco de questões ainda precisa carregar antes de restaurar a compra.
+  await reopened.locator('#welcomeContinueBtn[aria-busy="true"]').waitFor({ state: 'hidden' });
   await expect(reopened.locator('#forjaPage')).toBeVisible();
   expect((await estado(reopened)).gold).toBe(paid.gold);
   expect((await estado(reopened)).forjaPending).toEqual(paid.forjaPending);

@@ -737,7 +737,7 @@
     };
     return actions.map(item => `
       <article class="nqd-next-action${item.primary ? ' is-primary' : ''}" data-action-kind="${_escape(item.kind)}">
-        <span class="nqd-action-emblem" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><circle class="nqd-emblem-orbit" cx="20" cy="20" r="19"/>${marks[item.kind] || marks.journey}</svg></span>
+        <span class="nqd-action-emblem" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><circle class="nqd-emblem-orbit" cx="20" cy="20" r="19"/>${marks[item.kind === 'practice' ? 'study' : item.kind] || marks.journey}</svg></span>
         <div class="nqd-next-action-copy">
           <small>${_escape(item.kicker)}</small>
           <strong>${_escape(item.title)}</strong>
@@ -1222,6 +1222,8 @@
 
   function _dashAchievementDetail(button) {
     if (typeof window.showAchievementArtwork !== 'function' || !button) return;
+    // No WebKit, toque não dá foco ao acionador antes de abrir o diálogo.
+    button.focus({ preventScroll: true });
     const correctTotal = Math.max(0, _number(_dashboardData && _dashboardData.save && _dashboardData.save.correctTotal, 0));
     const badge = BADGE_MILESTONES.find(item => String(item.id) === button.dataset.badgePreview);
     if (badge) {
