@@ -485,6 +485,12 @@
     }
     _scheduleTurnstileTimeout();
 
+    function _emailDeliveryError(error, fallback) {
+      if (error?.code === 'captcha_failed' || /captcha/i.test(error?.message || '')) {
+        return 'Conclua a verificação de segurança e tente enviar o e-mail novamente.';
+      }
+      return fallback;
+    }
     async function authForgotPassword() {
       if (!_ensureSupaClient('email')) return;
       const btn = document.getElementById('authForgotBtn');
@@ -510,7 +516,7 @@
           ...(captchaToken ? { captchaToken } : {})
         });
         if (revision !== _authFormRevision) return;
-        if (error) { _setAuthMsg('Não foi possível enviar o link agora. Tente novamente em instantes.', 'error'); }
+        if (error) { _setAuthMsg(_emailDeliveryError(error, 'Não foi possível enviar o link agora. Tente novamente em instantes.'), 'error'); }
         else { _setAuthMsg('Se existir uma conta para este email, o link chegará em instantes.', 'success'); }
       } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
@@ -743,7 +749,8 @@
           options: { emailRedirectTo: AUTH_REDIRECT_URL, ...(captchaToken ? { captchaToken } : {}) }
         });
         if (_pendingConfirmation !== pending) return;
-        _setAuthMsg(error ? 'Não foi possível reenviar agora. Tente novamente em instantes.' : 'Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', error ? 'error' : 'success');
+        if (error) _setAuthMsg(_emailDeliveryError(error, 'Não foi possível reenviar agora. Tente novamente em instantes.'), 'error');
+        else _setAuthMsg('Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', 'success');
       } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }
@@ -849,6 +856,13 @@
 
     // ===== REDEFINIÇÃO DE SENHA =====
     let _updatePasswordReturnFocus = null;
+    let _passwordDialogRevision = 0;
+    let _passwordCloseTimer = null;
+
+    function _clearPasswordFields() {
+      document.getElementById('newPassword').value = '';
+      document.getElementById('newPasswordConfirm').value = '';
+    }
 
     function _setPasswordBackgroundInert(value) {
       ['landingScreen', 'welcomeScreen', 'mainApp'].forEach(id => {
@@ -860,6 +874,19 @@
     function closeUpdatePasswordModal() {
       const modal = document.getElementById('updatePasswordModal');
       if (!modal) return;
+      ++_passwordDialogRevision;
+      clearTimeout(_passwordCloseTimer);
+      _passwordCloseTimer = null;
+      _clearPasswordFields();
+      const msg = document.getElementById('updatePwMsg');
+      msg.textContent = '';
+      msg.style.display = 'none';
+      const save = document.getElementById('updatePasswordSaveBtn');
+      // Uma requisição ainda em curso continua bloqueando o envio se o diálogo reabrir.
+      if (save.getAttribute('aria-busy') !== 'true') {
+        save.disabled = false;
+        save.textContent = 'Salvar nova senha';
+      }
       modal.style.display = 'none';
       modal.setAttribute('aria-hidden', 'true');
       modal.inert = true;
@@ -873,6 +900,7 @@
 
     function showUpdatePasswordModal() {
       let modal = document.getElementById('updatePasswordModal');
+      if (modal?.getAttribute('aria-hidden') === 'false') return;
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'updatePasswordModal';
@@ -942,6 +970,8 @@
     }
 
     async function saveNewPassword() {
+      if (document.getElementById('updatePasswordModal')?.getAttribute('aria-hidden') !== 'false') return;
+      const revision = _passwordDialogRevision;
       const pwd = document.getElementById('newPassword').value;
       const confirm = document.getElementById('newPasswordConfirm').value;
       const msg = document.getElementById('updatePwMsg');
@@ -960,18 +990,28 @@
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       btn.textContent = 'Salvando...';
+      // O botão desativado perde o foco. Mantenha Escape e Tab dentro do diálogo.
+      msg.style.display = 'block';
+      msg.className = 'nql-password-reset__message';
+      msg.setAttribute('role', 'status');
+      msg.textContent = 'Salvando sua senha…';
+      msg.focus({ preventScroll: true });
       try {
         const { error } = await _supaClient.auth.updateUser({ password: pwd });
+        if (revision !== _passwordDialogRevision) return;
         if (error) { showMsg('Não foi possível atualizar a senha. Solicite um novo link e tente novamente.', false); }
         else {
+          _clearPasswordFields();
           showMsg('Senha atualizada com sucesso!', true);
-          setTimeout(closeUpdatePasswordModal, 1500);
+          _passwordCloseTimer = setTimeout(closeUpdatePasswordModal, 1500);
         }
-      } catch { showMsg('Erro de conexão. Tente novamente.', false); }
+      } catch {
+        if (revision === _passwordDialogRevision) showMsg('Erro de conexão. Tente novamente.', false);
+      }
       finally {
-        btn.disabled = false;
+        btn.disabled = _passwordCloseTimer !== null;
         btn.setAttribute('aria-busy', 'false');
-        btn.textContent = 'Salvar nova senha';
+        btn.textContent = btn.disabled ? 'Senha atualizada' : 'Salvar nova senha';
       }
     }
 
