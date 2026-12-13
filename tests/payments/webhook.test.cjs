@@ -15,15 +15,16 @@ const code = stripTypeScriptTypes(readFileSync(join(root, 'supabase/functions/mp
 
 function webhook(options = {}) {
   let handler;
+  const paymentId = options.paymentId ?? '123';
   const statuses = [...(options.statuses || ['approved'])];
   const context = vm.createContext({
     Request, Response, URL, TextEncoder, Date, crypto: webcrypto,
     console: { log() {}, error() {} },
     Deno: { env: { get: () => 'test-only' }, serve: fn => { handler = fn; } },
     fetch: async url => {
-      assert.equal(url, 'https://api.mercadopago.com/v1/payments/123');
+      assert.equal(url, 'https://api.mercadopago.com/v1/payments/' + paymentId);
       if (options.apiStatus) return new Response('', { status: options.apiStatus });
-      return new Response(JSON.stringify({ id: 123, status: statuses.shift() ?? 'approved',
+      return new Response(JSON.stringify({ id: Number(paymentId), status: statuses.shift() ?? 'approved',
         external_reference: options.reference ?? user + ':monthly', transaction_amount: options.amount ?? 14.9,
         currency_id: options.currency ?? 'BRL' }));
     },
@@ -42,9 +43,9 @@ function webhook(options = {}) {
   return handler;
 }
 
-function request({ bodyId = '123', signature = true } = {}) {
-  const hmac = createHmac('sha256', 'test-only').update('id:123;request-id:test-request;ts:1;').digest('hex');
-  return new Request('https://example.test/webhook?data.id=123', {
+function request({ paymentId = '123', bodyId = paymentId, signature = true } = {}) {
+  const hmac = createHmac('sha256', 'test-only').update(`id:${paymentId};request-id:test-request;ts:1;`).digest('hex');
+  return new Request('https://example.test/webhook?data.id=' + paymentId, {
     method: 'POST', headers: { 'x-request-id': 'test-request', 'x-signature': signature ? 'ts=1,v1=' + hmac : '' },
     body: JSON.stringify({ type: 'payment', data: { id: bodyId } }),
   });
@@ -77,8 +78,8 @@ async function invoke(name, body, fetch) {
   return response.json();
 }
 
-async function receipt() {
-  return invoke('mp-payment-status', { payment_id: '123' }, async target => {
+async function receipt(paymentId = '123') {
+  return invoke('mp-payment-status', { payment_id: paymentId }, async target => {
     const url = new URL(target);
     assert.equal(url.origin, 'https://db.example.test');
     if (url.pathname === '/auth/v1/user') return Response.json({ id: user });
@@ -88,31 +89,39 @@ async function receipt() {
     }
     assert.equal(url.pathname, '/rest/v1/processed_payments');
     assert.equal(url.searchParams.get('user_id'), 'eq.' + user);
-    const ids = url.searchParams.get('payment_id') === 'eq.123:estorno' ? ['123:estorno'] : ['123', '123:estorno'];
+    const reversal = paymentId + ':estorno';
+    const filter = url.searchParams.get('payment_id');
+    assert.ok(filter === 'eq.' + reversal || filter === `in.(${paymentId},${reversal})`);
+    const ids = filter === 'eq.' + reversal ? [reversal] : [paymentId, reversal];
     const { rows } = await db.query('SELECT payment_id, plan, processed_at FROM public.processed_payments WHERE user_id=$1 AND payment_id=ANY($2::text[])', [user, ids]);
     return Response.json(rows);
   });
 }
 
+async function preparePayment(paymentId, plan, amount, statuses) {
+  let preference;
+  const checkout = await invoke('create-mp-preference', { plan }, async (target, options) => {
+    assert.equal(target, 'https://api.mercadopago.com/checkout/preferences');
+    preference = JSON.parse(options.body);
+    return Response.json({ id: 'pref-' + paymentId, sandbox_init_point: 'https://sandbox.example.test' });
+  });
+  assert.equal(checkout.checkout_url, 'https://sandbox.example.test');
+  assert.equal(preference.external_reference, user + ':' + plan);
+  assert.equal(preference.notification_url, 'https://db.example.test/functions/v1/mp-webhook');
+  assert.equal(new URL(preference.back_urls.failure).searchParams.get('payment'), 'failed');
+  assert.equal(new URL(preference.back_urls.success).searchParams.get('plan'), plan);
+  const [item] = preference.items;
+  assert.equal(item.unit_price, amount);
+  assert.equal(item.currency_id, 'BRL');
+  const notify = webhook({ paymentId, reference: preference.external_reference, amount: item.unit_price,
+    currency: item.currency_id, statuses });
+  return async () => assert.equal((await notify(request({ paymentId }))).status, 200);
+}
+
 for (const [plan, amount] of [['monthly', 14.90], ['lifetime', 199]]) {
   test(plan + ': preference, signed notification, verified receipt and reversal stay consistent', async () => {
-    let preference;
-    const checkout = await invoke('create-mp-preference', { plan }, async (target, options) => {
-      assert.equal(target, 'https://api.mercadopago.com/checkout/preferences');
-      preference = JSON.parse(options.body);
-      return Response.json({ id: 'pref-123', sandbox_init_point: 'https://sandbox.example.test' });
-    });
-    assert.equal(checkout.checkout_url, 'https://sandbox.example.test');
-    assert.equal(preference.external_reference, user + ':' + plan);
-    assert.equal(preference.notification_url, 'https://db.example.test/functions/v1/mp-webhook');
-    assert.equal(new URL(preference.back_urls.failure).searchParams.get('payment'), 'failed');
-    assert.equal(new URL(preference.back_urls.success).searchParams.get('plan'), plan);
-    const [item] = preference.items;
-    assert.equal(item.unit_price, amount);
-    assert.equal(item.currency_id, 'BRL');
-    const notify = webhook({ reference: preference.external_reference, amount: item.unit_price,
-      currency: item.currency_id, statuses: ['pending', 'approved', 'approved', 'refunded', 'charged_back', 'approved'] });
-    const deliver = async () => assert.equal((await notify(request())).status, 200);
+    const deliver = await preparePayment('123', plan, amount,
+      ['pending', 'approved', 'approved', 'refunded', 'charged_back', 'approved']);
     await deliver();
     assert.equal((await receipt()).status, 'pending');
     assert.equal((await profile(db)).is_premium, false);
@@ -130,6 +139,40 @@ for (const [plan, amount] of [['monthly', 14.90], ['lifetime', 199]]) {
     assert.equal((await receipt()).status, 'reversed');
     assert.equal((await db.query('SELECT count(*)::int AS n FROM public.processed_payments')).rows[0].n, 2);
   });
+}
+
+for (const reversal of ['refunded', 'charged_back']) {
+  for (const first of ['monthly', 'lifetime']) {
+    test(`two purchases: ${first} ${reversal} keeps the other receipt and its original term`, async () => {
+      const events = ['approved', reversal, reversal, 'approved'];
+      const monthly = await preparePayment('123', 'monthly', 14.90, events);
+      await monthly();
+      const initial = await profile(db);
+      assert.ok(new Date(initial.premium_expires_at).getTime() > Date.now());
+      const lifetime = await preparePayment('124', 'lifetime', 199, events);
+      await lifetime();
+      assert.equal((await profile(db)).premium_plan, 'lifetime');
+      for (const id of ['123', '124']) assert.equal((await receipt(id)).status, 'confirmed');
+
+      const [reverse, remaining, revokedId, keptId] = first === 'lifetime'
+        ? [lifetime, monthly, '124', '123'] : [monthly, lifetime, '123', '124'];
+      // Estorno, reentrega e aprovação atrasada do pagamento já estornado.
+      for (let i = 0; i < 3; i++) {
+        await reverse();
+        const active = await profile(db);
+        assert.equal(active.is_premium, true);
+        assert.equal(active.mp_payment_id, keptId);
+        assert.equal(active.premium_plan, first === 'lifetime' ? 'monthly' : 'lifetime');
+        assert.deepEqual(active.premium_expires_at, first === 'lifetime' ? initial.premium_expires_at : null);
+        assert.equal((await receipt(keptId)).status, 'confirmed');
+        assert.equal((await receipt(revokedId)).status, 'reversed');
+      }
+      await remaining();
+      assert.equal((await profile(db)).is_premium, false);
+      for (const id of ['123', '124']) assert.equal((await receipt(id)).status, 'reversed');
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM public.processed_payments')).rows[0].n, 4);
+    });
+  }
 }
 
 test('cancelled or rejected payments never activate a plan', async () => {
