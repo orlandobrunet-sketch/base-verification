@@ -1221,6 +1221,7 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__journey,
   #welcomeScreen[data-nq-ui="lumen"] .nql-mastery-rail,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__continuum,
+  #welcomeScreen[data-nq-ui="lumen"] #legacyTabRecovery,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__resume-shell,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__saved,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__primary-actions { max-width: none !important; }
@@ -1528,7 +1529,177 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   text-align: left;
   font: 400 1rem/1.4 var(--nql-font-body);
 }
+/* O título recebe foco ao abrir para anunciar o diálogo. O contorno fica nos botões. */
+#cloudConflictTitle[tabindex="-1"]:focus { outline: none; }
 #cloudConflictHint { margin: .5rem 0 1rem; }
+/* O arquivo é um atalho do Átrio. Somente a recuperação pendente pede destaque. */
+#legacyTabRecovery:not([hidden]) {
+  display: flex;
+  max-width: 44rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+  margin-top: .25rem;
+}
+#legacyTabRecovery [hidden] { display: none; }
+#legacyTabRecoveryMessage:not([hidden]) {
+  flex: 1 0 100%;
+  margin: .5rem 0 0;
+  padding-left: .75rem;
+  border-left: 2px solid var(--nql-mastery);
+  color: var(--nql-text-soft);
+  font: 400 .94rem/1.45 var(--nql-font-body);
+}
+#welcomeScreen #legacyTabRecoveryArchives:not([hidden]),
+#authorityArchiveDialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--nql-text-soft);
+  box-shadow: none;
+  font: 600 .96rem/1.3 var(--nql-font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: color .2s, background-color .2s, border-color .2s;
+}
+#welcomeScreen #legacyTabRecoveryArchives:not([hidden]) { padding: .25rem .45rem; }
+#legacyTabRecoveryArchives svg, #authorityArchiveDialog svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#legacyTabRecoveryArchives svg:first-child { color: var(--nql-mastery); }
+#legacyTabRecoveryArchives [data-archive-count] {
+  padding: .14rem .4rem;
+  min-width: 1.45rem;
+  color: var(--nql-mastery);
+  background: rgba(var(--nql-mastery-rgb),.11);
+  font: 600 .82rem/1.3 var(--nql-font-instrument);
+  border-radius: .4rem;
+}
+#legacyTabRecoveryArchives svg:last-child { width: 1rem; }
+#welcomeScreen #legacyTabRecoveryArchives:not([hidden]):is(:hover,:focus-visible),
+#authorityArchiveDialog button:is(:hover,:focus-visible):enabled {
+  color: var(--nql-text);
+  border-color: var(--nql-line-strong);
+  background-color: rgba(var(--nql-lumen-rgb),.07);
+}
+#welcomeScreen #legacyTabRecovery:not([hidden]) ~ #welcomeStats.nql-mastery-rail { margin-top: .3rem !important; }
+#authorityArchiveDialog .archive-panel {
+  width: min(100%, 36rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: .85rem;
+  text-align: left;
+  color: var(--nql-text);
+  font: 400 1rem/1.45 var(--nql-font-body);
+  background: linear-gradient(115deg, #142033, #0c1321 76%);
+  border: 1px solid var(--nql-line-strong);
+  border-radius: var(--nql-radius-dialog);
+  box-shadow: var(--nql-shadow-dialog);
+  --archive-pad: clamp(1rem, 4vw, 1.55rem);
+}
+#authorityArchiveDialog header {
+  position: relative;
+  padding: var(--archive-pad) 3.8rem var(--archive-pad) var(--archive-pad);
+  border-bottom: 1px solid var(--nql-line-gold);
+  background: linear-gradient(92deg, #101c2d 5%, rgba(13,23,38,.95) 44%, rgba(9,17,30,.38)), url('../../assets/images/grimoire-banner-1711.webp') 88% 55% / cover;
+}
+#authorityArchiveDialog .archive-origin {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  color: var(--nql-mastery);
+  font: 600 .75rem/1.2 var(--nql-font-instrument);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+#authorityArchiveTitle { margin: .45rem 0 0; color: var(--nql-text); font: 650 clamp(1.55rem,4vw,2.08rem)/1.08 var(--nql-font-display); }
+#authorityArchiveDialog [data-archive-close] {
+  position: absolute;
+  top: .65rem;
+  right: .65rem;
+  width: 44px;
+  padding: 0;
+  background-color: rgba(var(--nql-abyss-rgb),.75);
+  border-color: var(--nql-line-strong);
+  color: var(--nql-text);
+}
+#authorityArchiveDialog .archive-body { padding: 1rem var(--archive-pad) var(--archive-pad); }
+#authorityArchiveDialog p { margin: 0; color: var(--nql-text-soft); line-height: 1.45; }
+#authorityArchiveDialog [data-archive-list] { display: grid; gap: .65rem; }
+#authorityArchiveDialog [data-archive-list]:not(:empty) { margin-top: 1rem; }
+#authorityArchiveDialog .archive-entry {
+  display: grid;
+  grid-template-columns: clamp(3rem, 13vw, 4.6rem) minmax(0,1fr) 1.2rem;
+  gap: clamp(.65rem, 2vw, 1rem);
+  padding: .8rem;
+  border-color: var(--nql-line-strong);
+  background: linear-gradient(115deg,rgba(var(--nql-lumen-rgb),.07),transparent);
+  text-align: left;
+}
+#authorityArchiveDialog .archive-entry[aria-expanded="true"] {
+  border-color: var(--nql-mastery);
+  background-color: rgba(var(--nql-mastery-rgb),.055);
+}
+.archive-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  color: var(--nql-mastery);
+  border: 1px solid var(--nql-line-gold);
+  border-radius: 50% 50% .4rem .4rem / 40% 40% .4rem .4rem;
+  background: var(--nql-abyss);
+}
+.archive-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 23%; }
+.archive-entry-copy { display: grid; gap: .23rem; overflow-wrap: anywhere; font-weight: 400; }
+.archive-entry-copy small { color: var(--nql-mastery); font: 550 .75rem/1.25 var(--nql-font-instrument); letter-spacing: .07em; text-transform: uppercase; }
+.archive-entry-copy strong { color: var(--nql-text); font: 650 1.32rem/1.12 var(--nql-font-display); }
+.archive-chevron { color: var(--nql-mastery); }
+[aria-expanded="true"] > .archive-chevron { transform: rotate(90deg); }
+#authorityArchiveDialog [data-archive-preview]:not(:empty),
+#authorityArchiveDialog [data-archive-older-tab]:not(:empty) {
+  display: grid;
+  gap: .8rem;
+  border-top: 1px solid var(--nql-line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+#archiveRestoreSummary:focus { outline: none; }
+#archiveRestoreSummary strong { display: block; margin-bottom: .35rem; color: var(--nql-mastery); }
+#authorityArchiveDialog [data-archive-preview] button:enabled {
+  background: var(--nql-mastery);
+  color: var(--nql-abyss);
+  padding: .7rem;
+  font-weight: 700;
+}
+#authorityArchiveDialog [data-archive-preview] button:is(:hover,:focus-visible):enabled { background: var(--nql-text); }
+#authorityArchiveDialog .archive-download { border-color: var(--nql-line-strong); padding: .6rem; color: var(--nql-lumen); }
+#authorityArchiveDialog [role="status"]:not(:empty) { margin-top: 1rem; color: var(--nql-mastery); }
+#authorityArchiveDialog button:focus-visible, #legacyTabRecovery button:focus-visible { outline: 2px solid var(--nql-lumen); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  #authorityArchiveDialog .archive-panel, #authorityArchiveDialog [data-archive-preview]:not(:empty) { animation: nq-archive-open .22s ease-out both; }
+  .archive-chevron, #legacyTabRecoveryArchives svg:last-child { transition: transform .2s; }
+  #legacyTabRecoveryArchives:hover svg:last-child { transform: translateX(3px); }
+}
+@keyframes nq-archive-open { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 #cloudProgressConflict [role="status"]:not(:empty) { margin-top: .75rem; }
 .cloud-copies {
   display: grid;
@@ -1781,7 +1952,7 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__main { padding-top: clamp(.5rem, 2dvh - .4rem, 1rem); }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head p { margin-bottom: .4rem; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-status {
-    border: 0; margin-top: .4rem; min-height: 0; padding: 0 0 .65rem;
+    border: 0; margin-top: .4rem; min-height: 0; padding: 0 0 clamp(.25rem, 5dvh - 2.25rem, .65rem);
   }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-list {
     gap: clamp(4px, .75dvh, 8px) !important; margin-top: 0 !important;

@@ -1849,6 +1849,9 @@
       panel.hidden = !paused && !hasArchive;
       retry.hidden = !paused;
       archives.hidden = !hasArchive;
+      const count = archives.querySelector('[data-archive-count]');
+      if (count) count.textContent = String((source?.legacySourceArchives?.length || 0) +
+        (owner ? source?.authoritySelections?.length || 0 : 0));
       message.hidden = !paused && !hasOldCopy;
       message.textContent = paused
         ? 'A Jornada foi pausada após uma gravação em outra aba. Feche a aba antiga e recupere a Jornada.'
@@ -2338,32 +2341,94 @@
       _closeArchivedAuthorityBranches(false);
       const dialog=document.createElement('div');dialog.id='authorityArchiveDialog';dialog.className='nq-overlay';dialog.dataset.nqUi='lumen';
       dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','authorityArchiveTitle');
-      dialog.innerHTML='<div class="modal-content cloud-conflict-card"><h2 id="authorityArchiveTitle">Jornadas arquivadas</h2><p>Os arquivos ficam neste aparelho.</p><div data-archive-list></div><div data-archive-preview></div><div data-archive-older-tab></div><p role="status"></p><button type="button" class="btn sec" data-archive-close>Fechar</button></div>';
+      dialog.setAttribute('aria-describedby','authorityArchiveHint');
+      dialog.innerHTML=`<div class="archive-panel">
+        <header>
+          <span class="archive-origin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>Neste aparelho</span>
+          <h2 id="authorityArchiveTitle">Jornadas arquivadas</h2>
+          <button type="button" aria-label="Fechar" data-archive-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </header>
+        <div class="archive-body">
+          <p id="authorityArchiveHint"></p>
+          <div data-archive-list></div>
+          <div id="authorityArchivePreview" data-archive-preview></div>
+          <p role="status"></p>
+          <div data-archive-older-tab></div>
+        </div>
+      </div>`;
       const close=()=>{if(document.getElementById('authorityArchiveDialog')===dialog)_closeArchivedAuthorityBranches();};
       dialog.querySelector('[data-archive-close]').onclick=close;
       const current=()=>usable() && dialog.isConnected;
       const status=dialog.querySelector('[role="status"]'),list=dialog.querySelector('[data-archive-list]');
-      const summary = branch => {
-        if (!branch.save) return 'Sem jornada em andamento';
-        const correct = branch.save.correctTotal || 0;
+      const details = branch => {
+        const correct = branch.save?.correctTotal || 0;
         const pending = branch.receipts.filter(r => r.phase !== 'consumed').length;
-        return `${branch.save.character || 'Personagem'} · ${correct} ${correct === 1 ? 'acerto' : 'acertos'} · ${pending} ${pending === 1 ? 'baú pendente' : 'baús pendentes'}`;
+        const level = branch.save?.level;
+        return [level ? 'Nível ' + level : '', branch.save ? `${correct} ${correct === 1 ? 'acerto' : 'acertos'}` : '',
+          pending ? `${pending} ${pending === 1 ? 'baú pendente' : 'baús pendentes'}` : 'Sem baús pendentes'].filter(Boolean).join(' · ');
       };
       const entries=_cloudBindingCurrent(binding) && window.NQAuthorityCloudDecision ? (normal.authority.load().source.authoritySelections || []) : [];
       const olderTabs = normal.legacySourceArchives?.() || [];
+      dialog.querySelector('#authorityArchiveHint').textContent = entries.length
+        ? 'Abra um arquivo para conferir os detalhes antes de restaurar.'
+        : 'As cópias ficam salvas apenas neste aparelho.';
       if (!entries.length && !olderTabs.length) list.textContent = 'Nenhuma jornada arquivada neste aparelho.';
+      const preview = dialog.querySelector('[data-archive-preview]');
+      let selected = null;
       entries.forEach((entry,index)=>{
-        const button=document.createElement('button');button.type='button';button.className='btn sec';
-        button.textContent=`Arquivo ${index+1}: ${summary(entry.local)}`;
+        const save = entry.local.save;
+        const hero = typeof characters !== 'undefined' && Object.hasOwn(characters, save?.character) ? characters[save.character] : null;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'archive-entry';
+        button.setAttribute('aria-expanded','false');
+        button.setAttribute('aria-controls','authorityArchivePreview');
+        button.innerHTML = `<span class="archive-portrait" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 4h7l1 2 1-2h7v15h-6l-2 2-2-2H4zM12 6v14"/></svg></span>
+          <span class="archive-entry-copy"><small></small><strong></strong><span></span></span>
+          <svg class="archive-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+        const label = 'Arquivo ' + String(index + 1).padStart(2,'0');
+        const name = hero?.name || (save ? 'Jornada salva' : 'Sem jornada em andamento');
+        button.querySelector('small').textContent = label;
+        button.querySelector('strong').textContent = name;
+        button.querySelector('.archive-entry-copy span').textContent = details(entry.local);
+        if (hero) {
+          const portrait = document.createElement('img');
+          const level = Math.min(10, Math.max(1, Math.trunc(Number(save.level)) || 1));
+          portrait.alt = '';
+          portrait.loading = 'lazy';
+          portrait.onerror = () => portrait.remove();
+          portrait.src = `assets/classes-cinema/${hero.folder}/nivel_${String(level).padStart(2,'0')}.webp?v=15.85`;
+          button.querySelector('.archive-portrait').appendChild(portrait);
+        }
         button.onclick=()=>{
           if(!current() || !_cloudBindingCurrent(binding)){close();return;}
+          status.textContent = '';
+          preview.replaceChildren();
+          const collapse = selected === button;
+          selected?.setAttribute('aria-expanded','false');
+          selected = null;
+          if (collapse) { button.focus({preventScroll:true}); return; }
           try {
             const token=window.NQAuthorityCloudDecision.prepareRestore(normal.authority,index,{currentProgress:_buildCloudProgress({forLocalArchive:true})});
-            const preview=dialog.querySelector('[data-archive-preview]');preview.replaceChildren();
-            const description=document.createElement('p');description.textContent=summary(token.local)+'. '+token.warning;preview.appendChild(description);
-            const confirm=document.createElement('button');confirm.type='button';confirm.className='btn';confirm.textContent='Confirmar restauração deste arquivo';preview.appendChild(confirm);
+            selected = button;
+            button.setAttribute('aria-expanded','true');
+            const description = document.createElement('div');
+            description.id = 'archiveRestoreSummary';
+            description.tabIndex = -1;
+            const heading = document.createElement('strong');
+            heading.textContent = 'Restaurar o ' + label.toLowerCase() + '?';
+            const warning = document.createElement('p');
+            warning.textContent = token.warning;
+            description.appendChild(heading);
+            description.appendChild(warning);
+            preview.appendChild(description);
+            const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Confirmar restauração deste arquivo';preview.appendChild(confirm);
+            confirm.setAttribute('aria-describedby','archiveRestoreSummary');
+            description.focus?.({preventScroll:true});
+            preview.scrollIntoView?.({block:'nearest'});
             confirm.onclick=()=>{
-              if(confirm.disabled)return;
+              if(confirm.disabled || selected !== button || !confirm.isConnected)return;
               if(!current() || !_cloudBindingCurrent(binding)){close();return;}
               confirm.disabled=true;
               try {
@@ -2392,7 +2457,7 @@
         olderTabs.forEach((copy, index) => {
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = 'btn sec';
+          button.className = 'archive-download';
           button.textContent = `Baixar cópia da aba antiga ${index + 1}`;
           button.onclick = () => {
             if (!current()) { close(); return; }

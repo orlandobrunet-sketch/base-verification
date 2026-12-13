@@ -121,8 +121,8 @@
     initShowcase(screen);
   });
 
-  // Vitrine de modos: alterna sozinha a cada 7 s, para ao passar o mouse,
-  // ao focar, ao pausar ou com movimento reduzido, e só roda com o Átrio visível.
+  // A vitrine alterna a cada 7 s. Só a ação que muda com o slide precisa
+  // ficar imóvel sob o ponteiro. As setas e os indicadores são permanentes.
   function initShowcase(screen) {
     const root = document.getElementById('atriumShowcase');
     if (!root) return;
@@ -130,7 +130,8 @@
     const dots = [...root.querySelectorAll('[data-showcase-go]')];
     const toggle = root.querySelector('[data-showcase-toggle]');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let index = 0, timer = 0, paused = reduced.matches, hovering = false, focused = false;
+    let index = 0, timer = 0, paused = reduced.matches, manuallyPaused = false;
+    let hoveringAction = false, focused = false;
 
     function show(next) {
       index = (next + slides.length) % slides.length;
@@ -142,7 +143,8 @@
       dots.forEach((dot, i) => i === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
     }
     function running() {
-      return !paused && !hovering && !focused && !document.hidden && !screen.classList.contains('hidden');
+      return !paused && !hoveringAction && !focused && !document.hidden &&
+        !screen.hidden && !screen.inert && !screen.classList.contains('hidden');
     }
     function schedule() {
       clearTimeout(timer);
@@ -158,14 +160,34 @@
       const step = event.target.closest('[data-showcase-step]');
       const go = event.target.closest('[data-showcase-go]');
       if (step) show(index + Number(step.dataset.showcaseStep));
-      else if (go) show(Number(go.dataset.showcaseGo));
-      else if (event.target.closest('[data-showcase-toggle]')) { paused = !paused; syncToggle(); }
+      else if (go) {
+        show(Number(go.dataset.showcaseGo));
+        // No Safari um toque não entrega o foco ao ponto. Permite continuar pelas setas.
+        if (event.detail > 0) go.focus({ preventScroll: true });
+      }
+      else if (event.target.closest('[data-showcase-toggle]')) {
+        paused = !paused;
+        manuallyPaused = paused;
+        focused = false;
+        syncToggle();
+      }
       else return;
+      // Um clique ou toque deixa o foco no controle em alguns navegadores.
+      if (event.detail > 0) focused = false;
       schedule();
     });
-    root.addEventListener('pointerenter', () => { hovering = true; schedule(); });
-    root.addEventListener('pointerleave', () => { hovering = false; schedule(); });
-    root.addEventListener('focusin', () => { focused = true; schedule(); });
+    root.querySelectorAll('.nql-showcase__cta').forEach(action => {
+      action.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'touch') return;
+        hoveringAction = true;
+        schedule();
+      });
+      action.addEventListener('pointerleave', () => { hoveringAction = false; schedule(); });
+    });
+    root.addEventListener('focusin', event => {
+      focused = event.target.matches('.nql-showcase__cta, :focus-visible');
+      schedule();
+    });
     root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) { focused = false; schedule(); } });
     root.addEventListener('keydown', event => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -174,9 +196,13 @@
       show(index + (event.key === 'ArrowRight' ? 1 : -1));
       dots[index]?.focus();
     });
-    reduced.addEventListener?.('change', () => { if (reduced.matches) { paused = true; syncToggle(); } schedule(); });
+    reduced.addEventListener?.('change', () => {
+      paused = manuallyPaused || reduced.matches;
+      syncToggle();
+      schedule();
+    });
     document.addEventListener('visibilitychange', schedule);
-    new MutationObserver(schedule).observe(screen, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(schedule).observe(screen, { attributes: true, attributeFilter: ['class', 'hidden', 'inert'] });
     show(0); syncToggle(); schedule();
   }
 })();
