@@ -182,7 +182,8 @@ test('shared logout without an SDK event retires only the matching checkout and 
   const aborted = () => page.evaluate(() => (window as any).checkoutFixture.requests[0].aborted);
   // A different account signing out must not interrupt this preparation.
   await markLogout(ownerB);
-  await page.waitForFunction(id => JSON.parse(localStorage.getItem('nefroquest-save-v7')!).saveOwner === id, ownerB);
+  // WebKit can read the old (empty) value before the other tab's write arrives.
+  await page.waitForFunction(id => JSON.parse(localStorage.getItem('nefroquest-save-v7') ?? 'null')?.saveOwner === id, ownerB);
   await expect(preparation(page)).toBeVisible();
   expect(await aborted()).toBe(false);
   await markLogout(ownerA);
