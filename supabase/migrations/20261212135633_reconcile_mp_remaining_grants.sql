@@ -6,7 +6,7 @@ BEGIN;
 -- uma desativação inicia um período independente. A RLS da 007 permanece.
 ALTER TABLE public.processed_payments
   ADD COLUMN IF NOT EXISTS prior_monthly_expires_at timestamptz,
-  ADD COLUMN IF NOT EXISTS prior_monthly_payment_id text,
+  ADD COLUMN IF NOT EXISTS prior_payment_id text,
   ADD COLUMN IF NOT EXISTS monthly_extension interval,
   ADD COLUMN IF NOT EXISTS grant_order bigint,
   ADD COLUMN IF NOT EXISTS starts_new_period boolean NOT NULL DEFAULT false;
@@ -84,11 +84,11 @@ BEGIN
   END IF;
 
   IF p_status = 'approved' THEN
-    -- A referência anterior à 007 pode estar no perfil ou preservada em
-    -- uma compra posterior, mesmo quando já expirou ou houve um upgrade.
+    -- Mesmo desativada, a referência anterior à 007 deve sobreviver à
+    -- troca de plano. Só a data mensal vigente representa saldo.
     IF has_grant OR current_profile.mp_payment_id = p_payment_id OR EXISTS (
       SELECT FROM public.processed_payments p WHERE p.user_id = p_user_id
-        AND p.prior_monthly_payment_id = p_payment_id
+        AND p.prior_payment_id = p_payment_id
     ) THEN
       RETURN jsonb_build_object('outcome', 'already_processed');
     END IF;
@@ -123,7 +123,8 @@ BEGIN
          NOT EXISTS (SELECT FROM public.processed_payments p WHERE p.user_id = p_user_id
            AND p.payment_id = current_profile.mp_payment_id AND p.plan = current_profile.premium_plan)
          OR (NOT has_grant AND NOT EXISTS (SELECT FROM public.processed_payments p
-           WHERE p.user_id = p_user_id AND p.prior_monthly_payment_id = p_payment_id))
+           WHERE p.user_id = p_user_id AND p.prior_payment_id = p_payment_id
+             AND p.prior_monthly_expires_at IS NOT NULL))
        )) THEN
       RETURN jsonb_build_object('outcome', 'refund_recorded');
     END IF;
@@ -135,7 +136,7 @@ BEGIN
     -- após intervalos sem acesso. Um mês antigo não cria saldo num período novo.
     FOR remaining IN
       SELECT p.payment_id, p.plan, p.processed_at, p.starts_new_period,
-        p.prior_monthly_expires_at, p.prior_monthly_payment_id, p.monthly_extension,
+        p.prior_monthly_expires_at, p.prior_payment_id, p.monthly_extension,
         EXISTS (SELECT FROM public.processed_payments r
           WHERE r.payment_id = p.payment_id || ':estorno') AS reversed
       FROM public.processed_payments p
@@ -154,11 +155,11 @@ BEGIN
         recorded_expiry := NULL;
         monthly_id := NULL;
         IF NOT EXISTS (SELECT FROM public.processed_payments r
-          WHERE r.payment_id = remaining.prior_monthly_payment_id || ':estorno') THEN
+          WHERE r.payment_id = remaining.prior_payment_id || ':estorno') THEN
           expires := remaining.prior_monthly_expires_at;
           recorded_expiry := expires;
-          monthly_id := remaining.prior_monthly_payment_id;
-        ELSIF remaining.prior_monthly_payment_id = p_payment_id THEN
+          monthly_id := remaining.prior_payment_id;
+        ELSIF remaining.prior_payment_id = p_payment_id THEN
           recorded_expiry := remaining.prior_monthly_expires_at;
         END IF;
       END IF;
@@ -228,10 +229,10 @@ BEGIN
   SELECT coalesce(max(p.grant_order), 0) + 1 INTO next_order
     FROM public.processed_payments p WHERE p.user_id = p_user_id;
   INSERT INTO public.processed_payments(payment_id, user_id, plan, grant_order, starts_new_period,
-      prior_monthly_expires_at, prior_monthly_payment_id)
+      prior_monthly_expires_at, prior_payment_id)
     VALUES(p_payment_id, p_user_id, p_plan, next_order,
       NOT coalesce(current_profile.is_premium, false) OR prior_monthly IS NOT NULL,
-      prior_monthly, CASE WHEN current_profile.premium_plan = 'monthly' THEN current_profile.mp_payment_id END);
+      prior_monthly, current_profile.mp_payment_id);
   UPDATE public.profiles SET is_premium = true, premium_plan = final_plan,
     premium_expires_at = expires, premium_updated_at = now(),
     mp_payment_id = CASE WHEN current_profile.is_premium AND current_profile.premium_plan = 'lifetime'

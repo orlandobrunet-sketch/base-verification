@@ -265,6 +265,43 @@ test('a legacy payment ID remains idempotent after the old monthly term has expi
   assert.equal((await profile(db)).is_premium, false);
 });
 
+for (const [oldPlan, newPlan, reversal] of [
+  ['lifetime', 'monthly', 'refunded'],
+  ['lifetime', 'lifetime', 'charged_back'],
+  [null, 'monthly', 'charged_back'],
+]) {
+  test(`a disabled legacy ${oldPlan ?? 'unclassified'} payment cannot return after a new ${newPlan} and ${reversal}`, async () => {
+    // No ledger line exists for this old purchase. The profile retained its ID.
+    await reset(db, { is_premium: false, premium_plan: oldPlan, mp_payment_id: '337' });
+    const replay = () => pay(db, '337', 'approved', 'lifetime', 199);
+    assert.equal((await replay()).outcome, 'already_processed');
+    const price = newPlan === 'monthly' ? 14.9 : 199;
+    await pay(db, '338', 'approved', newPlan, price);
+    const active = await profile(db);
+    assert.equal(active.premium_plan, newPlan);
+    assert.equal(active.mp_payment_id, '338');
+    assert.equal((await replay()).outcome, 'already_processed');
+    assert.deepEqual(await profile(db), active);
+    await pay(db, '338', reversal, newPlan, price);
+    const inactive = await profile(db);
+    assert.equal(inactive.is_premium, false);
+    assert.equal((await replay()).outcome, 'already_processed');
+    assert.deepEqual(await profile(db), inactive);
+    assert.equal((await db.query("SELECT 1 FROM public.processed_payments WHERE payment_id='337'")).rows.length, 0);
+  });
+}
+
+test('a refund of a disabled legacy lifetime payment leaves its replacement untouched', async () => {
+  await reset(db, { is_premium: false, premium_plan: 'lifetime', mp_payment_id: '339' });
+  await pay(db, '340');
+  const monthly = await profile(db);
+  assert.equal((await pay(db, '339', 'refunded', 'lifetime', 199)).outcome, 'refund_recorded');
+  assert.equal((await pay(db, '339', 'approved', 'lifetime', 199)).outcome, 'already_refunded');
+  assert.deepEqual(await profile(db), monthly);
+  await pay(db, '340', 'refunded');
+  assert.equal((await profile(db)).is_premium, false);
+});
+
 test('the first notification can be a legacy reversal and still preserve the preceding monthly balance', async () => {
   await reset(db, { is_premium: true, premium_plan: 'monthly',
     mp_payment_id: '508', premium_expires_at: '2099-02-02T00:00:00Z' });

@@ -17,7 +17,7 @@ Uma devolução não reinicia o prazo. O preço, a assinatura da função, o con
 Em `processed_payments`, `grant_order` registra a sequência de concessão por conta sob bloqueio do perfil. Um índice único impede repetir uma posição. As linhas antigas mantêm a ordem por data e, em caso de empate, pelo identificador. Para as novas, vale a ordem real de concessão, mesmo que as transações tenham começado na ordem inversa.
 
 - A primeira compra após uma desativação abre um período independente, marcado em `starts_new_period`. Um estorno não volta a conceder os planos desativados.
-- Se o pagamento mensal anterior não consta no histórico, `prior_monthly_payment_id` preserva sua referência e `prior_monthly_expires_at` guarda o saldo ainda vigente. O reenvio de uma aprovação reconhecida pelo perfil ou pela referência guardada não acrescenta dias.
+- `prior_payment_id` guarda a referência anterior, mesmo que o plano vitalício tenha sido desativado ou o plano antigo não esteja identificado. Assim, uma aprovação repetida não reativa o benefício depois de uma nova compra. Apenas `prior_monthly_expires_at` pode carregar o saldo de um mensal ainda vigente sem histórico.
 - Se o pagamento consta no histórico, a função calcula o vencimento antes e depois da devolução considerando os intervalos sem acesso. Quando o perfil mensal ativo tem prazo maior que o explicado pelas compras, a diferença positiva fica em `monthly_extension` no registro da mensalidade. Assim o estorno preserva a extensão e não volta a iniciar seu prazo.
 
 A migração não altera os perfis existentes nem recria dados ausentes. A função não consegue distinguir uma extensão manual de um vencimento excessivo registrado por engano. Verificar divergências históricas na homologação.
