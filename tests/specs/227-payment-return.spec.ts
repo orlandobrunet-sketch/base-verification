@@ -272,6 +272,44 @@ test('retorno com comprovante espera a autenticação antes de consultar', async
   expect(await conversions(page)).toEqual([]);
 });
 
+for (const close of ['X', 'Escape'] as const) {
+  test(`cancelar o login de verificação pelo ${close} não consulta o comprovante na próxima sessão`, async ({ page }) => {
+    const requests = await fixture(page, { owner: null });
+    await page.goto(returnUrl);
+    await dialog(page).getByRole('button', { name: 'Entrar para verificar' }).click();
+    const portal = page.locator('#authModal');
+    const dismiss = portal.getByRole('button', { name: 'Fechar portal de acesso' });
+    if (close === 'Escape') await dismiss.press('Escape');
+    else await dismiss.click();
+    await expect(portal).toBeHidden();
+    await page.evaluate(async id => {
+      (window as any).setPaymentFixtureOwner(id);
+      // Aguarda a tarefa agendada por onAuthStateChange, inclusive se ela reabrir o retorno.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }, ownerB);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-return'))).toBeNull();
+    expect(requests).toEqual([]);
+    expect(await conversions(page)).toEqual([]);
+  });
+}
+
+test('concluir o login de verificação retoma a consulta uma única vez', async ({ page }) => {
+  const requests = await fixture(page, {
+    owner: null,
+    lookup: async () => ({ status: 'confirmed', plan: 'monthly', processed_at: new Date().toISOString() }),
+  });
+  await page.goto(returnUrl);
+  await dialog(page).getByRole('button', { name: 'Entrar para verificar' }).click();
+  await expect(page.locator('#authModal')).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.evaluate(id => (window as any).setPaymentFixtureOwner(id), ownerA);
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(dialog(page)).toContainText('Pagamento confirmado');
+  expect(requests).toEqual([{ authorization: 'Bearer test-' + ownerA, body: { payment_id: '123' } }]);
+  expect(await conversions(page)).toEqual([]);
+});
+
 test('resposta atrasada da conta anterior não concede acesso depois da troca', async ({ page }) => {
   let release!: (result: Record<string, unknown>) => void;
   const result = new Promise<Record<string, unknown>>(resolve => { release = resolve; });

@@ -66,6 +66,7 @@
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged) window._closeAccountOnOwnerChange?.();
+      if (ownerChanged) window._retireStalePaymentPreparation?.();
       if (ownerChanged) window._resetCloudSync?.();
       window._refreshChamberAccess?.(previous, user);
     }
@@ -354,8 +355,9 @@
       document.getElementById('authModal').classList.add('show');
     }
     function closeAuthModal() {
-      // Fechar o portal abandona a escolha. No sucesso, só ocultamos o formulário.
+      // Fechar o portal abandona a escolha ou a verificação. No sucesso, só ocultamos o formulário.
       window._clearPendingPlan?.();
+      window._cancelWaitingPaymentReturn?.();
       _hideAuthModal();
     }
     function _hideAuthModal() {
