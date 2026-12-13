@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.94
-const CACHE = 'nefroquest-v17.94';
+// NefroQuest Service Worker — v17.95
+const CACHE = 'nefroquest-v17.95';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.94',
+  '/data/question-revision-manifest.js': '17.95',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -286,10 +286,10 @@ const ASSET_VERSIONS = {
   '/js/study-mode.js': '17.92',
   '/js/game.js': '17.94',
   '/js/notifications.js': '17.83',
-  '/js/auth.js': '17.93',
+  '/js/auth.js': '17.95',
   '/js/portal.js': '17.85',
   '/js/atrium.js': '17.94',
-  '/js/paywall.js': '17.92',
+  '/js/paywall.js': '17.95',
   '/js/account.js': '17.84',
   '/js/boss.js': '17.85',
   '/js/exam.js': '17.34',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","3253322ced716f738769f9cdbfaf84cbbe6772776f14862a9e865c51921932a1"],
+  ["/offline.html","4ed1ba226b0effa839b54a3d70746b99d71609f43703e459cd7d5d18c41a6fa5"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.94","16e7699b0d7988c17d7b8bd41e2e906eb671b0ba73e1b40e01e6e54084767aa2"],
+  ["/data/question-revision-manifest.js?release=17.95","fa872cd6b3148f1edc3fe07ee32b4071eed8710f216bbfa7d90e6ed2112bb838"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

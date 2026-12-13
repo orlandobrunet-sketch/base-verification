@@ -172,6 +172,34 @@ test('timeout aborts a request and its late success cannot remove the retry atte
   await clean(page, audit);
 });
 
+test('shared logout without an SDK event retires only the matching checkout and never reopens pricing', async ({ page, context }) => {
+  const audit = await fixture(page); await begin(page);
+  const other = await context.newPage();
+  await other.goto('/version.json');
+  const markLogout = (owner: string) => other.evaluate(id => localStorage.setItem('nefroquest-save-v7', JSON.stringify({
+    save: null, resetReason: 'logout', saveOwner: id,
+  })), owner);
+  const aborted = () => page.evaluate(() => (window as any).checkoutFixture.requests[0].aborted);
+  // A different account signing out must not interrupt this preparation.
+  await markLogout(ownerB);
+  // WebKit can read the old (empty) value before the other tab's write arrives.
+  await page.waitForFunction(id => JSON.parse(localStorage.getItem('nefroquest-save-v7') ?? 'null')?.saveOwner === id, ownerB);
+  await expect(preparation(page)).toBeVisible();
+  expect(await aborted()).toBe(false);
+  await markLogout(ownerA);
+  await expect.poll(() => page.evaluate(() => (window as any).authUser)).toBeNull();
+  await other.close();
+  await expect(preparation(page)).toHaveCount(0, { timeout: 1500 });
+  expect(await aborted()).toBe(true);
+  await expect(pricing(page)).toHaveCount(0);
+  await finish(page, 0, 200, { checkout_url: new URL('/404.html?checkout-fixture=logout', page.url()).href, preference_id: 'old-fixture' });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(page.url()).not.toContain('checkout-fixture');
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-checkout'))).toBeNull();
+  await expect(pricing(page)).toHaveCount(0);
+  await clean(page, audit);
+});
+
 test('duplicate preparation is blocked and an old owner response cannot replace a new attempt', async ({ page }) => {
   const audit = await fixture(page); await begin(page);
   await page.evaluate(() => { (window as any)._initPayment('monthly'); (window as any)._initPayment('lifetime'); });

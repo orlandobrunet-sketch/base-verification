@@ -325,6 +325,11 @@
       attempt.overlay?.remove();
     }
 
+    // O logout em outra aba também pode chegar pelo armazenamento, sem evento do SDK.
+    function _retireStalePaymentPreparation(attempt = _paymentPreparation) {
+      if (attempt && !_paymentPreparationSameOwner(attempt)) _closePaymentPreparation(attempt);
+    }
+
     function _leavePaymentPreparation(attempt) {
       if (_paymentPreparation !== attempt) return;
       _closePaymentPreparation(attempt);
@@ -356,7 +361,7 @@
       }, 30000);
       if (_supaClient?.auth?.onAuthStateChange) {
         const { data } = _supaClient.auth.onAuthStateChange(() => queueMicrotask(() => {
-          if (_paymentPreparation === attempt && !_paymentPreparationSameOwner(attempt)) _closePaymentPreparation(attempt);
+          _retireStalePaymentPreparation(attempt);
         }));
         attempt.subscription = data?.subscription;
       }
@@ -505,6 +510,10 @@
       _paymentReturnState = null;
       state.subscription?.unsubscribe();
       _writePaymentSession(_paymentReturnKey, null);
+    }
+
+    function _cancelWaitingPaymentReturn() {
+      if (_paymentReturnState?.waitingForLogin) _dismissPaymentReturn(_paymentReturnState);
     }
 
     function _openPaymentReturn(state) {
