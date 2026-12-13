@@ -151,6 +151,49 @@ async function openDevice(browser: Browser, baseURL: string, backend: SharedProf
   return { context, page };
 }
 
+test('arquivos do Átrio abrem em modo de consulta e preservam o progresso ao sair', async ({page}) => {
+  await page.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname)
+    ? route.continue() : route.abort());
+  await page.goto('/jogar/', {waitUntil:'domcontentloaded'});
+  await page.evaluate(save => localStorage.setItem('nefroquest-save', JSON.stringify(save)),
+    journey({ schemaVersion: 6, saveOwner: null, xp: 60, score: 878, lives: 5, maxLives: 5, difficulty: 'easy', timestamp: Date.now() }));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.evaluate(() => (window as any).playAsGuest());
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  const archive = journey({xp:31,correctTotal:1});
+  await page.evaluate(({archive,owner}) => {
+    const w = window as any;
+    w.authUser = {id:owner, user_metadata:{}, app_metadata:{}};
+    const source = {authoritySelections:[{local:{save:archive,receipts:[]}, localAuxiliaryRaw:{}}]};
+    const load = () => ({source});
+    w.NQNormalProgress = {writable:true, envelope:load, authority:{load, fingerprint:()=>'', auxiliaryFingerprint:()=>''},
+      exportCloud:()=>({state:{owner,save:archive}})};
+    w.NQ_OWNER_CLOUD_GUARD_VERIFIED = true;
+    (0,eval)('_renderLegacyTabRecovery()');
+  },{archive,owner:OWNER});
+  const open = page.getByRole('button',{name:'Jornadas arquivadas',exact:true});
+  const before = await page.evaluate(() => localStorage.getItem('nefroquest-save'));
+  await expect(open).toBeVisible();
+  expect(await page.locator('#legacyTabRecovery').evaluate(el => el.clientHeight)).toBeLessThan(60);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog',{name:'Jornadas arquivadas'});
+  const entry = dialog.getByRole('button',{name:/Dr. Nephros/});
+  await expect(entry).toContainText('1 acerto');
+  await expect(entry).toContainText('Sem baús pendentes');
+  await expect(entry).toHaveAttribute('aria-expanded','false');
+  await entry.click();
+  await expect(entry).toHaveAttribute('aria-expanded','true');
+  await expect(dialog.getByRole('button',{name:/Confirmar restauração/})).toBeVisible();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await entry.click();
+  await expect(dialog.locator('[data-archive-preview]')).toBeEmpty();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-save'))).toBe(before);
+});
+
 async function load(page: Page) {
   await page.evaluate(async () => { await (0, eval)('_loadProgressFromCloud()'); });
 }
@@ -387,15 +430,19 @@ test('escolher a jornada local permite repetir o envio após falha sem perder a 
     await sync(b);
     const dialog = b.getByRole('dialog', { name: 'Sincronização da jornada' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toBeFocused();
+    const title = dialog.getByRole('heading', { name: 'Sincronização da jornada' });
+    await expect(title).toBeFocused();
+    await expect(title).toHaveCSS('outline-style', 'none');
     const chooseLocal = dialog.getByRole('button', { name: 'Usar jornada deste aparelho', exact: true });
     const chooseRemote = dialog.getByRole('button', { name: 'Usar jornada da nuvem', exact: true });
     await expect(chooseLocal).toHaveAccessibleDescription(/1 acerto · 160 XP.*3 vidas · 99 de ouro/);
     await expect(chooseRemote).toHaveAccessibleDescription(/5 acertos · 177 XP.*3 vidas · 77 de ouro/);
     await b.keyboard.press('Shift+Tab');
     await expect(chooseRemote).toBeFocused();
+    await expect(chooseRemote).not.toHaveCSS('outline-style', 'none');
     await b.keyboard.press('Tab');
     await expect(chooseLocal).toBeFocused();
+    await expect(chooseLocal).not.toHaveCSS('outline-style', 'none');
     backend.failNextWrite = true;
     await chooseLocal.click();
     await expect(dialog.getByRole('status')).toContainText(/não foi possível|tente novamente/i);
