@@ -152,8 +152,14 @@ async function openDevice(browser: Browser, baseURL: string, backend: SharedProf
 }
 
 test('arquivos do Átrio abrem em modo de consulta e preservam o progresso ao sair', async ({page}) => {
-  await page.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname)
-    ? route.continue() : route.abort());
+  // A sessão deste cenário é sintética. Um INITIAL_SESSION tardio do SDK
+  // real sem usuário descartaria o dono do arquivo no meio da consulta.
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/supabase.js')) return route.abort();
+    return ['localhost','127.0.0.1'].includes(url.hostname) ? route.continue() : route.abort();
+  });
+  await routeTechnicalQuestionBank(page, bank);
   await page.goto('/jogar/', {waitUntil:'domcontentloaded'});
   await page.evaluate(save => localStorage.setItem('nefroquest-save', JSON.stringify(save)),
     journey({ schemaVersion: 6, saveOwner: null, xp: 60, score: 878, lives: 5, maxLives: 5, difficulty: 'easy', timestamp: Date.now() }));
@@ -332,6 +338,7 @@ test('gravações concorrentes preservam cada jornada até resolver o conflito',
     const winner = backend.row.game_progress!.save;
     expect([first.xp, second.xp]).toContain(winner.xp);
     const losingPage = winner.xp === first.xp ? b : a;
+    await losingPage.bringToFront();
     const loser = winner.xp === first.xp ? second : first;
     expect(await saved(losingPage)).toMatchObject({ xp: loser.xp, gold: loser.gold, correctTotal: loser.correctTotal });
     const dialog = losingPage.getByRole('dialog', { name: 'Sincronização da jornada' });
@@ -359,7 +366,9 @@ test('gravações concorrentes preservam cada jornada até resolver o conflito',
       const card = dialog.locator('.cloud-conflict-card');
       expect(await card.evaluate(panel => panel.scrollHeight > panel.clientHeight)).toBe(true);
     }
-    await chooseLocal.focus();
+    await expect(dialog.getByRole('heading', {name:'Sincronização da jornada'})).toBeFocused();
+    await losingPage.keyboard.press('Tab');
+    await expect(chooseLocal).toBeFocused();
     await expect(chooseLocal).toBeInViewport();
     await losingPage.keyboard.press('Tab');
     await expect(chooseRemote).toBeFocused();
