@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.96
-const CACHE = 'nefroquest-v17.96';
+// NefroQuest Service Worker — v17.97
+const CACHE = 'nefroquest-v17.97';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.96',
+  '/data/question-revision-manifest.js': '17.97',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -286,7 +286,7 @@ const ASSET_VERSIONS = {
   '/js/study-mode.js': '17.96',
   '/js/game.js': '17.96',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '17.96',
+  '/js/auth.js': '17.97',
   '/js/portal.js': '17.85',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '17.95',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","41fee20f72403f264f14441fa493f75488b352a384cbd93bcd5eb2cb2909347a"],
+  ["/offline.html","60b53347e76aab002234e993e3642fdac37f2676376b2f3adb659ac3bb7116be"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.96","6c16246d457d3941978bd38fd92b4de28dda4ef7f6f7c60c0754d34b7c73fbe4"],
+  ["/data/question-revision-manifest.js?release=17.97","4e19850a1175793696ab1e8ad6475ea31017a125d4d2aa05527d0997dcca3e12"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

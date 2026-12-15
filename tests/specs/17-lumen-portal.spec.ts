@@ -414,22 +414,7 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
   });
 
   test('reconcilia sucesso do Turnstile recebido antes do auth.js', async ({ browser }) => {
-    /* Contexto próprio com Service Worker BLOQUEADO.
-     *
-     * Este cenário depende de segurar o auth.js na rota do Playwright para
-     * criar a corrida. Só que a interceptação de rota não alcança o que um
-     * Service Worker responde do cache — e o SW registrado por um teste
-     * anterior deste mesmo arquivo continuava controlando a página nova.
-     *
-     * Medido nas duas situações, na mesma máquina e sem contenção:
-     *
-     *   SW controlando  → auth.js já carregado, callback já trocado, fila []
-     *   SW ausente      → callback ainda enfileirando,        fila ["ready"]
-     *
-     * O produto nunca esteve errado: a fila de eventos do Turnstile funciona.
-     * Era o teste que media ora a corrida, ora um app inteiro já carregado.
-     * `serviceWorkers: 'block'` remove a variável em vez de tentar desregistrar
-     * e torcer — desregistrar não desfaz o controle da carga em andamento. */
+    // Sem o SW, a rota consegue segurar auth.js mesmo se o app já estava em cache.
     const raceContext = await browser.newContext({ serviceWorkers: 'block' });
     const racePage = await raceContext.newPage();
     let releaseAuth = () => {};
@@ -443,7 +428,12 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
 
     const navigation = racePage.goto(portalPath, { waitUntil: 'domcontentloaded' });
     await racePage.locator('#cfTurnstile').waitFor({ state: 'attached' });
-    await racePage.evaluate(() => (window as typeof window & { nqTurnstileReady: () => void }).nqTurnstileReady());
+    await racePage.evaluate(() => {
+      // A API assíncrona pode guardar estas referências durante a renderização.
+      const w = window as any;
+      w.captured = { ready: w.nqTurnstileReady, expired: w.nqTurnstileExpired, error: w.nqTurnstileError };
+      w.captured.ready();
+    });
     const queued = await racePage.evaluate(() => (window as typeof window & { __nqTurnstileEvents: string[] }).__nqTurnstileEvents);
     expect(queued).toContain('ready');
 
@@ -452,6 +442,13 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await expect(racePage.locator('#cfTurnstile')).toHaveAttribute('data-state', 'ready');
     await expect(racePage.locator('#cfTurnstileStatus')).toHaveText('Verificação de segurança concluída.');
     await expect(racePage.locator('#cfTurnstileRetry')).toBeHidden();
+    const widget = racePage.locator('#cfTurnstile');
+    for (const state of ['expired', 'error', 'ready']) {
+      await racePage.evaluate(key => (window as any).captured[key](), state);
+      await expect(widget).toHaveAttribute('data-state', state);
+    }
+    await expect(racePage.locator('#cfTurnstileRetry')).toBeHidden();
+    expect(await racePage.evaluate(() => (window as any).__nqTurnstileEvents)).toEqual([]);
     await racePage.close();
     await raceContext.close();
   });

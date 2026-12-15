@@ -195,6 +195,68 @@ test('cadastro antigo não reabre uma sessão depois de sair em outra aba', asyn
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
 });
 
+test('o tempo no Portal e a espera pela pessoa não são falhas de verificação', async ({page}) => {
+  await page.clock.install();
+  await controlledAuth(page);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await waitAuth(page);
+  await page.evaluate(() => (window as any).__authFixture.settle(null));
+  const widget = page.locator('#cfTurnstile');
+  const retry = page.locator('#cfTurnstileRetry');
+  await page.clock.fastForward(15_000);
+  expect(await widget.getAttribute('data-state')).not.toBe('error');
+  await page.locator('[data-portal-route="email"]').click();
+  await expect(retry).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#authModal')).toBeHidden();
+  await page.clock.fastForward(10_000);
+  await page.locator('[data-portal-route="email"]').click();
+  await expect(retry).toBeHidden();
+  await page.clock.fastForward(10_000);
+  // Se o script não chegou, orienta e oferece nova tentativa, sem declarar falha.
+  await expect(page.locator('#cfTurnstileStatus')).toContainText('demorando');
+  await expect(retry).toBeVisible();
+  await expect(widget).toHaveAttribute('data-before-interactive-callback', 'nqTurnstileInteractive');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile = { reset: () => w.nqTurnstileInteractive() };
+    w.nqTurnstileInteractive();
+  });
+  await page.clock.fastForward(30_000);
+  await expect(widget).toHaveAttribute('data-state', 'interactive');
+  await expect(retry).toBeHidden();
+  await page.evaluate(() => (window as any).nqTurnstileError());
+  await retry.click();
+  await page.clock.fastForward(10_000);
+  await expect(widget).toHaveAttribute('data-state', 'interactive');
+  await page.evaluate(() => (window as any).nqTurnstileReady());
+  await page.clock.fastForward(15_000);
+  await expect(widget).toHaveAttribute('data-state', 'ready');
+  await expect(retry).toBeHidden();
+});
+
+test('cadastro e entrada não culpam as credenciais por uma verificação recusada', async ({page}) => {
+  await registration(page);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__signupError = { code: 'captcha_failed' };
+    w.__loginError = { message: 'captcha protection: verification process failed' };
+    w.turnstile = { reset: () => w.nqTurnstileReady() };
+  });
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('verificação de segurança da última tentativa');
+  await expect(page.locator('#authEmailReg')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#cfTurnstile')).toHaveAttribute('data-state', 'ready');
+  await page.locator('#tabEntrar').click();
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authLoginBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('verificação de segurança da última tentativa');
+  await expect(page.locator('#authEmail')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#authPassword')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+});
+
 test('recuperação e reenvio explicam uma verificação de segurança recusada', async ({page}) => {
   await registration(page);
   await page.locator('#authRegBtn').click();
