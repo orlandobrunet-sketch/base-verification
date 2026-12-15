@@ -107,6 +107,11 @@
   color: var(--nql-text, #eee8d9); padding: 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; text-align: left;
 }
 .profile-popup .profile-popup-item:hover, .profile-popup .profile-popup-logout:hover { background: #91dfe30d; border-color: var(--nql-line-strong, #91dfe357); }
+.profile-popup [data-action="toggleStudyReminders"] { flex-wrap: wrap; gap: .25em .6em; }
+.profile-popup .nql-reminder-state {
+  margin-inline-start: auto; font-size: .85em; color: var(--nql-text-soft, #b7c2cc);
+}
+.profile-popup [aria-pressed="true"] .nql-reminder-state { color: var(--nql-accent, #a1e4ce); }
 .profile-popup .admin-item:not(.visible) { display: none !important; }
 .profile-popup .admin-item.visible { display: flex; color: var(--nql-mastery, #f1cf7a); }
 .profile-popup .profile-popup-logout { color: var(--nql-error, #efa7b2); border-top-color: #efa7b228; margin-top: 4px; }

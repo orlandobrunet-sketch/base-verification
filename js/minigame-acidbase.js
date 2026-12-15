@@ -2453,7 +2453,8 @@
   function _bindOverlayEvents(overlay){
     overlay.addEventListener('pointerover', e => {
       const pin = e.target.closest('[data-ab-hint]');
-      if (pin && e.pointerType !== 'touch') _abShowMapHint(pin);
+      // Ao voltar pelo toque, o WebKit pode simular um mouse sobre o mapa recém-criado.
+      if (pin && e.pointerType !== 'touch' && matchMedia('(any-hover: hover)').matches) _abShowMapHint(pin);
     });
     overlay.addEventListener('pointerout', e => {
       if (!e.target.closest('[data-ab-hint],.ab-map-hint')) return;

@@ -146,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.95',
+          release: 'nefroquest@17.96',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -211,13 +211,13 @@
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=17.88">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
-  <link rel="stylesheet" href="styles/lumen/game.css?v=17.87">
+  <link rel="stylesheet" href="styles/lumen/game.css?v=17.96">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/forge.css?v=17.86">
-  <link rel="stylesheet" href="styles/lumen/header.css?v=15.91">
+  <link rel="stylesheet" href="styles/lumen/header.css?v=17.96">
   <link rel="stylesheet" href="styles/lumen/modes.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/exam.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/equipment.css?v=17.87">
@@ -329,12 +329,8 @@
                 if (document.visibilityState === 'visible') reg.update().catch(() => {});
               });
             }
-            // Registrar periodic sync para lembretes diários (Chrome/Android)
-            if ('periodicSync' in reg && Notification.permission === 'granted') {
-              reg.periodicSync.register('nq-study-reminder', {
-                minInterval: 20 * 60 * 60 * 1000  // 20h
-              }).catch(() => {});
-            }
+            // A permissão do navegador não substitui a escolha em Preferências.
+            window.syncStudyReminderSchedule?.(reg);
           }).catch(() => {});
 
         // Quando novo SW assume controle, NÃO recarregar automaticamente
@@ -2037,7 +2033,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.95"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.96"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -2045,11 +2041,11 @@
   <script defer src="js/utils.js?v=17.88"></script>
   <script defer src="js/audio.js?v=17.85"></script>
   <script defer src="js/leaderboard.js?v=17.87"></script>
-  <script defer src="js/study-mode.js?v=17.92"></script>
-  <script defer src="js/game.js?v=17.94"></script>
+  <script defer src="js/study-mode.js?v=17.96"></script>
+  <script defer src="js/game.js?v=17.96"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
-  <script defer src="js/notifications.js?v=17.83"></script>
-  <script defer src="js/auth.js?v=17.95"></script>
+  <script defer src="js/notifications.js?v=17.96"></script>
+  <script defer src="js/auth.js?v=17.96"></script>
   <script defer src="js/portal.js?v=17.85"></script>
   <script defer src="js/atrium.js?v=17.94"></script>
   <script defer src="js/paywall.js?v=17.95"></script>
@@ -2064,7 +2060,7 @@
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
   <script defer src="js/admin.js?v=17.43"></script>
-  <script defer src="js/minigame.js?v=17.87"></script>
+  <script defer src="js/minigame.js?v=17.96"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-victory-epilogue.js?v=17.64"></script>
@@ -2075,7 +2071,7 @@
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.87"></script>
+  <script defer src="js/minigame-acidbase.js?v=17.96"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
@@ -2095,7 +2091,7 @@
     </div>
     <div class="profile-popup-group" role="group" aria-label="Preferências">
       <p class="profile-popup-group-title" aria-hidden="true">Preferências</p>
-      <button type="button" class="profile-popup-item" data-action="toggleStudyReminders" data-stop-propagation="1">Lembretes</button>
+      <button type="button" class="profile-popup-item" data-action="toggleStudyReminders" data-stop-propagation="1" aria-pressed="false">Lembretes<span class="nql-reminder-state" aria-hidden="true"></span></button>
       <button type="button" class="profile-popup-item" data-action="toggleReadingMode" data-stop-propagation="1" aria-pressed="false">Modo Leitura</button>
     </div>
     <div class="profile-popup-group profile-popup-admin-group" role="group" aria-label="Administração" hidden>

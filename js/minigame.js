@@ -1551,7 +1551,7 @@
       _shareBtn.className = 'btn sec';
       _shareBtn.style.cssText = 'margin-top:8px;width:100%;';
       _shareBtn.textContent = '📤 Compartilhar Resultado';
-      _shareBtn.onclick = () => _shareResult('campanha', { score: state.score, level: state.level, correct: state.correctTotal, total: state.correctTotal + _sessionWrongAnswers.length, pct: state.correctTotal > 0 ? Math.round((state.correctTotal/(state.correctTotal+_sessionWrongAnswers.length))*100) : 0 });
+      _shareBtn.onclick = () => _shareResult('campanha', { score: state.score, level: state.level, correct: state.correctTotal, total: state.correctTotal + _sessionWrongAnswers.length, pct: state.correctTotal > 0 ? Math.round((state.correctTotal/(state.correctTotal+_sessionWrongAnswers.length))*100) : 0 }, _shareBtn);
       ui.options.appendChild(_shareBtn);
       // Botões permanecem ativos após fim de jornada — popup informa o estado
       state.gameOver=true;

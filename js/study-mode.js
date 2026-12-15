@@ -482,42 +482,93 @@
     }
 
     // ── Notificações de estudo ──────────────────────────────────────────────
+    const STUDY_REMINDER_KEY = 'nq_notif_enabled';
+    const STUDY_REMINDER_TAG = 'nq-study-reminder';
+    let _reminderRevision = 0;
+
+    function studyRemindersEnabled() {
+      try {
+        return window.Notification?.permission === 'granted' && localStorage.getItem(STUDY_REMINDER_KEY) === '1';
+      } catch { return false; }
+    }
+    function _renderStudyReminders() {
+      const on = studyRemindersEnabled();
+      if (!on) document.getElementById('studyReminderBanner')?.remove();
+      document.querySelectorAll('[data-action="toggleStudyReminders"]').forEach(button => {
+        button.setAttribute('aria-pressed', String(on));
+        const label = button.querySelector('.nql-reminder-state');
+        if (label) label.textContent = on ? 'Ativos' : 'Desativados';
+      });
+    }
+    async function syncStudyReminderSchedule(reg) {
+      try {
+        if (!('serviceWorker' in navigator)) return true;
+        reg ??= await navigator.serviceWorker.ready;
+        const sync = reg.periodicSync;
+        if (!sync) return true;
+        // O worker não lê localStorage. Somente uma autorização explícita permite
+        // exibir a tarefa, inclusive quando o navegador demora a cancelá-la.
+        const key = '/__nq_preferences__/study-reminder';
+        const preferences = await window.caches?.open('nq-preferences').catch(() => null);
+        let enabled;
+        do {
+          enabled = studyRemindersEnabled();
+          if (enabled) {
+            if (!preferences) return false;
+            await preferences.put(key, new Response('1'));
+            if (studyRemindersEnabled()) await sync.register(STUDY_REMINDER_TAG, { minInterval: 20 * 60 * 60 * 1000 });
+          } else {
+            const results = await Promise.allSettled([preferences?.delete(key), sync.unregister(STUDY_REMINDER_TAG)]);
+            if (!studyRemindersEnabled() && (!preferences || results.some(r => r.status === 'rejected'))) return false;
+          }
+          // A última escolha prevalece mesmo se a operação anterior terminar depois.
+        } while (enabled !== studyRemindersEnabled());
+        return true;
+      } catch { return false; }
+    }
+    document.addEventListener('DOMContentLoaded', _renderStudyReminders);
+    document.addEventListener('nq:header-open', event => {
+      if (event.detail?.kind === 'profile') _renderStudyReminders();
+    });
+    window.addEventListener('storage', event => {
+      if (event.key !== STUDY_REMINDER_KEY && event.key !== null) return;
+      ++_reminderRevision;
+      _renderStudyReminders();
+    });
     async function enableStudyReminders() {
       if (!('Notification' in window)) {
         _toast('Seu navegador não suporta notificações.', 'error'); return;
       }
+      const revision = ++_reminderRevision;
+      const owner = window.authUser?.id;
       try {
-        const perm = await Notification.requestPermission();
+        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (revision !== _reminderRevision || window.authUser?.id !== owner) return;
         if (perm !== 'granted') {
           _toast('Permissão negada. Ative nas configurações do navegador.', 'warning'); return;
         }
-        localStorage.setItem('nq_notif_enabled', '1');
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          if ('periodicSync' in reg) {
-            await reg.periodicSync.register('nq-study-reminder', { minInterval: 20 * 60 * 60 * 1000 }).catch(() => {});
-          }
-        }
+        localStorage.setItem(STUDY_REMINDER_KEY, '1');
+        _renderStudyReminders();
         // Com conta, os lembretes também inscrevem o aparelho nos avisos do NefroQuest.
-        const pushOk = typeof window.subscribePush === 'function' ? await window.subscribePush().catch(() => false) : false;
+        const [, pushOk] = await Promise.all([syncStudyReminderSchedule(), window.subscribePush?.()]);
+        if (revision !== _reminderRevision || !studyRemindersEnabled()) return;
         _toast(pushOk ? 'Lembretes e avisos do NefroQuest ativados!' : 'Lembretes de estudo ativados!', 'success');
       } catch { _toast('Não foi possível ativar lembretes. Tente novamente.', 'error'); }
     }
-    function disableStudyReminders() {
-      localStorage.removeItem('nq_notif_enabled');
-      if (typeof window.unsubscribePush === 'function') window.unsubscribePush();
-      _toast('Lembretes desativados.', 'info');
+    async function disableStudyReminders() {
+      const revision = ++_reminderRevision;
+      localStorage.removeItem(STUDY_REMINDER_KEY);
+      _renderStudyReminders();
+      const [scheduled, cancelled] = await Promise.all([syncStudyReminderSchedule(), window.unsubscribePush?.()]);
+      if (revision !== _reminderRevision) return;
+      if (!scheduled || cancelled === false) _toast('Lembretes desligados no jogo. Vamos tentar cancelar os avisos do navegador ao reabrir.', 'warning');
+      else _toast('Lembretes desativados.', 'info');
     }
     function toggleStudyReminders() {
-      if (localStorage.getItem('nq_notif_enabled')) {
-        disableStudyReminders();
-      } else {
-        enableStudyReminders();
-      }
+      return studyRemindersEnabled() ? disableStudyReminders() : enableStudyReminders();
     }
     function _checkStudyReminder() {
-      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-      if (!localStorage.getItem('nq_notif_enabled')) return;
+      if (!studyRemindersEnabled() || document.getElementById('studyReminderBanner')) return;
       const lastStudy = parseInt(_studyProgressStorage().getItem('nq_last_study') || '0');
       const yesterday = Date.now() - 24 * 60 * 60 * 1000;
       if (lastStudy < yesterday) {

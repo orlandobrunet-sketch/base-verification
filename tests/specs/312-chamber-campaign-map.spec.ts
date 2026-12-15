@@ -281,6 +281,24 @@ test('conclusão libera o próximo marcador e replay retorna ao mesmo caso sem a
   expect(await progress(page)).toBe(completed);
 });
 
+test('voltar pelo toque não cobre o mapa com uma dica de mouse', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Requer tela sensível ao toque sem mouse');
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.evaluate(ids => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ids })),
+    chamberCatalog.slice(0, 12).map(item => item.id));
+  await enterChamber(page);
+  const campaign = map(page);
+  const markers = campaign.locator('.ab-campaign-node');
+  await markers.nth(12).tap();
+  await page.getByRole('button', { name: 'Voltar à Câmara', exact: true }).tap();
+  await expect(markers.nth(12)).toBeFocused();
+  // O WebKit pode emitir este evento no novo elemento sob o dedo após a troca de tela.
+  await markers.nth(8).dispatchEvent('pointerover', { pointerType: 'mouse' });
+  await expect(campaign.locator('.ab-map-hint')).toBeHidden();
+  await markers.first().tap();
+  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-case-id', 'aldric');
+});
+
 test('destino final explica o requisito e as dicas acompanham mouse e teclado', async ({ page, isMobile }) => {
   await enterChamber(page);
   const campaign = map(page);

@@ -105,6 +105,67 @@ test('compartilhar mantém o resumo da conquista sem encerrar o jogo', async ({ 
   expect(await page.evaluate(() => (0, eval)('state.completedGame'))).not.toBe(true);
 });
 
+test('a vitória inclui o link oficial uma vez e cancelar não copia nem abre outro site', async ({ page }) => {
+  const card = await abrir(page);
+  await page.evaluate(() => {
+    const log: any = (window as any).shareLog = { calls: [], copies: 0, windows: 0 };
+    window.open = () => { log.windows++; return null; };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { log.copies++; } } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload: ShareData) => {
+      log.calls.push(payload);
+      if (log.calls.length === 2) throw new DOMException('Cancelado', 'AbortError');
+    } });
+  });
+  const share = card.getByRole('button', { name: 'Compartilhar', exact: true });
+  await share.click();
+  await share.click();
+  const log = await page.evaluate(() => (window as any).shareLog);
+  expect(log.calls).toHaveLength(2);
+  const { text, url } = log.calls[0];
+  expect(text).toContain('25000 pontos · Nível 15');
+  expect([text, url].join(' ').match(/https?:\/\/\S+/g)).toEqual(['https://nefroquest.com']);
+  expect(log.copies).toBe(0);
+  expect(log.windows).toBe(0);
+  await expect(page.getByRole('dialog', { name: 'Copiar resultado' })).toHaveCount(0);
+  await expect(card).toBeVisible();
+});
+
+for (const failure of ['sem APIs', 'com permissão negada']) {
+  test(`vitória ${failure} oferece cópia integral e volta ao resultado`, async ({ page }) => {
+    const card = await abrir(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(failure => {
+      const blocked = async () => { throw new DOMException('Negado', 'NotAllowedError'); };
+      (window as any).externalWindow = false;
+      window.open = () => { (window as any).externalWindow = true; return null; };
+      Object.defineProperty(navigator, 'share', { configurable: true, value: failure === 'sem APIs' ? undefined : blocked });
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: failure === 'sem APIs' ? undefined : { writeText: blocked } });
+    }, failure);
+    const share = card.getByRole('button', { name: 'Compartilhar', exact: true });
+    await share.click();
+    const copy = page.getByRole('dialog', { name: 'Copiar resultado' });
+    const text = copy.getByRole('textbox', { name: 'Resumo da jornada' });
+    await expect(text).toBeFocused();
+    await expect(text).toHaveJSProperty('readOnly', true);
+    const value = await text.inputValue();
+    expect(value).toContain('25000 pontos · Nível 15');
+    expect(value).toContain('https://nefroquest.com');
+    expect(await text.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(value);
+    for (const [width, height, fontSize] of [[320, 568, 16], [320, 568, 32], [640, 320, 16]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(size => document.documentElement.style.fontSize = size + 'px', fontSize);
+      await expect(text).toBeInViewport({ ratio: .99 });
+      await expect(copy.getByRole('button', { name: 'Fechar' })).toBeInViewport({ ratio: .99 });
+      expect(await copy.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await copy.getByRole('button', { name: 'Fechar' }).click();
+    await expect(copy).toHaveCount(0);
+    await expect(share).toBeFocused();
+    expect(await page.evaluate(() => (window as any).externalWindow)).toBe(false);
+    await expect(card.locator('.nqvictory-stats dd')).toHaveText(['25.000', '15', '100', '800']);
+  });
+}
+
 for (const width of [320, 390]) test('resultado a 200% mantém leitura e ações em ' + width, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 });
   const card = await abrir(page);

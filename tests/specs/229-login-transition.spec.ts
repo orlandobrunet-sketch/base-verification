@@ -260,6 +260,7 @@ test('nova senha ignora resposta da janela fechada e limpa os campos ao sair', a
 });
 
 test('link expirado permite pedir outra senha e preserva o destino do Portal', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
   await controlledAuth(page);
   await page.goto('/jogar/?ref=app#error=access_denied&error_code=otp_expired&error_description=raw-error', {waitUntil:'domcontentloaded'});
   await waitAuth(page);
@@ -269,7 +270,13 @@ test('link expirado permite pedir outra senha e preserva o destino do Portal', a
   await page.locator('[data-action="showForgotPassword"]').click();
   await page.locator('#authForgotEmail').fill(session.user.email);
   await page.locator('#authForgotBtn').click();
-  await expect(page.locator('#authMsg')).toContainText('Se existir uma conta');
+  const message = page.locator('#authMsg');
+  await expect(message).toContainText('Se existir uma conta');
+  await expect(message).toContainText('Redefina sua senha — NefroQuest');
+  await expect(message).toContainText('spam');
+  await expect(message).not.toContainText('chegará');
+  await expect(message).toBeInViewport({ ratio: 0.95 });
+  expect(await message.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(page.locator('#authResendWrap')).toBeHidden();
   expect(await page.evaluate(() => (window as any).__reset)).toMatchObject({
     email:session.user.email,options:{redirectTo:new URL(page.url()).origin}
