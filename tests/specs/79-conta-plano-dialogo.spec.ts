@@ -17,10 +17,17 @@ const conta = { id: 'conta-acessibilidade', email: 'conta@example.test', user_me
 
 async function abrir(page: Page, fn: string, largura = 1280) {
   await page.setViewportSize({ width: largura, height: 844 });
-  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
+  const autenticado = fn === 'openAccountModal';
+  await page.route('**/*', r => {
+    const url = new URL(r.request().url());
+    // A sessão anônima do SDK não pode substituir a conta simulada durante a entrada.
+    if (url.hostname !== 'localhost' || (autenticado && url.pathname.startsWith('/assets/vendor/supabase-'))) return r.abort();
+    return r.continue();
+  });
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page, {}, fn === 'openAccountModal' ? { authUser: conta } : {});
+  await injectGameState(page, {}, autenticado ? { authUser: conta } : { asGuest: true });
   await page.waitForLoadState('load');
+  if (autenticado) expect(await page.evaluate(() => (window as any).authUser?.id)).toBe(conta.id);
   await page.locator(ORIGEM).first().focus();
   await page.evaluate(f => (window as any)[f](), fn);
 }
