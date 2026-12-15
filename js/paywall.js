@@ -240,7 +240,8 @@
     }
 
     // ── Mercado Pago checkout ──
-    let _pendingPaymentPlan = null; // plan pendente enquanto user faz login/cadastro
+    let _pendingPaymentPlan = null;
+    let _paymentResumeTimer = null;
     const _paymentCheckoutKey = 'nq-payment-checkout';
     const _paymentReturnKey = 'nq-payment-return';
     const _paymentRetryDelays = [1500, 3000, 5000];
@@ -261,7 +262,15 @@
       } catch {}
     }
 
+    // Só a intenção anterior ao checkout. Não descarta compras nem comprovantes.
+    function _clearPendingPlan() {
+      _pendingPaymentPlan = null;
+      clearTimeout(_paymentResumeTimer);
+      _paymentResumeTimer = null;
+    }
+
     function pricingChoose(tier) {
+      _clearPendingPlan();
       closePricingModal();
       if (tier === 'free') {
         if (!authUser) { openAuthModal(); switchAuthTab('cadastrar'); }
@@ -270,7 +279,7 @@
       _track('plan_selected', { plan: tier, logged_in: !!authUser });
       // Plano pago: requer login
       if (!authUser) {
-        _pendingPaymentPlan = tier;
+        _pendingPaymentPlan = { plan: tier };
         openAuthModal();
         switchAuthTab('cadastrar');
         _setAuthMsg('Crie sua conta para continuar para o pagamento.', 'success');
@@ -279,14 +288,23 @@
       _initPayment(tier);
     }
 
-    function _resumePendingPayment() {
-      if (!_pendingPaymentPlan) return;
-      const plan = _pendingPaymentPlan;
+    // Só a resposta do formulário que iniciou esta tentativa pode retomá-la.
+    // Um SIGNED_IN genérico pode vir de outra aba ou de um cadastro abandonado.
+    function _pendingPlanForLogin() {
+      if (!_pendingPaymentPlan || authUser) return null;
+      _pendingPaymentPlan = { plan: _pendingPaymentPlan.plan, epoch: _authSessionEpoch };
+      return _pendingPaymentPlan;
+    }
+
+    function _resumePendingPayment(attempt, owner) {
+      if (!attempt || attempt !== _pendingPaymentPlan) return;
       _pendingPaymentPlan = null;
-      const owner = authUser?.id;
+      if (!owner || authUser?.id !== owner || _authSessionEpoch !== attempt.epoch + 1) return;
+      const plan = attempt.plan;
       const epoch = _authSessionEpoch;
       // Pequeno delay para fechar modal de auth antes de redirecionar
-      setTimeout(() => {
+      _paymentResumeTimer = setTimeout(() => {
+        _paymentResumeTimer = null;
         if (owner && authUser?.id === owner && _authSessionEpoch === epoch) _initPayment(plan);
       }, 400);
     }
@@ -305,6 +323,11 @@
       attempt.controller.abort();
       attempt.releaseFocus?.(false);
       attempt.overlay?.remove();
+    }
+
+    // O logout em outra aba também pode chegar pelo armazenamento, sem evento do SDK.
+    function _retireStalePaymentPreparation(attempt = _paymentPreparation) {
+      if (attempt && !_paymentPreparationSameOwner(attempt)) _closePaymentPreparation(attempt);
     }
 
     function _leavePaymentPreparation(attempt) {
@@ -338,7 +361,7 @@
       }, 30000);
       if (_supaClient?.auth?.onAuthStateChange) {
         const { data } = _supaClient.auth.onAuthStateChange(() => queueMicrotask(() => {
-          if (_paymentPreparation === attempt && !_paymentPreparationSameOwner(attempt)) _closePaymentPreparation(attempt);
+          _retireStalePaymentPreparation(attempt);
         }));
         attempt.subscription = data?.subscription;
       }
@@ -356,13 +379,19 @@
         if (!_paymentPreparationCurrent(attempt)) return;
         const data = await wait(res.json());
         if (!_paymentPreparationCurrent(attempt)) return;
-        if (!res.ok || !data.checkout_url) throw new Error('Checkout indisponível');
+        if (!res.ok || typeof data.checkout_url !== 'string') throw new Error('Checkout indisponível');
+        const checkout = new URL(data.checkout_url);
+        if (checkout.protocol !== 'https:' && !(checkout.protocol === 'http:' && checkout.origin === location.origin)) {
+          throw new Error('Checkout indisponível');
+        }
+        // Se o navegador recusar o destino, manter o diálogo para nova tentativa
+        // e preservar a referência da compra anterior.
+        window.location.href = checkout.href;
         _writePaymentSession(_paymentCheckoutKey, _validPreferenceId(data.preference_id)
           ? { owner: attempt.owner, plan, startedAt: attempt.startedAt, preferenceId: data.preference_id }
           : null);
         _track('checkout_started', { plan });
         _closePaymentPreparation(attempt);
-        window.location.href = data.checkout_url;
       } catch {
         if (_paymentPreparation === attempt && _paymentPreparationSameOwner(attempt)) _showPaymentError(attempt);
       } finally {
@@ -481,6 +510,10 @@
       _paymentReturnState = null;
       state.subscription?.unsubscribe();
       _writePaymentSession(_paymentReturnKey, null);
+    }
+
+    function _cancelWaitingPaymentReturn() {
+      if (_paymentReturnState?.waitingForLogin) _dismissPaymentReturn(_paymentReturnState);
     }
 
     function _openPaymentReturn(state) {

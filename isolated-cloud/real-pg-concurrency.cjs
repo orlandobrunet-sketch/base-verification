@@ -14,15 +14,22 @@ fs.writeFileSync(pwfile,password+'\n',{mode:0o600});
 const children=new Set();let started=false;
 function processRun(name,args,{input,env={}}={}){
  const childEnv={...process.env,...env};delete childEnv.PGSERVICE;delete childEnv.PGSERVICEFILE;
- const child=spawn(exe(name),args,{env:childEnv,windowsHide:true,stdio:['pipe','pipe','pipe']});children.add(child);
+ // The server inherits pg_ctl's pipes on Windows. Use its own -l log so
+ // waiting for pg_ctl to close does not also wait for the server to exit.
+ const startServer=name==='pg_ctl'&&args.includes('start')&&process.platform==='win32';
+ const child=spawn(exe(name),args,{env:childEnv,windowsHide:true,stdio:startServer?'ignore':'pipe'});children.add(child);
  let stdout='',stderr='';const listeners=[];
- child.stdout.on('data',d=>{stdout+=d;for(const f of [...listeners])f(stdout);});child.stderr.on('data',d=>stderr+=d);
+ child.stdout?.on('data',d=>{stdout+=d;for(const f of [...listeners])f(stdout);});child.stderr?.on('data',d=>stderr+=d);
  const done=new Promise((resolve,reject)=>{child.on('error',reject);child.on('close',code=>{children.delete(child);resolve({code,stdout,stderr});});});
  const waitFor=(marker,timeout=15000)=>new Promise((resolve,reject)=>{let timer;const f=s=>{if(s.includes(marker)){clearTimeout(timer);listeners.splice(listeners.indexOf(f),1);resolve(s);}};listeners.push(f);timer=setTimeout(()=>reject(Error('Missing output marker: '+marker)),timeout);f(stdout);done.then(r=>{if(!r.stdout.includes(marker)){clearTimeout(timer);reject(Error('Process ended before '+marker+': '+r.stderr));}}).catch(reject);});
  if(input!==undefined)child.stdin.end(input);
  return {child,done,waitFor};
 }
-async function run(name,args,opts){const result=await processRun(name,args,opts).done;if(result.code)throw Error(name+' failed: '+result.stderr);return result.stdout;}
+async function run(name,args,opts){
+ const result=await processRun(name,args,opts).done;
+ if(result.code!==0)throw Error(name+' failed: '+(result.stderr||'see '+path.join(root,'postgres.log')));
+ return result.stdout;
+}
 async function freePort(){return new Promise((resolve,reject)=>{const server=net.createServer();server.on('error',reject);server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(()=>resolve(port));});});}
 const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
 (async()=>{
@@ -38,10 +45,12 @@ const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
  try{
   await run('initdb',['-D',data,'-U','nq_test_admin','--auth=scram-sha-256','--pwfile='+pwfile,'--encoding=UTF8','--locale=C']);
   // Restrict startup to loopback; never register a Windows service.
-  await run('pg_ctl',['-D',data,'-l',path.join(root,'postgres.log'),'-w','-t','30','-o',`-h 127.0.0.1 -p ${port} -c unix_socket_directories=''`,'start']);started=true;
+  // pg_ctl on Windows passes single quotes literally as a directory name.
+  await run('pg_ctl',['-D',data,'-l',path.join(root,'postgres.log'),'-w','-t','30','-o',`-h 127.0.0.1 -p ${port} -c unix_socket_directories=`,'start']);started=true;
   await query(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE TABLE profiles(id text PRIMARY KEY,game_progress jsonb DEFAULT '{}');INSERT INTO profiles VALUES('u','{}');ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;CREATE POLICY owner_only ON profiles FOR ALL TO authenticated USING(id=current_setting('app.owner')) WITH CHECK(id=current_setting('app.owner'));GRANT SELECT,UPDATE ON profiles TO authenticated;`);
   await query(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261111143230_protect_cloud_progress_version.sql'),'utf8'));
   await query(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261115150000_guard_owner_authority_progress.sql'),'utf8'));
+  await query(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261124220425_avoid_retry_on_progress_guard_conflicts.sql'),'utf8'));
   await query(asOwner+update(payload(initial,null),0));
   const consumed=structuredClone(initial);consumed.receipts[0].phase='consumed';consumed.receipts[0].choice='accept';consumed.collections.articles.push(2);consumed.collections.knowledge++;consumed.save.score+=40;
   const winner=sql(undefined,'nq_first');winner.child.stdin.write(asOwner+'BEGIN;'+update(payload(consumed,initial),1)+"SELECT 'FIRST_LOCK_HELD PID='||pg_backend_pid();\n");
@@ -110,7 +119,10 @@ const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
   fs.writeFileSync(path.join(root,'result.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
  }finally{
   for(const child of children)child.kill();
-  if(started||fs.existsSync(path.join(data,'postmaster.pid')))await run('pg_ctl',['-D',data,'-m','fast','-w','-t','30','stop']);
-  fs.rmSync(pwfile,{force:true});
+  try {
+   if(started||fs.existsSync(path.join(data,'postmaster.pid')))await run('pg_ctl',['-D',data,'-m','fast','-w','-t','30','stop']);
+  } finally {
+   fs.rmSync(pwfile,{force:true});
+  }
  }
 })().catch(error=>{console.error(error.stack);process.exitCode=1;});

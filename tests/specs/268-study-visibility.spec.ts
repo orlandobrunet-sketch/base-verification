@@ -14,11 +14,11 @@ const authors = Array.from({ length: 3 }, (_, index) => ({
 
 type Audit = { errors: string[]; nonGET: string[]; sockets: number };
 
-async function prepare(page: Page, baseURL: string): Promise<Audit> {
+async function prepare(page: Page, baseURL: string, viewport?: { width: number; height: number }): Promise<Audit> {
   const origin = new URL(baseURL).origin;
   expect(['localhost', '127.0.0.1']).toContain(new URL(origin).hostname);
   const audit: Audit = { errors: [], nonGET: [], sockets: 0 };
-  await page.setViewportSize({ width: 320, height: 740 });
+  await page.setViewportSize(viewport ?? { width: 320, height: 740 });
   page.on('pageerror', error => audit.errors.push(error.message));
   await page.context().route('**/*', route => {
     const request = route.request();
@@ -40,8 +40,9 @@ async function prepare(page: Page, baseURL: string): Promise<Audit> {
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
   });
-  await page.locator('#studyOptions button').last().focus();
-  await page.keyboard.press('4');
+  const choice = viewport ? await page.evaluate(() => (0, eval)('(_studyPresentations[studyModeIndex].a + 1) % 4')) : 3;
+  await page.locator('#studyOptions button').nth(choice).focus();
+  await page.keyboard.press(String(choice + 1));
   await expect(page.locator('#studyFeedback')).toBeFocused();
   await expect(page.locator('#studyFeedback')).toBeInViewport();
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
@@ -101,6 +102,65 @@ for (const motion of ['reduce', 'no-preference'] as const) test.describe('movime
 
 test.describe('limites do reposicionamento', () => {
   test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+
+  for (const [label, start, end] of [
+    ['girar a tela', { width: 320, height: 740 }, { width: 740, height: 320 }],
+    ['reduzir apenas a altura', { width: 1366, height: 768 }, { width: 1366, height: 346 }],
+  ] as const) test('o início da correção permanece visível ao ' + label, async ({ page, baseURL }) => {
+    const audit = await prepare(page, baseURL!, start);
+    const before = await progress(page);
+    const title = page.locator('.nq-study-feedback-title');
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(end);
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#studyFeedback')).toBeFocused();
+    expect(await progress(page)).toEqual(before);
+    expect(audit).toEqual({ errors: [], nonGET: [], sockets: 0 });
+  });
+
+  test('reduzir a janela durante a leitura mantém o trecho da explicação', async ({ page, baseURL }) => {
+    const audit = await prepare(page, baseURL!);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    await settledScale(page);
+    await page.evaluate(() => window.scrollBy({ top: 360, behavior: 'instant' }));
+    await expect(page.locator('.nq-study-feedback-title')).not.toBeInViewport();
+    await expect(page.locator('.nq-study-feedback-copy')).toBeInViewport();
+    const y = await page.evaluate(() => scrollY);
+    await page.setViewportSize({ width: 320, height: 480 });
+    await settledScale(page);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    await expect(page.locator('#studyFeedback')).toBeFocused();
+    expect(audit).toEqual({ errors: [], nonGET: [], sockets: 0 });
+  });
+
+  for (const change of ['barra do navegador', 'aumento do texto'] as const) {
+    test('reler o enunciado mantém a posição durante ' + change, async ({ page, baseURL }) => {
+      const audit = await prepare(page, baseURL!, { width: 320, height: 680 });
+      const before = await progress(page);
+      const question = page.locator('.nq-study-question-title');
+      const feedback = page.locator('#studyFeedback');
+      await expect(feedback).toBeFocused();
+      const y = await question.evaluate((node, scale) => {
+        node.scrollIntoView({ block: 'start', behavior: 'instant' });
+        const top = scrollY;
+        if (scale) document.documentElement.style.fontSize = '32px';
+        return top;
+      }, change === 'aumento do texto');
+      if (change === 'barra do navegador') {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.evaluate(async () => {
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+        });
+        expect(await page.evaluate(() => scrollY)).toBe(y);
+      } else await settledScale(page);
+      await expect(question).toBeInViewport();
+      await expect(feedback).not.toBeInViewport();
+      await expect(feedback).toBeFocused();
+      expect(await progress(page)).toEqual(before);
+      expect(audit).toEqual({ errors: [], nonGET: [], sockets: 0 });
+    });
+  }
 
   test('um controle escolhido fora da correção conserva foco e leitura após reflow', async ({ page, baseURL }) => {
     const audit = await prepare(page, baseURL!);

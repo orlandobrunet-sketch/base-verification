@@ -1769,6 +1769,8 @@
       _studyFeedbackReflow = null;
       if (!watcher) return;
       watcher.observer.disconnect();
+      window.removeEventListener('resize', watcher.refresh);
+      window.removeEventListener('scroll', watcher.trackReading);
       if (watcher.frame) window.cancelAnimationFrame(watcher.frame);
     }
 
@@ -1778,11 +1780,24 @@
       const surface = feedback.closest('#studyModePage');
       if (!area || !surface || typeof ResizeObserver !== 'function') return;
       const binding = _studyProgressBinding;
+      const title = feedback.querySelector('.nq-study-feedback-title');
       const watcher = { observer: null, frame: 0 };
+      let width = window.innerWidth, height = window.innerHeight, reading = false;
+      let titleY = title && title.getBoundingClientRect().top + window.scrollY;
       const current = () => _studyFeedbackReflow === watcher && studyModeActive &&
         _studyProgressBinding === binding && _studyBindingCurrent(binding) &&
         surface.isConnected && feedback.isConnected && document.getElementById('studyFeedback') === feedback;
-      watcher.observer = new ResizeObserver(() => {
+      watcher.trackReading = () => {
+        // A scroll can share a frame with a font change or browser chrome
+        // resize. Check both layouts so reflow alone isn't treated as reading.
+        if (document.activeElement !== feedback || !title || width !== window.innerWidth) return;
+        const heading = title.getBoundingClientRect();
+        const previousTop = titleY - window.scrollY;
+        if (heading.top >= height && previousTop >= height ||
+            heading.bottom <= 0 && previousTop + heading.height <= 0) reading = true;
+        else if (heading.top >= 0 && heading.bottom <= window.innerHeight) reading = false;
+      };
+      watcher.refresh = () => {
         if (!current()) {
           if (_studyFeedbackReflow === watcher) _stopStudyFeedbackReflow();
           return;
@@ -1791,6 +1806,8 @@
         if (!feedback.contains(target) || watcher.frame) return;
         watcher.frame = window.requestAnimationFrame(() => {
           watcher.frame = 0;
+          width = window.innerWidth;
+          height = window.innerHeight;
           if (!current()) {
             if (_studyFeedbackReflow === watcher) _stopStudyFeedbackReflow();
             return;
@@ -1798,6 +1815,15 @@
           if (document.activeElement !== target || !target.isConnected ||
             target.closest('[hidden], [inert], .hidden') || !target.getClientRects().length) return;
           const bounds = target.getBoundingClientRect();
+          if (target === feedback && title) {
+            const heading = title.getBoundingClientRect();
+            titleY = heading.top + window.scrollY;
+            if (reading) return;
+            if (bounds.height > height && (heading.top < 0 || heading.bottom > height)) {
+              feedback.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+              return;
+            }
+          }
           const outside = bounds.bottom <= 0 || bounds.top >= window.innerHeight ||
             bounds.right <= 0 || bounds.left >= window.innerWidth ||
             (bounds.height <= window.innerHeight && (bounds.top < 0 || bounds.bottom > window.innerHeight)) ||
@@ -1806,9 +1832,12 @@
           // reading scrolls never run this observer or move focus back to the card.
           if (outside) target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         });
-      });
+      };
+      watcher.observer = new ResizeObserver(watcher.refresh);
       _studyFeedbackReflow = watcher;
       watcher.observer.observe(area);
+      window.addEventListener('resize', watcher.refresh);
+      window.addEventListener('scroll', watcher.trackReading, { passive: true });
     }
 
     function renderStudyQuestion() {

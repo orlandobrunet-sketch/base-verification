@@ -104,6 +104,63 @@ test('a vitrine troca sozinha, para ao focar e pode ser pausada', async ({ page 
   await expect(title).toHaveText('Julgamento Rápido');
 });
 
+test('a vitrine volta a alternar após escolher uma indicação ou retomar sem tirar o ponteiro', async ({page, hasTouch}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await enter(page);
+  const showcase = page.locator('#atriumShowcase');
+  const title = showcase.locator('[data-showcase-slide]:visible h3');
+  const exam = showcase.getByRole('button', { name: 'Prova Simulada', exact: true });
+  if (hasTouch) await exam.tap();
+  else await exam.click();
+  await expect(title).toHaveText('Prova Simulada');
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Ponto Fraco');
+  await showcase.getByRole('button', { name: 'Pausar a apresentação dos modos' }).click();
+  await page.clock.fastForward(15000);
+  await expect(title).toHaveText('Ponto Fraco');
+  await showcase.getByRole('button', { name: 'Retomar a apresentação dos modos' }).click();
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Modo de Estudo');
+  await title.hover();
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Câmara do Equilíbrio');
+  await showcase.locator('.nql-showcase__cta:visible').hover();
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Câmara do Equilíbrio');
+  await page.mouse.move(0, 0);
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Julgamento Rápido');
+});
+
+test('a vitrine congela em segundo plano e respeita mudanças de movimento reduzido', async ({page}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await enter(page);
+  await page.mouse.move(0, 0);
+  const showcase = page.locator('#atriumShowcase');
+  const title = showcase.locator('[data-showcase-slide]:visible h3');
+  const visibility = (hidden: boolean) => page.evaluate(value => {
+    if (value) Object.defineProperty(document, 'hidden', { configurable: true, value });
+    else Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await visibility(true);
+  await page.clock.fastForward(15000);
+  await expect(title).toHaveText('Câmara do Equilíbrio');
+  await visibility(false);
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Julgamento Rápido');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(showcase.locator('[data-showcase-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Julgamento Rápido');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(showcase.locator('[data-showcase-toggle]')).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.fastForward(7100);
+  await expect(title).toHaveText('Prova Simulada');
+});
+
 test('o botão da vitrine abre o modo anunciado', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page);

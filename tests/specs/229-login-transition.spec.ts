@@ -47,7 +47,12 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
         },
         resetPasswordForEmail: async (email: string, options: any) => {
           win.__reset = { email, options };
-          return { error: null };
+          return { error: win.__resetError || null };
+        },
+        updateUser: async () => {
+          win.__passwordRequests = (win.__passwordRequests || 0) + 1;
+          if (win.__holdPassword) await new Promise(resolve => { win.__finishPassword = resolve; });
+          return { error: win.__passwordError || null };
         },
       },
       from() {
@@ -190,6 +195,70 @@ test('cadastro antigo não reabre uma sessão depois de sair em outra aba', asyn
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
 });
 
+test('recuperação e reenvio explicam uma verificação de segurança recusada', async ({page}) => {
+  await registration(page);
+  await page.locator('#authRegBtn').click();
+  await page.evaluate(() => {
+    (window as any).__resendError = { code: 'captcha_failed' };
+    (window as any).__resetError = { message: 'captcha protection: verification process failed' };
+  });
+  await page.locator('#authResendBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('verificação de segurança');
+  await page.locator('#tabEntrar').click();
+  await page.locator('[data-action="showForgotPassword"]').click();
+  await page.locator('#authForgotEmail').fill(session.user.email);
+  await page.locator('#authForgotBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('verificação de segurança');
+  await expect(page.locator('#authForgotBtn')).toBeEnabled();
+});
+
+async function passwordDialog(page: Page) {
+  await controlledAuth(page);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await waitAuth(page);
+  await page.evaluate(() => (window as any).__authFixture.settle(null));
+  await page.evaluate(value => (window as any).__authFixture.emit('PASSWORD_RECOVERY', value), session);
+  await page.locator('#newPassword').fill('fixture-password');
+  await page.locator('#newPasswordConfirm').fill('fixture-password');
+  return page.locator('#updatePasswordSaveBtn');
+}
+
+test('nova senha permite corrigir uma falha e bloqueia reenvios após salvar', async ({page}) => {
+  const save = await passwordDialog(page);
+  await page.evaluate(() => { (window as any).__passwordError = { message: 'expired' }; });
+  await save.click();
+  await expect(page.locator('#updatePwMsg')).toHaveRole('alert');
+  await expect(save).toBeEnabled();
+  await page.evaluate(() => { (window as any).__passwordError = null; });
+  await page.locator('#newPasswordConfirm').press('Enter');
+  await expect(page.locator('#updatePwMsg')).toContainText('sucesso');
+  expect(await save.isDisabled()).toBe(true);
+  await page.evaluate(() => (window as any).saveNewPassword());
+  expect(await page.evaluate(() => (window as any).__passwordRequests)).toBe(2);
+  await expect(page.locator('#newPassword')).toHaveValue('');
+  await expect(page.locator('#newPasswordConfirm')).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as any).showUpdatePasswordModal());
+  await expect(save).toBeEnabled();
+  await expect(page.locator('#updatePwMsg')).toBeHidden();
+});
+
+test('nova senha ignora resposta da janela fechada e limpa os campos ao sair', async ({page}) => {
+  const save = await passwordDialog(page);
+  await page.evaluate(() => { (window as any).__holdPassword = true; });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#newPassword')).toHaveValue('');
+  await expect(page.locator('#newPasswordConfirm')).toHaveValue('');
+  await page.evaluate(() => (window as any).showUpdatePasswordModal());
+  await expect(save).toBeDisabled();
+  await page.evaluate(() => (window as any).__finishPassword());
+  await expect(save).toBeEnabled();
+  await expect(page.locator('#updatePwMsg')).toBeHidden();
+  await expect(page.locator('#newPassword')).toBeVisible();
+});
+
 test('link expirado permite pedir outra senha e preserva o destino do Portal', async ({page}) => {
   await controlledAuth(page);
   await page.goto('/jogar/?ref=app#error=access_denied&error_code=otp_expired&error_description=raw-error', {waitUntil:'domcontentloaded'});
@@ -281,6 +350,41 @@ test('login por email revela o Átrio junto com o fechamento do formulário', as
   await expect(page.locator('#landingScreen')).toBeHidden();
   await expect(page.locator('#atriumMain')).toBeFocused();
 });
+
+for (const cancel of [true, false]) {
+  test(cancel ? 'fechar o cadastro pago permite entrar depois sem checkout' :
+    'trocar o cadastro pago por login mantém uma única escolha', async ({ page, isMobile }) => {
+    await controlledAuth(page);
+    await page.goto('/jogar/', { waitUntil: 'load' });
+    await page.evaluate(value => {
+      const win = window as any;
+      win.__authFixture.settle(null);
+      win.__loginSession = value;
+      win.__checkoutVisits = [];
+      win._initPayment = (plan: string) => win.__checkoutVisits.push(plan);
+    }, session);
+    await page.evaluate(() => (window as any).showPricingModal());
+    await page.locator('#pricingModal [data-arg="monthly"]').click();
+    await expect(page.locator('#authDisplayName')).toBeVisible();
+    if (cancel) {
+      if (isMobile) await page.locator('#authModal .auth-close-btn').tap();
+      else {
+        await page.locator('#authDisplayName').focus();
+        await page.keyboard.press('Escape');
+      }
+      await expect(page.locator('#authModal')).toBeHidden();
+      await page.locator('.nql-portal [data-action="landingLoginEmail"]').click();
+    } else await page.locator('#tabEntrar').click();
+    await page.locator('#authEmail').fill(session.user.email);
+    await page.locator('#authPassword').fill('fixture-password');
+    await page.clock.install();
+    await page.locator('#authLoginBtn').click();
+    await expect(page.locator('#welcomeScreen')).toBeVisible();
+    await expect(page.locator('#authModal')).toBeHidden();
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => (window as any).__checkoutVisits)).toEqual(cancel ? [] : ['monthly']);
+  });
+}
 
 test('callback antes do módulo de pagamentos não interrompe a entrada', async ({ page }) => {
   const errors: string[] = [];

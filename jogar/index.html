@@ -146,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.89',
+          release: 'nefroquest@17.95',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -210,7 +210,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=17.88">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.87">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
   <link rel="stylesheet" href="styles/lumen/game.css?v=17.87">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.85">
@@ -969,10 +969,15 @@
             </div>
           </div>
 
-          <div id="legacyTabRecovery" class="nq-pilot-saved" hidden>
+          <div id="legacyTabRecovery" class="nql-archive-link" hidden>
             <p id="legacyTabRecoveryMessage" role="status"></p>
             <button type="button" id="legacyTabRecoveryRetry" class="nq-pilot-button" hidden>Recuperar jornada protegida</button>
-            <button type="button" id="legacyTabRecoveryArchives" class="nq-pilot-button" hidden>Jornadas arquivadas</button>
+            <button type="button" id="legacyTabRecoveryArchives" aria-haspopup="dialog" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>
+              Jornadas arquivadas
+              <span data-archive-count aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
           </div>
 
           <section id="characterPilotSaved" class="nq-pilot-saved" hidden aria-labelledby="characterPilotSavedTitle">
@@ -2004,12 +2009,12 @@
   <script defer src="data/rapid-quiz.js"></script>
   <script defer src="data/competencies.js?release=17.28"></script>
 
-  <script defer src="js/owner-authority.js?v=17.60"></script>
+  <script defer src="js/owner-authority.js?v=17.90"></script>
   <script defer src="js/normal-authority.js?v=17.39"></script>
-  <script defer src="js/cloud-authority.js?v=17.37"></script>
+  <script defer src="js/cloud-authority.js?v=17.90"></script>
   <script defer src="js/legacy-cloud-decision.js?v=17.37"></script>
   <script defer src="js/auxiliary-progress.js?v=17.37"></script>
-  <script defer src="js/authority-cloud-decision.js?v=17.37"></script>
+  <script defer src="js/authority-cloud-decision.js?v=17.94"></script>
   <script defer src="js/pilot.js?v=17.37"></script>
   <script defer src="js/character-benefits.js?v=16.07"></script>
   <script defer src="js/answer-presentation.js?v=16.09"></script>
@@ -2032,7 +2037,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.89"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.95"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -2040,14 +2045,14 @@
   <script defer src="js/utils.js?v=17.88"></script>
   <script defer src="js/audio.js?v=17.85"></script>
   <script defer src="js/leaderboard.js?v=17.87"></script>
-  <script defer src="js/study-mode.js?v=17.85"></script>
-  <script defer src="js/game.js?v=17.88"></script>
+  <script defer src="js/study-mode.js?v=17.92"></script>
+  <script defer src="js/game.js?v=17.94"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.83"></script>
-  <script defer src="js/auth.js?v=17.88"></script>
+  <script defer src="js/auth.js?v=17.95"></script>
   <script defer src="js/portal.js?v=17.85"></script>
-  <script defer src="js/atrium.js?v=17.70"></script>
-  <script defer src="js/paywall.js?v=17.81"></script>
+  <script defer src="js/atrium.js?v=17.94"></script>
+  <script defer src="js/paywall.js?v=17.95"></script>
   <script defer src="js/account.js?v=17.84"></script>
   <script defer src="js/boss.js?v=17.85"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>

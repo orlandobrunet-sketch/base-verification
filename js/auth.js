@@ -66,6 +66,7 @@
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged) window._closeAccountOnOwnerChange?.();
+      if (ownerChanged) window._retireStalePaymentPreparation?.();
       if (ownerChanged) window._resetCloudSync?.();
       window._refreshChamberAccess?.(previous, user);
     }
@@ -120,23 +121,10 @@
     // Capture the callback before the SDK removes it. Never echo a URL error message.
     let _expiredAuthLink = [location.search, location.hash].some(part =>
       new URLSearchParams(part.slice(1)).get('error_code') === 'otp_expired');
-    let _paymentResumeWaitingForReady = false;
 
     function _finishAuthStartup() {
       clearTimeout(window.__nqAuthStartupTimer);
       document.documentElement.classList.remove('nq-auth-pending');
-    }
-    function _resumePaymentAfterLogin() {
-      if (typeof window._resumePendingPayment === 'function') {
-        window._resumePendingPayment();
-        return;
-      }
-      if (_paymentResumeWaitingForReady) return;
-      _paymentResumeWaitingForReady = true;
-      document.addEventListener('DOMContentLoaded', () => {
-        _paymentResumeWaitingForReady = false;
-        if (authUser && typeof window._resumePendingPayment === 'function') window._resumePendingPayment();
-      }, { once: true });
     }
 
     (function initSupaAuth() {
@@ -204,8 +192,6 @@
         _finishAuthStartup();
         // The winning auth event owns startup routing when getSession is stale.
         _consumeLoginIntent();
-        // O módulo de pagamentos pode ainda estar na fila de scripts defer.
-        if (authUser) _resumePaymentAfterLogin();
       };
       _supaClient.auth.onAuthStateChange(_authSessionHandler);
 
@@ -346,7 +332,7 @@
           refreshWelcomeSave();
           if (musicEnabled && !welcomeMusicStarted) startWelcomeMusic();
         }
-        if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) closeAuthModal();
+        if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) _hideAuthModal();
         _maybePromptNickname();
       } else if (_guestMode) {
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.add('visible'));
@@ -369,6 +355,12 @@
       document.getElementById('authModal').classList.add('show');
     }
     function closeAuthModal() {
+      // Fechar o portal abandona a escolha ou a verificação. No sucesso, só ocultamos o formulário.
+      window._clearPendingPlan?.();
+      window._cancelWaitingPaymentReturn?.();
+      _hideAuthModal();
+    }
+    function _hideAuthModal() {
       _resetAuthFeedback();
       const modal = document.getElementById('authModal');
       modal.classList.remove('show');
@@ -495,6 +487,12 @@
     }
     _scheduleTurnstileTimeout();
 
+    function _emailDeliveryError(error, fallback) {
+      if (error?.code === 'captcha_failed' || /captcha/i.test(error?.message || '')) {
+        return 'Conclua a verificação de segurança e tente enviar o e-mail novamente.';
+      }
+      return fallback;
+    }
     async function authForgotPassword() {
       if (!_ensureSupaClient('email')) return;
       const btn = document.getElementById('authForgotBtn');
@@ -520,7 +518,7 @@
           ...(captchaToken ? { captchaToken } : {})
         });
         if (revision !== _authFormRevision) return;
-        if (error) { _setAuthMsg('Não foi possível enviar o link agora. Tente novamente em instantes.', 'error'); }
+        if (error) { _setAuthMsg(_emailDeliveryError(error, 'Não foi possível enviar o link agora. Tente novamente em instantes.'), 'error'); }
         else { _setAuthMsg('Se existir uma conta para este email, o link chegará em instantes.', 'success'); }
       } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
@@ -559,7 +557,7 @@
         await _authSessionHandler('SIGNED_IN', session);
       }
       if (revision !== _authFormRevision) return;
-      if (authUser && (!session || authUser.id === session.user?.id)) closeAuthModal();
+      if (authUser && (!session || authUser.id === session.user?.id)) _hideAuthModal();
       else _setAuthMsg('Não foi possível confirmar o acesso. Tente entrar novamente.', 'error');
     }
     function _ensureSupaClient(entry) {
@@ -645,6 +643,7 @@
       }
       btn.disabled = true; btn.textContent = 'Entrando...';
       const captchaToken = _cfCaptchaToken();
+      const checkout = window._pendingPlanForLogin?.();
       try {
         _markExplicitLoginIntent(true);
         const { data, error } = await _supaClient.auth.signInWithPassword({
@@ -665,6 +664,7 @@
           _markAuthInvalid(['authEmail', 'authPassword']);
         } else {
           await _finishEmailSession(data?.session, generation, revision);
+          window._resumePendingPayment?.(checkout, data?.session?.user?.id);
           if (!authUser) _markExplicitLoginIntent(false);
         }
       } catch { _markExplicitLoginIntent(false); if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
@@ -708,6 +708,7 @@
       }
       btn.disabled = true; btn.textContent = 'Criando conta...';
       const captchaToken = _cfCaptchaToken();
+      const checkout = window._pendingPlanForLogin?.();
       try {
         const { data, error } = await _supaClient.auth.signUp({
           email, password,
@@ -717,9 +718,11 @@
             ...(captchaToken ? { captchaToken } : {})
           }
         });
-        if (revision !== _authFormRevision) return;
         if (!error && data?.session?.user?.id) {
           await _finishEmailSession(data.session, generation, revision);
+          window._resumePendingPayment?.(checkout, data.session.user.id);
+        } else if (revision !== _authFormRevision) {
+          return;
         } else if (error) {
           const message = /already registered|already been registered/i.test(error.message || '')
             ? 'Este email já possui cadastro. Entre ou redefina sua senha.'
@@ -748,7 +751,8 @@
           options: { emailRedirectTo: AUTH_REDIRECT_URL, ...(captchaToken ? { captchaToken } : {}) }
         });
         if (_pendingConfirmation !== pending) return;
-        _setAuthMsg(error ? 'Não foi possível reenviar agora. Tente novamente em instantes.' : 'Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', error ? 'error' : 'success');
+        if (error) _setAuthMsg(_emailDeliveryError(error, 'Não foi possível reenviar agora. Tente novamente em instantes.'), 'error');
+        else _setAuthMsg('Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', 'success');
       } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }
@@ -854,6 +858,13 @@
 
     // ===== REDEFINIÇÃO DE SENHA =====
     let _updatePasswordReturnFocus = null;
+    let _passwordDialogRevision = 0;
+    let _passwordCloseTimer = null;
+
+    function _clearPasswordFields() {
+      document.getElementById('newPassword').value = '';
+      document.getElementById('newPasswordConfirm').value = '';
+    }
 
     function _setPasswordBackgroundInert(value) {
       ['landingScreen', 'welcomeScreen', 'mainApp'].forEach(id => {
@@ -865,6 +876,19 @@
     function closeUpdatePasswordModal() {
       const modal = document.getElementById('updatePasswordModal');
       if (!modal) return;
+      ++_passwordDialogRevision;
+      clearTimeout(_passwordCloseTimer);
+      _passwordCloseTimer = null;
+      _clearPasswordFields();
+      const msg = document.getElementById('updatePwMsg');
+      msg.textContent = '';
+      msg.style.display = 'none';
+      const save = document.getElementById('updatePasswordSaveBtn');
+      // Uma requisição ainda em curso continua bloqueando o envio se o diálogo reabrir.
+      if (save.getAttribute('aria-busy') !== 'true') {
+        save.disabled = false;
+        save.textContent = 'Salvar nova senha';
+      }
       modal.style.display = 'none';
       modal.setAttribute('aria-hidden', 'true');
       modal.inert = true;
@@ -878,6 +902,7 @@
 
     function showUpdatePasswordModal() {
       let modal = document.getElementById('updatePasswordModal');
+      if (modal?.getAttribute('aria-hidden') === 'false') return;
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'updatePasswordModal';
@@ -947,6 +972,8 @@
     }
 
     async function saveNewPassword() {
+      if (document.getElementById('updatePasswordModal')?.getAttribute('aria-hidden') !== 'false') return;
+      const revision = _passwordDialogRevision;
       const pwd = document.getElementById('newPassword').value;
       const confirm = document.getElementById('newPasswordConfirm').value;
       const msg = document.getElementById('updatePwMsg');
@@ -965,18 +992,28 @@
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       btn.textContent = 'Salvando...';
+      // O botão desativado perde o foco. Mantenha Escape e Tab dentro do diálogo.
+      msg.style.display = 'block';
+      msg.className = 'nql-password-reset__message';
+      msg.setAttribute('role', 'status');
+      msg.textContent = 'Salvando sua senha…';
+      msg.focus({ preventScroll: true });
       try {
         const { error } = await _supaClient.auth.updateUser({ password: pwd });
+        if (revision !== _passwordDialogRevision) return;
         if (error) { showMsg('Não foi possível atualizar a senha. Solicite um novo link e tente novamente.', false); }
         else {
+          _clearPasswordFields();
           showMsg('Senha atualizada com sucesso!', true);
-          setTimeout(closeUpdatePasswordModal, 1500);
+          _passwordCloseTimer = setTimeout(closeUpdatePasswordModal, 1500);
         }
-      } catch { showMsg('Erro de conexão. Tente novamente.', false); }
+      } catch {
+        if (revision === _passwordDialogRevision) showMsg('Erro de conexão. Tente novamente.', false);
+      }
       finally {
-        btn.disabled = false;
+        btn.disabled = _passwordCloseTimer !== null;
         btn.setAttribute('aria-busy', 'false');
-        btn.textContent = 'Salvar nova senha';
+        btn.textContent = btn.disabled ? 'Senha atualizada' : 'Salvar nova senha';
       }
     }
 

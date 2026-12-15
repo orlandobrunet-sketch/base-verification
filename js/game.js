@@ -1849,6 +1849,9 @@
       panel.hidden = !paused && !hasArchive;
       retry.hidden = !paused;
       archives.hidden = !hasArchive;
+      const count = archives.querySelector('[data-archive-count]');
+      if (count) count.textContent = String((source?.legacySourceArchives?.length || 0) +
+        (owner ? source?.authoritySelections?.length || 0 : 0));
       message.hidden = !paused && !hasOldCopy;
       message.textContent = paused
         ? 'A Jornada foi pausada após uma gravação em outra aba. Feche a aba antiga e recupere a Jornada.'
@@ -2209,8 +2212,20 @@
         }
         if (checkpoint && remote.version<checkpoint.version) throw Error('Leitura de progresso desatualizada');
         const confirmedMigratedUpload = _matchesMigratedFirstUpload(authority, remote, checkpoint);
+        // An untouched Atrium may have missed a question render followed by
+        // its answer. Only the bound read can supply a trusted revision pair.
+        const catchUp = !preferLocal && checkpoint?.authorityBase && remote.version === checkpoint.version + 2 &&
+          typeof remote.progress.ownerAuthority?.base === 'string' && remote.progress.ownerAuthority.transitionPath === undefined &&
+          !confirmedMigratedUpload && !remote.progress.save &&
+          window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true && !window.NQNormalProgress.inTransaction &&
+          !_cloudConflict && !_authorityCloudDeferred.has(binding.owner) && !_continueGamePending &&
+          !_normalJourneyStaging && !_pilotAnswerTransaction && !_loadingNextQuestion && !_forja &&
+          document.getElementById('welcomeScreen')?.classList.contains('hidden') === false &&
+          document.getElementById('mainApp')?.classList.contains('hidden')
+          ? {checkpoint, version:remote.version, validatePresentation:_validCloudPresentation,
+             digest:window.NQQuestionRevisions?.digest} : null;
         if (authority.load().source.cloudSyncHold?.reason==='restored-archive' ||
-            !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload})) {
+            !_mergeCloudProgress(remote.progress, {remoteVersion:remote.version, confirmedMigratedUpload, catchUp})) {
           if (!preferLocal && !checkpoint && remote.progress.ownerAuthority) {
             const adopted = _adoptFreshCloudProgress(binding, remote, authority);
             if (adopted !== false) return adopted === true;
@@ -2287,6 +2302,13 @@
       _refreshWelcomeStats();
       return true;
     }
+    function _validCloudPresentation(save, previous) {
+      if (save.schemaVersion === 7) return !save.classBenefits && !!_readQuestionSaveExtras(save);
+      return !!save.classBenefits && window.NQCharacterBenefits?.valid(save.classBenefits, {
+        character:save.character, owner:save.saveOwner, difficulty:save.difficulty, journeyId:save.journeyId,
+        ...(previous ? {previous:previous.classBenefits} : {})
+      });
+    }
     function _matchesMigratedFirstUpload(authority, remote, checkpoint) {
       // A successful read at the expected revision can confirm a lost response.
       if ((checkpoint?.version ?? 0) >= remote.version ||
@@ -2319,27 +2341,94 @@
       _closeArchivedAuthorityBranches(false);
       const dialog=document.createElement('div');dialog.id='authorityArchiveDialog';dialog.className='nq-overlay';dialog.dataset.nqUi='lumen';
       dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','authorityArchiveTitle');
-      dialog.innerHTML='<div class="modal-content cloud-conflict-card"><h2 id="authorityArchiveTitle">Jornadas arquivadas</h2><p>Os arquivos ficam neste aparelho.</p><div data-archive-list></div><div data-archive-preview></div><div data-archive-older-tab></div><p role="status"></p><button type="button" class="btn sec" data-archive-close>Fechar</button></div>';
+      dialog.setAttribute('aria-describedby','authorityArchiveHint');
+      dialog.innerHTML=`<div class="archive-panel">
+        <header>
+          <span class="archive-origin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>Neste aparelho</span>
+          <h2 id="authorityArchiveTitle">Jornadas arquivadas</h2>
+          <button type="button" aria-label="Fechar" data-archive-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </header>
+        <div class="archive-body">
+          <p id="authorityArchiveHint"></p>
+          <div data-archive-list></div>
+          <div id="authorityArchivePreview" data-archive-preview></div>
+          <p role="status"></p>
+          <div data-archive-older-tab></div>
+        </div>
+      </div>`;
       const close=()=>{if(document.getElementById('authorityArchiveDialog')===dialog)_closeArchivedAuthorityBranches();};
       dialog.querySelector('[data-archive-close]').onclick=close;
       const current=()=>usable() && dialog.isConnected;
       const status=dialog.querySelector('[role="status"]'),list=dialog.querySelector('[data-archive-list]');
-      const summary=branch=>branch.save ? `${branch.save.character || 'Personagem'} · ${branch.save.correctTotal || 0} acertos · ${branch.receipts.filter(r=>r.phase!=='consumed').length} baús pendentes` : 'Sem jornada em andamento';
+      const details = branch => {
+        const correct = branch.save?.correctTotal || 0;
+        const pending = branch.receipts.filter(r => r.phase !== 'consumed').length;
+        const level = branch.save?.level;
+        return [level ? 'Nível ' + level : '', branch.save ? `${correct} ${correct === 1 ? 'acerto' : 'acertos'}` : '',
+          pending ? `${pending} ${pending === 1 ? 'baú pendente' : 'baús pendentes'}` : 'Sem baús pendentes'].filter(Boolean).join(' · ');
+      };
       const entries=_cloudBindingCurrent(binding) && window.NQAuthorityCloudDecision ? (normal.authority.load().source.authoritySelections || []) : [];
       const olderTabs = normal.legacySourceArchives?.() || [];
+      dialog.querySelector('#authorityArchiveHint').textContent = entries.length
+        ? 'Abra um arquivo para conferir os detalhes antes de restaurar.'
+        : 'As cópias ficam salvas apenas neste aparelho.';
       if (!entries.length && !olderTabs.length) list.textContent = 'Nenhuma jornada arquivada neste aparelho.';
+      const preview = dialog.querySelector('[data-archive-preview]');
+      let selected = null;
       entries.forEach((entry,index)=>{
-        const button=document.createElement('button');button.type='button';button.className='btn sec';
-        button.textContent=`Arquivo ${index+1}: ${summary(entry.local)}`;
+        const save = entry.local.save;
+        const hero = typeof characters !== 'undefined' && Object.hasOwn(characters, save?.character) ? characters[save.character] : null;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'archive-entry';
+        button.setAttribute('aria-expanded','false');
+        button.setAttribute('aria-controls','authorityArchivePreview');
+        button.innerHTML = `<span class="archive-portrait" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 4h7l1 2 1-2h7v15h-6l-2 2-2-2H4zM12 6v14"/></svg></span>
+          <span class="archive-entry-copy"><small></small><strong></strong><span></span></span>
+          <svg class="archive-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+        const label = 'Arquivo ' + String(index + 1).padStart(2,'0');
+        const name = hero?.name || (save ? 'Jornada salva' : 'Sem jornada em andamento');
+        button.querySelector('small').textContent = label;
+        button.querySelector('strong').textContent = name;
+        button.querySelector('.archive-entry-copy span').textContent = details(entry.local);
+        if (hero) {
+          const portrait = document.createElement('img');
+          const level = Math.min(10, Math.max(1, Math.trunc(Number(save.level)) || 1));
+          portrait.alt = '';
+          portrait.loading = 'lazy';
+          portrait.onerror = () => portrait.remove();
+          portrait.src = `assets/classes-cinema/${hero.folder}/nivel_${String(level).padStart(2,'0')}.webp?v=15.85`;
+          button.querySelector('.archive-portrait').appendChild(portrait);
+        }
         button.onclick=()=>{
           if(!current() || !_cloudBindingCurrent(binding)){close();return;}
+          status.textContent = '';
+          preview.replaceChildren();
+          const collapse = selected === button;
+          selected?.setAttribute('aria-expanded','false');
+          selected = null;
+          if (collapse) { button.focus({preventScroll:true}); return; }
           try {
             const token=window.NQAuthorityCloudDecision.prepareRestore(normal.authority,index,{currentProgress:_buildCloudProgress({forLocalArchive:true})});
-            const preview=dialog.querySelector('[data-archive-preview]');preview.replaceChildren();
-            const description=document.createElement('p');description.textContent=summary(token.local)+'. '+token.warning;preview.appendChild(description);
-            const confirm=document.createElement('button');confirm.type='button';confirm.className='btn';confirm.textContent='Confirmar restauração deste arquivo';preview.appendChild(confirm);
+            selected = button;
+            button.setAttribute('aria-expanded','true');
+            const description = document.createElement('div');
+            description.id = 'archiveRestoreSummary';
+            description.tabIndex = -1;
+            const heading = document.createElement('strong');
+            heading.textContent = 'Restaurar o ' + label.toLowerCase() + '?';
+            const warning = document.createElement('p');
+            warning.textContent = token.warning;
+            description.appendChild(heading);
+            description.appendChild(warning);
+            preview.appendChild(description);
+            const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Confirmar restauração deste arquivo';preview.appendChild(confirm);
+            confirm.setAttribute('aria-describedby','archiveRestoreSummary');
+            description.focus?.({preventScroll:true});
+            preview.scrollIntoView?.({block:'nearest'});
             confirm.onclick=()=>{
-              if(confirm.disabled)return;
+              if(confirm.disabled || selected !== button || !confirm.isConnected)return;
               if(!current() || !_cloudBindingCurrent(binding)){close();return;}
               confirm.disabled=true;
               try {
@@ -2368,7 +2457,7 @@
         olderTabs.forEach((copy, index) => {
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = 'btn sec';
+          button.className = 'archive-download';
           button.textContent = `Baixar cópia da aba antiga ${index + 1}`;
           button.onclick = () => {
             if (!current()) { close(); return; }
@@ -2426,31 +2515,69 @@
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
       dialog.setAttribute('aria-labelledby', 'cloudConflictTitle');
+      dialog.setAttribute('aria-describedby', 'cloudConflictHint');
       dialog.innerHTML = `<div class="modal-content cloud-conflict-card">
-        <h2 id="cloudConflictTitle">Sincronização da jornada</h2>
-        <p>A jornada avançou em dois aparelhos. Escolha qual deseja continuar.</p>
-        <div class="cloud-conflict-summary" data-cloud-summary="local"></div>
-        <div class="cloud-conflict-summary" data-cloud-summary="remote"></div>
-        <p role="status"></p>
-        <div class="modal-actions">
-          <button type="button" class="btn sec" data-cloud-choice="remote">Usar jornada da nuvem</button>
-          <button type="button" class="btn" data-cloud-choice="local">Usar jornada deste aparelho</button>
-        </div></div>`;
-      const summary = save => save?.character
-        ? `${characters[save.character]?.name || 'Jornada salva'} · nível ${save.level} · ${save.correctTotal || 0} acertos · ${save.xp || 0} XP`
-        : 'Sem jornada em andamento';
-      dialog.querySelector('[data-cloud-summary="local"]').textContent = 'Neste aparelho. ' + summary(conflict.authorityToken ? conflict.authorityToken.local.save : conflict.legacyToken?.local.save || _buildCloudProgress().save);
-      dialog.querySelector('[data-cloud-summary="remote"]').textContent = 'Na nuvem. ' + summary(conflict.authorityToken ? conflict.authorityToken.remote.save : conflict.remote.progress.save);
+        <h2 id="cloudConflictTitle" tabindex="-1">Sincronização da jornada</h2>
+        <p id="cloudConflictHint">Há duas versões da jornada. Escolha qual deseja continuar.</p>
+        <div class="cloud-copies">
+          <div class="cloud-copy">
+            <div class="cloud-copy-origin">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M8 17v4m-4 0h7"/><rect x="14" y="9" width="8" height="13" rx="1.5"/><path d="M17.5 19h1"/></svg>
+              Neste aparelho
+            </div>
+            <div id="cloudLocalSave" data-cloud-summary="local"></div>
+            <button type="button" class="btn" data-cloud-choice="local" aria-describedby="cloudLocalSave">Usar jornada deste aparelho</button>
+          </div>
+          <div class="cloud-copy">
+            <div class="cloud-copy-origin">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1.5A4.2 4.2 0 0 1 18 19Z"/></svg>
+              Na nuvem
+            </div>
+            <div id="cloudRemoteSave" data-cloud-summary="remote"></div>
+            <button type="button" class="btn sec" data-cloud-choice="remote" aria-describedby="cloudRemoteSave">Usar jornada da nuvem</button>
+          </div>
+        </div>
+        <p role="status"></p></div>`;
+      function showCopy(origin, save) {
+        const summary = dialog.querySelector(`[data-cloud-summary="${origin}"]`);
+        if (!save?.character) {
+          summary.textContent = 'Sem jornada em andamento';
+          return;
+        }
+        const name = document.createElement('strong');
+        name.textContent = characters[save.character]?.name || 'Jornada salva';
+        const details = document.createElement('span');
+        const correct = save.correctTotal || 0;
+        details.textContent = `Nível ${save.level} · ${correct} ${correct === 1 ? 'acerto' : 'acertos'} · ${save.xp || 0} XP`;
+        summary.append(name, ' ', details);
+        const stats = [];
+        if (Number.isSafeInteger(save.lives)) stats.push(`${save.lives} ${save.lives === 1 ? 'vida' : 'vidas'}`);
+        if (Number.isSafeInteger(save.gold)) stats.push(`${save.gold} de ouro`);
+        if (stats.length) {
+          const resources = document.createElement('small');
+          resources.textContent = stats.join(' · ');
+          summary.append(' ', resources);
+        }
+      }
+      showCopy('local', conflict.authorityToken ? conflict.authorityToken.local.save : conflict.legacyToken?.local.save || _buildCloudProgress().save);
+      showCopy('remote', conflict.authorityToken ? conflict.authorityToken.remote.save : conflict.remote.progress.save);
       if (conflict.authorityToken) {
         dialog.querySelector('p').textContent=conflict.authorityToken.warning;
-        dialog.querySelector('[data-cloud-choice="local"]').textContent='Continuar neste aparelho sem sincronizar';
+        dialog.querySelector('[data-cloud-choice="local"]').textContent='Continuar sem sincronizar';
       }
       if (conflict.legacyToken) dialog.querySelector('p').textContent=conflict.legacyToken.warning+' '+conflict.legacyToken.remote.knowledgePolicy;
       for (const button of dialog.querySelectorAll('[data-cloud-choice]')) {
         button.onclick = () => _resolveCloudProgressConflict(conflict, button.dataset.cloudChoice === 'local', dialog);
       }
       document.body.appendChild(dialog);
-      _cloudConflictFocus = manageDialogFocus(dialog, _closeCloudProgressConflict);
+      const heading = dialog.querySelector('h2');
+      heading.addEventListener('keydown', event => {
+        if (event.key === 'Tab' && event.shiftKey) {
+          event.preventDefault();
+          dialog.querySelector('[data-cloud-choice="remote"]').focus();
+        }
+      });
+      _cloudConflictFocus = manageDialogFocus(dialog, _closeCloudProgressConflict, undefined, heading);
     }
     async function _resolveCloudProgressConflict(conflict, preferLocal, dialog) {
       if (_legacyCloudResolutionPending) return;
@@ -2800,7 +2927,7 @@
     window._mergeDetailedStats = _mergeDetailedStats;
 
     function _mergeCloudProgress(cloud, { keepSave = false, replaceSave = false, remoteVersion = null,
-      confirmedMigratedUpload = false } = {}) {
+      confirmedMigratedUpload = false, catchUp = null } = {}) {
       if (isCharacterPilot()) return false;
       if (!cloud || typeof cloud !== 'object' || _saveCleanupBlocked) return false;
       if (window.NQNormalProgress && !window.NQNormalProgress.writable) return false;
@@ -2826,7 +2953,9 @@
             // Keep the newer local journey so the normal versioned write can send it.
             cloud={...cloud};delete cloud.ownerAuthority;delete cloud.save;delete cloud.unlockedArticles;delete cloud.knowledge;
           } else {
-            cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true}).remaining;
+            cloud=window.NQCloudAuthority.merge(window.NQNormalProgress,cloud,{
+              serverGuardVerified:window.NQ_OWNER_CLOUD_GUARD_VERIFIED === true, catchUp
+            }).remaining;
             if (window.NQNormalProgress.authority.fingerprint() !== before) {
               _stopLocalJourney();_reloadJourneyCollections();refreshWelcomeSave();
             }

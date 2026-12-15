@@ -13,7 +13,7 @@
  function prepare(authority,remote,{localProgress=null}={}){
   const local=authority.exportCloud().state,state=remoteState(remote,local.owner);
   const token=Object.freeze({local:copy(local),remote:copy(state),version:remote.version,
-   warning:'Os progressos não serão somados. Continuar neste aparelho mantém a nuvem sem alterações. Ao usar a nuvem, a jornada local e seus baús ficam arquivados neste aparelho, sem reaplicar recompensas.'});
+   warning:'Escolha uma jornada. Os progressos não se somam. Se continuar aqui, a nuvem fica intacta. Se usar a nuvem, a jornada deste aparelho e seus baús ficam arquivados aqui, sem repetir recompensas.'});
   decisions.set(token,{localFingerprint:authority.fingerprint(),auxiliaryFingerprint:authority.auxiliaryFingerprint(),remote:copy(remote),remoteFingerprint:fp(state),localProgress:copy(localProgress)});
   return token;
  }
@@ -36,7 +36,7 @@
   const state=authority.load(),entry=state.source.authoritySelections?.[index];
   if(!Number.isSafeInteger(index)||index<0||!entry?.local||(!entry.localAuxiliaryRaw&&!entry.progress?.localProgress)||!currentProgress)fail('ARCHIVE_UNAVAILABLE');
   const token=Object.freeze({index,local:copy(entry.local),
-   warning:'Restaurar troca a jornada ativa por este arquivo, incluindo acervo, estatísticas e baús. O ramo atual ficará arquivado. Recompensas não serão reaplicadas e a nuvem não será substituída.'});
+   warning:'A jornada atual ficará arquivada neste aparelho. Este arquivo assumirá o lugar dela, com acervo, estatísticas e baús. A nuvem ficará intacta e as recompensas não serão repetidas.'});
   restorations.set(token,{fingerprint:authority.fingerprint(),auxiliaryFingerprint:authority.auxiliaryFingerprint(),entry:fp(entry),currentProgress:copy(currentProgress)});
   return token;
  }

@@ -120,6 +120,26 @@ test('error persists, keeps the selected plan and retries once explicitly', asyn
   await clean(page, audit);
 });
 
+test('an unusable redirect keeps the previous receipt and offers an explicit retry', async ({ page }) => {
+  const audit = await fixture(page);
+  const previous = JSON.stringify({ owner: ownerA, preferenceId: 'previous-fixture', plan: 'monthly', startedAt: 10 });
+  await page.evaluate(value => sessionStorage.setItem('nq-payment-checkout', value), previous);
+  const original = page.url();
+  await begin(page, 'lifetime');
+  await finish(page, 0, 200, { checkout_url: 'https://[', preference_id: 'unusable-fixture' });
+  const retry = page.getByRole('button', { name: 'Tentar novamente', exact: true });
+  await expect(retry).toBeVisible();
+  await expect(page).toHaveURL(original);
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-checkout'))).toBe(previous);
+  expect(await page.evaluate(() => (window as any).checkoutFixture.requests.length)).toBe(1);
+  await retry.click();
+  await expect.poll(() => page.evaluate(() => (window as any).checkoutFixture.requests.map((r: any) => r.body.plan)))
+    .toEqual(['lifetime', 'lifetime']);
+  await page.keyboard.press('Escape');
+  await expect(pricing(page)).toBeVisible();
+  await clean(page, audit);
+});
+
 test('30-second limit releases a stalled session lookup without creating a checkout', async ({ page }) => {
   const audit = await fixture(page); await freezeClock(page);
   await page.evaluate(() => { (window as any).checkoutFixture.deferSession = true; (window as any).showPricingModal(); });
@@ -149,6 +169,34 @@ test('timeout aborts a request and its late success cannot remove the retry atte
   await page.clock.fastForward(100);
   await expect(preparation(page)).toBeVisible(); expect(page.url()).not.toContain('checkout-fixture');
   await page.keyboard.press('Escape'); await expect(pricing(page)).toBeVisible();
+  await clean(page, audit);
+});
+
+test('shared logout without an SDK event retires only the matching checkout and never reopens pricing', async ({ page, context }) => {
+  const audit = await fixture(page); await begin(page);
+  const other = await context.newPage();
+  await other.goto('/version.json');
+  const markLogout = (owner: string) => other.evaluate(id => localStorage.setItem('nefroquest-save-v7', JSON.stringify({
+    save: null, resetReason: 'logout', saveOwner: id,
+  })), owner);
+  const aborted = () => page.evaluate(() => (window as any).checkoutFixture.requests[0].aborted);
+  // A different account signing out must not interrupt this preparation.
+  await markLogout(ownerB);
+  // WebKit can read the old (empty) value before the other tab's write arrives.
+  await page.waitForFunction(id => JSON.parse(localStorage.getItem('nefroquest-save-v7') ?? 'null')?.saveOwner === id, ownerB);
+  await expect(preparation(page)).toBeVisible();
+  expect(await aborted()).toBe(false);
+  await markLogout(ownerA);
+  await expect.poll(() => page.evaluate(() => (window as any).authUser)).toBeNull();
+  await other.close();
+  await expect(preparation(page)).toHaveCount(0, { timeout: 1500 });
+  expect(await aborted()).toBe(true);
+  await expect(pricing(page)).toHaveCount(0);
+  await finish(page, 0, 200, { checkout_url: new URL('/404.html?checkout-fixture=logout', page.url()).href, preference_id: 'old-fixture' });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(page.url()).not.toContain('checkout-fixture');
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-checkout'))).toBeNull();
+  await expect(pricing(page)).toHaveCount(0);
   await clean(page, audit);
 });
 

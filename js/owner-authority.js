@@ -389,6 +389,13 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   return true;
  }
 
+ function migratedUploadProof(first,end) {
+  // Retry the same owner state until confirmed. The journal already owns both
+  // roots; persist only the end state when it differs from the first journey.
+  const sameEnd=stable(end)===stable(first.after);
+  return {format:'nq-owner-authority-v1',base:stable(first.before),state:clone(end),
+   transitionPath:clone(sameEnd?[first.before,end]:[first.before,first.after,end])};
+ }
  function freezeMigratedFirstUpload(version,outbound,digest) {
   const current=checkedCurrent(),source=current.value.source;
   const first=source.transitionJournal?.[0],pending=source.migratedFirstUpload;
@@ -396,19 +403,14 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
    typeof digest!=='function'||first?.migratedFirstUpload!==true||source.cloudSyncHold||
    outbound?.format!=='nq-owner-authority-v1'||outbound.base!==stable(first.before)||
    stable(outbound.state)!==stable(snapshot(current.value))) throw error('INVALID','Invalid migrated upload');
-
-  // Retry the same owner state until confirmed. The journal already owns both
-  // roots; persist only the end state when it differs from the first journey.
   const end=pending ? pending.end??first.after : outbound.state;
-  const sameEnd=stable(end)===stable(first.after);
-  const proof={format:outbound.format,base:outbound.base,state:clone(end),
-   transitionPath:clone(sameEnd?[first.before,end]:[first.before,first.after,end])};
+  const proof=migratedUploadProof(first,end);
   const hash=digest(proof);
   if(!/^sha256:[a-f0-9]{64}$/.test(hash)||hash!==(pending?.digest??digest(outbound)))
    throw error('INVALID','Migrated upload proof changed');
   if(pending?.version===version) return proof;
   const draft=clone(current.value);
-  draft.source.migratedFirstUpload={version,digest:hash,end:sameEnd?null:clone(end)};
+  draft.source.migratedFirstUpload={version,digest:hash,end:proof.transitionPath.length===2?null:clone(end)};
   replace(draft,current);
   return proof;
  }
@@ -506,17 +508,71 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   replace(draft,current);
   return resumeAuxiliaryProjection();
  }
- function importCloud(payload){
+ // Two consecutive guarded writes can arrive together. The row contains the
+ // full intermediate state in base. Never invent a parent or persist it first.
+ function validateIntermediate(local,payload,{checkpoint,version,validatePresentation,digest}){
+  const fail=()=>{throw error('CLOUD_CONFLICT','Unverified intermediate journey');};
+  const source=local.source,remote=payload.state;
+  if(!owner||!Number.isSafeInteger(version)||!Number.isSafeInteger(checkpoint?.version)||checkpoint.version<1||
+     version!==checkpoint.version+2||checkpoint.authorityBase!==stable(snapshot(local))||
+     source.cloudSyncHold||source.legacySelection?.intent||
+     !local.save?.journeyId||local.resetEpoch<1||local.tombstone?.reason!=='journey'||local.tombstone.epoch!==local.resetEpoch||
+     typeof payload.base!=='string'||payload.transitionPath!==undefined||typeof validatePresentation!=='function')fail();
+  // A successful write persists the exact checkpoint above. Only a subsequent
+  // confirmed read retires the startup journal, so it may still be present.
+  const journal=source.transitionJournal;
+  if(journal!==undefined&&!Array.isArray(journal))fail();
+  const pending=source.migratedFirstUpload;
+  if(pending||journal?.[0]?.migratedFirstUpload){
+   if(journal?.length!==1||journal[0].migratedFirstUpload!==true||local.resetEpoch!==1||
+      pending?.version!==checkpoint.version||typeof digest!=='function')fail();
+   const proof=migratedUploadProof(journal[0],pending.end??journal[0].after);
+   if(stable(proof.state)!==checkpoint.authorityBase||digest(proof)!==pending.digest)fail();
+  }
+  if(journal?.length){
+   const start=journal[journal.length-1]?.after;
+   if(start?.owner!==owner||start.resetEpoch!==local.resetEpoch||journeyIdentity(start.save)!==journeyIdentity(local.save))fail();
+   validateStep(start,snapshot(local));
+  }
+  let prior;
+  try{prior=JSON.parse(payload.base);}catch(_){fail();}
+  if(!object(prior)||stable(snapshot(prior))!==payload.base||stable(snapshot(remote))!==stable(remote))fail();
+  // Only a question displayed and then answered, never two arbitrary edits.
+  if(prior.save?.answered!==false||remote.save?.answered!==true||!prior.save.currentQuestionId||
+     prior.save.currentQuestionId!==remote.save.currentQuestionId||!prior.save.questionPresentation||
+     stable(prior.save.questionPresentation)!==stable(remote.save.questionPresentation)||
+     stable(local.collections)!==stable(prior.collections)||stable(local.receipts)!==stable(prior.receipts)||
+     ['correctTotal','level','xp','lives','gold','score','chestsOpened'].some(key=>local.save[key]!==prior.save[key])||
+     remote.save.correctTotal>prior.save.correctTotal+1)fail();
+  if(local.save.forjaPending||local.save.journeyDomain==='pilot'||![7,9].includes(local.save.schemaVersion)||
+     !validatePresentation(clone(local.save)))fail();
+  for(const [before,after] of [[local,prior],[prior,remote]]){
+   if(after.resetEpoch!==local.resetEpoch||!after.save||after.save.forjaPending||after.save.journeyDomain==='pilot'||
+      after.save.schemaVersion!==local.save.schemaVersion||!validatePresentation(clone(after.save),clone(before.save)))fail();
+   validateStep(before,after);
+   if(before.save.xp!==undefined&&(!Number.isFinite(after.save.xp)||after.save.xp<0||
+      (after.save.level===before.save.level&&after.save.xp<before.save.xp)))fail();
+   for(const key of ['correctTotal','level','journeyAnswerOrdinal','chestsOpened']){
+    const from=before.save[key],to=after.save[key];
+    if(from===undefined&&to===undefined)continue;
+    if((from!==undefined&&(!Number.isSafeInteger(from)||from<0))||!Number.isSafeInteger(to)||to<(from??0))fail();
+   }
+   if(['gameOver','gameCompleted','completedGame'].some(key=>before.save[key]&&!after.save[key]))fail();
+  }
+ }
+ function importCloud(payload,catchUp=null){
   const current=checkedCurrent(),local=current.value;
   if(!object(payload)||payload.format!=='nq-owner-authority-v1'||!object(payload.state))throw error('CLOUD_FORMAT','Unsupported cloud format');
   const remote=payload.state;
   if(remote.owner!==owner)throw error('CLOUD_OWNER','Cloud belongs to another owner');
   // Identical retries are harmless, including after the successful write was uncertain.
   if(stable(remote)===stable(snapshot(local)))return clone(local);
-  if(payload.base!==stable(snapshot(local)))throw error('CLOUD_CONFLICT','Cloud is not a direct descendant of this local authority');
+  const direct=payload.base===stable(snapshot(local));
+  if(!direct&&!catchUp)throw error('CLOUD_CONFLICT','Cloud is not a direct descendant of this local authority');
   const draft={...clone(local),...clone(remote),source:clone(local.source),revision:local.revision};
   valid(draft);
-  if(payload.transitionPath!==undefined){
+  if(!direct)validateIntermediate(local,payload,catchUp);
+  else if(payload.transitionPath!==undefined){
    const path=payload.transitionPath;
    if(!Array.isArray(path)||!path.length||path.length>129||stable(path[path.length-1])!==stable(remote))throw error('CLOUD_CONFLICT','Invalid transition proof');
    let previous=snapshot(local);

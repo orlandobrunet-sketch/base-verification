@@ -20,7 +20,14 @@ async function carregarPremium(page: Page, resposta: { data: unknown; error: unk
 }
 
 async function abrir(page: Page, authenticated = false) {
-  await page.route('**/*', r => ['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort());
+  await page.route('**/*', r => {
+    const url = new URL(r.request().url());
+    // A conta da fixture é a única fonte de sessão. O INITIAL_SESSION anônimo
+    // do SDK local pode chegar após a injeção e encerrar a jornada de teste.
+    if (!['localhost', '127.0.0.1'].includes(url.hostname) ||
+        (authenticated && url.pathname.startsWith('/assets/vendor/supabase-'))) return r.abort();
+    return r.continue();
+  });
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await injectGameState(page, {}, authenticated ? { authUser: owner } : {});
 }
