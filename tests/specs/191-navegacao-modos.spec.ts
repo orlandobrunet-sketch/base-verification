@@ -73,6 +73,54 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
   }
 });
 
+for (const font of [16, 32]) {
+  test(`modos em paisagem: retorno acessível e foco visível ao reabrir com fonte ${font}px`, async ({ page, isMobile }) => {
+    await page.setViewportSize({ width: 740, height: 320 });
+    await page.route('**/*', route => {
+      const request = route.request();
+      return ['localhost', '127.0.0.1'].includes(new URL(request.url()).hostname) && request.method() === 'GET'
+        ? route.continue() : route.abort();
+    });
+    await routeTechnicalQuestionBank(page, [{
+      qid: 'navigation-landscape', q: 'Qual opção completa o percurso?', opts: ['Um', 'Dois', 'Três', 'Quatro'],
+      ans: 0, exp: 'Explicação técnica para conferir o retorno aos modos.', cat: 'geral', diff: 'medium', refs: [],
+    }]);
+    await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+    await injectGameState(page, {}, { asGuest: true });
+    await page.evaluate(async size => {
+      document.documentElement.style.fontSize = size + 'px';
+      await document.fonts.ready;
+    }, font);
+    const wrong = await page.evaluate(() => (0, eval)('(state.current.a + 1) % 4'));
+    await page.locator('#options .option').nth(wrong).click();
+    await expect(page.locator('#feedback')).toContainText('Explicação técnica');
+    const back = page.getByRole('button', { name: 'Voltar aos modos de jogo', exact: true });
+    const modes = page.getByRole('dialog', { name: 'Modos de jogo', exact: true });
+    const first = modes.locator('[data-mode-route="study"]');
+    const last = modes.locator('[data-mode-route="balance"]');
+    await back.focus();
+    await expect.poll(() => back.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    })).toBe(true);
+    if (isMobile) await back.tap(); else await back.click();
+    for (let i = 0; i < 2; i++) {
+      await expect(modes.locator('button:focus')).toBeInViewport();
+      await expect(modes.getByRole('button', { name: 'Fechar modos de jogo' })).toBeInViewport();
+      if (await first.evaluate(el => document.activeElement !== el)) await page.keyboard.press('Tab');
+      await expect(first).toBeFocused();
+      await expect(first).toBeInViewport();
+      for (let n = 0; n < 4; n++) await page.keyboard.press('Tab');
+      await expect(last).toBeFocused();
+      await expect(last).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(back).toBeFocused();
+      if (i === 0) await page.keyboard.press('Enter');
+    }
+    await expect(page.locator('#feedback')).toContainText('Explicação técnica');
+  });
+}
+
 for (const foco of ['titulo', 'body'] as const) {
   test(`simulado preserva atalhos modificados com foco no ${foco}`, async ({ page }) => {
     await entrar(page, 'exam');

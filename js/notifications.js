@@ -8,7 +8,17 @@
 const PUSH_VAPID_PUBLIC_KEY = window._VAPID_PUBLIC_KEY ?? '';
 
 const PUSH_SUB_KEY     = 'nq-push-subscribed';
+const PUSH_REMOVE_KEY  = 'nq-push-remove-pending';
 const SUPA_PUSH_TABLE  = 'push_subscriptions';
+let _pushRevision = 0;
+let _pushRemoval = Promise.resolve(true);
+
+function _pushRequestCurrent(revision, owner) {
+  return revision === _pushRevision && owner === _pushUserId() && pushPermission() === 'granted';
+}
+window.addEventListener('storage', event => {
+  if (event.key === 'nq_notif_enabled' || event.key === null) ++_pushRevision;
+});
 
 function _urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -43,15 +53,19 @@ async function subscribePush() {
     return false;
   }
   // Inscrição só com conta: a linha fica presa ao dono e não pode ser lida por outros.
-  if (!_pushUserId()) return false;
-
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return false;
+  const owner = _pushUserId();
+  if (!owner) return false;
+  const revision = ++_pushRevision;
 
   try {
+    if (pushPermission() !== 'granted' && await Notification.requestPermission() !== 'granted') return false;
+    // Uma nova inscrição não pode reutilizar o canal que ainda está sendo removido.
+    await _pushRemoval;
+    if (!_pushRequestCurrent(revision, owner)) return false;
     const reg = await navigator.serviceWorker.ready;
-    const sub = await _currentPushSubscription(reg);
-    await _savePushSubscription(sub);
+    if (!await _refreshDevicePush(reg, revision, owner)) return false;
+    if (!_pushRequestCurrent(revision, owner)) return false;
+    localStorage.removeItem(PUSH_REMOVE_KEY);
     localStorage.setItem(PUSH_SUB_KEY, '1');
     return true;
   } catch (e) {
@@ -97,39 +111,69 @@ async function _currentPushSubscription(reg) {
   return sub;
 }
 
-async function _savePushSubscription(sub) {
+async function _refreshDevicePush(reg, revision, owner) {
+  if (!_pushRequestCurrent(revision, owner)) return false;
   const supa = await _getSupaClientForPush();
-  const userId = _pushUserId();
-  if (!supa || !userId) return;
+  if (!supa || !_pushRequestCurrent(revision, owner)) return false;
+  const sub = await _currentPushSubscription(reg);
+  // Não associe à conta seguinte uma inscrição pedida pela conta anterior.
+  if (!_pushRequestCurrent(revision, owner)) {
+    if (!window.studyRemindersEnabled?.()) await sub.unsubscribe().catch(() => {});
+    return false;
+  }
   const { error } = await supa.from(SUPA_PUSH_TABLE).upsert({
-    user_id:   userId,
+    user_id:   owner,
     endpoint:  sub.endpoint,
     p256dh:    _bytesToBase64(sub.getKey('p256dh')),
     auth_key:  _bytesToBase64(sub.getKey('auth')),
     last_seen_at: new Date().toISOString(),
   }, { onConflict: 'endpoint' });
   if (error) throw error;
+  if (!_pushRequestCurrent(revision, owner)) {
+    // A gravação pode terminar depois da exclusão solicitada ao desligar.
+    if (!window.studyRemindersEnabled?.() && owner === _pushUserId()) {
+      await supa.from(SUPA_PUSH_TABLE).delete().eq('endpoint', sub.endpoint);
+    }
+    return false;
+  }
+  return true;
 }
 
 /**
  * Unsubscribe this device from push notifications.
  */
-async function unsubscribePush() {
-  if (!pushSupported()) return;
+function unsubscribePush() {
+  _pushRemoval = _removeDevicePush();
+  return _pushRemoval;
+}
+
+async function _removeDevicePush() {
+  const revision = ++_pushRevision;
+  const owner = _pushUserId();
+  localStorage.removeItem(PUSH_SUB_KEY);
+  if (!pushSupported()) return true;
+  localStorage.setItem(PUSH_REMOVE_KEY, '1');
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    if (!sub) return;
-
-    const supa = await _getSupaClientForPush();
-    if (supa) {
-      await supa.from(SUPA_PUSH_TABLE).delete().eq('endpoint', sub.endpoint);
+    if (revision !== _pushRevision) return false;
+    if (!sub) {
+      localStorage.removeItem(PUSH_REMOVE_KEY);
+      return true;
     }
-    await sub.unsubscribe();
-    localStorage.removeItem(PUSH_SUB_KEY);
-  } catch (e) {
-    console.error('[push] unsubscribe error', e);
-  }
+    // Uma falha no navegador não deve impedir a exclusão remota, nem o inverso.
+    const removeRemote = async () => {
+      const supa = await _getSupaClientForPush();
+      if (supa && owner && owner === _pushUserId() && revision === _pushRevision) {
+        await supa.from(SUPA_PUSH_TABLE).delete().eq('endpoint', sub.endpoint);
+      }
+    };
+    void removeRemote().catch(() => {});
+    const removed = await sub.unsubscribe();
+    if (!removed && await reg.pushManager.getSubscription()) return false;
+    if (revision === _pushRevision) localStorage.removeItem(PUSH_REMOVE_KEY);
+    return true;
+  } catch { return false; }
 }
 
 /**
@@ -137,16 +181,19 @@ async function unsubscribePush() {
  * record in Supabase (endpoint may change after SW update) and update last_seen_at.
  */
 async function _initPushOnLoad() {
-  if (!pushSupported()) return;
+  if (localStorage.getItem(PUSH_REMOVE_KEY) === '1' && !window.studyRemindersEnabled?.()) return unsubscribePush();
   if (localStorage.getItem(PUSH_SUB_KEY) !== '1') return;
-  if (pushPermission() !== 'granted') { localStorage.removeItem(PUSH_SUB_KEY); return; }
-  if (!PUSH_VAPID_PUBLIC_KEY || !_pushUserId()) return;
+  if (!window.studyRemindersEnabled?.()) return unsubscribePush();
+  const owner = _pushUserId();
+  if (!pushSupported() || !PUSH_VAPID_PUBLIC_KEY || !owner) return;
+  const revision = _pushRevision;
   try {
     const reg = await navigator.serviceWorker.ready;
     const existing = await reg.pushManager.getSubscription();
+    if (!_pushRequestCurrent(revision, owner)) return;
     if (!existing) { localStorage.removeItem(PUSH_SUB_KEY); return; }
     // Renova o registro (o endpoint pode mudar) e troca a chave se ela mudou.
-    await _savePushSubscription(await _currentPushSubscription(reg));
+    await _refreshDevicePush(reg, revision, owner);
   } catch (e) {
     // Não fatal: a próxima abertura tenta de novo.
   }

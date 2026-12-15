@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v17.95
-const CACHE = 'nefroquest-v17.95';
+// NefroQuest Service Worker — v17.96
+const CACHE = 'nefroquest-v17.96';
 
 // Apenas assets estáticos que raramente mudam (HTML não entra aqui — usa network-first)
 const STATIC_ASSETS = [
@@ -252,7 +252,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '17.95',
+  '/data/question-revision-manifest.js': '17.96',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -262,14 +262,14 @@ const ASSET_VERSIONS = {
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '17.88',
   '/styles/lumen/atrium.css': '17.94',
-  '/styles/lumen/game.css': '17.87',
+  '/styles/lumen/game.css': '17.96',
   '/styles/lumen/difficulty.css': '17.85',
   '/styles/lumen/dashboard.css': '17.85',
   '/styles/lumen/charselect.css': '17.85',
   '/styles/lumen/modes.css': '17.84',
   '/styles/lumen/exam.css': '17.84',
   '/styles/lumen/forge.css': '17.86',
-  '/styles/lumen/header.css': '15.91',
+  '/styles/lumen/header.css': '17.96',
   '/styles/lumen/equipment.css': '17.87',
   '/styles/lumen/boss.css': '17.84',
   '/styles/lumen/ritual.css': '17.24',
@@ -283,10 +283,10 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '17.85',
   '/js/leaderboard.js': '17.87',
-  '/js/study-mode.js': '17.92',
-  '/js/game.js': '17.94',
-  '/js/notifications.js': '17.83',
-  '/js/auth.js': '17.95',
+  '/js/study-mode.js': '17.96',
+  '/js/game.js': '17.96',
+  '/js/notifications.js': '17.96',
+  '/js/auth.js': '17.96',
   '/js/portal.js': '17.85',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '17.95',
@@ -294,8 +294,8 @@ const ASSET_VERSIONS = {
   '/js/boss.js': '17.85',
   '/js/exam.js': '17.34',
   '/js/admin.js': '17.43',
-  '/js/minigame.js': '17.87',
-  '/js/minigame-acidbase.js': '17.87',
+  '/js/minigame.js': '17.96',
+  '/js/minigame-acidbase.js': '17.96',
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
@@ -307,9 +307,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","4ed1ba226b0effa839b54a3d70746b99d71609f43703e459cd7d5d18c41a6fa5"],
+  ["/offline.html","41fee20f72403f264f14441fa493f75488b352a384cbd93bcd5eb2cb2909347a"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=17.95","fa872cd6b3148f1edc3fe07ee32b4071eed8710f216bbfa7d90e6ed2112bb838"],
+  ["/data/question-revision-manifest.js?release=17.96","6c16246d457d3941978bd38fd92b4de28dda4ef7f6f7c60c0754d34b7c73fbe4"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
@@ -769,18 +769,22 @@ self.addEventListener('push', e => {
 
 // ── Study reminder via Periodic Background Sync ──────────────────────────
 self.addEventListener('periodicsync', e => {
-  if (e.tag === 'nq-study-reminder') {
-    e.waitUntil(
-      self.registration.showNotification('NefroQuest — hora de estudar! 📚', {
-        body: 'Mantenha sua sequência de estudos. Uma sessão rápida faz a diferença.',
-        icon: '/landing/assets/favicon-192x192.png',
-        badge: '/landing/assets/favicon-32x32.png',
-        tag: 'nq-study-reminder',
-        renotify: false,
-        data: { url: '/jogar/' }
-      })
-    );
-  }
+  if (e.tag !== 'nq-study-reminder') return;
+  e.waitUntil((async () => {
+    // Um evento já enfileirado pode chegar depois de o aparelho cancelar o agendamento.
+    const sync = self.registration.periodicSync;
+    if (!sync?.getTags || !(await sync.getTags().catch(() => [])).includes(e.tag)) return;
+    const key = self.location.origin + '/__nq_preferences__/study-reminder';
+    if (!await caches.match(key, { cacheName: 'nq-preferences' }).catch(() => null)) return;
+    await self.registration.showNotification('NefroQuest — hora de estudar! 📚', {
+      body: 'Mantenha sua sequência de estudos. Uma sessão rápida faz a diferença.',
+      icon: '/landing/assets/favicon-192x192.png',
+      badge: '/landing/assets/favicon-32x32.png',
+      tag: 'nq-study-reminder',
+      renotify: false,
+      data: { url: '/jogar/' }
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', e => {

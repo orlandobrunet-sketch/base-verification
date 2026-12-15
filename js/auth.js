@@ -519,7 +519,9 @@
         });
         if (revision !== _authFormRevision) return;
         if (error) { _setAuthMsg(_emailDeliveryError(error, 'Não foi possível enviar o link agora. Tente novamente em instantes.'), 'error'); }
-        else { _setAuthMsg('Se existir uma conta para este email, o link chegará em instantes.', 'success'); }
+        else {
+          _setAuthMsg('Se existir uma conta para este e-mail, procure “Redefina sua senha — NefroQuest” em todas as pastas, inclusive no spam. Se não encontrar, confira o endereço e tente de novo em alguns minutos.', 'success');
+        }
       } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
     }

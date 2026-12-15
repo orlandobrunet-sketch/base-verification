@@ -5,7 +5,9 @@ test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'reduce'}});
 const ranked={drc:{correct:5,total:10},lra:{correct:6,total:10},dialise:{correct:7,total:10},transplante:{correct:9,total:10}};
 async function prepare(page:Page,categories=ranked, saved?: string){
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
- await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page);await page.waitForLoadState('load');
+ // Simular a entrada pelo Portal impede que a restauração inicial reabra a
+ // tela de login em cima da escolha entre retomar e iniciar outra sessão.
+ await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page, {}, {asGuest:true});await page.waitForLoadState('load');
  await page.evaluate(categories=>localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({schemaVersion:1,totalQuestions:40,totalCorrect:27,totalWrong:13,byCategory:categories,byTopic:{},questionHistory:[],dailyActivity:{},timeStats:{totalTime:0,questionCount:0},mostMissed:{},syncedMastered:[]})),categories);
  if (saved !== undefined) await page.evaluate(raw => localStorage.setItem('nefroquest-study-state', raw), saved);
  await page.locator('#forgeBtn:visible,.mdock-btn.forge-item:visible').first().focus();
@@ -94,6 +96,7 @@ for (const route of ['direto','plano'] as const) {
     if (route === 'plano') await page.getByRole('button', {name:'Começar estudo',exact:true}).click();
     const choice = page.locator('[data-study-resume-choice]');
     await expect(choice).toContainText('Ponto fraco:');
+    await expect(page.locator('#landingScreen')).toBeHidden();
     await expect(page.locator('#studyModePage')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBe(raw);
     await choice.getByRole('button',{name:'Iniciar nova sessão',exact:true}).click();
@@ -108,7 +111,7 @@ for (const route of ['direto','plano'] as const) {
 for (const [via, categories] of [['plano', ranked], ['atalho', {drc:{correct:2,total:5},lra:{correct:6,total:10}}]] as const) {
  test(`Ponto Fraco pelo ${via} começa com placar zerado e conserva o histórico de revisão`,async({page})=>{
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
-  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page);await page.waitForLoadState('load');
+  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page, {}, {asGuest:true});await page.waitForLoadState('load');
   await page.evaluate(()=>localStorage.setItem('nefroquest-sr-data',JSON.stringify({'q-antiga':{due:Date.now()+864e5,reps:3,stability:4,difficulty:5}})));
   const srBefore=await page.evaluate(()=>localStorage.getItem('nefroquest-sr-data'));
   await page.evaluate(()=>(0,eval)('studyModeCorrect=4;studyModeWrong=2;_studyAxisStats={drc:{correct:4,wrong:2}}'));

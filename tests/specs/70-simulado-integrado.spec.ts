@@ -180,7 +180,22 @@ test('tempo esgotado fora do app mostra o resultado, em vez de sumir', async ({ 
   expect(payloads[0]).toContain('Pontuação: 2%  |  1/60 corretas');
   expect(payloads[0]).toContain('Em branco: 59');
   expect(payloads[0]).toContain('90m0s');
+  expect(payloads[0].match(/https?:\/\/\S+/g)).toEqual(['https://nefroquest.com']);
   expect(payloads[1]).toEqual(payloads[0]);
+
+  // A falta de permissão não pode truncar o resumo nem mudar o tempo da tentativa.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Negado', 'NotAllowedError'); };
+  });
+  await share.press('Enter');
+  const copy = page.getByRole('dialog', { name: 'Copiar resultado' });
+  const text = copy.getByRole('textbox', { name: 'Resumo da prova' });
+  await expect(text).toHaveValue(payloads[0]);
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(copy).toHaveCount(0);
+  await expect(share).toBeFocused();
+  await expect(metrics.locator('div').filter({ hasText: 'Tempo' }).locator('dd')).toHaveText('90m0s');
 });
 
 test('falha ao baixar as questões avisa e a nova tentativa funciona', async ({ page }) => {

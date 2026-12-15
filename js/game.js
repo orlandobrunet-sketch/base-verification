@@ -201,17 +201,8 @@
     }
 
     function shareVictory(btn) {
-      const text = `🏆 Completei o NefroQuest: Ascension!\n\n✅ 100 questões de nefrologia respondidas\n📊 ${state.score} pontos · Nível ${state.level}\n🎮 Derrotei o Arqui-Nefromante!\n\nTeste seus conhecimentos: https://nefroquest.com`;
-      if (navigator.share) {
-        navigator.share({ title: 'NefroQuest: Ascension - Vitória!', text: text, url: 'https://nefroquest.com' }).catch(()=>{});
-      } else {
-        navigator.clipboard.writeText(text).then(() => {
-          btn.textContent = 'Copiado';
-          setTimeout(() => { btn.textContent = 'Compartilhar'; }, 2000);
-        }).catch(() => {
-          window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
-        });
-      }
+      const text = `🏆 Completei o NefroQuest: Ascension!\n\n✅ 100 questões de nefrologia respondidas\n📊 ${state.score} pontos · Nível ${state.level}\n🎮 Derrotei o Arqui-Nefromante!`;
+      return _shareResultText(text, btn, 'Resumo da jornada');
     }
     
     function finishGameCompletely() {
@@ -9366,30 +9357,81 @@
 
 
     // ============ COMPARTILHAMENTO DE RESULTADO ============
-    function _shareResult(tipo, data) {
+    function _showResultCopy(text, button, label) {
+      const result = button.closest('#examResultado, #victoryModal, #options');
+      if (!result || result.querySelector('dialog[open]')) return;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'nqnarr-card';
+      dialog.style.cssText = 'position:fixed;margin:auto;padding:0;width:min(36rem,calc(100% - 32px));color:var(--nql-text);font-family:var(--nql-font-body)';
+      dialog.setAttribute('aria-labelledby', 'resultCopyTitle');
+      dialog.innerHTML = `
+        <div class="nqnarr-reading" style="display:flex;flex-direction:column;gap:12px;padding:clamp(16px,4vw,24px);overflow-wrap:anywhere">
+          <h2 id="resultCopyTitle" style="margin:0;font-size:1.25rem;line-height:1.2">Copiar resultado</h2>
+          <p id="resultCopyHelp" style="margin:0;line-height:1.3">Copie o texto selecionado.</p>
+          <textarea class="bib-textarea" style="width:100%;box-sizing:border-box;line-height:1.4;min-height:3.6em;resize:none" rows="12" readonly aria-describedby="resultCopyHelp"></textarea>
+        </div>
+        <footer class="nqnarr-footer"><button type="button" class="nqnarr-primary">Fechar</button></footer>`;
+      const field = dialog.querySelector('textarea');
+      field.setAttribute('aria-label', label);
+      field.value = text;
+      // O resumo sai junto com o resultado se a sessão ou a tela mudar.
+      result.appendChild(dialog);
+      dialog.showModal();
+      const close = () => dialog.close();
+      const release = manageDialogFocus(dialog, close, button, field);
+      dialog.querySelector('button').addEventListener('click', close);
+      dialog.addEventListener('close', () => { dialog.remove(); release(); }, { once: true });
+      field.setSelectionRange(0, text.length, 'backward');
+    }
+
+    async function _shareResultText(summary, button, label) {
+      if (!button?.isConnected || button.hasAttribute('aria-busy')) return;
+      const text = summary + '\n\nTreine nefrologia em https://nefroquest.com';
+      button.setAttribute('aria-busy', 'true');
+      try {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title: 'NefroQuest', text });
+            return;
+          } catch (error) {
+            if (error?.name === 'AbortError' || !button.isConnected) return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          if (button.isConnected) _showResultCopy(text, button, label);
+          return;
+        }
+        if (!button.isConnected) return;
+        if (!button.matches('.nqvictory-share')) {
+          _toast('Resultado copiado para a área de transferência!', 'success');
+          return;
+        }
+        button.textContent = 'Copiado';
+        setTimeout(() => { button.textContent = 'Compartilhar'; }, 2000);
+      } finally {
+        button.removeAttribute('aria-busy');
+      }
+    }
+
+    function _shareResult(tipo, data, button) {
       const lines = [
         '🏆 NefroQuest: Ascension',
         tipo === 'campanha' ? `⚔️ Campanha — Nível ${data.level || '?'}` : `📝 Prova Simulada`,
         data.correct !== undefined ? `📊 ${tipo === 'prova' ? 'Pontuação' : 'Acerto'}: ${data.pct}%  |  ${data.correct}/${data.total} corretas` : `📊 Acerto: ${data.pct}%`,
         ...(tipo === 'prova' ? [`📝 Em branco: ${data.blanks}`] : []),
-        data.level ? `🎖️ Nível ${data.level}  |  ${data.score} pontos` : `⏱️ ${data.time}`,
-        '',
-        'Treine nefrologia em: nefroquest.vercel.app'
+        data.level ? `🎖️ Nível ${data.level}  |  ${data.score} pontos` : `⏱️ ${data.time}`
       ].join('\n');
-      if (navigator.share) {
-        navigator.share({ title: 'NefroQuest', text: lines }).catch(() => {});
-      } else {
-        navigator.clipboard.writeText(lines)
-          .then(() => _toast('Resultado copiado para a área de transferência!', 'success'))
-          .catch(() => _toast('Copie manualmente:\n' + lines.substring(0, 80) + '…', 'info', 5000));
-      }
+      return _shareResultText(lines, button, tipo === 'prova' ? 'Resumo da prova' : 'Resumo da jornada');
     }
 
     function _shareExamResult(pct, correct, total, elapsed, blanks) {
       // The result view captures attempt time once; sharing later must not run that clock again.
       if (!Number.isInteger(elapsed) || elapsed < 0 || !Number.isInteger(blanks) || blanks < 0) return;
       const m = Math.floor(elapsed / 60), s = elapsed % 60;
-      _shareResult('prova', { pct, correct, total, blanks, time: `${m}m${s}s` });
+      const button = document.querySelector('#examResultado [data-action="_shareExamResult"]');
+      return _shareResult('prova', { pct, correct, total, blanks, time: `${m}m${s}s` }, button);
     }
 
     // ============ OFFLINE BADGE ============
@@ -9646,7 +9688,16 @@
       el.classList.add('show');
       el.setAttribute('aria-hidden', 'false');
       _gameModesFocus?.(false);
-      _gameModesFocus = manageDialogFocus(el, closeGameModesPopup, returnFocus, el.querySelector('.nqmodes-route'));
+      // Conforme a tela, rola a janela inteira ou só a lista. Reabrir no topo
+      // evita focar o Estudo fora da tela depois de visitar a última opção.
+      const dialog = el.querySelector('.nqmodes-dialog');
+      const routesList = el.querySelector('.nqmodes-routes');
+      dialog.scrollTop = routesList.scrollTop = 0;
+      const first = routesList.querySelector('.nqmodes-route');
+      // Em paisagem com texto ampliado, às vezes só o cabeçalho cabe na janela.
+      const initial = first.getBoundingClientRect().top < dialog.getBoundingClientRect().bottom
+        ? first : el.querySelector('.nqmodes-close');
+      _gameModesFocus = manageDialogFocus(el, closeGameModesPopup, returnFocus, initial);
     }
     function closeGameModesPopup() {
       const panel = document.getElementById('atriumModesPanel');

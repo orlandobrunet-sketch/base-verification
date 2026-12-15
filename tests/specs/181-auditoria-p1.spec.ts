@@ -96,6 +96,41 @@ test('derrota de convidado mostra o resumo antes do ranking', async ({ page }) =
   await expect(page.locator('#diffSelectorOverlay')).toBeVisible();
 });
 
+test('após a derrota, compartilhar preserva o botão e oferece o resumo inteiro se a cópia falhar', async ({ page }) => {
+  await abrir(page, CELULAR);
+  await perder(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#defeatScreen')).toHaveCount(0);
+  const button = page.locator('#options button').last();
+  await expect(button).toHaveAccessibleName(/Compartilhar Resultado/);
+  const original = await button.innerHTML();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { (window as any).defeatSummary = text; }
+    } });
+  });
+  await button.click();
+  const summary = await page.evaluate(() => (window as any).defeatSummary);
+  expect(summary).toContain('15/16 corretas');
+  expect(summary).toContain('https://nefroquest.com');
+  expect.soft(await button.innerHTML()).toBe(original);
+
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Negado', 'NotAllowedError'); };
+  });
+  await button.press('Enter');
+  const copy = page.getByRole('dialog', { name: 'Copiar resultado' });
+  const field = copy.getByRole('textbox', { name: 'Resumo da jornada' });
+  await expect(field).toHaveValue(summary);
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(copy).toHaveCount(0);
+  await expect(button).toBeFocused();
+  expect(await button.innerHTML()).toBe(original);
+  await expect(page.locator('#defeatScreen')).toHaveCount(0);
+});
+
 test('derrota exibe as vidas máximas reais, incluindo o equipamento', async ({ page }) => {
   await abrir(page, NOTEBOOK, { character: 'aquaria', lives: 1, maxLives: 4 });
   await page.evaluate(() => {
