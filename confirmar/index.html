@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#09131e">
+  <title>Confirmação de conta · NefroQuest</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none }
+    body {
+      margin: 0; padding: 24px 16px; min-height: 100vh; min-height: 100svh;
+      display: grid; place-items: center; color: #f5eedc; text-align: center;
+      font: 1rem/1.55 system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 16%, #173244, transparent 65%), #09131e;
+    }
+    main { width: min(100%, 28rem); padding: 24px 0 }
+    header { font: bold 1.6rem Georgia, serif }
+    header em { color: #f1d58b }
+    svg { width: 5rem; display: block; margin: 32px auto 24px; color: #f1d58b }
+    h1 { font: bold clamp(1.85rem, 7vw, 2.35rem)/1.15 Georgia, serif; margin: 0; text-wrap: balance }
+    p { max-width: 38ch; margin: 16px auto 28px; color: #ccd8e3; text-wrap: pretty }
+    button, a {
+      display: block; width: 100%; padding: 14px; border: none; border-radius: 8px;
+      font: inherit; font-weight: 700; color: #112231; background: #f1d58b; text-decoration: none; cursor: pointer;
+    }
+    :is(a, button):hover { background: #ffe5a4 }
+    :focus-visible { outline: 3px solid #9eddeb; outline-offset: 5px }
+    button:disabled { cursor: wait }
+    small { display: block; color: #a8bbc9; margin-top: 22px }
+  </style>
+</head>
+<body>
+  <main>
+    <header>Nefro<em>Quest</em></header>
+    <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <circle cx="40" cy="40" r="35" opacity=".28"/>
+      <path d="M40 2l4 4-4 4-4-4zM40 70l4 4-4 4-4-4z" fill="currentColor"/>
+      <path d="M40 18c6 5 13 7 19 8v11c0 12-8 20-19 26-11-6-19-14-19-26V26c6-1 13-3 19-8Z"/>
+      <path d="M31 40l6 6 13-14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1 id="title">Abra o link do e-mail</h1>
+    <p id="description">O link está incompleto. Abra a mensagem mais recente do NefroQuest ou solicite um novo link no Portal.</p>
+    <noscript>Ative o JavaScript no navegador e abra o link novamente.</noscript>
+    <button id="continue" type="button" hidden></button>
+    <a id="portal" href="/jogar/?auth=login">Ir para o Portal</a>
+    <small id="notice" role="status"></small>
+  </main>
+  <script>
+    (() => {
+      const button = document.getElementById('continue');
+      const notice = document.getElementById('notice');
+      const title = document.getElementById('title');
+      const description = document.getElementById('description');
+      const portal = document.getElementById('portal');
+      const initial = { title: title.textContent, description: description.textContent, page: document.title };
+      let match;
+
+      // O fragmento fica fora das requisições ao site. Nunca grave o código
+      // no histórico, no armazenamento do jogo ou em uma ferramenta de análise.
+      function readLink() {
+        match = window.top === window.self && /^#(cadastro|senha)=([a-f0-9]{56})$/.exec(location.hash);
+        history.replaceState(null, '', location.pathname);
+        portal.hidden = !!match;
+        button.hidden = !match;
+        button.disabled = false;
+        if (!match) {
+          title.textContent = initial.title;
+          description.textContent = initial.description;
+          document.title = initial.page;
+          notice.textContent = '';
+          return;
+        }
+        const signup = match[1] === 'cadastro';
+        title.textContent = signup ? 'Confirme seu cadastro' : 'Redefina sua senha';
+        document.title = title.textContent + ' · NefroQuest';
+        description.textContent = signup
+          ? 'Ao confirmar seu e-mail, você entra no NefroQuest neste navegador.'
+          : 'Continue para escolher uma nova senha para sua conta no NefroQuest.';
+        button.textContent = signup ? 'Confirmar cadastro' : 'Escolher nova senha';
+        notice.textContent = 'Se você não fez esse pedido, feche esta página.';
+      }
+      readLink();
+      window.addEventListener('hashchange', readLink);
+
+      // Nunca aceite do link um destino, um redirecionamento ou um tipo arbitrário.
+      button.addEventListener('click', () => {
+        if (!match || button.disabled || location.hash) return;
+        if (!navigator.onLine) {
+          notice.textContent = 'Você está sem conexão. Reconecte-se e tente de novo.';
+          return;
+        }
+        const url = new URL('https://wviutasgroltjuyxpevc.supabase.co/auth/v1/verify');
+        url.searchParams.set('token', match[2]);
+        url.searchParams.set('type', match[1] === 'cadastro' ? 'signup' : 'recovery');
+        url.searchParams.set('redirect_to', 'https://nefroquest.com');
+        button.disabled = true;
+        notice.textContent = 'Validando seu link…';
+        location.replace(url.href);
+      });
+    })();
+  </script>
+</body>
+</html>
