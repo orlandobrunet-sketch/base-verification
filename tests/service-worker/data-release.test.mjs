@@ -27,10 +27,26 @@ function worker(source, {offline = false} = {}) {
         && !key(request).endsWith('release=999.0')) return new Response(read(path.slice(1)));
       return new Response('current ' + key(request));}});
   return {network, seed: (pathname, value) => responses.set(key(pathname), new Response(value)),
-    async request(url) {let result; handlers.get('fetch')({request: new BrowserRequest(url), respondWith: promise => {result = promise;}}); return (await result)?.text();},
+    async request(url, mode) {
+      const request = new BrowserRequest(url);
+      if (mode) Object.defineProperty(request, 'mode', {value: mode});
+      let result;
+      handlers.get('fetch')({request, respondWith: promise => {result = promise;}});
+      return (await result)?.text();
+    },
     async install() {let result; handlers.get('install')({waitUntil: promise => {result = promise;}}); await result;},
     async activate() {let result; handlers.get('activate')({waitUntil: promise => {result = promise;}}); await result;}};
 }
+test('a primeira confirmação sem rede não é encaminhada ao Estudo Offline', async () => {
+  const source = read('sw.js');
+  const prefetch = worker(source);
+  await prefetch.install();
+  assert.ok(prefetch.network.includes(origin + '/confirmar/'));
+  const offline = worker(source, {offline: true});
+  assert.match(await offline.request('/confirmar/', 'navigate'), /Sem conexão/);
+  offline.seed('/confirmar/', 'página de confirmação');
+  assert.equal(await offline.request('/confirmar/', 'navigate'), 'página de confirmação');
+});
 function scriptURLs(html) {return [...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m => m[1]);}
 test('Home nova não mistura estilos e animação antigos na primeira visita sob um worker anterior', async () => {
   const html = read('index.html');

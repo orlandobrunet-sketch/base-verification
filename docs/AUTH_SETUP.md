@@ -4,6 +4,23 @@ Guia operacional para configurar/manter o login com Google e preparar a troca fu
 
 ---
 
+## Confirmação de cadastro e recuperação por e-mail
+
+Os modelos de e-mail são configurados no Supabase. Publicar o site não altera o remetente nem as mensagens. Mantenha o rastreamento de cliques e aberturas desativado no provedor de envio.
+
+1. Publique o site primeiro. Confira que `https://nefroquest.com/confirmar/` responde com a tela “Abra o link do e-mail” e não redireciona ao Portal automaticamente.
+2. Em **Authentication → Emails**, guarde uma cópia dos modelos ativos. Mantenha os assuntos abaixo para que as instruções de busca no Portal continuem corretas.
+
+| Modelo | Assunto | Corpo |
+| --- | --- | --- |
+| Confirm sign up | Confirme seu cadastro no NefroQuest | [email-template-confirmation.html](../email-template-confirmation.html) |
+| Reset password | Redefina sua senha — NefroQuest | [email-template-reset.html](../email-template-reset.html) |
+
+3. Confira a prévia e salve cada modelo. Use apenas contas de teste autorizadas. Confira a pasta de entrega e o diagnóstico de links no Resend. “Delivered” indica aceitação pelo servidor, sem informar a pasta do destinatário.
+4. Abra cada link em janela privativa. Só o botão na página inicia a validação. O cadastro abre o Átrio, que pode pedir um apelido. A recuperação abre o formulário de nova senha. Feche-o sem mudar a senha durante uma verificação de entrega. Não guarde nem compartilhe a URL do e-mail.
+
+A página usa o [fluxo de confirmação com botão](https://supabase.com/docs/guides/auth/auth-email-templates#email-prefetching) e o fluxo implícito atual do jogo. O fragmento leva apenas a finalidade e `{{ .TokenHash }}` e é retirado do endereço ao abrir. O projeto, o tipo de operação e a volta ao site são fixos. Antes de mudar para PKCE ou trocar de projeto, valide também essa página. Se precisar reverter, restaure os corpos anteriores no painel e mantenha `/confirmar/` acessível para mensagens já enviadas.
+
 ## Estado atual
 
 **Frontend (este repositório):**

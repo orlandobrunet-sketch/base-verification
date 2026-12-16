@@ -552,7 +552,7 @@
       if (revision !== _authFormRevision || document.getElementById(field).value.trim() !== email) return;
       _pendingConfirmation = { field, email };
       document.getElementById('authResendWrap').hidden = false;
-      _setAuthMsg('Abra o link de confirmação no seu e-mail para entrar. Confira também a pasta de spam.', 'success');
+      _setAuthMsg('Abra o link de confirmação em “Confirme seu cadastro no NefroQuest”. Procure também em Spam ou Lixo Eletrônico.', 'success');
     }
     async function _finishEmailSession(session, generation, revision) {
       // SIGNED_IN may run before the request resolves. Never replay an old
@@ -759,7 +759,7 @@
         });
         if (_pendingConfirmation !== pending) return;
         if (error) _setAuthMsg(_isCaptchaFailure(error) ? CAPTCHA_FAILURE_MESSAGE : 'Não foi possível reenviar agora. Tente novamente em instantes.', 'error');
-        else _setAuthMsg('Se o cadastro aguarda confirmação, procure o novo link na caixa de entrada ou no spam.', 'success');
+        else _setAuthMsg('Se o cadastro aguarda confirmação, use o novo link do e-mail mais recente. Confira também Spam ou Lixo Eletrônico.', 'success');
       } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }
