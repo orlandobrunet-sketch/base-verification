@@ -368,6 +368,37 @@ test('cadastro incompleto ou recusado não anuncia uma confirmação nem abre o 
   await expect(page.locator('#welcomeScreen')).toBeHidden();
 });
 
+test('Momento profissional mantém a seleção nativa sem enviar o cadastro com Enter', async ({ page }) => {
+  await registration(page);
+  const specialty = page.locator('#authSpecialty');
+  await specialty.selectOption('Nefrologia');
+  await specialty.focus();
+  const nativeEnter = await specialty.evaluate(el =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+  expect(await page.evaluate(() => (window as any).__registrationCount || 0)).toBe(0);
+  expect(nativeEnter).toBe(true);
+  await expect(specialty).toBeFocused();
+  await expect(specialty).toHaveValue('Nefrologia');
+  await page.locator('#authPasswordConfirm').press('Enter');
+  await expect(page.locator('#authResendWrap')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__registrationCount)).toBe(1);
+});
+
+test('Enter durante a composição de texto não envia o cadastro', async ({ page }) => {
+  await registration(page);
+  const input = page.locator('#authPasswordConfirm');
+  await input.focus();
+  await page.locator('#authDisplayName').dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  await expect(page.locator('#authModal')).toBeVisible();
+  for (const type of ['keydown', 'keypress']) {
+    await input.dispatchEvent(type, { key: 'Enter', isComposing: true });
+    await input.dispatchEvent(type, { key: 'Enter', keyCode: 229 });
+    await input.dispatchEvent(type, { key: 'Enter', repeat: true });
+  }
+  expect(await page.evaluate(() => (window as any).__registrationCount || 0)).toBe(0);
+  await expect(input).toHaveValue('fixture-password');
+});
+
 test('Enter repetido não duplica o cadastro e resposta antiga não invade outro formulário', async ({page}) => {
   await registration(page);
   await page.evaluate(value => { Object.assign(window, { __holdSignUp: true, __loginSession: value }); }, session);

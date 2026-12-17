@@ -228,6 +228,8 @@
 
     modal.addEventListener('keydown', function (event) {
       if (!modal.classList.contains('show')) return;
+      // O teclado pode usar Enter ou Escape para concluir ou cancelar uma composição.
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
 
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -250,9 +252,11 @@
         return;
       }
 
-      if (event.key === 'Enter' && /^(INPUT|SELECT)$/.test(event.target.tagName)) {
+      // No seletor de momento profissional, Enter pertence à lista de opções.
+      if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
         event.preventDefault();
         event.stopPropagation();
+        if (event.repeat) return;
         var pendingButton = isVisible(formForgot)
           ? document.getElementById('authForgotBtn')
           : isVisible(formCadastrar)

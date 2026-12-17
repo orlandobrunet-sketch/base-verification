@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.03
-const CACHE = 'nefroquest-v18.03';
+// NefroQuest Service Worker — v18.04
+const CACHE = 'nefroquest-v18.04';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,7 +254,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.03',
+  '/data/question-revision-manifest.js': '18.04',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -288,8 +288,8 @@ const ASSET_VERSIONS = {
   '/js/study-mode.js': '17.96',
   '/js/game.js': '18.00',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.02',
-  '/js/portal.js': '17.85',
+  '/js/auth.js': '18.04',
+  '/js/portal.js': '18.04',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '17.95',
   '/js/account.js': '17.84',
@@ -309,9 +309,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","c7690f2d673ced1d0a87c1659240029f70cf6964a674b7f16f3e28da65f636c8"],
+  ["/offline.html","2d58acbeef7713f2c020982246e844ff91ef52df915b90bea2fc8405f037104d"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.03","ad935713afc71ce47529b121e9bf9be9e1b873e0b0d81b74a44e86c01bd0ca6d"],
+  ["/data/question-revision-manifest.js?release=18.04","36d229e622fe46b9102ff5bd89dabbb75c04224c0b21783974b06bae502e1fb5"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

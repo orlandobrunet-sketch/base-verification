@@ -622,7 +622,7 @@
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
     }
     function authKeyPress(e) {
-      if (e.key !== 'Enter') return;
+      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat) return;
       const entrarVisible = document.getElementById('authFormEntrar').style.display !== 'none';
       entrarVisible ? authEmailLogin() : authEmailRegister();
     }
