@@ -75,7 +75,6 @@ for (const first of ['505', '506']) {
   test('two lifetime purchases preserve only the unrefunded month, first reversal ' + first, async () => {
     const last = first === '505' ? '506' : '505';
     await pay(db, '503');
-    const expected = expiry(await profile(db));
     await pay(db, '504');
     await pay(db, '505', 'approved', 'lifetime', 199);
     await pay(db, '506', 'approved', 'lifetime', 199);
@@ -86,8 +85,10 @@ for (const first of ['505', '506']) {
     await pay(db, last, 'refunded', 'lifetime', 199);
     const row = await profile(db);
     assert.equal(row.premium_plan, 'monthly');
-    assert.equal(row.mp_payment_id, reversedMonth === '503' ? '504' : '503');
-    assert.equal(expiry(row), expected);
+    const kept = reversedMonth === '503' ? '504' : '503';
+    assert.equal(row.mp_payment_id, kept);
+    const { rows } = await db.query("SELECT processed_at + interval '32 days' AS expected FROM public.processed_payments WHERE payment_id=$1", [kept]);
+    assert.equal(expiry(row), rows[0].expected.toISOString());
   });
 }
 
@@ -280,6 +281,133 @@ test('a legacy refund revokes only its own profile grant', async () => {
   await reset(db, { is_premium: true, premium_plan: 'lifetime', mp_payment_id: '112' });
   await pay(db, '113', 'refunded'); assert.equal((await profile(db)).is_premium, true);
   await pay(db, '112', 'refunded'); assert.equal((await profile(db)).is_premium, false);
+});
+
+for (const viaUpgrade of [false, true]) {
+  test('a reversal 20 days later leaves the renewal its own 32 days, upgrade ' + viaUpgrade, async () => {
+    await pay(db, '550');
+    await db.exec(`UPDATE public.processed_payments SET processed_at=processed_at-interval '20 days' WHERE payment_id='550';
+      UPDATE public.profiles SET premium_expires_at=premium_expires_at-interval '20 days'`);
+    await pay(db, '551');
+    if (viaUpgrade) await pay(db, '552', 'approved', 'lifetime', 199);
+    await pay(db, '550', 'refunded');
+    await pay(db, '550', 'charged_back');
+    if (viaUpgrade) await pay(db, '552', 'charged_back', 'lifetime', 199);
+    const { rows } = await db.query(`SELECT premium_expires_at = processed_at + interval '32 days' AS intact
+      FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id='551'`);
+    assert.equal(rows[0].intact, true);
+    assert.equal((await profile(db)).mp_payment_id, '551');
+    await pay(db, '551', 'refunded');
+    assert.equal((await profile(db)).is_premium, false);
+  });
+}
+
+for (const first of ['560','561']) {
+  test('three renewals keep the last term regardless of refund order, first ' + first, async () => {
+    await pay(db, '560'); await pay(db, '561');
+    await db.exec(`UPDATE public.processed_payments SET processed_at=processed_at-
+      CASE WHEN payment_id='560' THEN interval '40 days' ELSE interval '20 days' END;
+      UPDATE public.profiles SET premium_expires_at=premium_expires_at-interval '40 days'`);
+    await pay(db, '562');
+    await pay(db, first, 'charged_back');
+    await pay(db, first === '560' ? '561' : '560', 'refunded');
+    const { rows } = await db.query(`SELECT premium_expires_at = processed_at + interval '32 days' AS intact
+      FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id='562'`);
+    assert.equal(rows[0].intact, true);
+  });
+}
+
+for (const first of ['570', '571']) {
+  for (const upgrade of [false, true]) {
+    test('an extension on a previous purchase cannot restart after another renewal, first ' + first + ', upgrade ' + upgrade, async () => {
+      await pay(db, '570');
+      await db.exec(`UPDATE public.processed_payments SET processed_at=processed_at-interval '20 days' WHERE payment_id='570';
+        UPDATE public.profiles SET premium_expires_at=premium_expires_at-interval '20 days'+interval '7 days'`);
+      await pay(db, '571');
+      if (upgrade) await pay(db, '572', 'approved', 'lifetime', 199);
+      await pay(db, first, 'refunded');
+      if (upgrade) await pay(db, '572', 'refunded');
+      const kept = first === '570' ? '571' : '570';
+      const { rows } = await db.query(`SELECT premium_expires_at = processed_at +
+        CASE WHEN payment_id='570' THEN interval '39 days' ELSE interval '32 days' END AS intact
+        FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id=$1`, [kept]);
+      assert.equal(rows[0].intact, true);
+      await pay(db, kept, 'refunded');
+      assert.equal((await profile(db)).is_premium, false);
+    });
+  }
+}
+
+test('an extension on the later month remains with that purchase after reversing the older month', async () => {
+  await pay(db, '573');
+  await db.exec(`UPDATE public.processed_payments SET processed_at=processed_at-interval '20 days' WHERE payment_id='573';
+    UPDATE public.profiles SET premium_expires_at=premium_expires_at-interval '20 days'`);
+  await pay(db, '574');
+  await db.exec("UPDATE public.profiles SET premium_expires_at=premium_expires_at+interval '7 days'");
+  await pay(db, '573', 'refunded');
+  const { rows } = await db.query(`SELECT premium_expires_at = processed_at + interval '39 days' AS intact
+    FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id='574'`);
+  assert.equal(rows[0].intact, true);
+  await pay(db, '574', 'refunded');
+  const after = await db.query(`SELECT premium_expires_at = processed_at + interval '7 days' AS intact
+    FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id='574'`);
+  assert.equal(after.rows[0].intact, true);
+});
+
+test('a seven-day manual extension survives a refund without restarting its clock', async () => {
+  await pay(db, '563');
+  await db.exec("UPDATE public.profiles SET premium_expires_at=premium_expires_at+interval '7 days'");
+  await pay(db, '563', 'refunded');
+  const { rows } = await db.query(`SELECT is_premium, mp_payment_id, premium_expires_at = processed_at + interval '7 days' AS intact
+    FROM public.profiles JOIN public.processed_payments ON id=user_id WHERE payment_id='563'`);
+  assert.deepEqual(rows[0], { is_premium: true, mp_payment_id: null, intact: true });
+});
+
+test('grant order survives equal timestamps and payment IDs that sort in the opposite order', async () => {
+  await reset(db, { is_premium: true, premium_plan: 'monthly',
+    mp_payment_id: '510', premium_expires_at: '2099-01-01T00:00:00Z' });
+  await db.exec('BEGIN');
+  try {
+    await pay(db, '9'); await pay(db, '10');
+    await pay(db, '11', 'approved', 'lifetime', 199);
+    await pay(db, '11', 'refunded', 'lifetime', 199);
+    const row = await profile(db);
+    assert.equal(expiry(row), '2099-03-06T00:00:00.000Z');
+    assert.equal(row.mp_payment_id, '10');
+  } finally { await db.exec('ROLLBACK'); }
+});
+
+test('a manual extension on an existing monthly grant survives an upgrade and reversal', async () => {
+  await pay(db, '522');
+  await db.exec("UPDATE public.profiles SET premium_expires_at=premium_expires_at + interval '7 days'");
+  const extended = await profile(db);
+  await pay(db, '523', 'approved', 'lifetime', 199);
+  await pay(db, '523', 'charged_back', 'lifetime', 199);
+  const row = await profile(db);
+  assert.equal(expiry(row), expiry(extended));
+  assert.equal(row.mp_payment_id, '522');
+});
+
+test('a transaction started earlier but approved later keeps the actual grant order', { skip: !url }, async () => {
+  await reset(db, { is_premium: true, premium_plan: 'monthly', premium_expires_at: '2099-01-01T00:00:00Z' });
+  const { Client } = require('pg');
+  const earlier = new Client({ connectionString: url });
+  await earlier.connect();
+  try {
+    await earlier.query('BEGIN');
+    await earlier.query('SELECT pg_sleep(0.01)');
+    await pay(db, '601');
+    await pay(earlier, '602');
+    await earlier.query('COMMIT');
+    await pay(db, '603', 'approved', 'lifetime', 199);
+    await pay(db, '603', 'refunded', 'lifetime', 199);
+    const row = await profile(db);
+    assert.equal(expiry(row), '2099-03-06T00:00:00.000Z');
+    assert.equal(row.mp_payment_id, '602');
+  } finally {
+    await earlier.query('ROLLBACK');
+    await earlier.end();
+  }
 });
 
 test('underpayment, wrong currency and unsupported plans grant nothing', async () => {

@@ -13,8 +13,8 @@ O PGlite executa o SQL em memória. O teste chama o código de `mp-webhook` com
 Deno simulado e respostas locais do Mercado Pago. O teste dispensa credenciais,
 compras e estornos reais. O esquema reduzido cobre a transação de acesso Premium.
 
-A CI usa PostgreSQL 17 com conexões independentes. Ela também executa cinco
-testes que o PGlite ignora, quatro de pagamento e um de sincronização. Para
+A CI usa PostgreSQL 17 com conexões independentes. Ela também executa seis
+testes que o PGlite ignora, cinco de pagamento e um de sincronização. Para
 reproduzir essa execução, defina `NQ_PAYMENTS_DATABASE_URL` em uma instância
 descartável em `localhost` ou `127.0.0.1`, banco `nq_payments_test`, com permissão
 para criar papéis e bancos temporários. **A suíte esvazia tabelas entre cenários.**
@@ -26,6 +26,14 @@ para criar papéis e bancos temporários. **A suíte esvazia tabelas entre cená
   saldo ainda válido e desconta as mensalidades já estornadas.
 - Cada mensal que amplia o prazo acrescenta 32 dias. Uma compra mensal feita
   sob acesso vitalício não cria um prazo futuro.
+- O estorno refaz a sequência de concessões do período vigente. Se o cliente
+  renovou 20 dias após a primeira compra, a devolução da primeira mantém os
+  32 dias da renovação contados da data em que ela ocorreu.
+- O prazo acima do total dos comprovantes é tratado como extensão manual do
+  recibo ativo ao detectar o acréscimo. A extensão não reinicia no estorno.
+  Uma alteração retroativa que não esteja no histórico exige conferência.
+- O teste integrado percorre criação da preferência, notificação assinada,
+  consulta do recibo e devolução com as três funções e serviços simulados.
 - Após o vencimento começa outro período. Um estorno antigo não o encurta.
   Aprovações e estornos repetidos não somam nem subtraem dias novamente.
 - Um perfil sem recibo pode ter uma referência numérica antiga ou um benefício

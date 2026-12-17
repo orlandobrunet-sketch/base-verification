@@ -6,6 +6,8 @@ SET LOCAL timezone = 'UTC';
 
 ALTER TABLE public.processed_payments
   ADD COLUMN IF NOT EXISTS grant_group text,
+  ADD COLUMN IF NOT EXISTS grant_order bigint,
+  ADD COLUMN IF NOT EXISTS monthly_extension interval,
   ADD COLUMN IF NOT EXISTS monthly_until timestamptz,
   ADD COLUMN IF NOT EXISTS prior_grant jsonb;
 
@@ -18,7 +20,7 @@ CREATE INDEX IF NOT EXISTS processed_payments_prior_id
 -- Só associe um recibo antigo ao perfil que o identifica expressamente.
 -- O ALTER mantém o bloqueio até o COMMIT. Um histórico ambíguo interrompe
 -- a transação antes de substituir a função. Estornos concluídos não impedem a troca.
-UPDATE public.processed_payments paid SET grant_group = paid.payment_id
+UPDATE public.processed_payments paid SET grant_group = paid.payment_id, grant_order = 1
 FROM public.profiles p
 WHERE paid.grant_group IS NULL AND paid.plan IN ('monthly', 'lifetime')
   AND p.id = paid.user_id AND p.mp_payment_id = paid.payment_id AND p.premium_plan = paid.plan
@@ -60,7 +62,11 @@ DECLARE
   current_active boolean;
   prior jsonb;
   target_is_prior boolean;
-  group_started timestamptz;
+  term record;
+  extra_time interval;
+  before_until timestamptz;
+  after_until timestamptz;
+  next_order bigint;
   current_profile public.profiles%ROWTYPE;
   granted public.processed_payments%ROWTYPE;
   refund_owner uuid;
@@ -131,7 +137,7 @@ BEGIN
     group_id := active_grant.grant_group;
     monthly_until_saved := coalesce(current_profile.premium_expires_at, active_grant.monthly_until);
     IF group_id IS NOT NULL THEN
-      SELECT m.prior_grant, m.processed_at INTO prior, group_started FROM public.processed_payments m
+      SELECT m.prior_grant INTO prior FROM public.processed_payments m
         WHERE m.payment_id = group_id AND m.user_id = p_user_id AND m.grant_group = group_id;
     ELSE
       prior := jsonb_build_object('id', current_profile.mp_payment_id,
@@ -160,21 +166,64 @@ BEGIN
       RETURN jsonb_build_object('outcome', 'refund_recorded');
     END IF;
 
-    -- O saldo prévio usa o prazo absoluto anterior, inclusive se for um
-    -- benefício administrativo. Só o próprio recibo legado pode retirá-lo.
-    IF target_is_prior THEN
-      IF prior->>'until' IS NOT NULL AND monthly_until_saved IS NOT NULL THEN
-        monthly_until_saved := monthly_until_saved -
-          greatest(interval '0', (prior->>'until')::timestamptz - coalesce(group_started, now()));
+  ELSIF has_grant THEN
+    RETURN jsonb_build_object('outcome', 'already_processed');
+  ELSIF NOT has_profile THEN
+    RAISE EXCEPTION 'Payment profile not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- O perfil já está bloqueado. Reconstrua o período na ordem de concessão.
+  -- Em caso de estorno, calcule também o prazo sem a compra devolvida.
+  -- O ajuste administrativo precisa ficar na posição onde foi observado,
+  -- antes de qualquer nova compra, para nunca reiniciar com o próximo estorno.
+  IF group_id IS NOT NULL AND monthly_until_saved IS NOT NULL AND
+      (current_profile.premium_plan = 'monthly' OR
+       (p_status <> 'approved' AND (target_is_prior OR granted.plan = 'monthly'))) THEN
+    IF prior IS NOT NULL AND (prior ? 'inactive' OR EXISTS (
+      SELECT FROM public.processed_payments r WHERE r.payment_id = (prior->>'id') || ':estorno'
+        AND r.payment_id <> marker
+    )) THEN prior := NULL; END IF;
+    before_until := (prior->>'until')::timestamptz;
+    IF NOT coalesce(target_is_prior, false) THEN after_until := before_until; END IF;
+    FOR term IN
+      SELECT m.payment_id, m.processed_at, m.monthly_extension, r.payment_id IS NULL AS retained
+      FROM public.processed_payments m
+      LEFT JOIN public.processed_payments r ON r.payment_id = m.payment_id || ':estorno'
+      WHERE m.user_id = p_user_id AND m.grant_group = group_id AND m.plan = 'monthly'
+      ORDER BY m.grant_order
+    LOOP
+      IF term.retained OR term.payment_id = p_payment_id THEN
+        before_until := greatest(before_until, term.processed_at) + interval '32 days';
       END IF;
-      prior := NULL;
-    ELSIF granted.plan = 'monthly' AND monthly_until_saved IS NOT NULL THEN
-      monthly_until_saved := monthly_until_saved - interval '32 days';
+      IF term.retained THEN
+        after_until := greatest(after_until, term.processed_at) + interval '32 days';
+      END IF;
+      IF term.monthly_extension IS NOT NULL THEN
+        before_until := greatest(before_until, term.processed_at) + term.monthly_extension;
+        after_until := greatest(after_until, term.processed_at) + term.monthly_extension;
+      END IF;
+    END LOOP;
+    IF current_profile.premium_plan = 'monthly' AND monthly_until_saved > before_until THEN
+      extra_time := monthly_until_saved - before_until;
+      UPDATE public.processed_payments
+        SET monthly_extension = coalesce(monthly_extension, interval '0') + extra_time
+        WHERE payment_id = active_grant.payment_id AND user_id = p_user_id;
+      after_until := greatest(after_until, active_grant.processed_at) + extra_time;
     END IF;
-    IF monthly_until_saved <= now() THEN monthly_until_saved := NULL; END IF;
-    IF prior IS NOT NULL AND EXISTS (
+  END IF;
+
+  IF p_status IN ('refunded', 'charged_back') THEN
+    IF target_is_prior OR granted.plan = 'monthly' THEN
+      IF after_until IS NULL OR monthly_until_saved IS NULL THEN
+        monthly_until_saved := NULL;
+      ELSE
+        monthly_until_saved := least(monthly_until_saved, after_until);
+      END IF;
+    END IF;
+    IF target_is_prior OR EXISTS (
       SELECT FROM public.processed_payments r WHERE r.payment_id = (prior->>'id') || ':estorno'
     ) THEN prior := NULL; END IF;
+    IF monthly_until_saved <= now() THEN monthly_until_saved := NULL; END IF;
 
     SELECT paid.* INTO next_grant
     FROM public.processed_payments paid
@@ -182,7 +231,7 @@ BEGIN
       AND paid.plan IN ('monthly', 'lifetime')
       AND NOT EXISTS (SELECT FROM public.processed_payments r
         WHERE r.payment_id = paid.payment_id || ':estorno')
-    ORDER BY (paid.plan = 'lifetime') DESC, paid.processed_at DESC, paid.payment_id DESC LIMIT 1;
+    ORDER BY (paid.plan = 'lifetime') DESC, paid.grant_order DESC LIMIT 1;
 
     IF next_grant.plan = 'lifetime' THEN
       UPDATE public.processed_payments SET monthly_until = monthly_until_saved
@@ -193,22 +242,17 @@ BEGIN
     ELSIF next_grant.plan = 'monthly' AND monthly_until_saved IS NOT NULL THEN
       UPDATE public.profiles SET premium_plan = 'monthly', premium_expires_at = monthly_until_saved,
         mp_payment_id = next_grant.payment_id, premium_updated_at = now() WHERE id = p_user_id;
-    ELSIF prior IS NOT NULL AND (prior->>'until' IS NULL OR (prior->>'until')::timestamptz > now()) THEN
+    ELSIF prior IS NOT NULL AND (prior->>'until' IS NULL OR monthly_until_saved IS NOT NULL) THEN
       UPDATE public.profiles SET premium_plan = prior->>'plan', mp_payment_id = prior->>'id',
-        premium_expires_at = (prior->>'until')::timestamptz, premium_updated_at = now() WHERE id = p_user_id;
+        premium_expires_at = monthly_until_saved, premium_updated_at = now() WHERE id = p_user_id;
+    ELSIF monthly_until_saved IS NOT NULL THEN
+      UPDATE public.profiles SET premium_plan = 'monthly', mp_payment_id = NULL,
+        premium_expires_at = monthly_until_saved, premium_updated_at = now() WHERE id = p_user_id;
     ELSE
       UPDATE public.profiles SET is_premium = false, premium_expires_at = NULL,
         premium_updated_at = now() WHERE id = p_user_id;
     END IF;
     RETURN jsonb_build_object('outcome', 'revoked');
-  END IF;
-
-  IF has_grant THEN
-    RETURN jsonb_build_object('outcome', 'already_processed');
-  END IF;
-  IF NOT has_profile THEN
-    -- Uma compra inédita precisa de um perfil para conceder acesso.
-    RAISE EXCEPTION 'Payment profile not found' USING ERRCODE = 'P0002';
   END IF;
 
   IF current_active AND current_profile.premium_expires_at IS NULL
@@ -224,8 +268,12 @@ BEGIN
   IF p_plan = 'monthly' THEN
     expires := greatest(now(), monthly_until_saved) + interval '32 days';
   END IF;
-  INSERT INTO public.processed_payments(payment_id, user_id, plan, grant_group, monthly_until, prior_grant)
-    VALUES(p_payment_id, p_user_id, p_plan, coalesce(group_id, p_payment_id),
+  -- O perfil está bloqueado. A ordem de concessão independe da ordenação
+  -- textual dos IDs e da hora em que a transação foi iniciada.
+  SELECT coalesce(max(m.grant_order), 0) + 1 INTO next_order
+    FROM public.processed_payments m WHERE m.user_id = p_user_id AND m.grant_group = group_id;
+  INSERT INTO public.processed_payments(payment_id, user_id, plan, grant_group, grant_order, monthly_until, prior_grant)
+    VALUES(p_payment_id, p_user_id, p_plan, coalesce(group_id, p_payment_id), next_order,
       CASE WHEN p_plan = 'lifetime' THEN monthly_until_saved END,
       CASE WHEN group_id IS NULL THEN prior END);
   UPDATE public.profiles SET is_premium = true, premium_plan = p_plan,
