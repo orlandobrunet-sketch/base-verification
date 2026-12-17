@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.02
-const CACHE = 'nefroquest-v18.02';
+// NefroQuest Service Worker — v18.03
+const CACHE = 'nefroquest-v18.03';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -224,7 +224,7 @@ const ASSET_VERSIONS = {
   '/js/chamber-clinical-review.js': '17.64',
   '/js/chamber-instruments.js': '17.64',
   '/styles/lumen/chamber-flashcards.css': '17.87',
-  '/styles/lumen/chamber-workspace.css': '17.87',
+  '/styles/lumen/chamber-workspace.css': '18.03',
   '/js/chamber-art.js': '17.64',
   '/styles/lumen/chamber-desktop.css': '17.69',
   '/js/cinema-poison-portraits.js': '16.43',
@@ -254,7 +254,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.02',
+  '/data/question-revision-manifest.js': '18.03',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -309,9 +309,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","06e17be3cfed19d80cf2e73a1641c0f295824198de1e62fb4afcd63e24120ba0"],
+  ["/offline.html","c7690f2d673ced1d0a87c1659240029f70cf6964a674b7f16f3e28da65f636c8"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.02","8088cf6be5ae48b91c0cbe2edf47999cad47b83c4050c096c285849d932b807e"],
+  ["/data/question-revision-manifest.js?release=18.03","ad935713afc71ce47529b121e9bf9be9e1b873e0b0d81b74a44e86c01bd0ca6d"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
