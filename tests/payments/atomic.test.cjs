@@ -1,10 +1,11 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { database, reset, processPayment: pay, profile, user, url } = require('./database.cjs');
+const { database, reset, processPayment: pay, profile, user, url, root, paymentMigrations } = require('./database.cjs');
 let db;
 before(async () => { db = await database(); });
 after(async () => { await db?.close(); });
 beforeEach(async () => { await reset(db); });
+const paymentSql = name => require('node:fs').readFileSync(require('node:path').resolve(root, 'supabase/migrations', name), 'utf8');
 const expiry = row => new Date(row.premium_expires_at).toISOString();
 
 test('a refund received before approval prevents later activation', async () => {
@@ -51,6 +52,228 @@ test('lifetime access survives one refund and ends after the last grant is refun
   assert.equal((await profile(db)).is_premium, true);
   await pay(db, '111', 'charged_back', 'lifetime', 199);
   assert.equal((await profile(db)).is_premium, false);
+});
+
+test('refunding the last lifetime purchase restores the exact original monthly deadline once', async () => {
+  await pay(db, '501');
+  const before = await profile(db);
+  await pay(db, '502', 'approved', 'lifetime', 199);
+  assert.equal((await profile(db)).premium_expires_at, null);
+  await pay(db, '502', 'refunded', 'lifetime', 199);
+  assert.equal((await pay(db, '502', 'charged_back', 'lifetime', 199)).outcome, 'already_refunded');
+  assert.equal((await pay(db, '502', 'approved', 'lifetime', 199)).outcome, 'already_refunded');
+  const row = await profile(db);
+  assert.equal(row.is_premium, true);
+  assert.equal(row.premium_plan, 'monthly');
+  assert.equal(row.mp_payment_id, '501');
+  assert.equal(expiry(row), expiry(before));
+  await pay(db, '501', 'refunded');
+  assert.equal((await profile(db)).is_premium, false);
+});
+
+for (const first of ['505', '506']) {
+  test('two lifetime purchases preserve only the unrefunded month, first reversal ' + first, async () => {
+    const last = first === '505' ? '506' : '505';
+    await pay(db, '503');
+    const expected = expiry(await profile(db));
+    await pay(db, '504');
+    await pay(db, '505', 'approved', 'lifetime', 199);
+    await pay(db, '506', 'approved', 'lifetime', 199);
+    const reversedMonth = first === '505' ? '504' : '503';
+    await pay(db, reversedMonth, 'refunded');
+    await pay(db, first, 'charged_back', 'lifetime', 199);
+    assert.equal((await profile(db)).premium_plan, 'lifetime');
+    await pay(db, last, 'refunded', 'lifetime', 199);
+    const row = await profile(db);
+    assert.equal(row.premium_plan, 'monthly');
+    assert.equal(row.mp_payment_id, reversedMonth === '503' ? '504' : '503');
+    assert.equal(expiry(row), expected);
+  });
+}
+
+test('a refunded month and a monthly order under lifetime access cannot create a new period', async () => {
+  await pay(db, '507');
+  await pay(db, '508', 'approved', 'lifetime', 199);
+  await pay(db, '509');
+  await pay(db, '507', 'refunded');
+  await pay(db, '508', 'refunded', 'lifetime', 199);
+  assert.equal((await profile(db)).is_premium, false);
+  await pay(db, '510');
+  const before = await profile(db);
+  await pay(db, '509', 'refunded');
+  assert.deepEqual(await profile(db), before);
+});
+
+test('a monthly grant that expired before the upgrade is never restored', async () => {
+  await reset(db, { is_premium: true, premium_plan: 'monthly', premium_expires_at: '2001-01-01T00:00:00Z' });
+  await pay(db, '511', 'approved', 'lifetime', 199);
+  await pay(db, '511', 'charged_back', 'lifetime', 199);
+  assert.equal((await profile(db)).is_premium, false);
+});
+
+for (const plan of ['monthly', 'lifetime']) {
+  test('a refund cannot change an unrelated ' + plan + ' grant', async () => {
+    const price = plan === 'lifetime' ? 199 : 14.9;
+    await pay(db, '512', 'approved', plan, price);
+    await db.query('UPDATE public.profiles SET mp_payment_id=NULL, premium_expires_at=$1 WHERE id=$2',
+      [plan === 'monthly' ? '2099-01-01T00:00:00Z' : null, user]);
+    const before = await profile(db);
+    await pay(db, '512', 'refunded', plan, price);
+    assert.deepEqual(await profile(db), before);
+  });
+}
+
+for (const plan of ['monthly', 'lifetime']) {
+  for (const oldFirst of [true, false]) {
+    test('legacy ' + plan + ' and new lifetime purchase, first refund ' + (oldFirst ? 'legacy' : 'new'), async () => {
+      await reset(db, { is_premium: true, premium_plan: plan, mp_payment_id: '520',
+        premium_expires_at: plan === 'monthly' ? '2099-01-01T00:00:00Z' : null });
+      const retry = () => pay(db, '520', 'approved', plan, plan === 'monthly' ? 14.9 : 199);
+      assert.equal((await retry()).outcome, 'already_processed');
+      await pay(db, '521', 'approved', 'lifetime', 199);
+      assert.equal((await retry()).outcome, 'already_processed');
+      assert.equal((await db.query("SELECT * FROM public.processed_payments WHERE payment_id='520'")).rows.length, 0);
+      await pay(db, oldFirst ? '520' : '521', 'refunded');
+      const row = await profile(db);
+      assert.equal(row.is_premium, true);
+      assert.equal(row.mp_payment_id, oldFirst ? '521' : '520');
+      assert.equal(row.premium_plan, oldFirst ? 'lifetime' : plan);
+      if (!oldFirst && plan === 'monthly') assert.equal(expiry(row), '2099-01-01T00:00:00.000Z');
+      else assert.equal(row.premium_expires_at, null);
+      await pay(db, oldFirst ? '521' : '520', 'charged_back');
+      assert.equal((await profile(db)).is_premium, false);
+      assert.equal((await retry()).outcome, 'already_refunded');
+    });
+  }
+}
+
+test('a legacy monthly reversal removes only the time carried into the renewal', async () => {
+  await reset(db, { is_premium: true, premium_plan: 'monthly', mp_payment_id: '524' });
+  await db.exec("UPDATE public.profiles SET premium_expires_at = now() + interval '5 days'");
+  await pay(db, '525');
+  const { rows } = await db.query("SELECT processed_at + interval '32 days' AS expected FROM public.processed_payments WHERE payment_id='525'");
+  await pay(db, '524', 'refunded');
+  assert.equal(expiry(await profile(db)), rows[0].expected.toISOString());
+  await pay(db, '525', 'refunded');
+  assert.equal((await profile(db)).is_premium, false);
+});
+
+test('an upgrade never restores days that elapsed during lifetime access', async () => {
+  await pay(db, '526');
+  await pay(db, '527', 'approved', 'lifetime', 199);
+  await db.exec("UPDATE public.processed_payments SET monthly_until = now() - interval '1 day' WHERE payment_id='527'");
+  await pay(db, '527', 'refunded');
+  assert.equal((await profile(db)).is_premium, false);
+});
+
+test('a reversal from a completed period cannot shorten a later subscription', async () => {
+  await pay(db, '528');
+  await db.exec("UPDATE public.profiles SET premium_expires_at = now() - interval '1 day'");
+  await pay(db, '529');
+  const before = await profile(db);
+  await pay(db, '528', 'refunded');
+  assert.deepEqual(await profile(db), before);
+});
+
+test('another account cannot claim or reverse a legacy reference before or after an upgrade', async () => {
+  await reset(db, { is_premium: true, premium_plan: 'lifetime', mp_payment_id: '530' });
+  const another = '00000000-0000-4000-8000-000000000002';
+  await db.query('INSERT INTO public.profiles(id) VALUES($1)', [another]);
+  for (const upgraded of [false, true]) {
+    if (upgraded) await pay(db, '531', 'approved', 'lifetime', 199);
+    for (const status of ['approved', 'refunded']) {
+      await assert.rejects(db.query("SELECT public.process_mp_payment('530',$1,'lifetime',$2,199,'BRL')",
+        [another, status]), { code: '22023' });
+    }
+  }
+});
+
+for (const reference of [null, 'admin']) {
+  for (const deadline of [null, '2099-01-01T00:00:00Z']) {
+    test('preserve planless administrative access, reference ' + reference + ', deadline ' + deadline, async () => {
+      await reset(db, { is_premium: true, premium_plan: null, mp_payment_id: reference, premium_expires_at: deadline });
+      await pay(db, '532');
+      if (!deadline) assert.equal((await profile(db)).premium_expires_at, null);
+      await pay(db, '533', 'approved', 'lifetime', 199);
+      await pay(db, '532', 'refunded');
+      await pay(db, '533', 'charged_back');
+      const row = await profile(db);
+      assert.equal(row.is_premium, true);
+      assert.equal(row.premium_plan, null);
+      assert.equal(row.mp_payment_id, reference);
+      if (deadline) assert.equal(expiry(row), '2099-01-01T00:00:00.000Z');
+      else assert.equal(row.premium_expires_at, null);
+    });
+  }
+}
+
+test('the migration rolls back ambiguous receipts and accepts a single referenced grant and refunded history twice', async () => {
+  const upgrade = paymentSql(paymentMigrations.at(-1));
+  await db.exec(paymentSql(paymentMigrations.at(-2)));
+  try {
+    await pay(db, '534');
+    await pay(db, '535');
+    const groups = async () => (await db.query("SELECT grant_group FROM public.processed_payments WHERE plan='monthly' ORDER BY payment_id")).rows.map(r => r.grant_group);
+    await assert.rejects(db.exec(upgrade), { code: '22023' });
+    await db.exec('ROLLBACK');
+    assert.deepEqual(await groups(), [null, null]);
+    await pay(db, '534', 'refunded');
+    const current = await profile(db);
+    await db.exec(upgrade);
+    await db.exec(upgrade);
+    assert.deepEqual(await groups(), [null, '535']);
+    assert.deepEqual(await profile(db), current);
+    await pay(db, '536', 'approved', 'lifetime', 199);
+    await pay(db, '536', 'refunded');
+    assert.equal(expiry(await profile(db)), expiry(current));
+    await pay(db, '535', 'refunded');
+    assert.equal((await profile(db)).is_premium, false);
+  } finally {
+    await db.exec('ROLLBACK');
+    await reset(db);
+    await db.exec(upgrade);
+  }
+});
+
+for (const activeFlag of [false, true]) {
+  test('an inactive legacy ID stays reserved after the next purchase, premium flag ' + activeFlag, async () => {
+    await reset(db, { is_premium: activeFlag, premium_plan: activeFlag ? 'monthly' : 'lifetime', mp_payment_id: '537',
+      premium_expires_at: activeFlag ? '2000-01-01T00:00:00Z' : null });
+    await pay(db, '538');
+    const before = await profile(db);
+    const another = '00000000-0000-4000-8000-000000000002';
+    await db.query('INSERT INTO public.profiles(id) VALUES($1)', [another]);
+    await assert.rejects(db.query("SELECT public.process_mp_payment('537',$1,'monthly','approved',14.90,'BRL')",
+      [another]), { code: '22023' });
+    assert.equal((await pay(db, '537')).outcome, 'already_processed');
+    assert.deepEqual(await profile(db), before);
+    if (activeFlag) {
+      await pay(db, '537', 'refunded');
+      assert.deepEqual(await profile(db), before);
+    }
+    await pay(db, '538', 'refunded');
+    assert.equal((await profile(db)).is_premium, false);
+  });
+}
+
+test('the migration rejects a legacy monthly receipt that may include an earlier grant', async () => {
+  const upgrade = paymentSql(paymentMigrations.at(-1));
+  await db.exec(paymentSql(paymentMigrations.at(-2)));
+  try {
+    await reset(db, { is_premium: true, premium_expires_at: '2099-01-01T00:00:00Z' });
+    await pay(db, '540');
+    const current = await profile(db);
+    await assert.rejects(db.exec(upgrade), { code: '22023' });
+    await db.exec('ROLLBACK');
+    assert.deepEqual(await profile(db), current);
+    await pay(db, '540', 'refunded');
+    assert.equal(expiry(await profile(db)), '2099-01-01T00:00:00.000Z');
+    await db.exec(upgrade);
+  } finally {
+    await db.exec('ROLLBACK');
+    await reset(db);
+    await db.exec(upgrade);
+  }
 });
 
 test('a legacy refund revokes only its own profile grant', async () => {
@@ -197,4 +420,30 @@ test('independent connections preserve concurrent renewal and refund totals', { 
     await Promise.all([pay(first, '119', 'refunded'), pay(second, '120', 'refunded')]);
     assert.equal(expiry(await profile(db)), '2099-01-01T00:00:00.000Z');
   } finally { await first.end(); await second.end(); }
+});
+
+test('independent reversals of the upgrade and one month preserve only the other month', { skip: !url }, async () => {
+  await pay(db, '541');
+  const expected = expiry(await profile(db));
+  await pay(db, '542');
+  await pay(db, '543', 'approved', 'lifetime', 199);
+  const { Client } = require('pg');
+  const month = new Client({ connectionString: url });
+  const lifetime = new Client({ connectionString: url });
+  try {
+    await Promise.all([month.connect(), lifetime.connect()]);
+    await Promise.all([
+      pay(month, '542', 'refunded'),
+      pay(lifetime, '543', 'charged_back', 'lifetime', 199),
+    ]);
+    const remaining = await profile(db);
+    assert.equal(remaining.is_premium, true);
+    assert.equal(remaining.premium_plan, 'monthly');
+    assert.equal(remaining.mp_payment_id, '541');
+    assert.equal(expiry(remaining), expected);
+    assert.equal((await pay(db, '543', 'refunded', 'lifetime', 199)).outcome, 'already_refunded');
+    assert.deepEqual(await profile(db), remaining);
+  } finally {
+    await Promise.all([month.end(), lifetime.end()]);
+  }
 });

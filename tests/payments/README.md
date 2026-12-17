@@ -1,34 +1,53 @@
-# Pagamentos: testes sem produção
+# Pagamentos em ambiente descartável
+
+Na raiz do repositório, use o Node 22.22.3 da CI e execute em PowerShell
 
 ```powershell
-cd tests/payments
+Set-Location tests/payments
+$env:NQ_PAYMENTS_DATABASE_URL = $null
 npm ci --ignore-scripts
 npm test
 ```
 
-Sem configuração, os testes executam a migration 020 em PostgreSQL embarcado
-(PGlite, banco descartável em memória). O webhook real é executado com Deno
-simulado e a resposta do Mercado Pago substituída; a gravação usa a migration
-real, não uma imitação da regra de pagamento.
+O PGlite executa o SQL em memória. O teste chama o código de `mp-webhook` com
+Deno simulado e respostas locais do Mercado Pago. O teste dispensa credenciais,
+compras e estornos reais. O esquema reduzido cobre a transação de acesso Premium.
 
-A CI usa PostgreSQL 17 em um serviço descartável e executa também os dois
-cenários de concorrência com conexões independentes. Para reproduzir esse modo,
-defina `NQ_PAYMENTS_DATABASE_URL` apontando exclusivamente para um PostgreSQL
-local com banco chamado `nq_payments_test` e usuário com permissão para criar
-roles. O runner recusa outros hosts e nomes de banco. **As tabelas de teste são
-esvaziadas entre cenários.**
+A CI usa PostgreSQL 17 com conexões independentes. Ela também executa cinco
+testes que o PGlite ignora, quatro de pagamento e um de sincronização. Para
+reproduzir essa execução, defina `NQ_PAYMENTS_DATABASE_URL` em uma instância
+descartável em `localhost` ou `127.0.0.1`, banco `nq_payments_test`, com permissão
+para criar papéis e bancos temporários. **A suíte esvazia tabelas entre cenários.**
 
-O esquema de teste contém somente as colunas consumidas pela migration; não
-certifica os demais componentes do Supabase, o checkout nem um pagamento real.
-Os dois testes de concorrência ficam explicitamente ignorados no PGlite, que
-tem uma única conexão.
+## Estorno e acesso
 
-## Ativação em produção
+- A passagem do mensal para o vitalício conserva o vencimento mensal exato.
+  O relógio continua correndo. O estorno do último vitalício só restaura o
+  saldo ainda válido e desconta as mensalidades já estornadas.
+- Cada mensal que amplia o prazo acrescenta 32 dias. Uma compra mensal feita
+  sob acesso vitalício não cria um prazo futuro.
+- Após o vencimento começa outro período. Um estorno antigo não o encurta.
+  Aprovações e estornos repetidos não somam nem subtraem dias novamente.
+- Um perfil sem recibo pode ter uma referência numérica antiga ou um benefício
+  administrativo. A primeira compra que substitui o acesso guarda a referência
+  anterior sem criar um recibo fictício. Uma referência inativa não concede acesso.
 
-1. O proprietário aplica `supabase/migrations/020_atomic_mp_payment.sql` no SQL
-   Editor do projeto, preservando as migrations anteriores.
-2. Depois publica `mp-webhook` com `supabase functions deploy mp-webhook`.
+## Implantação
 
-O merge não executa nenhuma dessas duas etapas. Se o webhook novo for publicado
-antes da migration, a chamada RPC falha e devolve 500, para permitir nova
-tentativa; não deve ser tratado como ativação concluída.
+O merge não aplica alterações no banco. Confira a sequência de migrações em
+`supabase/migrations`, mantendo os pré-requisitos do projeto
+
+1. `020_atomic_mp_payment.sql`
+2. `20261110220241_reconcile_mp_refund_without_profile.sql`
+3. `20261217192610_preserve_monthly_after_lifetime_refund.sql`
+
+Se as duas primeiras já estão aplicadas, execute somente a terceira. Ela mantém
+a assinatura de `process_mp_payment` e o acesso exclusivo de `service_role`
+entre os papéis da aplicação. O webhook que já usa a função continua compatível.
+
+A migração associa recibos antigos ao perfil que indica o mesmo pagamento,
+titular e plano. Ela também verifica se o prazo mensal pode conter saldo de
+outra origem. Um recibo sem estorno e sem vínculo seguro interrompe
+a transação com `Reconcile ungrouped Mercado Pago receipts before migrating`.
+Nesse caso, reconcilie o histórico antes de tentar novamente. A implantação
+não recalcula prazos antigos, não altera perfis nem solicita estornos.
