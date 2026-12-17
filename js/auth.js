@@ -60,11 +60,25 @@
       if (candidateUser) _explicitSessionOwner = candidateUser.id;
       return true;
     }
-    function _setAuthSessionUser(user) {
+    function _setAuthSessionUser(user, signedOut = false) {
       const previous = authUser;
       const ownerChanged = (previous?.id || null) !== (user?.id || null);
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
+      if (ownerChanged || signedOut) {
+        // Uma saída em outra aba pode chegar enquanto ainda aguardamos o cadastro.
+        // A renovação da mesma sessão deve preservar o que a pessoa está digitando.
+        // Ao sair, abandone também o plano e a verificação que aguardava login.
+        // Na entrada, o cadastro ainda pode estar aguardando a resposta do SDK.
+        if (!user) closeAuthModal();
+        else if (document.getElementById('authModal')?.classList.contains('show')) _hideAuthModal();
+        else _clearPortalFields();
+        if (document.getElementById('updatePasswordModal')?.getAttribute('aria-hidden') === 'false') {
+          closeUpdatePasswordModal();
+        }
+        document.getElementById('nicknameModal')?.remove();
+        document.getElementById('guestHookDialog')?.remove();
+      }
       if (ownerChanged) window._closeAccountOnOwnerChange?.();
       if (ownerChanged) window._retireStalePaymentPreparation?.();
       if (ownerChanged) window._resetCloudSync?.();
@@ -97,7 +111,6 @@
       _guestHookShown = false;
       _invalidatePremiumCache();
       _invalidateStatsCache();
-      closeAuthModal();
       updateWelcomeUserBadge();
       _showSignedOutPortal();
       _finishAuthStartup();
@@ -157,7 +170,7 @@
           : typeof window._prepareProgressOwner !== 'function' || window._prepareProgressOwner(candidateUser?.id || null);
         if (_authSessionEpoch!==prepareEpoch || _authSessionEventGeneration!==eventGeneration) return;
         if (window.NQ_DURABLE_PROGRESS===true && !progressReady) {
-          _setAuthSessionUser(null);window._stopLocalJourney?.();updateWelcomeUserBadge();_showSignedOutPortal();_finishAuthStartup();_consumeLoginIntent();return;
+          _setAuthSessionUser(null, event === 'SIGNED_OUT');window._stopLocalJourney?.();updateWelcomeUserBadge();_showSignedOutPortal();_finishAuthStartup();_consumeLoginIntent();return;
         }
         if ((authUser?.id || null) !== (candidateUser?.id || null) || event === 'SIGNED_OUT') {
           ++_authSessionEpoch;
@@ -169,7 +182,7 @@
           showUpdatePasswordModal();
           return;
         }
-        _setAuthSessionUser(candidateUser);
+        _setAuthSessionUser(candidateUser, event === 'SIGNED_OUT');
         if (!authUser) _explicitSessionOwner = null;
         if (authUser) _markExplicitLoginIntent(false);
         if (authUser) {
@@ -347,6 +360,7 @@
         }
       } else {
         closeProfilePopup();
+        document.querySelectorAll('[id$="ProfileEmail"]').forEach(el => { el.textContent = ''; });
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.remove('visible'));
       }
     }
@@ -368,9 +382,15 @@
         if (field) field.value = '';
       }
     }
+    function _clearPortalFields() {
+      _clearRegistrationFields();
+      for (const id of ['authEmail', 'authPassword', 'authForgotEmail']) {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+      }
+    }
     function _hideAuthModal() {
-      // SIGNED_IN pode chegar de outra aba ou antes de signUp retornar.
-      if (authUser) _clearRegistrationFields();
+      _clearPortalFields();
       _resetAuthFeedback();
       clearTimeout(_turnstileLoadTimer);
       const modal = document.getElementById('authModal');
@@ -913,7 +933,7 @@
       // O callback de saída pode limpar authUser enquanto o SDK responde.
       // Uma sessão aceita nesse intervalo pertence a outra operação.
       if (authUser && (authUser.id !== owner || _authSessionEpoch !== logoutEpoch)) return false;
-      _setAuthSessionUser(null);
+      _setAuthSessionUser(null, true);
       _guestMode = false;
       _guestHookShown = false;
       localStorage.removeItem('nq_guest_mode');
@@ -949,12 +969,16 @@
       if (!_guestMode || _guestHookShown || authUser) return;
       _guestHookShown = true;
       const overlay = document.createElement('div');
+      overlay.id = 'guestHookDialog';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'guestHookTitle');
       overlay.className = 'nq-overlay';
       overlay.style.cssText = 'background:rgba(0,0,0,0.88);z-index:10001;backdrop-filter:blur(6px);padding:20px;';
       overlay.innerHTML = `
         <div style="background:linear-gradient(180deg,#12192e,#0b1428);border:2px solid rgba(255,215,0,0.5);border-radius:16px;padding:28px 24px;max-width:400px;width:100%;text-align:center;box-shadow:0 0 60px rgba(255,215,0,0.15);">
           <div style="font-size:2rem;margin-bottom:8px;">🏆</div>
-          <h2 class="nq-modal-heading" style="font-size:1.2rem;margin-bottom:6px;">Nível 2 desbloqueado!</h2>
+          <h2 id="guestHookTitle" class="nq-modal-heading" style="font-size:1.2rem;margin-bottom:6px;"></h2>
           <p style="color:var(--txt-dim);font-size:0.85rem;margin-bottom:20px;line-height:1.6;">Crie uma conta gratuita para salvar seu XP, equipamentos e sequência — e aparecer no ranking.</p>
           <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;text-align:left;">
             <div style="color:#c8d8f0;font-size:0.82rem;">✅ Progresso salvo em qualquer dispositivo</div>
@@ -965,12 +989,19 @@
           <button id="guestHookContinue" style="width:100%;padding:11px;background:transparent;border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:var(--txt-dim);font-size:0.82rem;cursor:pointer;">Continuar sem salvar</button>
         </div>
       `;
+      overlay.querySelector('#guestHookTitle').textContent = 'Nível ' + state.level + ' desbloqueado!';
       document.body.appendChild(overlay);
-      document.getElementById('guestHookSignup').onclick = () => {
+      const close = () => {
+        releaseFocus();
         overlay.remove();
-        openAuthModal();
       };
-      document.getElementById('guestHookContinue').onclick = () => overlay.remove();
+      const releaseFocus = manageDialogFocus(overlay, close);
+      document.getElementById('guestHookSignup').onclick = () => {
+        close();
+        openAuthModal();
+        switchAuthTab('cadastrar');
+      };
+      document.getElementById('guestHookContinue').onclick = close;
     }
 
     // ===== REDEFINIÇÃO DE SENHA =====
