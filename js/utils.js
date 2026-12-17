@@ -110,6 +110,18 @@ function nqPaginaPropria(id, rotulo, { classe = '', aoTeclar = null } = {}) {
   return { pagina, fechar };
 }
 
+function nqRolagemPorTeclado(leitura) {
+  // A rolagem nativa de End pode terminar depois de um Home rápido.
+  // Só o leitor focado trata as teclas simples. Controles internos mantêm o padrão.
+  leitura.addEventListener('keydown', event => {
+    if (event.target !== leitura || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    leitura.scrollTo({ top: event.key === 'Home' ? 0 : leitura.scrollHeight, behavior: 'instant' });
+  });
+}
+
 /* Popups criados na hora (celebrações, avisos, baús) viravam só uma caixa por
  * cima: sem papel de diálogo, com o foco parado atrás e o Tab escapando para a
  * jornada. Este envoltório reaproveita manageDialogFocus e acrescenta o que
