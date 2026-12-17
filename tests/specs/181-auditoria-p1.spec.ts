@@ -180,6 +180,28 @@ test('derrota com texto ampliado mantém resumo e ações acessíveis na mesma r
   const resumo = tela.getByRole('region', {name:'Resumo da jornada'});
   await expect(resumo).toBeFocused();
   expect(await resumo.evaluate(el => el.clientHeight)).toBeGreaterThan(480);
+  // As duas teclas podem chegar no mesmo quadro, antes do fim da rolagem nativa.
+  const edges = await resumo.evaluate(el => {
+    const press = (key: string, opts: KeyboardEventInit = {}, target: Element = el) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...opts });
+      target.dispatchEvent(event);
+      return { handled: event.defaultPrevented, top: el.scrollTop };
+    };
+    const max = el.scrollHeight - el.clientHeight;
+    const end = press('End'), home = press('Home');
+    const ignored = [
+      press('End', { shiftKey: true }), press('End', { ctrlKey: true }),
+      press('End', { altKey: true }), press('End', { metaKey: true }),
+      press('End', { isComposing: true }), press('End', {}, el.querySelector('[data-defeat="restart"]')!),
+    ];
+    return { max, end, home, ignored, focused: document.activeElement === el };
+  });
+  expect(edges.max).toBeGreaterThan(0);
+  expect(edges.end.handled).toBe(true);
+  expect(Math.abs(edges.end.top - edges.max)).toBeLessThanOrEqual(1);
+  expect(edges.home).toEqual({ handled: true, top: 0 });
+  for (const event of edges.ignored) expect(event).toEqual({ handled: false, top: 0 });
+  expect(edges.focused).toBe(true);
   expect(await resumo.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   expect(await tela.evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
   await page.keyboard.press('End');

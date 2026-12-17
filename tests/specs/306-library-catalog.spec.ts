@@ -659,7 +659,16 @@ test('missing mandatory catalog blocks cached readers and chest claims, then rec
   await seed(page, ['cmv_kdigo_tx', 'dapa'], [22], ['cmv_kdigo_tx', 'dapa']);
   await library(page);
   await expect(page.locator('[data-library-entry]').first()).toBeVisible();
-  await page.route('**/js/library-catalog.js*', route => route.abort());
+  const catalog = '**/js/library-catalog.js*';
+  const blockCatalog = () => page.route(catalog, route => route.abort());
+  const restoreCatalog = async () => {
+    // O carregador compartilha a tentativa em curso. Deixe a falha terminar
+    // antes de liberar a rede, para não reaproveitá-la na recuperação.
+    await expect(page.evaluate(() => (window as any).carregarDadosGrimorio()))
+      .rejects.toThrow(/Não foi possível carregar .*library-catalog/);
+    await page.unroute(catalog);
+  };
+  await blockCatalog();
   await page.evaluate(() => {
     const w = window as any; w.closeDashboard(); w.__catalog306 = w.NQLibraryCatalog;
     w.NQLibraryCatalog = undefined; w.state.gold = 1000; w.state.correctTotal = 15; w.state.chestsOpened = 2;
@@ -704,7 +713,7 @@ test('missing mandatory catalog blocks cached readers and chest claims, then rec
   await expect(page.locator('#autoChestPopup')).toHaveCount(0);
   expect(await resources()).toEqual(oldResources);
   expect(await ledger(page)).toEqual(before);
-  await page.unroute('**/js/library-catalog.js*');
+  await restoreCatalog();
   await page.locator('#bibList [data-action="_bibTentarNovamente"]').click();
   await expect(page.locator('#bibList .bib-work').first()).toBeVisible();
   await page.evaluate(() => {
@@ -712,27 +721,39 @@ test('missing mandatory catalog blocks cached readers and chest claims, then rec
     document.querySelector<HTMLElement>('#nextBtn')!.focus(); window.dispatchEvent(new Event('pageshow'));
   });
   await expect(page.locator('#autoChestPopup')).toBeVisible();
-  await page.route('**/js/library-catalog.js*', route => route.abort());
-  await page.evaluate(() => { (window as any).NQLibraryCatalog = undefined; });
-  await page.locator('#autoChestPopup .nqch-trigger').click();
+  await blockCatalog();
+  // Simule a perda no instante do clique, antes da delegação em document.
+  // Se o catálogo sumisse antes, o observador poderia recolher o baú a tempo.
+  const trigger = page.locator('#autoChestPopup .nqch-trigger');
+  await trigger.evaluate(button => button.addEventListener('click', () => {
+    (window as any).NQLibraryCatalog = undefined;
+  }, { once: true }));
+  await page.evaluate(() => { window.dispatchEvent(new Event('pageshow')); });
+  await trigger.click();
+  expect(await page.evaluate(() => !!(window as any).NQLibraryCatalog)).toBe(false);
   await expect(page.locator('#autoChestPopup')).toHaveCount(0);
   expect(await resources()).toEqual(oldResources);
   expect(await ledger(page)).toEqual(before);
-  await page.unroute('**/js/library-catalog.js*');
+  await restoreCatalog();
   await page.evaluate(async () => {
     await (window as any).carregarDadosGrimorio();
     document.querySelector<HTMLElement>('#nextBtn')!.focus(); window.dispatchEvent(new Event('pageshow'));
   });
   await expect(page.locator('#autoChestPopup')).toBeVisible();
-  await page.route('**/js/library-catalog.js*', route => route.abort());
-  await page.evaluate(() => {
-    const w = window as any; w._animateAndClaimChest(document.querySelector('#autoChestPopup .nqch-trigger'));
+  await blockCatalog();
+  const opening = await page.evaluate(() => {
+    const w = window as any;
+    const popup = document.querySelector<HTMLElement>('#autoChestPopup')!;
+    w._animateAndClaimChest(popup.querySelector('.nqch-trigger'));
+    const busy = popup.querySelector('.nqch-dialog')?.getAttribute('aria-busy');
     w.NQLibraryCatalog = undefined;
+    return busy;
   });
+  expect(opening).toBe('true');
   await expect(page.locator('#autoChestPopup')).toHaveCount(0);
   expect(await resources()).toEqual(oldResources);
   expect(await ledger(page)).toEqual(before);
-  await page.unroute('**/js/library-catalog.js*');
+  await restoreCatalog();
   await page.evaluate(async () => {
     const w = window as any; await w.carregarDadosGrimorio();
     document.querySelector<HTMLElement>('#nextBtn')!.focus(); window.dispatchEvent(new Event('pageshow'));

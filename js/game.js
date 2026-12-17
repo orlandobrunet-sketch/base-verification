@@ -9909,15 +9909,7 @@
       leitura.setAttribute('role', 'region');
       leitura.setAttribute('tabindex', '0');
       leitura.setAttribute('aria-label', 'Política de privacidade');
-      // A rolagem nativa de End pode terminar depois de um Home rápido.
-      // Só o leitor focado trata as teclas simples. Links mantêm o padrão.
-      leitura.addEventListener('keydown', event => {
-        if (event.target !== leitura || event.defaultPrevented || event.isComposing ||
-            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.key !== 'Home' && event.key !== 'End') return;
-        event.preventDefault();
-        leitura.scrollTo({ top: event.key === 'Home' ? 0 : leitura.scrollHeight, behavior: 'instant' });
-      });
+      nqRolagemPorTeclado(leitura);
       nqDialogo(modal, { painel: modal });
       leitura.focus({ preventScroll: true });
     }

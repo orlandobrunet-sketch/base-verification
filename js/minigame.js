@@ -1644,9 +1644,11 @@
       });
       document.body.appendChild(modal);
       const painel = modal.querySelector('.nqdefeat-card');
+      const resumo = painel.querySelector('.nqnarr-reading');
+      nqRolagemPorTeclado(resumo);
       nqDialogo(modal, { painel });
       // Em telas baixas o botão pode ficar abaixo da dobra. Comece pelo resumo visível.
       if (painel.querySelector('[data-defeat="restart"]').getBoundingClientRect().bottom > painel.getBoundingClientRect().bottom) {
-        painel.querySelector('.nqnarr-reading').focus({ preventScroll: true });
+        resumo.focus({ preventScroll: true });
       }
     }
