@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { injectGameState, waitForGame } from '../helpers/game';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * Cobertura de dois fluxos que não tinham teste:
@@ -10,13 +13,15 @@ import { injectGameState, waitForGame } from '../helpers/game';
  * carregar (precisam de `state`/questionBank), então entramos no jogo primeiro.
  */
 
-test.describe('Paywall premium', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/jogar/');
-    await injectGameState(page, {}, { asGuest: true });
-    await waitForGame(page);
-  });
+// A mesma entrada de visitante atende aos dois fluxos. Abrir /jogar/ antes de
+// preparar o save duplicava o carregamento e esperava por recursos externos.
+test.beforeEach(async ({ page }) => {
+  await prepareJourneyUI(page);
+  await injectGameState(page, {}, { asGuest: true, navigateToApp: true });
+  await waitForGame(page);
+});
 
+test.describe('Paywall premium', () => {
   test('abre com preço e CTA de upgrade', async ({ page }) => {
     await page.evaluate(() => (window as any).showPaywallModal());
 
@@ -38,12 +43,6 @@ test.describe('Paywall premium', () => {
 });
 
 test.describe('Ritual de Iniciação (placement)', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/jogar/');
-    await injectGameState(page, {}, { asGuest: true });
-    await waitForGame(page);
-  });
-
   test('abre com intro e botão de começar', async ({ page }) => {
     await page.evaluate(() => (window as any).openRitual());
 
