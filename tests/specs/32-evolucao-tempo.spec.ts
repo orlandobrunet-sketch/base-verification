@@ -1,4 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * Evolução no tempo (v14.62).
@@ -37,9 +40,7 @@ function atividade(agora: [number, number], antes: [number, number]) {
 }
 
 async function abrir(page: Page, dailyActivity: Record<string, unknown>) {
-  await page.goto('/jogar/');
-  await page.waitForFunction(() => typeof (window as any).openDashboard === 'function');
-  await page.evaluate(() => (window as any)._loadTopics?.());
+  await prepareJourneyUI(page);
   await page.evaluate(({ save, dailyActivity }) => {
     localStorage.setItem('nefroquest-save', JSON.stringify(save));
     localStorage.setItem('nefroquest-detailed-stats', JSON.stringify({
@@ -48,7 +49,7 @@ async function abrir(page: Page, dailyActivity: Record<string, unknown>) {
     }));
     localStorage.setItem('nefroquest-premium', '1');
   }, { save: SAVE, dailyActivity });
-  await page.reload();
+  await page.goto('/jogar/');
   await page.waitForFunction(() => typeof (window as any).openDashboard === 'function');
   await page.evaluate(() => (window as any)._loadTopics?.());
   await page.evaluate(() => (window as any).openDashboard());

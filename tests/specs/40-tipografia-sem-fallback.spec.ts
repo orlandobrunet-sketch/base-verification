@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * NQ-04 — nenhuma superfície cai no serif padrão do navegador.
@@ -33,8 +36,8 @@ const SUPERFICIES: Array<[string, string]> = [
 ];
 
 async function abrirComEstiloPronto(page: Page) {
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page);
+  await prepareJourneyUI(page);
+  await injectGameState(page, {}, { navigateToApp: true });
   await page.waitForLoadState('load');
   await page.evaluate(() => (document as any).fonts.ready);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 15000 });

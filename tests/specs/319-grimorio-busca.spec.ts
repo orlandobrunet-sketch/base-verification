@@ -18,7 +18,8 @@ test.beforeEach(async ({ page }) => {
 
 async function search(page: Page, query: string) {
   await page.locator('#nqDashLibrarySearch').fill(query);
-  await page.waitForTimeout(350);
+  // O filtro atualiza a lista no próprio evento input.
+  await expect(page.locator('#nqDashLibraryCollectionCount')).toContainText('nesta busca');
   return page.locator('[data-library-entry]:not([hidden])');
 }
 const count = async (page: Page, query: string) => (await search(page, query)).count();

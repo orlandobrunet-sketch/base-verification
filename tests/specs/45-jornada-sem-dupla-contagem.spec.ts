@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * NQ-02: fim de jornada → nova jornada, sem contar duas vezes.
@@ -18,8 +21,8 @@ import { injectGameState } from '../helpers/game';
 const CHAVE_STATS = 'nefroquest-stats';
 
 async function abrirJogo(page: Page) {
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page);
+  await prepareJourneyUI(page);
+  await injectGameState(page, {}, { navigateToApp: true });
   await page.waitForLoadState('load');
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 15000 });
 }

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * NQ-02: o contador de conquistas não pode divergir do que o modal mostra.
@@ -24,8 +27,8 @@ const CHAVE = 'nefroquest-achievements';
 const REMOVIDAS = ['speed_demon', 'night_scholar', 'marathon_runner'];
 
 async function abrirCom(page: Page, conquistas: string[]) {
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page);
+  await prepareJourneyUI(page);
+  await injectGameState(page, {}, { navigateToApp: true });
   await page.waitForLoadState('load');
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 15000 });
   await page.evaluate(({ chave, lista }) => {
@@ -75,12 +78,20 @@ test.describe('Contador de conquistas', () => {
     expect(m.obtidas).toBe(m.linhasObtidas);
   });
 
+  test('um save misto conserva a conquista válida e ignora só as removidas', async ({ page }) => {
+    await abrirCom(page, [...REMOVIDAS, 'century_club']);
+    const m = await medirModal(page);
+    expect(m.obtidas).toBe(1);
+    expect(m.linhasObtidas).toBe(1);
+    await expect(page.locator('.nqach-achievement[data-achievement-id="century_club"]')).toHaveClass(/unlocked/);
+  });
+
   test('o filtro não zera quem tem conquista de verdade', async ({ page }) => {
     // A contrapartida. Deixa o próprio jogo desbloquear o que for legítimo a
     // partir do estado injetado, e só então mede: se o filtro estivesse
     // apertado demais, o contador cairia abaixo das linhas obtidas.
-    await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-    await injectGameState(page);
+    await prepareJourneyUI(page);
+    await injectGameState(page, {}, { navigateToApp: true });
     await page.waitForLoadState('load');
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 15000 });
     await page.evaluate(() => (window as any).checkAchievements?.());

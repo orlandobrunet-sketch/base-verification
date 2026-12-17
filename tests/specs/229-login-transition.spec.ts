@@ -125,10 +125,12 @@ test('cadastro sem sessão oferece reenvio, mantém o portal e descarta o endere
   await page.locator('#authSpecialty').selectOption('Nefrologia');
   await page.locator('#authRegBtn').click();
   await expect(page.locator('#authMsg')).toContainText('link de confirmação');
+  await expect(page.locator('#authMsg')).toContainText('Confirme seu cadastro no NefroQuest');
   await expect(page.getByRole('dialog', {name:'Confira seu e-mail'})).toBeVisible();
   await expect(page.locator('#authConfirmationTitle')).toBeFocused();
   await expect(page.locator('#authConfirmationEmail')).toHaveText(session.user.email);
   await expect(page.locator('#authConfirmationHelp')).toContainText('Lixo Eletrônico');
+  await expect(page.locator('#authConfirmationHelp')).toContainText('Caixa de Entrada');
   await expect(page.locator('#authRegBtn')).toBeHidden();
   await expect(page.locator('#authBox .auth-tabs')).toBeHidden();
   await expect(page.locator('#cfTurnstileStatus')).toBeHidden();
@@ -230,6 +232,10 @@ test('login pendente permite tentar novamente, reenvio tardio não invade a outr
   await page.locator('#authPassword').fill('fixture-password');
   await page.locator('#authLoginBtn').click();
   await page.locator('#authResendBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('Confirme seu cadastro no NefroQuest');
+  await expect(page.locator('#authMsg')).toContainText('Aguarde');
+  await page.evaluate(() => { (window as any).__resendError = { status: 500 }; });
+  await page.locator('#authResendBtn').click();
   await expect(page.locator('#authMsg')).toContainText('Não foi possível reenviar');
   await page.evaluate(() => { (window as any).__holdResend = true; });
   await page.locator('#authResendBtn').click();
@@ -239,6 +245,62 @@ test('login pendente permite tentar novamente, reenvio tardio não invade a outr
   await expect(page.locator('#authResendBtn')).toBeEnabled();
   await expect(page.locator('#authMsg')).toBeHidden();
   await expect(page.locator('#authResendWrap')).toBeHidden();
+});
+
+test('limite de envio orienta sem invalidar dados ou confirmar a existência da conta', async ({ page }) => {
+  await page.setViewportSize({width:320, height:568});
+  await registration(page);
+  const msg = page.locator('#authMsg');
+  await page.evaluate(() => { (window as any).__signupError = { code: 'over_email_send_rate_limit' }; });
+  await page.locator('#authRegBtn').click();
+  await expect(msg).toContainText('Aguarde');
+  await expect(msg).toContainText('Confirme seu cadastro no NefroQuest');
+  await expect(page.locator('#authEmailReg')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+  await expect(page.locator('#authPasswordReg')).toHaveValue('fixture-password');
+
+  await page.evaluate(() => {
+    Object.assign(window, { __signupError: null, __resendError: { status: 429 } });
+  });
+  await page.locator('#authRegBtn').click();
+  await page.locator('#authResendBtn').click();
+  await expect(msg).toContainText('Aguarde');
+  await expect(msg).toContainText('Confirme seu cadastro no NefroQuest');
+  await expect(page.locator('#authConfirmationEmail')).toHaveText(session.user.email);
+  await expect(page.locator('#authResendBtn')).toBeEnabled();
+  await expect(page.locator('#authPasswordReg')).toHaveValue('');
+  await expect(page.locator('#welcomeScreen')).toBeHidden();
+
+  // Há navegadores em que o clique deixa o foco no documento em vez do botão.
+  await page.evaluate(() => {
+    (window as any).__resendError = null;
+    (document.activeElement as HTMLElement)?.blur();
+    document.getElementById('authResendBtn')!.click();
+  });
+  await expect(msg).toContainText('Se receber outra mensagem');
+  await expect(page.locator('#authConfirmationTitle')).toBeFocused();
+  await expect(msg).toContainText('novo link');
+  expect(await page.evaluate(() => (window as any).__resends.map((r: any) => r.email))).toEqual([session.user.email, session.user.email]);
+
+  await page.locator('#authConfirmationLogin').click();
+  await page.evaluate(() => { (window as any).__loginError = { status: 429 }; });
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authLoginBtn').click();
+  await expect(msg).toContainText('Aguarde');
+  await expect(page.locator('#authEmail')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#authPassword')).not.toHaveAttribute('aria-invalid', 'true');
+  await page.evaluate(() => { (window as any).__resetError = { code: 'over_request_rate_limit' }; });
+  await page.locator('[data-action="showForgotPassword"]').click();
+  await page.locator('#authForgotEmail').fill(session.user.email);
+  await page.locator('#authForgotBtn').click();
+  await expect(msg).toContainText('Aguarde');
+  await expect(msg).toContainText('Redefina sua senha — NefroQuest');
+  await expect(msg).not.toContainText(/enviamos|conta encontrada|conta cadastrada/i);
+  await expect(page.locator('#authForgotEmail')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#authForgotBtn')).toBeEnabled();
+  await expect(page.locator('#authResendWrap')).toBeHidden();
+  expect(await msg.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
 test('cadastro incompleto ou recusado não anuncia uma confirmação nem abre o Átrio', async ({page}) => {
@@ -558,6 +620,7 @@ test('link expirado permite pedir outra senha e preserva o destino do Portal', a
   await expect(message).toContainText('Se existir uma conta');
   await expect(message).toContainText('Redefina sua senha — NefroQuest');
   await expect(message).toContainText('spam');
+  await expect(message).toContainText('Caixa de Entrada');
   await expect(message).not.toContainText('chegará');
   await expect(message).toBeInViewport({ ratio: 0.95 });
   expect(await message.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

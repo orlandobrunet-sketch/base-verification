@@ -21,6 +21,13 @@ Os modelos de e-mail são configurados no Supabase. Publicar o site não altera 
 
 A página usa o [fluxo de confirmação com botão](https://supabase.com/docs/guides/auth/auth-email-templates#email-prefetching) e o fluxo implícito atual do jogo. O fragmento leva apenas a finalidade e `{{ .TokenHash }}` e é retirado do endereço ao abrir. O projeto, o tipo de operação e a volta ao site são fixos. Antes de mudar para PKCE ou trocar de projeto, valide também essa página. Se precisar reverter, restaure os corpos anteriores no painel e mantenha `/confirmar/` acessível para mensagens já enviadas.
 
+### Se as mensagens forem para o lixo eletrônico do Outlook
+
+- Separe três verificações. O Supabase aceitou o pedido? O Resend registrou a entrega? Em qual pasta o destinatário encontrou a mensagem? Com erro 429, aguarde antes de repetir o pedido e consulte os [limites de autenticação](https://supabase.com/docs/guides/auth/rate-limits).
+- Para uma mensagem solicitada e reconhecida, o destinatário pode marcá-la como **Não é lixo eletrônico** e usar o link mais recente. Evite uma série de reenvios para a mesma caixa. Endereços com sufixos que chegam à mesma caixa não são amostras independentes.
+- Compare os resultados de SPF para o domínio de retorno, DKIM e DMARC para o remetente, além de compauth, SCL e BCL, quando disponíveis. A autenticação pode passar mesmo quando o filtro classifica a mensagem como spam. Use o [guia de entrega ao Outlook do Resend](https://resend.com/guides/email/deliverability/avoid-outlook-spam-folder).
+- Se o problema persistir, consulte o [suporte da Microsoft para remetentes](https://substrate.office.com/ip-domain-management-snds/Postmaster/Troubleshooting). Registre apenas os horários com fuso, o tipo de mensagem e os resultados necessários para o diagnóstico. Não publique cabeçalhos completos, endereços de destinatários, tokens ou links de confirmação.
+
 ## Estado atual
 
 **Frontend (este repositório):**

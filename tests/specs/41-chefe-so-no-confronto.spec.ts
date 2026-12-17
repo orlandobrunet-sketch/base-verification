@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { prepareJourneyUI } from '../helpers/journey-ui';
+
+test.use({ serviceWorkers: 'block' });
 
 /**
  * O feitiço do Arqui-Nefromante caía sobre quem estava no começo da jornada.
@@ -35,7 +38,7 @@ const SAVE_VICIADO = {
 };
 
 async function abrirCom(page: Page, save: Record<string, unknown>, jornadaConcluida: boolean) {
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await prepareJourneyUI(page);
   await page.evaluate(({ s, concluida }) => {
     localStorage.setItem('nefroquest-save', JSON.stringify(s));
     localStorage.setItem('nefroquest-premium', '1');
@@ -44,7 +47,7 @@ async function abrirCom(page: Page, save: Record<string, unknown>, jornadaConclu
     if (concluida) localStorage.setItem('nefroquest-arqui-defeated', '1');
     else localStorage.removeItem('nefroquest-arqui-defeated');
   }, { s: save, concluida: jornadaConcluida });
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('load');
   await page.waitForFunction(() => typeof (window as any).continueGame === 'function', undefined, { timeout: 15000 });
   await page.evaluate(async () => { await (window as any).continueGame?.(); });
