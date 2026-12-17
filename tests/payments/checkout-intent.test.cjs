@@ -38,6 +38,8 @@ function portal() {
       getElementById: id => fields[id], documentElement: { classList: { remove: noop } },
     },
     addEventListener: noop, queueMicrotask, supabase: { createClient: () => ({ auth }) },
+    localStorage: { removeItem: noop }, PREMIUM_KEY: 'premium', WHITELIST_KEY: 'whitelist',
+    _invalidatePremiumCache: noop, _invalidateStatsCache: noop, CANONICAL_SAVE_KEY: 'save',
     setTimeout(fn) { tasks.add(fn); return fn; }, clearTimeout: fn => tasks.delete(fn),
     _track: noop, _loadPremiumFromDB: noop, _loadProgressFromCloud: noop, checkFirstTimeOnboarding: noop,
   });
@@ -48,19 +50,55 @@ function portal() {
   app._initPayment = plan => calls.push(plan);
   return {
     app, calls, visible, auth, session, signIn: (value = session) => notify('SIGNED_IN', value),
+    signOut: () => notify('SIGNED_OUT', null),
     flush() { for (const task of [...tasks]) { tasks.delete(task); task(); } },
   };
 }
 
-test('closing a paid signup abandons the plan before an unrelated login', async () => {
-  const { app, calls, flush } = portal();
-  app.pricingChoose('monthly');
-  app.closeAuthModal();
-  app.landingLoginEmail();
-  await app.authEmailLogin();
-  assert.equal(app.authUser.id, 'player');
-  flush();
-  assert.deepEqual(calls, []);
+for (const [action, dismiss] of [
+  ['closing a paid signup', ({ app }) => app.closeAuthModal()],
+  ['signing out in another tab', ({ signOut }) => signOut()],
+]) {
+  test(action + ' abandons the plan before an unrelated login', async () => {
+    const fixture = portal();
+    const { app, calls, visible, flush } = fixture;
+    app.pricingChoose('monthly');
+    await dismiss(fixture);
+    assert.equal(visible.has('show'), false);
+    app.landingLoginEmail();
+    app.document.getElementById('authEmail').value = 'player@example.test';
+    app.document.getElementById('authPassword').value = 'fixture-password';
+    await app.authEmailLogin();
+    assert.equal(app.authUser.id, 'player');
+    flush();
+    assert.deepEqual(calls, []);
+  });
+}
+
+test('signing out cancels only a payment return waiting for login', async () => {
+  for (const waitingForLogin of [true, false]) {
+    const { app, signOut } = portal();
+    app.openAuthModal();
+    vm.runInContext(`_paymentReturnState = { waitingForLogin: ${waitingForLogin} }`, app);
+    await signOut();
+    assert.equal(vm.runInContext('_paymentReturnState === null', app), waitingForLogin);
+  }
+});
+
+test('only a current shared logout marker cancels the payment login without an SDK event', async () => {
+  const { app, signIn, visible } = portal();
+  await signIn();
+  app.openAuthModal();
+  vm.runInContext('_paymentReturnState = { waitingForLogin: true }', app);
+  const marker = JSON.stringify({ saveOwner: 'player', save: null, resetReason: 'logout' });
+  app.localStorage.getItem = key => key === app.CANONICAL_SAVE_KEY ? marker : null;
+  assert.equal(app._retireAuthFromSharedLogout('player', marker + ' '), false);
+  assert.equal(visible.has('show'), true);
+  assert.equal(vm.runInContext('_paymentReturnState.waitingForLogin', app), true);
+  assert.equal(app._retireAuthFromSharedLogout('player', marker), true);
+  assert.equal(app.authUser, null);
+  assert.equal(visible.has('show'), false);
+  assert.equal(vm.runInContext('_paymentReturnState', app), null);
 });
 
 test('choosing free supersedes a previous paid selection', async () => {

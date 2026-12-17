@@ -99,6 +99,57 @@ async function registration(page: Page) {
   await page.locator('#authPasswordConfirm').fill('fixture-password');
 }
 
+test('dados do Portal ficam durante a tentativa e são apagados ao fechar', async ({ page }) => {
+  await registration(page);
+  await page.locator('#authSpecialty').selectOption('Residente de Nefrologia');
+  await page.locator('#tabEntrar').click();
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.evaluate(() => { (window as any).__loginError = { message: 'Invalid login credentials' }; });
+  await page.locator('#authLoginBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('incorretos');
+  await expect(page.locator('#authPassword')).toHaveValue('fixture-password');
+  await page.locator('#tabCadastrar').click();
+  await expect(page.locator('#authPasswordReg')).toHaveValue('fixture-password');
+  await page.locator('#tabEntrar').click();
+  await page.locator('[data-action="showForgotPassword"]').click();
+  await page.locator('#authForgotEmail').fill(session.user.email);
+  await page.locator('#authForgotEmail').press('Escape');
+  await expect(page.locator('#authModal')).toBeHidden();
+  await page.locator('[data-portal-route="email"]').click();
+  for (const id of ['authEmail', 'authPassword', 'authForgotEmail', 'authDisplayName', 'authSpecialty',
+    'authEmailReg', 'authPasswordReg', 'authPasswordConfirm']) {
+    await expect(page.locator('#' + id)).toHaveValue('');
+  }
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authModal .auth-close-btn').click();
+  await expect(page.locator('#authPassword')).toHaveValue('');
+});
+
+test('convite do visitante mostra o nível alcançado e abre diretamente o cadastro', async ({ page }) => {
+  await controlledAuth(page);
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await waitAuth(page);
+  await page.evaluate(() => (window as any).__authFixture.settle(null));
+  await page.locator('[data-portal-route="guest"]').click();
+  await page.evaluate(() => {
+    const game = window as any;
+    game.state.level = 3;
+    game._showGuestHook();
+  });
+  const invite = page.getByRole('dialog', { name: 'Nível 3 desbloqueado!' });
+  await expect(invite).toBeVisible();
+  await expect(page.locator('#guestHookSignup')).toBeFocused();
+  await page.locator('#guestHookSignup').click();
+  await expect(invite).toBeHidden();
+  await expect(page.locator('#authDisplayName')).toBeFocused();
+  await expect(page.locator('#authEmail')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).state.level)).toBe(3);
+});
+
 for (const early of [true, false]) {
   test('cadastro com sessão entra sem prometer e-mail, evento antecipado ' + early, async ({page}) => {
     await registration(page);
@@ -341,6 +392,9 @@ test('cadastro antigo não reabre uma sessão depois de sair em outra aba', asyn
     await (window as any).__authFixture.emit('SIGNED_OUT', null);
     (window as any).__finishSignUp();
   });
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#authEmailReg')).toHaveValue('');
+  await expect(page.locator('#authPasswordReg')).toHaveValue('');
   await expect(page.locator('#authRegBtn')).toBeEnabled();
   await expect(page.locator('#welcomeScreen')).toBeHidden();
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
@@ -569,6 +623,17 @@ async function passwordDialog(page: Page) {
   return page.locator('#updatePasswordSaveBtn');
 }
 
+test('troca de conta encerra a redefinição de senha, renovação da mesma sessão a preserva', async ({ page }) => {
+  await passwordDialog(page);
+  await page.evaluate(value => (window as any).__authFixture.emit('TOKEN_REFRESHED', value), session);
+  await expect(page.locator('#newPassword')).toHaveValue('fixture-password');
+  const other = { user: { ...session.user, id: '00000000-0000-4000-8000-000000002291' } };
+  await page.evaluate(value => (window as any).__authFixture.emit('SIGNED_IN', value), other);
+  await expect(page.locator('#updatePasswordModal')).toBeHidden();
+  await expect(page.locator('#newPassword')).toHaveValue('');
+  await expect(page.locator('#newPasswordConfirm')).toHaveValue('');
+});
+
 test('nova senha permite corrigir uma falha e bloqueia reenvios após salvar', async ({page}) => {
   const save = await passwordDialog(page);
   await page.evaluate(() => { (window as any).__passwordError = { message: 'expired' }; });
@@ -700,6 +765,8 @@ test('login por email revela o Átrio junto com o fechamento do formulário', as
   await page.evaluate(value => { (window as any).__loginSession = value; (window as any).__portalFrames = []; }, session);
   await page.locator('#authLoginBtn').click();
   await expect(page.locator('#authModal')).not.toHaveClass(/show/);
+  await expect(page.locator('#authEmail')).toHaveValue('');
+  await expect(page.locator('#authPassword')).toHaveValue('');
   await expect(page.locator('#welcomeScreen')).toBeVisible();
   await expect(page.locator('#landingScreen')).toBeHidden();
   await expect(page.locator('#atriumMain')).toBeFocused();
