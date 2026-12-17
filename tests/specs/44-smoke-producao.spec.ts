@@ -16,6 +16,53 @@ import { test, expect, type Page } from '@playwright/test';
 
 const EM_PRODUCAO = (process.env.BASE_URL || '').includes('nefroquest.com');
 
+// A aba permanece em about:blank. O HTML é analisado sem executar scripts
+// ou abrir links de confirmação. Só os indicadores vão para o relatório.
+async function medirPoliticas(page: Page, html: string, headers: Record<string, string>) {
+  const csp = headers['content-security-policy'] || '';
+  const reportOnly = !!headers['content-security-policy-report-only']?.trim();
+  const referrer = headers['referrer-policy'] || '';
+  return page.evaluate(({ html, csp, reportOnly, referrer }) => {
+    const head = new DOMParser().parseFromString(html, 'text/html').head;
+    const metas = Array.from(head.querySelectorAll<HTMLMetaElement>('meta[http-equiv="content-security-policy" i]'))
+      .map(meta => meta.content.trim()).filter(Boolean);
+    const refs = head.querySelectorAll<HTMLMetaElement>('meta[name="referrer" i]');
+    const finalRef = refs.length ? refs[refs.length - 1].content : referrer.split(',').pop() || '';
+    // Políticas obrigatórias se acumulam. Dentro de cada uma, a primeira
+    // ocorrência da diretiva prevalece. Report-Only não restringe a página.
+    const politicas = [...csp.split(','), ...metas].map(policy =>
+      policy.toLowerCase().split(';').map(item => item.trim().split(/\s+/)));
+    const bloqueia = (nome: string) => politicas.some(regras => {
+      const regra = regras.find(([diretiva]) => diretiva === nome);
+      return regra?.length === 2 && regra[1] === "'none'";
+    });
+    return {
+      cspHeader: !!csp.trim(), cspReportOnly: reportOnly, cspMeta: metas.length > 0,
+      defaultNone: bloqueia('default-src'), baseNone: bloqueia('base-uri'),
+      formNone: bloqueia('form-action'), noReferrer: finalRef.trim().toLowerCase() === 'no-referrer',
+    };
+  }, { html, csp, reportOnly, referrer });
+}
+
+test('diagnóstico local distingue observação de bloqueio e ignora meta fora do head', async ({ page }) => {
+  const politica = "default-src 'none'; base-uri 'none'; form-action 'none'";
+  const meta = '<meta http-equiv="Content-Security-Policy" content="' + politica + '">';
+  const observacao = await medirPoliticas(page, '<body>' + meta, {
+    'content-security-policy-report-only': politica,
+  });
+  expect(observacao).toEqual({
+    cspHeader: false, cspReportOnly: true, cspMeta: false,
+    defaultNone: false, baseNone: false, formNone: false, noReferrer: false,
+  });
+  const ativa = await medirPoliticas(page, '<meta name="referrer" content="no-referrer">' + meta, {});
+  expect(ativa).toMatchObject({ cspMeta: true, defaultNone: true, baseNone: true, formNone: true, noReferrer: true });
+  const parcial = await medirPoliticas(page, '<meta name="referrer" content="origin">', {
+    'content-security-policy': "default-src 'self'; " + politica,
+    'referrer-policy': 'no-referrer',
+  });
+  expect(parcial).toMatchObject({ cspHeader: true, defaultNone: false, baseNone: true, formNone: true, noReferrer: false });
+});
+
 test.describe('Smoke de produção (somente leitura)', () => {
   test.skip(!EM_PRODUCAO, 'roda apenas com BASE_URL apontando para nefroquest.com');
 
@@ -124,14 +171,23 @@ test.describe('Smoke de produção (somente leitura)', () => {
     expect(rolagemHorizontal, 'a página não pode rolar na horizontal no celular').toBe(false);
   });
 
-  test('os cabeçalhos de segurança do host estão presentes', async ({ page }) => {
-    const r = await page.request.get('/jogar/?cb=' + Date.now());
-    const h = r.headers();
-    // Registrado como medição, não como exigência: o GitHub Pages não permite
-    // definir header de resposta, e a ausência de CSP já está no roadmap como
-    // etapa própria. O que este cenário garante é que a página responde e serve
-    // HTML — se um dia o host mudar, o diagnóstico começa aqui.
-    expect(r.ok(), 'a página do app precisa responder').toBe(true);
-    expect(h['content-type'] ?? '', 'o app precisa ser servido como HTML').toContain('text/html');
-  });
+  for (const caminho of ['/', '/jogar/', '/confirmar/']) {
+    test('diagnóstico de CSP e referência em ' + caminho, async ({ page, request }, info) => {
+      await page.route('**/*', route => route.abort());
+      const r = await request.get(caminho + '?cb=' + Date.now(), { maxRedirects: 0 });
+      expect(r.status(), caminho + ' deve entregar o HTML diretamente').toBe(200);
+      const h = r.headers();
+      expect(h['content-type']?.split(';')[0].trim().toLowerCase()).toBe('text/html');
+      const politica = await medirPoliticas(page, await r.text(), h);
+      await info.attach('host-policy-diagnostics', {
+        contentType: 'application/json', body: JSON.stringify({ caminho, ...politica }),
+      });
+      // Home e jogo ainda estão em observação. A confirmação já tem essas proteções.
+      if (caminho === '/confirmar/') {
+        expect(politica, 'preservar a CSP obrigatória e no-referrer na confirmação').toMatchObject({
+          defaultNone: true, baseNone: true, formNone: true, noReferrer: true,
+        });
+      }
+    });
+  }
 });

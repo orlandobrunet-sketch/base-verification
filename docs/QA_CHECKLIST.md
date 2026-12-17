@@ -24,7 +24,7 @@ Para telas Lúmen, a referência visual canônica é [`design/NQ_LUMEN_VISUAL_SY
 - [ ] Duas contas no mesmo navegador não compartilham progresso ou perfil.
 - [ ] Dois dispositivos concorrentes não sobrescrevem o melhor histórico sem merge explícito.
 - [ ] Endpoints públicos têm rate-limit/antiabuso proporcional ao risco.
-- [ ] Headers/CSP foram confirmados no host que realmente serve produção.
+- [ ] Conferir o anexo `host-policy-diagnostics` da suíte 44 em produção para `/`, `/jogar/` e `/confirmar/`. Distinguir CSP obrigatória em cabeçalho ou meta de Report-Only. Exigir os bloqueios e `no-referrer` na confirmação.
 - [ ] Nenhum segredo privilegiado foi exposto no frontend, logs ou fixtures.
 
 ## 3. Conteúdo médico e operação editorial
