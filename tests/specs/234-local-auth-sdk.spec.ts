@@ -18,6 +18,10 @@ for (const immediate of [true, false]) {
       id: '00000000-0000-4000-8000-000000000234', email: 'teste@example.invalid',
       aud: 'authenticated', user_metadata: { nickname: 'Teste' }, app_metadata: {},
     };
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.turnstile = { getResponse: () => 'fixture', reset: () => w.nqTurnstileReady() };
+    });
     const calls: string[] = [];
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -27,6 +31,7 @@ for (const immediate of [true, false]) {
       if (url.origin === origin && req.method() === 'GET') return route.continue();
       if (req.method() !== 'POST' || !['/auth/v1/signup', '/auth/v1/resend'].includes(url.pathname)) return route.abort();
       const data = req.postDataJSON();
+      expect(data.gotrue_meta_security.captcha_token).toBe('fixture');
       calls.push([url.pathname, url.searchParams.get('redirect_to'), data.email, data.type].join('|'));
       const result = url.pathname.endsWith('resend') ? {} : immediate
         ? { user, token_type: 'bearer', access_token: 'local-test', refresh_token: 'local-refresh', expires_in: 3600 }

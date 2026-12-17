@@ -146,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@17.98',
+          release: 'nefroquest@17.99',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -181,14 +181,16 @@
       // A API pode guardar esta referência antes de auth.js assumir os eventos.
       // Encaminhe também os próximos resultados, sem armazenar o token na fila.
       const name = 'nqTurnstile' + type;
-      window[name] = function early() {
-        if (window[name] !== early) return window[name]();
-        window.__nqTurnstileEvents.push(type.toLowerCase());
+      window[name] = function early(value) {
+        // Só o evento de falha usa um código. Nunca retenha a resposta do desafio.
+        const code = type === 'Error' && /^\d{6}$/.test(value) ? String(value) : '';
+        if (window[name] !== early) return window[name](code);
+        window.__nqTurnstileEvents.push(code ? 'error:' + code : type.toLowerCase());
       };
     });
   </script>
   <!-- Cloudflare Turnstile (CAPTCHA no signup/login — anti account-farming, E9) -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script id="cfTurnstileScript" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
   <!-- Critical CSS: esconde controles de som / botões mobile durante o FOUC
        (antes do style.css carregar). O CSS externo é mais específico
@@ -213,7 +215,7 @@
   <link rel="stylesheet" href="style.css?v=17.86">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.88">
+  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.99">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
   <link rel="stylesheet" href="styles/lumen/game.css?v=17.96">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
@@ -1810,9 +1812,26 @@
         <button type="button" class="auth-tab active" id="tabEntrar" role="tab" aria-selected="true" aria-controls="authFormEntrar" data-action="switchAuthTab" data-arg="entrar">Entrar</button>
         <button type="button" class="auth-tab" id="tabCadastrar" role="tab" aria-selected="false" aria-controls="authFormCadastrar" data-action="switchAuthTab" data-arg="cadastrar">Criar conta</button>
       </div>
+      <div id="authConfirmation" hidden>
+        <svg class="nql-confirmation-seal" viewBox="0 0 96 76" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 39a36 36 0 0 1 72 0M15 53a36 36 0 0 0 66 0" stroke-dasharray="1 5" opacity=".62"/>
+          <path d="M21 30 48 11l27 19v26H21Z" fill="#111f31" stroke-width="1.6"/>
+          <path d="M29 36V21h38v15L48 49Z" fill="#243747" stroke-width="1.5"/>
+          <path d="m42 31 4 4 8-8" stroke="#a1e0d1" stroke-width="2.5"/>
+          <path d="m21 30 27 18 27-18M22 55l19-12m33 12L55 43" stroke-width="1.6"/>
+          <path d="m48 42 5 5-5 5-5-5Z" fill="currentColor"/>
+        </svg>
+        <h2 id="authConfirmationTitle" tabindex="-1">Confira seu e-mail</h2>
+        <bdi id="authConfirmationEmail" dir="auto"></bdi>
+      </div>
       <div id="authMsg" class="auth-msg" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
       <div id="authResendWrap" hidden>
+        <div class="nql-confirmation-actions">
+          <p id="authConfirmationHelp">Se a mensagem não aparecer, confira o <strong>Spam</strong> ou o <strong>Lixo Eletrônico</strong>.</p>
+          <button type="button" id="authConfirmationLogin" class="auth-submit-btn" data-action="switchAuthTab" data-arg="entrar">Já confirmei, entrar</button>
+        </div>
         <button type="button" id="authResendBtn" class="auth-guest-link" data-action="authResendConfirmation">Reenviar confirmação</button>
+        <button type="button" class="auth-guest-link nql-confirmation-actions" data-action="switchAuthTab" data-arg="cadastrar">Usar outro e-mail</button>
       </div>
       <button type="button" class="auth-google-btn" data-action="loginWithGoogle">
         <span class="nql-google-icon" aria-hidden="true"><img src="assets/images/google-g.png" width="20" height="20" alt=""></span>
@@ -1821,12 +1840,12 @@
       <div class="auth-divider">ou</div>
       <!-- Turnstile compartilhado pelos formulários (login/cadastro/reset) -->
       <div id="cfTurnstile" class="cf-turnstile" data-sitekey="0x4AAAAAADpZmFAT9FWkVhgt"
-           data-theme="dark" data-size="flexible" data-callback="nqTurnstileReady"
+           data-theme="dark" data-size="flexible" data-appearance="interaction-only" data-callback="nqTurnstileReady"
            data-before-interactive-callback="nqTurnstileInteractive"
-           data-expired-callback="nqTurnstileExpired" data-error-callback="nqTurnstileError"
-           style="margin:0 0 8px;"></div>
-      <p id="cfTurnstileStatus" class="nql-turnstile-status" role="status" aria-live="polite">Verificação de segurança carregando…</p>
-      <button type="button" id="cfTurnstileRetry" class="nql-turnstile-retry" data-action="retryTurnstile" hidden>Recarregar verificação</button>
+           data-retry="never" data-refresh-timeout="never" data-timeout-callback="nqTurnstileExpired"
+           data-expired-callback="nqTurnstileExpired" data-error-callback="nqTurnstileError"></div>
+      <p id="cfTurnstileStatus" class="nql-turnstile-status" role="status" aria-live="polite" tabindex="-1">Verificação de segurança carregando…</p>
+      <button type="button" id="cfTurnstileRetry" class="nql-turnstile-retry" data-action="retryTurnstile" aria-describedby="cfTurnstileStatus" hidden>Tentar verificação novamente</button>
       <div id="authFormEntrar" role="tabpanel" aria-labelledby="tabEntrar">
         <div class="auth-field">
           <label for="authEmail">Email</label>
@@ -2038,7 +2057,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=17.98"></script>
+  <script defer src="data/question-revision-manifest.js?release=17.99"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
@@ -2050,7 +2069,7 @@
   <script defer src="js/game.js?v=17.96"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=17.98"></script>
+  <script defer src="js/auth.js?v=17.99"></script>
   <script defer src="js/portal.js?v=17.85"></script>
   <script defer src="js/atrium.js?v=17.94"></script>
   <script defer src="js/paywall.js?v=17.95"></script>

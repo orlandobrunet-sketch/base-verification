@@ -20,6 +20,7 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
     const win = window as any;
     if (stored) localStorage.setItem('sb-wviutasgroltjuyxpevc-auth-token', JSON.stringify({ access_token: 'fixture', refresh_token: 'fixture' }));
     if (missingSDK) return;
+    win.turnstile = { getResponse: () => 'fixture', reset: () => win.nqTurnstileReady() };
     let callback: any;
     let resolveSession: any;
     let rejectSession: any;
@@ -33,7 +34,10 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
       auth: {
         getSession: () => pending,
         onAuthStateChange: (cb: any) => { callback = cb; return { data: { subscription: { unsubscribe() {} } } }; },
-        signInWithPassword: async () => ({ data: { session: win.__loginSession, user: win.__loginSession?.user }, error: win.__loginError || null }),
+        signInWithPassword: async () => {
+          win.__loginCount = (win.__loginCount || 0) + 1;
+          return { data: { session: win.__loginSession, user: win.__loginSession?.user }, error: win.__loginError || null };
+        },
         signUp: async () => {
           win.__registrationCount = (win.__registrationCount || 0) + 1;
           if (win.__earlySignIn) await callback('SIGNED_IN', win.__loginSession);
@@ -109,6 +113,8 @@ for (const early of [true, false]) {
     await expect(page.locator('#welcomeScreen')).toBeVisible();
     await expect(page.locator('#authModal')).toBeHidden();
     expect(await page.evaluate(() => (window as any).__confirmationFlashes)).toEqual([]);
+    await expect(page.locator('#authPasswordReg')).toHaveValue('');
+    await expect(page.locator('#authPasswordConfirm')).toHaveValue('');
     expect(await page.evaluate(() => (window as any).authUser?.id)).toBe(OWNER);
   });
 }
@@ -116,21 +122,102 @@ for (const early of [true, false]) {
 test('cadastro sem sessão oferece reenvio, mantém o portal e descarta o endereço anterior', async ({page}) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await registration(page);
+  await page.locator('#authSpecialty').selectOption('Nefrologia');
   await page.locator('#authRegBtn').click();
   await expect(page.locator('#authMsg')).toContainText('link de confirmação');
+  await expect(page.getByRole('dialog', {name:'Confira seu e-mail'})).toBeVisible();
+  await expect(page.locator('#authConfirmationTitle')).toBeFocused();
+  await expect(page.locator('#authConfirmationEmail')).toHaveText(session.user.email);
+  await expect(page.locator('#authConfirmationHelp')).toContainText('Lixo Eletrônico');
+  await expect(page.locator('#authRegBtn')).toBeHidden();
+  await expect(page.locator('#authBox .auth-tabs')).toBeHidden();
+  await expect(page.locator('#cfTurnstileStatus')).toBeHidden();
+  for (const id of ['authEmailReg', 'authDisplayName', 'authSpecialty', 'authPasswordReg', 'authPasswordConfirm']) {
+    await expect(page.locator('#' + id)).toBeHidden();
+    await expect(page.locator('#' + id)).toHaveValue('');
+  }
+  await page.evaluate(() => (window as any).authEmailRegister());
+  expect(await page.evaluate(() => (window as any).__registrationCount)).toBe(1);
   await expect(page.locator('#authResendBtn')).toBeInViewport();
   await expect(page.locator('#welcomeScreen')).toBeHidden();
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
   await page.locator('#authResendBtn').click();
   await expect(page.locator('#authMsg')).toContainText('novo link');
   expect(await page.evaluate(() => (window as any).__resends)).toEqual([
-    { type: 'signup', email: session.user.email, options: { emailRedirectTo: new URL(page.url()).origin } }
+    { type: 'signup', email: session.user.email, options: { emailRedirectTo: new URL(page.url()).origin, captchaToken: 'fixture' } }
   ]);
+  await page.getByRole('button', {name: 'Usar outro e-mail'}).click();
+  await expect(page.locator('#authDisplayName')).toBeFocused();
+  await expect(page.locator('#authConfirmationEmail')).toHaveText('');
   await page.locator('#authEmailReg').fill('next@example.test');
   await expect(page.locator('#authResendWrap')).toBeHidden();
   await expect(page.locator('#authMsg')).toBeHidden();
   await page.evaluate(() => (window as any).authResendConfirmation());
   expect(await page.evaluate(() => (window as any).__resends.length)).toBe(1);
+});
+
+test('a confirmação não vaza ao reabrir o Portal ou receber um reenvio atrasado', async ({ page }) => {
+  await registration(page);
+  await page.locator('#authRegBtn').click();
+  await page.evaluate(() => { (window as any).__holdResend = true; });
+  await page.locator('#authResendBtn').click();
+  await page.waitForFunction(() => !!(window as any).__finishResend);
+  await expect(page.locator('#authConfirmationTitle')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#authModal')).toBeHidden();
+  await page.locator('[data-portal-route="email"]').click();
+  await page.evaluate(() => (window as any).__finishResend());
+  await expect(page.locator('#authResendBtn')).toBeEnabled();
+  await expect(page.locator('#authMsg')).toBeHidden();
+  await expect(page.locator('#authConfirmationEmail')).toHaveText('');
+  await expect(page.locator('#authEmail')).toBeFocused();
+  await page.locator('#tabCadastrar').click();
+  await expect(page.locator('#authPasswordReg')).toHaveValue('');
+  await expect(page.locator('#authEmailReg')).toHaveValue('');
+  await expect(page.locator('#authRegBtn')).toBeVisible();
+});
+
+test('o link confirmado em outra aba encerra a espera e abre o Átrio', async ({ page }) => {
+  await registration(page);
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authConfirmationTitle')).toBeFocused();
+  await page.evaluate(async session => (window as any).__authFixture.emit('SIGNED_IN', session), session);
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  await expect(page.locator('#authConfirmationEmail')).toHaveText('');
+  expect(await page.evaluate(() => (window as any).__resends)).toBeUndefined();
+});
+
+test('login pendente mantém o reenvio enquanto a verificação recarrega', async ({ page }) => {
+  await registration(page);
+  await page.locator('#tabEntrar').click();
+  await page.evaluate(() => { (window as any).__loginError = { code: 'email_not_confirmed' }; });
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authLoginBtn').click();
+  const resend = page.locator('#authResendBtn');
+  await expect(resend).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.getResponse = () => '';
+    w.nqTurnstileExpired();
+  });
+  await page.locator('#authPassword').press('Enter');
+  await expect(page.locator('#cfTurnstileRetry')).toBeFocused();
+  await expect(resend).toBeVisible();
+  await expect(page.locator('#authMsg')).toContainText('Confirme seu cadastro');
+  expect(await page.evaluate(() => (window as any).__loginCount)).toBe(1);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.getResponse = () => 'fixture-verified';
+    w.nqTurnstileReady();
+  });
+  await resend.click();
+  expect(await page.evaluate(() => (window as any).__resends)).toEqual([
+    { type: 'signup', email: session.user.email, options: { emailRedirectTo: new URL(page.url()).origin, captchaToken: 'fixture-verified' } }
+  ]);
+  await page.locator('#authEmail').fill('other@example.test');
+  await expect(resend).toBeHidden();
 });
 
 test('login pendente permite tentar novamente, reenvio tardio não invade a outra aba', async ({page}) => {
@@ -162,6 +249,8 @@ test('cadastro incompleto ou recusado não anuncia uma confirmação nem abre o 
   await page.evaluate(() => { (window as any).__signupError = { message: 'User already registered' }; });
   await page.locator('#authRegBtn').click();
   await expect(page.locator('#authMsg')).toContainText('já possui cadastro');
+  await expect(page.locator('#authPasswordReg')).toHaveValue('fixture-password');
+  await expect(page.locator('#authDisplayName')).toHaveValue('Teste');
   await expect(page.locator('#authResendWrap')).toBeHidden();
   await expect(page.locator('#welcomeScreen')).toBeHidden();
 });
@@ -201,6 +290,7 @@ test('o tempo no Portal e a espera pela pessoa não são falhas de verificação
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await waitAuth(page);
   await page.evaluate(() => (window as any).__authFixture.settle(null));
+  await page.evaluate(() => { delete (window as any).turnstile; });
   const widget = page.locator('#cfTurnstile');
   const retry = page.locator('#cfTurnstileRetry');
   await page.clock.fastForward(15_000);
@@ -235,13 +325,145 @@ test('o tempo no Portal e a espera pela pessoa não são falhas de verificação
   await expect(retry).toBeHidden();
 });
 
+test('o cadastro preserva a digitação se a Cloudflare falhar e só envia após nova verificação', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await registration(page);
+  const retry = page.locator('#cfTurnstileRetry');
+  const status = page.locator('#cfTurnstileStatus');
+  const widget = page.locator('#cfTurnstile');
+  await expect(widget).toHaveAttribute('data-retry', 'never');
+  // Largura mínima e altura do modo flexível, sem carregar uma verificação real.
+  await widget.evaluate(el => { el.style.height = '65px'; });
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile = { getResponse: () => '', reset: () => { throw Error('widget indisponível'); } };
+    w.nqTurnstileInteractive();
+    w.nqTurnstileError('600010');
+  });
+  await expect(status).toContainText('concluir a verificação');
+  await page.locator('#authRegBtn').click();
+  await expect(retry).toBeFocused();
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await expect(widget).toBeInViewport({ ratio: 1 });
+  await expect(status).toBeInViewport({ ratio: 1 });
+  expect(await widget.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(300);
+  const closeButton = await page.locator('#authBox .auth-close-btn').boundingBox();
+  const activeTab = await page.locator('#tabCadastrar').boundingBox();
+  expect(activeTab!.y).toBeGreaterThan(closeButton!.y + closeButton!.height);
+  await retry.click();
+  await expect(page.locator('#authDisplayName')).toHaveValue('Teste');
+  await expect(page.locator('#authEmailReg')).toHaveValue(session.user.email);
+  await expect(page.locator('#authPasswordReg')).toHaveValue('fixture-password');
+  await expect(page.locator('#authPasswordConfirm')).toHaveValue('fixture-password');
+  await expect(retry).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.reset = () => w.nqTurnstileInteractive();
+  });
+  await retry.click();
+  await expect(widget).toHaveAttribute('data-state', 'interactive');
+  await page.locator('#authRegBtn').click();
+  await expect(status).toBeInViewport();
+  expect(await page.evaluate(() => (window as any).__registrationCount || 0)).toBe(0);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.getResponse = () => 'fixture';
+    w.nqTurnstileReady();
+  });
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authResendBtn')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__registrationCount)).toBe(1);
+});
+
+test('apenas a verificação é recarregada quando o script não chega', async ({ page }) => {
+  await registration(page);
+  let requests = 0;
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js', route => {
+    requests++;
+    if (requests === 1) return route.abort();
+    return route.fulfill({ contentType: 'application/javascript',
+      body: 'window.turnstile = { getResponse: () => "fixture" }; window.nqTurnstileReady();' });
+  });
+  await page.evaluate(() => {
+    const w = window as any;
+    delete w.turnstile;
+    w.nqTurnstileError('200500');
+  });
+  const retry = page.locator('#cfTurnstileRetry');
+  await retry.click();
+  await expect(page.locator('#cfTurnstile')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#authEmailReg')).toHaveValue(session.user.email);
+  await retry.click();
+  await expect(page.locator('#cfTurnstile')).toHaveAttribute('data-state', 'ready');
+  await expect(retry).toBeHidden();
+  await expect(page.locator('#authPasswordConfirm')).toHaveValue('fixture-password');
+  expect(requests).toBe(2);
+  expect(await page.evaluate(() => (window as any).__registrationCount || 0)).toBe(0);
+});
+
+test('voltar à rede permite concluir a verificação sem redigitar o cadastro', async ({ page, context }) => {
+  await registration(page);
+  const retry = page.locator('#cfTurnstileRetry');
+  await context.setOffline(true);
+  await page.waitForFunction(() => !navigator.onLine);
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#cfTurnstileStatus')).toContainText('sem conexão');
+  await retry.click();
+  await expect(retry).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__registrationCount || 0)).toBe(0);
+  await context.setOffline(false);
+  await page.waitForFunction(() => navigator.onLine);
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect(page.locator('#authEmailReg')).toHaveValue(session.user.email);
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authResendBtn')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__registrationCount)).toBe(1);
+});
+
+test('reenvio, login e recuperação esperam a verificação sem descartar o pedido', async ({ page }) => {
+  await registration(page);
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authResendBtn')).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.getResponse = () => '';
+    w.nqTurnstileError('110620');
+  });
+  const retry = page.locator('#cfTurnstileRetry');
+  await expect(page.locator('#cfTurnstileStatus')).toContainText('expirou');
+  await page.locator('#authResendBtn').click();
+  await expect(retry).toBeFocused();
+  await expect(page.locator('#authResendBtn')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__resends)).toBeUndefined();
+  await page.locator('#authConfirmationLogin').click();
+  await page.locator('#authEmail').fill(session.user.email);
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.locator('#authLoginBtn').click();
+  await expect(retry).toBeFocused();
+  expect(await page.evaluate(() => (window as any).__loginCount)).toBeUndefined();
+  await page.locator('[data-action="showForgotPassword"]').click();
+  await page.locator('#authForgotEmail').fill(session.user.email);
+  await page.locator('#authForgotBtn').click();
+  await expect(retry).toBeFocused();
+  expect(await page.evaluate(() => (window as any).__reset)).toBeUndefined();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.turnstile.getResponse = () => 'fixture-verified';
+    w.nqTurnstileReady();
+  });
+  await page.locator('#authForgotBtn').click();
+  await expect(page.locator('#authMsg')).toContainText('Se existir uma conta');
+  expect(await page.evaluate(() => (window as any).__reset.options.captchaToken)).toBe('fixture-verified');
+});
+
 test('cadastro e entrada não culpam as credenciais por uma verificação recusada', async ({page}) => {
   await registration(page);
   await page.evaluate(() => {
     const w = window as any;
     w.__signupError = { code: 'captcha_failed' };
     w.__loginError = { message: 'captcha protection: verification process failed' };
-    w.turnstile = { reset: () => w.nqTurnstileReady() };
+    w.turnstile = { getResponse: () => 'fixture', reset: () => w.nqTurnstileReady() };
   });
   await page.locator('#authRegBtn').click();
   await expect(page.locator('#authMsg')).toContainText('verificação de segurança da última tentativa');
@@ -266,7 +488,7 @@ test('recuperação e reenvio explicam uma verificação de segurança recusada'
   });
   await page.locator('#authResendBtn').click();
   await expect(page.locator('#authMsg')).toContainText('verificação de segurança');
-  await page.locator('#tabEntrar').click();
+  await page.locator('#authConfirmationLogin').click();
   await page.locator('[data-action="showForgotPassword"]').click();
   await page.locator('#authForgotEmail').fill(session.user.email);
   await page.locator('#authForgotBtn').click();

@@ -971,14 +971,17 @@ body.nql-auth-open {
 
 #authModal[data-nq-ui="lumen"] #cfTurnstile {
   min-height: 0;
+  margin-block-end: 8px;
+  /* A caixa flexível precisa de 300px. Use só a parte necessária do recuo lateral. */
+  margin-inline: clamp(-1.15rem, 50% - 150px, 0px);
 }
 
 #authModal[data-nq-ui="lumen"] .nql-turnstile-status {
   min-height: 1.2em;
   margin: 0 0 10px;
   color: var(--nql-text-muted);
-  font: 500 .68rem/1.4 var(--nql-font-instrument);
-  letter-spacing: .035em;
+  font: 500 .875rem/1.4 var(--nql-font-body);
+  text-wrap: pretty;
 }
 
 #authModal[data-nq-ui="lumen"] #cfTurnstile[data-state="ready"] + .nql-turnstile-status {
@@ -1111,6 +1114,110 @@ body.nql-auth-open {
 #authModal[data-nq-ui="lumen"] .auth-guest-link:hover,
 #authModal[data-nq-ui="lumen"] .auth-guest-link:focus-visible {
   color: var(--nql-lumen) !important;
+}
+
+/* Confirmação de cadastro. Os controles de segurança continuam disponíveis
+   caso o reenvio precise de interação ou de uma nova tentativa. */
+#authModal[data-nq-ui="lumen"]:not([data-confirming]) .nql-confirmation-actions,
+#authModal[data-nq-ui="lumen"][data-confirming] :is(.auth-title, .auth-subtitle, .auth-tabs, .auth-google-btn, .auth-divider, [role="tabpanel"]),
+#authModal[data-nq-ui="lumen"][data-confirming] #cfTurnstile[data-state="ready"] + .nql-turnstile-status {
+  display: none !important;
+}
+
+#authModal[data-confirming] .nql-portal-auth__workspace {
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0, rgba(var(--nql-clinical-rgb), .16), transparent 70%), #090f1c;
+}
+
+#authConfirmation {
+  margin: clamp(.5rem, 6svh, 3.5rem) auto 1rem;
+}
+
+.nql-confirmation-seal {
+  display: block;
+  width: 6.75rem;
+  margin: 0 auto .9rem;
+  color: var(--gold);
+  filter: drop-shadow(0 0 .8rem rgba(var(--nql-mastery-rgb), .2));
+}
+
+#authConfirmationTitle {
+  margin: 0 0 .55rem;
+  color: var(--nql-text);
+  font: 600 clamp(1.65rem, 4.8vw, 2.2rem)/1.1 var(--nql-font-display);
+  letter-spacing: -.025em;
+}
+
+#authModal[data-nq-ui="lumen"] #authConfirmationTitle:focus {
+  outline: none;
+}
+
+#authConfirmationEmail {
+  color: var(--nql-lumen);
+  font: 600 1rem/1.4 var(--nql-font-body);
+  overflow-wrap: anywhere;
+}
+
+#authModal[data-nq-ui="lumen"][data-confirming] .auth-msg.success,
+#authConfirmationHelp {
+  max-width: 36ch;
+  margin: 0 auto .7rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 1rem/1.48 var(--nql-font-body);
+  text-align: center;
+  text-wrap: pretty;
+  color: var(--nql-text-soft);
+}
+
+#authConfirmationHelp {
+  font-size: .91rem;
+  margin-bottom: 1.4rem;
+}
+
+#authConfirmationHelp strong {
+  color: var(--nql-text);
+}
+
+#authModal[data-nq-ui="lumen"][data-confirming] #authConfirmationLogin {
+  margin: 0 0 .6rem;
+  color: var(--nql-abyss, #081224) !important;
+  font-size: 1rem !important;
+  text-decoration: none;
+}
+
+#authModal[data-nq-ui="lumen"][data-confirming] #authResendWrap .auth-guest-link {
+  display: inline-block;
+  margin: 0;
+  padding: .4rem .65rem;
+  border: 0;
+  border-radius: var(--nql-radius-control);
+  background: transparent;
+  color: var(--nql-lumen) !important;
+  font-size: .9rem !important;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+#authModal[data-nq-ui="lumen"][data-confirming] #authResendWrap .auth-guest-link:is(:hover, :focus-visible) {
+  color: var(--nql-text) !important;
+  background: rgba(var(--nql-lumen-rgb), .08);
+}
+
+@media (max-height: 42rem), (max-width: 24rem) {
+  #authConfirmation { margin-block: 0 .7rem; }
+  .nql-confirmation-seal { width: 4rem; margin-bottom: .6rem; }
+  #authConfirmationHelp { margin-bottom: .85rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nql-confirmation-seal { animation: nq-confirmation-arrive .48s var(--nql-ease-enter) both; }
+  @keyframes nq-confirmation-arrive {
+    from { opacity: 0; transform: translateY(.55rem) rotate(-8deg); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 /* Etapa final do fluxo de recuperação de senha. */
@@ -1418,6 +1525,11 @@ body.nql-auth-open {
 
   .nql-portal-auth__workspace {
     padding: 2.35rem 1.15rem 1.5rem;
+  }
+
+  #authModal[data-nq-ui="lumen"] .auth-title {
+    padding-inline-end: 3rem;
+    font-size: clamp(1.5rem, 8vw, 2rem) !important;
   }
 }
 
