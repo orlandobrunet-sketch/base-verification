@@ -552,6 +552,20 @@
     function _isCaptchaFailure(error) {
       return error?.code === 'captcha_failed' || /captcha/i.test(error?.message || '');
     }
+    // Mesmos assuntos dos modelos de Authentication → Emails no Supabase.
+    const SIGNUP_SUBJECT = 'Confirme seu cadastro no NefroQuest';
+    const RESET_SUBJECT = 'Redefina sua senha — NefroQuest';
+    function _authRateLimited(error) {
+      return error?.status === 429 || error?.code === 'over_email_send_rate_limit' ||
+        error?.code === 'over_request_rate_limit';
+    }
+    function _emailRequestError(error, subject, fallback) {
+      if (_isCaptchaFailure(error)) return CAPTCHA_FAILURE_MESSAGE;
+      if (_authRateLimited(error)) {
+        return 'Aguarde alguns minutos antes de tentar de novo. Procure “' + subject + '” também no spam.';
+      }
+      return fallback;
+    }
     // A verificação seguinte pode já ter sido aprovada no reset automático.
     const CAPTCHA_FAILURE_MESSAGE = 'A verificação de segurança da última tentativa não foi aceita. Tente novamente.';
     async function authForgotPassword() {
@@ -580,9 +594,9 @@
           ...(captchaToken ? { captchaToken } : {})
         });
         if (revision !== _authFormRevision) return;
-        if (error) { _setAuthMsg(_isCaptchaFailure(error) ? CAPTCHA_FAILURE_MESSAGE : 'Não foi possível enviar o link agora. Tente novamente em instantes.', 'error'); }
+        if (error) { _setAuthMsg(_emailRequestError(error, RESET_SUBJECT, 'Não foi possível enviar o link agora. Tente novamente em instantes.'), 'error'); }
         else {
-          _setAuthMsg('Se existir uma conta para este e-mail, procure “Redefina sua senha — NefroQuest” em todas as pastas, inclusive no spam. Se não encontrar, confira o endereço e tente de novo em alguns minutos.', 'success');
+          _setAuthMsg('Se existir uma conta, procure “' + RESET_SUBJECT + '”. Se estiver no spam ou no Lixo Eletrônico, mova a mensagem para a Caixa de Entrada. Use o link mais recente.', 'success');
         }
       } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
@@ -627,11 +641,11 @@
         modal.setAttribute('aria-describedby', 'authMsg authConfirmationHelp');
         document.getElementById('authConfirmationEmail').textContent = email;
         document.getElementById('authConfirmation').hidden = false;
-        _setAuthMsg('No e-mail do NefroQuest, abra o link de confirmação. Depois, selecione “Confirmar cadastro” no site.', 'success');
+        _setAuthMsg('Abra o link de confirmação em “' + SIGNUP_SUBJECT + '”. No site, selecione “Confirmar cadastro”.', 'success');
         document.getElementById('authConfirmationTitle').focus({ preventScroll: true });
         return;
       }
-      _setAuthMsg('Abra o link de confirmação em “Confirme seu cadastro no NefroQuest”. Procure também em Spam ou Lixo Eletrônico.', 'success');
+      _setAuthMsg('Procure “' + SIGNUP_SUBJECT + '”. Se estiver no spam ou no Lixo Eletrônico, mova a mensagem para a Caixa de Entrada. Abra o link de confirmação.', 'success');
     }
     async function _finishEmailSession(session, generation, revision) {
       // SIGNED_IN may run before the request resolves. Never replay an old
@@ -746,6 +760,7 @@
             return;
           }
           if (_isCaptchaFailure(error)) return _setAuthMsg(CAPTCHA_FAILURE_MESSAGE, 'error');
+          if (_authRateLimited(error)) return _setAuthMsg('Muitas tentativas de acesso. Aguarde alguns minutos e tente de novo.', 'error');
           const msg = error.message === 'Invalid login credentials'
             ? 'Email ou senha incorretos.'
             : 'Não foi possível entrar agora. Tente novamente.';
@@ -815,12 +830,13 @@
         } else if (revision !== _authFormRevision) {
           return;
         } else if (error) {
-          if (_isCaptchaFailure(error)) return _setAuthMsg(CAPTCHA_FAILURE_MESSAGE, 'error');
-          const message = /already registered|already been registered/i.test(error.message || '')
-            ? 'Este email já possui cadastro. Entre ou redefina sua senha.'
-            : 'Não foi possível criar a conta agora. Tente novamente.';
-          _setAuthMsg(message, 'error');
-          _markAuthInvalid(['authEmailReg']);
+          if (/already registered|already been registered/i.test(error.message || '') &&
+              !_isCaptchaFailure(error) && !_authRateLimited(error)) {
+            _setAuthMsg('Este email já possui cadastro. Entre ou redefina sua senha.', 'error');
+            _markAuthInvalid(['authEmailReg']);
+          } else {
+            _setAuthMsg(_emailRequestError(error, SIGNUP_SUBJECT, 'Não foi possível criar a conta agora. Tente novamente.'), 'error');
+          }
         } else if (data?.user && !data.session) {
           _offerConfirmation('authEmailReg', email, revision);
         } else {
@@ -838,11 +854,9 @@
       if (btn?.disabled) return;
       const captchaToken = _cfCaptchaToken();
       if (_awaitingTurnstile(captchaToken)) return;
-      // Ao desativar o botão, mantenha o foco no diálogo para permitir fechar com Esc.
-      if (document.activeElement === btn) {
-        const targetId = pending.field === 'authEmailReg' ? 'authConfirmationTitle' : 'authMsg';
-        document.getElementById(targetId).focus({ preventScroll: true });
-      }
+      // O clique no WebKit pode não focar o botão. Mantenha Esc no diálogo durante o envio.
+      const targetId = pending.field === 'authEmailReg' ? 'authConfirmationTitle' : 'authMsg';
+      document.getElementById(targetId).focus({ preventScroll: true });
       btn.disabled = true; btn.textContent = 'Reenviando...';
       try {
         const { error } = await _supaClient.auth.resend({
@@ -850,10 +864,12 @@
           options: { emailRedirectTo: AUTH_REDIRECT_URL, ...(captchaToken ? { captchaToken } : {}) }
         });
         if (_pendingConfirmation !== pending) return;
-        if (error) _setAuthMsg(_isCaptchaFailure(error) ? CAPTCHA_FAILURE_MESSAGE : 'Não foi possível reenviar agora. Tente novamente em instantes.', 'error');
-        else _setAuthMsg(pending.field === 'authEmailReg'
-          ? 'Use o novo link do e-mail mais recente para concluir o cadastro.'
-          : 'Se o cadastro aguarda confirmação, use o novo link do e-mail mais recente. Confira também Spam ou Lixo Eletrônico.', 'success');
+        if (error) {
+          _setAuthMsg(_emailRequestError(error, SIGNUP_SUBJECT, 'Não foi possível reenviar agora. Tente novamente em instantes.'), 'error');
+        } else {
+          _setAuthMsg('Se receber outra mensagem com o assunto “' + SIGNUP_SUBJECT + '”, use o novo link.' +
+            (pending.field === 'authEmailReg' ? '' : ' Confira também o spam ou o Lixo Eletrônico.'), 'success');
+        }
       } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }

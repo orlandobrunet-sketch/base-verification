@@ -24,9 +24,8 @@ const APOSENTADOS = ['15c924e7', '81866867', 'ef2eedd3', '303a368c', 'a9c90711']
 
 async function abrirCom(page: Page, qid: string) {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
-  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-portal-route="guest"]').click();
-  await injectGameState(page);
+  await page.goto('/version.json');
+  await injectGameState(page, {}, { asGuest: true, navigateToApp: true });
   await page.waitForLoadState('load');
   const exibida = await page.evaluate((qid) => {
     const g = window as any;
