@@ -5,6 +5,8 @@ const portalPath = '/jogar/';
 
 test.describe('Página 1 — Portal de Acesso Lúmen', () => {
   test.beforeEach(async ({ page }) => {
+    // Um callback externo real não pode competir com os eventos exercitados pelo teste.
+    await page.route('https://challenges.cloudflare.com/**', route => route.abort());
     await page.goto(portalPath, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#landingScreen')).toBeVisible();
   });
@@ -432,10 +434,11 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
       // A API assíncrona pode guardar estas referências durante a renderização.
       const w = window as any;
       w.captured = { ready: w.nqTurnstileReady, expired: w.nqTurnstileExpired, error: w.nqTurnstileError };
-      w.captured.ready();
+      w.captured.error('110620');
+      w.captured.ready('resposta-privada-da-fixture');
     });
     const queued = await racePage.evaluate(() => (window as typeof window & { __nqTurnstileEvents: string[] }).__nqTurnstileEvents);
-    expect(queued).toContain('ready');
+    expect(queued).toEqual(['error:110620', 'ready']);
 
     releaseAuth();
     await navigation;
@@ -448,6 +451,8 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
       await expect(widget).toHaveAttribute('data-state', state);
     }
     await expect(racePage.locator('#cfTurnstileRetry')).toBeHidden();
+    await racePage.evaluate(() => (window as any).captured.error('300010'));
+    await expect(racePage.locator('#cfTurnstileStatus')).toContainText('concluir a verificação');
     expect(await racePage.evaluate(() => (window as any).__nqTurnstileEvents)).toEqual([]);
     await racePage.close();
     await raceContext.close();

@@ -312,6 +312,7 @@ async function abrirComSDKMock(page: Page, initialUser: any = null) {
         return query;
       },
     };
+    (window as any).turnstile = { getResponse: () => 'fixture', reset: () => (window as any).nqTurnstileReady() };
     (window as any).supabase = {createClient: () => client};
   }, initialUser);
   await abrirApp(page);

@@ -362,7 +362,15 @@
       window._cancelWaitingPaymentReturn?.();
       _hideAuthModal();
     }
+    function _clearRegistrationFields() {
+      for (const id of ['authDisplayName', 'authSpecialty', 'authEmailReg', 'authPasswordReg', 'authPasswordConfirm']) {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+      }
+    }
     function _hideAuthModal() {
+      // SIGNED_IN pode chegar de outra aba ou antes de signUp retornar.
+      if (authUser) _clearRegistrationFields();
       _resetAuthFeedback();
       clearTimeout(_turnstileLoadTimer);
       const modal = document.getElementById('authModal');
@@ -420,10 +428,8 @@
       _resetAuthFeedback();
     }
     // ── Cloudflare Turnstile (CAPTCHA) ─────────────────────────────────────
-    // Token de uso único lido do widget compartilhado no modal de auth. Vai
-    // como captchaToken nos fluxos de login/cadastro/reset/resend quando o
-    // CAPTCHA está ativo no Supabase Auth. Quando inativo, o token é ignorado
-    // pelo Supabase (no-op). Resetar após cada uso (token é single-use).
+    // Com o widget configurado, aguarde a resposta de uso único antes de
+    // enviar o formulário. O Supabase continua responsável pela validação.
     // O relógio mede só o carregamento visível. A espera por uma pessoa
     // termina pelos eventos do Turnstile, nunca por um prazo do Portal.
     function _watchTurnstileLoad() {
@@ -433,7 +439,7 @@
       if (widget.dataset.state && widget.dataset.state !== 'pending') return;
       _turnstileLoadTimer = setTimeout(() => {
         if (_cfCaptchaToken()) return nqTurnstileReady();
-        _setTurnstileState('A verificação está demorando. Você pode aguardar ou recarregar.', 'slow');
+        _setTurnstileState('A verificação está demorando. Aguarde ou tente de novo aqui.', 'slow');
       }, 9000);
     }
     function _cfCaptchaToken() {
@@ -458,8 +464,21 @@
     function nqTurnstileExpired() {
       _setTurnstileState('A verificação expirou. Confirme novamente para continuar.', 'expired');
     }
-    function nqTurnstileError() {
-      _setTurnstileState('Não foi possível carregar a verificação. Recarregue e tente novamente.', 'error');
+    function nqTurnstileError(code) {
+      const id = String(code || '');
+      if (id === '110600' || id === '110620') return nqTurnstileExpired();
+      let message = 'Não foi possível carregar a verificação. Confira a conexão e tente de novo.';
+      if (!navigator.onLine) {
+        message = 'Você está sem conexão. Reconecte-se e tente de novo.';
+      } else if (id === '200100') {
+        message = 'Confira a data e a hora do aparelho e tente de novo.';
+      } else if (['110100', '110110', '110200', '400020', '400021', '400070'].includes(id)) {
+        message = 'A verificação está indisponível neste site. Avise o suporte do NefroQuest.';
+      } else if (/^(300|600)\d{3}$/.test(id) ||
+          (!id && document.getElementById('cfTurnstile')?.dataset.state === 'interactive')) {
+        message = 'Não foi possível concluir a verificação. Tente de novo aqui ou abra o Portal no seu navegador habitual.';
+      }
+      _setTurnstileState(message, 'error');
     }
     const _queuedTurnstileEvents = Array.isArray(window.__nqTurnstileEvents)
       ? window.__nqTurnstileEvents.splice(0)
@@ -471,11 +490,50 @@
     _queuedTurnstileEvents.forEach((eventName) => {
       if (eventName === 'ready') nqTurnstileReady();
       else if (eventName === 'expired') nqTurnstileExpired();
-      else if (eventName === 'error') nqTurnstileError();
+      else if (eventName === 'error' || eventName.startsWith('error:')) nqTurnstileError(eventName.slice(6));
       else if (eventName === 'interactive') nqTurnstileInteractive();
     });
     function retryTurnstile() {
-      if (!_cfCaptchaReset('Recarregando a verificação de segurança…')) location.reload();
+      const retry = document.getElementById('cfTurnstileRetry');
+      if (!retry || retry.hidden) return;
+      if (!navigator.onLine) return nqTurnstileError();
+      const message = 'Recarregando a verificação de segurança…';
+      if (window.turnstile) {
+        _cfCaptchaReset(message);
+      } else {
+        // Recupere apenas o script externo. O formulário permanece no DOM.
+        const previous = document.getElementById('cfTurnstileScript');
+        if (!previous) return nqTurnstileError();
+        _setTurnstileState(message, 'pending');
+        _watchTurnstileLoad();
+        const script = document.createElement('script');
+        script.id = previous.id;
+        script.async = true;
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        script.addEventListener('error', () => {
+          if (script.isConnected && !window.turnstile) nqTurnstileError();
+        }, { once: true });
+        previous.replaceWith(script);
+      }
+      if (retry.hidden) document.getElementById('cfTurnstileStatus')?.focus({ preventScroll: true });
+    }
+
+    // O servidor valida a resposta. Não consuma a tentativa nem reinicie
+    // a caixa enquanto a pessoa ainda está concluindo a verificação.
+    function _awaitingTurnstile(token) {
+      const widget = document.getElementById('cfTurnstile');
+      if (!widget?.dataset?.sitekey) return false;
+      const state = widget.dataset.state;
+      if (navigator.onLine && token && !['error', 'expired', 'interactive'].includes(state)) return false;
+      if (!navigator.onLine) nqTurnstileError();
+      else if (state === 'ready') nqTurnstileExpired();
+      const retry = document.getElementById('cfTurnstileRetry');
+      const target = retry && !retry.hidden ? retry : document.getElementById('cfTurnstileStatus');
+      target?.focus({ preventScroll: true });
+      // Mantenha a caixa de verificação visível junto com a ação, mesmo com o teclado aberto.
+      widget.scrollIntoView({ block: 'center', behavior: 'auto' });
+      target?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      return true;
     }
     function _cfCaptchaReset(message = 'Confirme novamente a verificação de segurança.') {
       if (!window.turnstile) return false;
@@ -486,7 +544,7 @@
         window.turnstile.reset();
         return true;
       } catch {
-        nqTurnstileError();
+        _setTurnstileState('Não foi possível reiniciar a verificação. Abra o Portal em outra aba ou no navegador habitual.', 'error');
         return false;
       }
     }
@@ -513,8 +571,9 @@
         _markAuthInvalid(['authForgotEmail']);
         return;
       }
-      btn.disabled = true; btn.textContent = 'Enviando...';
       const captchaToken = _cfCaptchaToken();
+      if (_awaitingTurnstile(captchaToken)) return;
+      btn.disabled = true; btn.textContent = 'Enviando...';
       try {
         const { error } = await _supaClient.auth.resetPasswordForEmail(email, {
           redirectTo: AUTH_REDIRECT_URL,
@@ -541,6 +600,14 @@
     }
     function _resetAuthFeedback() {
       ++_authFormRevision;
+      if (_pendingConfirmation?.field === 'authEmailReg') {
+        const modal = document.getElementById('authModal');
+        modal.removeAttribute('data-confirming');
+        modal.setAttribute('aria-labelledby', 'authDialogTitle');
+        modal.setAttribute('aria-describedby', 'authDialogDescription');
+        document.getElementById('authConfirmation').hidden = true;
+        document.getElementById('authConfirmationEmail').textContent = '';
+      }
       _pendingConfirmation = null;
       const wrap = document.getElementById('authResendWrap');
       if (wrap) wrap.hidden = true;
@@ -552,6 +619,18 @@
       if (revision !== _authFormRevision || document.getElementById(field).value.trim() !== email) return;
       _pendingConfirmation = { field, email };
       document.getElementById('authResendWrap').hidden = false;
+      if (field === 'authEmailReg') {
+        _clearRegistrationFields();
+        const modal = document.getElementById('authModal');
+        modal.setAttribute('data-confirming', '');
+        modal.setAttribute('aria-labelledby', 'authConfirmationTitle');
+        modal.setAttribute('aria-describedby', 'authMsg authConfirmationHelp');
+        document.getElementById('authConfirmationEmail').textContent = email;
+        document.getElementById('authConfirmation').hidden = false;
+        _setAuthMsg('No e-mail do NefroQuest, abra o link de confirmação. Depois, selecione “Confirmar cadastro” no site.', 'success');
+        document.getElementById('authConfirmationTitle').focus({ preventScroll: true });
+        return;
+      }
       _setAuthMsg('Abra o link de confirmação em “Confirme seu cadastro no NefroQuest”. Procure também em Spam ou Lixo Eletrônico.', 'success');
     }
     async function _finishEmailSession(session, generation, revision) {
@@ -634,20 +713,24 @@
       if (btn?.disabled) return;
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
-      const revision = _resetAuthFeedback();
-      const generation = _authSessionEventGeneration;
       if (!email || !password) {
+        _resetAuthFeedback();
         _setAuthMsg('Preencha email e senha.', 'error');
         _markAuthInvalid([!email ? 'authEmail' : '', !password ? 'authPassword' : ''].filter(Boolean));
         return;
       }
       if (!AUTH_EMAIL_PATTERN.test(email)) {
+        _resetAuthFeedback();
         _setAuthMsg('Digite um email válido.', 'error');
         _markAuthInvalid(['authEmail']);
         return;
       }
-      btn.disabled = true; btn.textContent = 'Entrando...';
       const captchaToken = _cfCaptchaToken();
+      if (_awaitingTurnstile(captchaToken)) return;
+      // O reenvio continua disponível até o login realmente começar.
+      const revision = _resetAuthFeedback();
+      const generation = _authSessionEventGeneration;
+      btn.disabled = true; btn.textContent = 'Entrando...';
       const checkout = window._pendingPlanForLogin?.();
       try {
         _markExplicitLoginIntent(true);
@@ -677,7 +760,7 @@
       finally { btn.disabled = false; btn.textContent = 'Entrar no NefroQuest'; _cfCaptchaReset(); }
     }
     async function authEmailRegister() {
-      if (!_ensureSupaClient('email')) return;
+      if (_pendingConfirmation?.field === 'authEmailReg' || !_ensureSupaClient('email')) return;
       const btn = document.getElementById('authRegBtn');
       if (btn?.disabled) return;
       const name = document.getElementById('authDisplayName').value.trim();
@@ -712,8 +795,9 @@
         _markAuthInvalid(['authPasswordReg', 'authPasswordConfirm']);
         return;
       }
-      btn.disabled = true; btn.textContent = 'Criando conta...';
       const captchaToken = _cfCaptchaToken();
+      if (_awaitingTurnstile(captchaToken)) return;
+      btn.disabled = true; btn.textContent = 'Criando conta...';
       const checkout = window._pendingPlanForLogin?.();
       try {
         const { data, error } = await _supaClient.auth.signUp({
@@ -725,6 +809,7 @@
           }
         });
         if (!error && data?.session?.user?.id) {
+          if (revision === _authFormRevision) _clearRegistrationFields();
           await _finishEmailSession(data.session, generation, revision);
           window._resumePendingPayment?.(checkout, data.session.user.id);
         } else if (revision !== _authFormRevision) {
@@ -747,11 +832,18 @@
     async function authResendConfirmation() {
       if (!_ensureSupaClient('email')) return;
       const pending = _pendingConfirmation;
-      if (!pending || document.getElementById(pending.field).value.trim() !== pending.email) return;
+      // O cadastro já foi limpo. No login o endereço continua editável.
+      if (!pending || (pending.field === 'authEmail' && document.getElementById(pending.field).value.trim() !== pending.email)) return;
       const btn = document.getElementById('authResendBtn');
       if (btn?.disabled) return;
-      btn.disabled = true; btn.textContent = 'Reenviando...';
       const captchaToken = _cfCaptchaToken();
+      if (_awaitingTurnstile(captchaToken)) return;
+      // Ao desativar o botão, mantenha o foco no diálogo para permitir fechar com Esc.
+      if (document.activeElement === btn) {
+        const targetId = pending.field === 'authEmailReg' ? 'authConfirmationTitle' : 'authMsg';
+        document.getElementById(targetId).focus({ preventScroll: true });
+      }
+      btn.disabled = true; btn.textContent = 'Reenviando...';
       try {
         const { error } = await _supaClient.auth.resend({
           type: 'signup', email: pending.email,
@@ -759,7 +851,9 @@
         });
         if (_pendingConfirmation !== pending) return;
         if (error) _setAuthMsg(_isCaptchaFailure(error) ? CAPTCHA_FAILURE_MESSAGE : 'Não foi possível reenviar agora. Tente novamente em instantes.', 'error');
-        else _setAuthMsg('Se o cadastro aguarda confirmação, use o novo link do e-mail mais recente. Confira também Spam ou Lixo Eletrônico.', 'success');
+        else _setAuthMsg(pending.field === 'authEmailReg'
+          ? 'Use o novo link do e-mail mais recente para concluir o cadastro.'
+          : 'Se o cadastro aguarda confirmação, use o novo link do e-mail mais recente. Confira também Spam ou Lixo Eletrônico.', 'success');
       } catch { if (_pendingConfirmation === pending) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Reenviar confirmação'; _cfCaptchaReset(); }
     }
