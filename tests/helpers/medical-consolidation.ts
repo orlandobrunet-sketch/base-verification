@@ -2,7 +2,10 @@ import {test, expect, type Page} from '@playwright/test';
 import {confirmCharacterStart} from './cinema';
 
 export function defineMedicalConsolidationTests(config: {oldId: string; newId: string; release: string; oldDigest: string; expectedBankCount: number}) {
-test.describe(config.oldId + ' to ' + config.newId, () => {
+test.describe(config.oldId + ' to ' + config.newId, {tag: '@medical-consolidation'}, () => {
+// Each case starts from its own page, context, audit and seeded save. Only
+// these independent cases can be sharded individually. CI keeps one worker.
+test.describe.configure({mode: 'parallel'});
 // Only saved records are seeded. The approved bank, catalog, native controllers and
 // answer presentation run unchanged; no old identity is aliased to the new one.
 const {oldId: OLD, newId: NEW, release: RELEASE, oldDigest: OLD_DIGEST, expectedBankCount: BANK_COUNT} = config;

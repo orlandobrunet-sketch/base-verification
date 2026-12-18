@@ -1,0 +1,41 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Configuração separada para não ampliar a bateria obrigatória dos PRs.
+// Os cenários escolhidos interceptam a rede e só liberam o servidor local.
+const baseURL = 'http://127.0.0.1:5517';
+
+export default defineConfig({
+  testDir: './specs',
+  testMatch: [
+    '**/238-campaign-fast-next.spec.ts',
+    '**/269-guest-fixture-entry.spec.ts',
+    '**/317-study-last-answer-pause.spec.ts',
+    '**/334-atrio-rede.spec.ts',
+    '**/333-auth-email-links.spec.ts',
+  ],
+  webServer: { command: 'node serve-local.mjs 5517', url: baseURL + '/version.json' },
+  workers: 1,
+  retries: 0,
+  timeout: 20_000,
+  forbidOnly: true,
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'report/webkit' }]],
+  outputDir: 'test-results/webkit',
+  projects: [{ name: 'webkit-mobile', use: { ...devices['iPhone 13'] } }],
+  use: {
+    baseURL,
+    browserName: 'webkit',
+    serviceWorkers: 'block',
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: baseURL,
+        localStorage: [
+          { name: 'nefroquest-sound', value: 'off' },
+          { name: 'nefroquest-music', value: 'off' },
+        ],
+      }],
+    },
+  },
+});
