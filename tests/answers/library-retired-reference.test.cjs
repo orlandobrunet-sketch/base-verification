@@ -27,7 +27,7 @@ test('retirement metadata preserves only existing history and never aliases or u
 
 function dashboardEnvironment({admin=false}={}){
   const saved={'nq-unlocked-refs':[OLD],'unlockedArticles':[],'nq-bib-favorites':[OLD]};
-  const context=vm.createContext({Set,window:{NQLibraryCatalog:catalog,questionBank:[{r:[OLD,NEW],c:'transplante'}],isAdminUser:()=>admin},
+  const context=vm.createContext({Set,window:{clearTimeout,NQLibraryCatalog:catalog,questionBank:[{r:[OLD,NEW],c:'transplante'}],isAdminUser:()=>admin},
     refsDB:{[OLD]:oldCard,[NEW]:newCard},nefroArticles:[],_libraryCache:null,_dashboardData:{axisStats:[]},_readArray:key=>saved[key]||[],
     _safeAccent:()=>'',_safeHttpsUrl:value=>value||'',_escape:escape,_svg:()=>'<svg></svg>'});
   vm.runInContext(slice(dashboard,'function _libraryItems()','function _tabLibrary()')+'\n;globalThis.items=_libraryItems;globalThis.cards=_libraryCards;',context);
