@@ -60,6 +60,12 @@ const ABAS = [
 ] as const;
 
 async function abrirCentral(page: Page, comAcervo: boolean) {
+  // Mesma composição em toda execução, sem ler o ranking dos jogadores.
+  await page.route(url => url.pathname === '/rest/v1/leaderboard', route =>
+    route.fulfill({ json: [1, 2, 3].map(rank => ({
+      player_name: 'Explorador ' + rank, character_name: 'Dr. Nephros',
+      score: 900 - rank, level: 5, played_at: '2026-10-01T12:00:00Z',
+    })) }));
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof (window as any).openDashboard === 'function');
   await page.evaluate(() => (window as any)._loadTopics());
@@ -83,15 +89,19 @@ async function abrirCentral(page: Page, comAcervo: boolean) {
   await expect(page.locator('#nqDashboard[data-dashboard-state="ready"]')).toBeVisible({ timeout: 15_000 });
 }
 
-/**
- * O painel entra com um fade (`nqd-reveal`). Medir cor durante a transição mede
- * a transição, não o desenho — foi o que fez a mesma medição oscilar.
- */
-async function esperarPainelAssentar(page: Page) {
-  await page.waitForTimeout(600);
-  await page.evaluate(async () => {
-    const painel = document.querySelector('#nqDashboard .nqd-pane:not([hidden])') as HTMLElement | null;
-    if (painel) await Promise.all(painel.getAnimations().map((a: any) => a.finished.catch(() => {})));
+// O pódio chega após a resposta do Ranking e tem uma entrada própria.
+// Aguarde os elementos e o fim das transições de entrada, sem bloquear em efeitos contínuos.
+async function esperarPainelAssentar(page: Page, id: string) {
+  const painel = page.locator('#nqDashboard .nqd-pane:not([hidden])[data-dash-pane="' + id + '"]');
+  await expect(painel).toBeVisible();
+  if (id === 'ranking') {
+    await expect(painel.locator('.nqd-ranking-podium .nqr-place')).toHaveText(['1º', '2º', '3º']);
+  }
+  await painel.evaluate(async el => {
+    const alvos = [el, ...el.querySelectorAll('.nqd-ranking-podium li')];
+    const animacoes = alvos.flatMap(alvo => alvo.getAnimations()).filter(a =>
+      a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    await Promise.all(animacoes.map(a => a.finished.catch(() => {})));
   });
 }
 
@@ -116,7 +126,7 @@ for (const cenario of CENARIOS) {
     const falhas: string[] = [];
     for (const aba of ABAS) {
       await page.getByRole('tab', { name: aba.nome, exact: true }).click();
-      await esperarPainelAssentar(page);
+      await esperarPainelAssentar(page, aba.id);
 
       const achados = await page.evaluate(medirContraste, '#nqDashboard .nqd-pane:not([hidden])');
       for (const a of achados) {
