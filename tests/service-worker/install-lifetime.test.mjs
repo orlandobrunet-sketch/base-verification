@@ -46,6 +46,30 @@ function worker({ failure, waitForWrite } = {}) {
   return { stores, network, open, lifecycle, skipped: () => skipped };
 }
 
+test('install only reuses complete matching media from the previous application cache', async () => {
+  const w = worker();
+  const files = [...source.split('const STATIC_ASSETS = [')[1].split('];')[0]
+    .matchAll(/'(\/assets\/[^']+\.(?:mp3|webp|png|jpg|woff2))'/g)].map(m => m[1]);
+  assert.ok(files.length > 70);
+  const previous = await w.open('nefroquest-v10.00');
+  const other = await w.open('another-app');
+  const [stale, truncated, foreign, missing, ...unchanged] = files;
+  await previous.put(stale, new Response('old version'));
+  await previous.put(truncated, new Response(read(truncated), {status:206}));
+  await other.put(foreign, new Response(read(foreign)));
+  for (const path of unchanged) await previous.put(path, new Response(read(path)));
+  await w.lifecycle('install');
+  const name = source.match(/const CACHE = '([^']+)'/)[1];
+  const current = await w.open(name);
+  for (const path of unchanged) {
+    assert.ok(!w.network.includes(path), path);
+    assert.ok(read(path).equals(Buffer.from(await (await current.match(path)).arrayBuffer())), path);
+  }
+  for (const path of [stale, truncated, foreign, missing]) assert.ok(w.network.includes(path), path);
+  assert.ok(w.network.includes('/confirmar/'));
+  assert.ok(await other.match(foreign));
+});
+
 test('install persists the complete package before honoring SKIP_WAITING; install awaits generic cache writes too', async () => {
   let unblockMarker;
   const markerGate = new Promise(resolve => { unblockMarker = resolve; });

@@ -314,7 +314,7 @@
           try {
             const { data: ratingData, error: ratingError } = await _supaClient
               .from('question_ratings')
-              .select('question_id, question_text, rating_quality, rating_learning, player_email, created_at')
+              .select('question_id, question_text, rating_quality, rating_learning, created_at')
               .order('created_at', { ascending: false })
               .limit(50);
             if (!view.current()) return;
@@ -329,7 +329,7 @@
                 return `
                   <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:10px; font-size:0.74rem; line-height:1.4;">
                     <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.65rem; color:var(--txt-dim); margin-bottom:4px;">
-                      <span>Q#${escapeHtml(r.question_id)} &nbsp;·&nbsp; ${escapeHtml(r.player_email)}</span>
+                      <span>Q#${escapeHtml(r.question_id)}</span>
                       <span>${dateStr}</span>
                     </div>
                     <div style="font-size:0.78rem; color:#fff; font-weight:600; margin-bottom:6px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical; max-height:2.8em; line-height:1.3;">"${escapeHtml(r.question_text)}"</div>
@@ -496,8 +496,8 @@
         adminLoadWhitelist();
       } catch(e) {
         if (!view.current()) return;
-        if (typeof _reportError === 'function') _reportError(e, { action: 'adminAddWhitelist', email });
-        _toast('Erro ao adicionar: ' + (e.message || e), 'error');
+        if (typeof _reportError === 'function') _reportError(e, { action: 'adminAddWhitelist' });
+        _toast('Não foi possível adicionar o acesso. Tente novamente.', 'error');
       }
     }
     async function adminRemoveWhitelist(email) {
@@ -517,8 +517,8 @@
         adminLoadWhitelist();
       } catch(e) {
         if (!view.current()) return;
-        if (typeof _reportError === 'function') _reportError(e, { action: 'adminRemoveWhitelist', email });
-        _toast('Erro ao remover: ' + (e.message || e), 'error');
+        if (typeof _reportError === 'function') _reportError(e, { action: 'adminRemoveWhitelist' });
+        _toast('Não foi possível remover o acesso. Tente novamente.', 'error');
       }
     }
 

@@ -5,6 +5,42 @@
   <script>
     // Decide before the first paint: a returning session must not visit the Portal on its way to the Atrium.
     (function () {
+      // Antes dos arquivos externos. Envia no máximo um aviso por tipo, sem URLs.
+      var recorded = new Set();
+      window.nqMarkOnce = function (name) {
+        if (recorded.has(name)) return false;
+        recorded.add(name);
+        try { performance.mark('nq:' + name); } catch {}
+        return true;
+      };
+      var pendingDiagnostics = [];
+      function diagnose(event, kind) {
+        if (recorded.has(event + kind)) return;
+        recorded.add(event + kind);
+        if (typeof window.gtag === 'function') window.gtag('event', event, { kind: kind });
+        else pendingDiagnostics.push([event, kind]);
+      }
+      window.nqFlushDiagnostics = function () {
+        pendingDiagnostics.splice(0).forEach(function (args) {
+          window.gtag('event', args[0], { kind: args[1] });
+        });
+        delete window.nqFlushDiagnostics;
+      };
+      document.addEventListener('error', function (e) {
+        var node = e.target;
+        var script = node.tagName === 'SCRIPT';
+        if (!script && !(node.tagName === 'LINK' && node.relList.contains('stylesheet'))) return;
+        var path = script ? node.src : node.href;
+        if (path && new URL(path, location.href).origin === location.origin) {
+          diagnose('asset_load_failed', script ? 'script' : 'stylesheet');
+        }
+      }, true);
+      var loadTimer = setTimeout(function () { diagnose('boot_stuck', 'document'); }, 12000);
+      document.addEventListener('DOMContentLoaded', function () {
+        clearTimeout(loadTimer);
+        window.nqMarkOnce('dom-ready');
+      }, { once: true });
+
       // O Portal aparece antes dos scripts deferidos. Conserva a escolha feita nesse intervalo.
       var pendingRoute = null;
       var pendingMessage = 'Preparando o acesso…';
@@ -57,6 +93,7 @@
       if (!callback && !returning) return;
       document.documentElement.classList.add('nq-auth-pending');
       window.__nqAuthStartupTimer = setTimeout(function () {
+        diagnose('boot_stuck', 'auth');
         document.documentElement.classList.remove('nq-auth-pending');
         var status = document.getElementById('portalRouteStatus');
         if (status) status.textContent = 'A conexão está demorando. Você pode tentar entrar novamente.';
@@ -113,7 +150,6 @@
   </script>
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap"></noscript>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap">
-  <link rel="prefetch" href="assets/audio/welcome-theme.mp3">
 
   <!-- ══ Sentry error monitoring ══════════════════════════════════════════ -->
   <script>
@@ -146,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.12',
+          release: 'nefroquest@18.16',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -164,7 +200,10 @@
             /TurnstileError/,
           ],
           beforeSend(event) {
-            if (event.user) delete event.user.ip_address;
+            if (event.user) event.user = {};
+            if (event.request) event.request = { url: location.origin + location.pathname };
+            // Os caminhos de autenticação podem conter códigos e links temporários.
+            delete event.breadcrumbs;
             return event;
           }
         });
@@ -234,7 +273,7 @@
       }, { once: true });
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=17.86">
+  <link rel="stylesheet" href="style.css?v=18.13">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
@@ -374,8 +413,12 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
+      app_version: 'nefroquest@18.16'.split('@')[1],
+      page_location: location.origin + location.pathname,
+      page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })(),
       debug_mode: ['localhost', '127.0.0.1'].includes(location.hostname),
     });
+    window.nqFlushDiagnostics?.();
   </script>
 </head>
 <body>
@@ -1723,7 +1766,7 @@
         <li role="none">
           <button type="button" class="nqc-card" role="radio" aria-checked="true" tabindex="0" aria-controls="nqcProfile" data-action="selectCharacter" data-arg="nephros" data-char="nephros" aria-describedby="nqcBenefitRules">
             <span class="nqc-art">
-              <img src="assets/classes-cinema/clerigo_renal/nivel_01.webp" alt="" width="512" height="512" decoding="async" fetchpriority="high">
+              <img src="assets/classes-cinema/clerigo_renal/nivel_01.webp" alt="" width="512" height="512" decoding="async" loading="eager" fetchpriority="low">
               <span class="nqc-art-glow" aria-hidden="true"></span>
             </span>
             <span class="nqc-name">Dr. Nephros</span>
@@ -1742,7 +1785,7 @@
         <li role="none">
           <button type="button" class="nqc-card" role="radio" aria-checked="false" tabindex="-1" aria-controls="nqcProfile" data-action="selectCharacter" data-arg="aquaria" data-char="aquaria" aria-describedby="nqcBenefitRules">
             <span class="nqc-art">
-              <img src="assets/classes-cinema/maga_metabolica/nivel_01.webp" alt="" width="512" height="512" decoding="async" fetchpriority="high">
+              <img src="assets/classes-cinema/maga_metabolica/nivel_01.webp" alt="" width="512" height="512" decoding="async" loading="eager" fetchpriority="low">
               <span class="nqc-art-glow" aria-hidden="true"></span>
             </span>
             <span class="nqc-name">Dra. Aquaria</span>
@@ -1761,7 +1804,7 @@
         <li role="none">
           <button type="button" class="nqc-card" role="radio" aria-checked="false" tabindex="-1" aria-controls="nqcProfile" data-action="selectCharacter" data-arg="glomerulus" data-char="glomerulus" aria-describedby="nqcBenefitRules">
             <span class="nqc-art">
-              <img src="assets/classes-cinema/guerreiro_glomerular/nivel_01.webp" alt="" width="512" height="512" decoding="async" fetchpriority="high">
+              <img src="assets/classes-cinema/guerreiro_glomerular/nivel_01.webp" alt="" width="512" height="512" decoding="async" loading="eager" fetchpriority="low">
               <span class="nqc-art-glow" aria-hidden="true"></span>
             </span>
             <span class="nqc-name">Dr. Glomerulus</span>
@@ -2079,19 +2122,19 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=18.12"></script>
+  <script defer src="data/question-revision-manifest.js?release=18.16"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
-  <script defer src="js/question-revisions.js?v=17.27"></script>
+  <script defer src="js/question-revisions.js?v=18.14"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
-  <script defer src="js/utils.js?v=18.00"></script>
-  <script defer src="js/audio.js?v=17.85"></script>
+  <script defer src="js/utils.js?v=18.13"></script>
+  <script defer src="js/audio.js?v=18.13"></script>
   <script defer src="js/leaderboard.js?v=18.05"></script>
   <script defer src="js/study-mode.js?v=18.08"></script>
-  <script defer src="js/game.js?v=18.12"></script>
+  <script defer src="js/game.js?v=18.15"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.05"></script>
+  <script defer src="js/auth.js?v=18.13"></script>
   <script defer src="js/portal.js?v=18.05"></script>
   <script defer src="js/atrium.js?v=17.94"></script>
   <script defer src="js/paywall.js?v=17.95"></script>
@@ -2105,7 +2148,7 @@
   <script defer src="js/cinema-boss-art-states.js?v=16.39"></script>
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
-  <script defer src="js/admin.js?v=17.43"></script>
+  <script defer src="js/admin.js?v=18.15"></script>
   <script defer src="js/minigame.js?v=18.00"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
@@ -2126,7 +2169,7 @@
   <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=17.15"></script>
-  <script defer src="js/dashboard.js?v=18.12"></script>
+  <script defer src="js/dashboard.js?v=18.16"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

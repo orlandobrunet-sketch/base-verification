@@ -1607,9 +1607,11 @@
     return normalized.charAt(0).toLocaleUpperCase('pt-BR') + normalized.slice(1);
   }
 
+  // Reutilize a ordenação em português ao filtrar as centenas de títulos do acervo.
+  const _libraryOrder = new Intl.Collator('pt-BR', { sensitivity: 'base' });
   function _sortLibraryItems(items, mode) {
     const list = [...items];
-    const byTitle = (a, b) => (a.displayTitle || a.title).localeCompare(b.displayTitle || b.title, 'pt-BR', { sensitivity: 'base' });
+    const byTitle = (a, b) => _libraryOrder.compare(a.displayTitle || a.title, b.displayTitle || b.title);
     const year = item => {
       const parsed = Number.parseInt(item.year, 10);
       return Number.isFinite(parsed) ? parsed : null;
@@ -1623,7 +1625,7 @@
         if (yearA !== yearB) return mode === 'oldest' ? yearA - yearB : yearB - yearA;
       }
       if (mode === 'type') {
-        const typeOrder = a.type.localeCompare(b.type, 'pt-BR', { sensitivity: 'base' });
+        const typeOrder = _libraryOrder.compare(a.type, b.type);
         if (typeOrder) return typeOrder;
       }
       return byTitle(a, b);
@@ -2130,7 +2132,16 @@
 
     const librarySearch = root.querySelector('#nqDashLibrarySearch');
     if (librarySearch) {
-      librarySearch.addEventListener('input', () => _applyLibraryView(root));
+      librarySearch.addEventListener('input', event => {
+        window.clearTimeout(root._nqdQueryTimer);
+        // Agrupe apenas digitação contínua. Colar um DOI, apagar, selecionar
+        // ou substituir a consulta precisa atualizar a lista no próprio evento.
+        if (event.inputType !== 'insertText' || event.data?.length !== 1 ||
+            librarySearch.value.length < 2) return _applyLibraryView(root);
+        root._nqdQueryTimer = window.setTimeout(() => {
+          if (root.isConnected) _applyLibraryView(root);
+        }, 100);
+      });
       root._nqdLibraryQueryMedia = window.matchMedia('(max-width: 42rem)');
       root._nqdLibraryQueryListener = () => _syncLibrarySearchPlaceholder(root);
       root._nqdLibraryQueryMedia.addEventListener?.('change', root._nqdLibraryQueryListener);
@@ -2358,6 +2369,7 @@
 
   function _applyLibraryView(root) {
     if (!root) return;
+    window.clearTimeout(root._nqdQueryTimer);
     const list = root.querySelector('#nqDashLibraryList');
     if (!list) return;
     const activeTab = root.querySelector('[data-library-collection][aria-selected="true"]');
@@ -2393,10 +2405,10 @@
         if (aYear !== bYear) return sort === 'oldest' ? aYear - bYear : bYear - aYear;
       }
       if (sort === 'type') {
-        const byType = (a.dataset.libraryType || '').localeCompare(b.dataset.libraryType || '', 'pt-BR', { sensitivity: 'base' });
+        const byType = _libraryOrder.compare(a.dataset.libraryType || '', b.dataset.libraryType || '');
         if (byType) return byType;
       }
-      return title(a).localeCompare(title(b), 'pt-BR', { sensitivity: 'base' });
+      return _libraryOrder.compare(title(a), title(b));
     };
     const workElements = [...list.children].filter(item => item.hasAttribute('data-library-work'));
     const sortable = workElements.length ? workElements : items;
@@ -2506,22 +2518,19 @@
     let topicsLoadError = false;
     let dadosGrimorioCarregados = false;
     try {
-      // Mostra a Central imediatamente, com saída disponível durante a carga.
-      if (typeof window.carregarDadosGrimorio === 'function') await window.carregarDadosGrimorio();
-      dadosGrimorioCarregados = true;
-      if (!current()) { abandonStale(); return; }
-      // O Grimório usa os vínculos entre temas e fontes. A entrada no estudo
-      // continua aguardando as revisões completas das questões em _ensureTopics.
+      // Artigos e questões compartilham o pedido de referências. Não espere
+      // o último artigo para iniciar o índice, nem valide parcialmente o Estudo.
       const load = requestedTab === 'library' && typeof window._loadTopicIndex === 'function'
         ? window._loadTopicIndex : window._loadTopics;
-      if (typeof load === 'function') {
-        try {
-          await load();
-        } catch (error) {
-          topicsLoadError = true;
-          console.error('[NQ] Falha ao atualizar questões para o Dashboard', error);
-        }
-      }
+      const library = Promise.resolve().then(() => window.carregarDadosGrimorio?.())
+        .then(() => { dadosGrimorioCarregados = true; });
+      const topicsReady = Promise.resolve().then(() => {
+        if (current() && typeof load === 'function') return load();
+      }).catch(() => {
+        topicsLoadError = true;
+        if (current()) console.error('[NQ] Falha ao atualizar questões para o Dashboard');
+      });
+      await Promise.all([library, topicsReady]);
       if (!current()) { abandonStale(); return; }
       _dashboardData = _collectData(topicsLoadError);
       root.innerHTML = _readyMarkup(_dashboardData);
@@ -2570,6 +2579,7 @@
     if (_tabMediaQuery && root._nqdOrientationListener) {
       _tabMediaQuery.removeEventListener?.('change', root._nqdOrientationListener);
     }
+    window.clearTimeout(root._nqdQueryTimer);
     root._nqdLibraryQueryMedia?.removeEventListener?.('change', root._nqdLibraryQueryListener);
     _tabMediaQuery = null;
     const suggestion = root.querySelector('.bib-suggest-section');

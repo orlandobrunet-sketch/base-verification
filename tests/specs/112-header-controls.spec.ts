@@ -138,6 +138,41 @@ test.describe('Preferências de áudio e menu compacto', () => {
     expect(await page.evaluate(() => (window as any).__nqMediaCalls.length)).toBe(0);
   });
 
+  for (const scene of ['welcome', 'game']) {
+    test('minimizar pausa e restaura uma única trilha de ' + scene, async ({ page }) => {
+      await prepare(page);
+      await page.evaluate(scene => {
+        const w = window as any;
+        w.toggleMusic();
+        if (scene === 'game') w.startBgMusic();
+      }, scene);
+      const result = await page.evaluate(() => {
+        const w = window as any;
+        const tracks = w.__nqAudioElements.filter((t: HTMLAudioElement) => /welcome-theme|bgmusic/.test(t.src));
+        const playing = () => tracks.filter((t: HTMLAudioElement) => !t.paused);
+        let hidden = false;
+        Object.defineProperty(document, 'hidden', { configurable:true, get:() => hidden });
+        const visibility = (value: boolean) => {
+          hidden = value;
+          document.dispatchEvent(new Event('visibilitychange'));
+        };
+        playing()[0].currentTime = 47;
+        visibility(true);
+        const count = playing().length;
+        const calls = w.__nqMediaCalls.length;
+        visibility(true);
+        visibility(false);
+        visibility(false);
+        const resumed = [playing().length, playing()[0]?.currentTime, w.__nqMediaCalls.length - calls];
+        visibility(true);
+        w.toggleMusic();
+        visibility(false);
+        return [count, ...resumed, playing().length, localStorage.getItem('nefroquest-music')];
+      });
+      expect(result).toEqual([0, 1, 47, 1, 0, 'off']);
+    });
+  }
+
   test('um play pendente não reativa música depois de pausar', async ({ page }) => {
     await prepare(page);
     await audioButton(page).click();

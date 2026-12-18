@@ -13,6 +13,31 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
 });
 
+test('o índice inicia enquanto os artigos aguardam, e fechar impede uma abertura tardia', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__started = false;
+    w._loadTopicIndex = () => { w.__started = true; return Promise.resolve(); };
+    // O aquecimento ocioso e o Painel compartilham a mesma carga de artigos.
+    const pending = new Promise<void>(resolve => { w.__releaseArticles = resolve; });
+    const original = w.carregarDadosGrimorio;
+    w.carregarDadosGrimorio = (options?:any) => options?.refsOnly ? original(options) : pending;
+    w.__dashboardPending = w.openDashboard({tab:'library'});
+  });
+  try {
+    await expect.poll(() => page.evaluate(() => (window as any).__started)).toBe(true);
+    await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state','loading');
+  } finally {
+    await page.evaluate(async () => {
+      const w = window as any;
+      w.closeDashboard();
+      w.__releaseArticles();
+      await w.__dashboardPending;
+    });
+  }
+  await expect(page.locator('#nqDashboard')).toHaveCount(0);
+});
+
 async function holdCatalog(page: Page) {
   await page.evaluate(() => {
     const w = window as any;

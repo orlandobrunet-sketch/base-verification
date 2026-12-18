@@ -3889,6 +3889,7 @@
       if (!window.NQQuestionRevisions || !window.NQQuestionRevisionManifest || !window.NQQuestionRevisionHistory) {
         throw new Error('Published question revision files unavailable.');
       }
+      window.nqMarkOnce?.('catalog-start');
       const revisions = window.NQQuestionRevisions;
       const options = {
         manifest:window.NQQuestionRevisionManifest, history:window.NQQuestionRevisionHistory,
@@ -3902,6 +3903,7 @@
           ? revisions.createCatalogAsync(options) : revisions.createCatalog(options)
       ).then(catalog => {
         window.questionRevisionCatalog = catalog;
+        window.nqMarkOnce?.('catalog-ready');
       }).finally(() => {
         if (_questionRevisionCatalogPromise === pending) _questionRevisionCatalogPromise = null;
       });
@@ -5514,6 +5516,9 @@
       ui.bonusBtn.classList.add('hidden');
       if (ui.oraculoBtn) ui.oraculoBtn.classList.add('hidden');
       _renderOptions(q);
+      if (window.nqMarkOnce?.('first-options')) {
+        requestAnimationFrame(() => requestAnimationFrame(() => window.nqMarkOnce?.('first-question-frame')));
+      }
       if (!restoringPilot) _applyEpicLifelines(q);
       _updateSkipButton();
       updateBossUI();
@@ -6798,7 +6803,6 @@
             question_id: qid || null,
             chosen_idx: Number.isFinite(chosenIdx) ? chosenIdx : null,
             reason,
-            player_email: (window.authUser && window.authUser.email) || 'anonimo',
             created_at: new Date().toISOString()
           }]);
         } catch (err) { console.error('[NQ] error reason insert', err); }
@@ -6823,7 +6827,6 @@
             question_id: qid,
             vote,
             current_diff: currentDiff || null,
-            player_email: (window.authUser && window.authUser.email) || 'anonimo',
             created_at: new Date().toISOString()
           }]);
         } catch (err) { console.error('[NQ] difficulty vote error', err); }
@@ -6853,8 +6856,6 @@
         question_text: qtext,
         rating_quality: qualityVal,
         rating_learning: learningVal,
-        player_email: (window.authUser && window.authUser.email) || 'anonimo',
-        player_name: (window.authUser && window.authUser.user_metadata && (window.authUser.user_metadata.full_name || window.authUser.user_metadata.name)) || 'Visitante',
         created_at: new Date().toISOString()
       };
 
