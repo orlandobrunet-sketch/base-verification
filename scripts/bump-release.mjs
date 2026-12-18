@@ -27,10 +27,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import builder from '../tools/build-question-revision-manifest.cjs';
+import { trustedManifestRelease } from './editorial-batch/manifest-release.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const apenasChecar = args.includes('--check');
+const apenasMapa = !apenasChecar && args.includes('--sync');
 const baseIdx = args.indexOf('--base');
 const base = baseIdx >= 0 ? args[baseIdx + 1] : 'origin/main';
 const alvo = args.find(a => /^\d+\.\d+$/.test(a));
@@ -41,8 +44,7 @@ const escrever = (p, s) => writeFileSync(resolve(raiz, p), s, 'utf8');
 const metadadosVersao = JSON.parse(ler('version.json'));
 const versaoAtual = metadadosVersao.version;
 const novaVersao = alvo || versaoAtual;
-const releaseDoManifesto = ler('data/question-revision-manifest.js').match(/"release":"([^"\n]+)"/)?.[1];
-const manifestoDerivou = releaseDoManifesto !== novaVersao;
+const MANIFESTO = 'data/question-revision-manifest.js';
 
 // Arquivos alterados em relação à base, incluindo o que ainda não foi commitado
 let alterados = [];
@@ -56,8 +58,31 @@ try {
   console.error(`Não foi possível comparar com "${base}": ${erro.message}`);
   process.exit(1);
 }
-// The generated manifest changes when only release metadata advances too.
-if (manifestoDerivou) alterados.push('data/question-revision-manifest.js');
+
+// O catálogo usa a versão da última mudança publicada. Nenhum número do
+// manifesto local é uma fonte de verdade, inclusive quando já houve um bump.
+const normalizar = s => s.replace(/\r\n/g, '\n');
+const baseLer = p => execFileSync('git', ['show', `${base}:${p}`],
+  { cwd: raiz, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const versaoBase = JSON.parse(baseLer('version.json')).version;
+const htmlBase = baseLer('jogar/index.html');
+const versaoCatalogoBase = trustedManifestRelease({
+  game: htmlBase, offline: baseLer('offline.html'), sw: baseLer('sw.js'), version: versaoBase,
+});
+const manifestoBase = normalizar(baseLer(MANIFESTO));
+if (builder.parseGenerated(manifestoBase).release !== versaoCatalogoBase)
+  throw new Error('Manifesto da base incompatível com a versão publicada.');
+
+// Recriar inclusive no --check: um hash adulterado não pode passar só porque
+// a versão está correta. O gerador valida os quatro perfis com o helper real.
+const candidato = apenasMapa ? null : builder.generate(versaoCatalogoBase);
+const catalogoMudou = !apenasMapa && builder.serialize(candidato) !== manifestoBase;
+const versaoCatalogo = catalogoMudou ? novaVersao : versaoCatalogoBase;
+const manifestoEsperado = catalogoMudou
+  ? builder.serialize({ ...candidato, release: versaoCatalogo }) : manifestoBase;
+const manifestoDerivou = !apenasMapa && normalizar(ler(MANIFESTO)) !== manifestoEsperado;
+const versaoDoAsset = arquivo => arquivo === MANIFESTO ? versaoCatalogo : novaVersao;
+if (catalogoMudou) alterados.push(MANIFESTO);
 
 // Assets com cache-buster próprio em jogar/index.html.
 // `style.css` entra explicitamente: é o maior CSS do projeto (520 KB) e ficava
@@ -83,37 +108,35 @@ function bustersDoApp(htmlTexto, leitor = ler) {
 
 const html = ler('jogar/index.html');
 const comBuster = bustersDoApp(html);
+// Também corrija URLs avançadas indevidamente por um bump anterior.
+if (comBuster.some(a => a.arquivo === MANIFESTO && a.versao !== versaoCatalogo)) alterados.push(MANIFESTO);
 
 // Updating a lazy data URL changes its loader's bytes too. Advance that
 // JavaScript buster even when only its underlying data changed initially.
 for (const file of DATA_CONSUMERS) {
   if ([...ler(file).matchAll(consumerBuster(file))]
-    .some(match => alterados.includes(match[1]) && match[2] !== novaVersao)) alterados.push(file);
+    .some(match => alterados.includes(match[1]) && match[2] !== versaoDoAsset(match[1]))) alterados.push(file);
 }
 
 const precisamBump = comBuster.filter(a => alterados.includes(a.arquivo));
 const naoMudaram = comBuster.filter(a => !alterados.includes(a.arquivo));
-const bustersAtrasados = precisamBump.filter(a => a.versao !== novaVersao);
+const bustersAtrasados = precisamBump.filter(a => a.versao !== versaoDoAsset(a.arquivo));
 
 console.log(`base: ${base}`);
 console.log(`versão: ${versaoAtual}${alvo && alvo !== versaoAtual ? ` -> ${novaVersao}` : ' (mantida)'}`);
-console.log(`\nassets alterados (buster sobe para ${novaVersao}):`);
+console.log(`\nassets alterados:`);
 if (!precisamBump.length) console.log('  nenhum');
-precisamBump.forEach(a => console.log(`  ${a.arquivo}  ${a.versao} -> ${novaVersao}`));
+precisamBump.forEach(a => console.log(`  ${a.arquivo}  ${a.versao} -> ${versaoDoAsset(a.arquivo)}`));
 if (apenasChecar && bustersAtrasados.length) {
   console.log('\n⚠  assets alterados ainda apontam para um cache-buster anterior:');
-  bustersAtrasados.forEach(a => console.log(`  ${a.arquivo}: ${a.versao}; esperado ${novaVersao}`));
+  bustersAtrasados.forEach(a => console.log(`  ${a.arquivo}: ${a.versao}; esperado ${versaoDoAsset(a.arquivo)}`));
 }
 
 // O erro clássico do replace global: o buster de um asset MUDOU em relação à
 // base, mas o arquivo em si não. O usuário rebaixaria algo intocado.
 // Comparar com a base é o único critério sem falso positivo — repo limpo não
 // pode acusar nada.
-let busterBase = new Map();
-try {
-  const baseLer = p => execFileSync('git', ['show', `${base}:${p}`], { cwd: raiz, encoding: 'utf8' });
-  busterBase = new Map(bustersDoApp(baseLer('jogar/index.html'), baseLer).map(a => [a.arquivo, a.versao]));
-} catch { /* base indisponível: sem comparação possível, não acusa */ }
+const busterBase = new Map(bustersDoApp(htmlBase, baseLer).map(a => [a.arquivo, a.versao]));
 
 const suspeitos = naoMudaram.filter(a => busterBase.has(a.arquivo) && busterBase.get(a.arquivo) !== a.versao);
 if (suspeitos.length) {
@@ -127,11 +150,6 @@ if (suspeitos.length) {
 // novo no primeiro acesso. O mapa é derivado do HTML, nunca escrito à mão.
 const MARCA_INI = '// bump-release:asset-versions:início';
 const MARCA_FIM = '// bump-release:asset-versions:fim';
-
-// Comparação insensível a fim de linha: no Windows um editor grava o arquivo em
-// CRLF e o bloco gerado aqui sai em LF. Sem normalizar, `--check` acusaria
-// deriva onde não há — e o gate perderia credibilidade justamente por ruído.
-const normalizar = s => s.replace(/\r\n/g, '\n');
 
 function blocoEntre(texto, ini, fim) {
   const i = texto.indexOf(ini);
@@ -218,13 +236,6 @@ if (mapaDerivou) {
 //
 // Isto foi encontrado editando data/competencies.js: o `--check` dava verde
 // justamente porque o arquivo NÃO tem buster, que é o que o torna perigoso.
-let versaoBase = versaoAtual;
-try {
-  versaoBase = JSON.parse(
-    execFileSync('git', ['show', `${base}:version.json`], { cwd: raiz, encoding: 'utf8' })
-  ).version;
-} catch { /* base indisponível: sem comparação, não acusa */ }
-
 const semBuster = estaticosDoSw(swAtual).filter(p => !comBuster.some(a => a.arquivo === p));
 const precacheMudou = semBuster.filter(p => alterados.includes(p));
 const versaoParada = versaoBase === novaVersao;
@@ -253,19 +264,21 @@ if (contraAtual === null || contraBase === null || contraAtual < 0 || contraBase
   process.exit(1);
 }
 
-// O catálogo publicado identifica o release técnico, mesmo sem mudança clínica.
-// Conferir aqui evita descobrir metadado antigo apenas na bateria E2E completa.
-if (manifestoDerivou) {
-  console.log(`\nManifesto de questões no release ${releaseDoManifesto || 'ausente'}; esperado ${novaVersao}.`);
+if (catalogoMudou && contraBase === 0) {
+  console.error('O conteúdo do manifesto mudou. A versão técnica precisa avançar para publicar a nova URL.');
+  process.exit(1);
 }
+if (manifestoDerivou) console.log(`\nManifesto de questões divergente do catálogo esperado em ${versaoCatalogo}.`);
 
 if (apenasChecar) {
+  const publicada = trustedManifestRelease({game: html, offline: ler('offline.html'), sw: swAtual, version: versaoAtual});
+  if (publicada !== versaoCatalogo) throw new Error(`URL do manifesto divergente do catálogo ${versaoCatalogo}.`);
   process.exit(suspeitos.length || bustersAtrasados.length || mapaDerivou || manifestoDerivou || offlineDerivou || (precacheMudou.length && versaoParada) ? 1 : 0);
 }
 
 // `--sync` regera só o mapa, sem tocar em versão: serve para quem mexeu no
 // STATIC_ASSETS sem estar fazendo release.
-if (args.includes('--sync')) {
+if (apenasMapa) {
   const b = blocoEntre(swAtual, MARCA_INI, MARCA_FIM);
   if (!b) { console.error('marcadores de ASSET_VERSIONS não encontrados em sw.js'); process.exit(1); }
   escrever('sw.js', swAtual.slice(0, b.i) + `\n${mapaEsperado}\n` + swAtual.slice(b.f));
@@ -279,11 +292,7 @@ if (!alvo) {
   process.exit(1);
 }
 
-// O gerador valida os quatro perfis reais antes de escrever o manifesto.
-if (manifestoDerivou) {
-  execFileSync(process.execPath, [resolve(raiz, 'tools/build-question-revision-manifest.cjs'), novaVersao],
-    { cwd: raiz, stdio: 'inherit' });
-}
+if (manifestoDerivou) escrever(MANIFESTO, manifestoEsperado);
 
 // 1) version.json
 escrever('version.json', `${JSON.stringify({ ...metadadosVersao, version: novaVersao })}\n`);
@@ -306,7 +315,7 @@ for (const p of ['index.html', 'jogar/index.html']) {
 let jogar = ler('jogar/index.html');
 precisamBump.forEach(a => {
   const parameter = a.arquivo.startsWith('data/') ? 'release' : 'v';
-  jogar = jogar.replace(new RegExp(`${a.arquivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?(?:v|release)=[0-9.]+`, 'g'), `${a.arquivo}?${parameter}=${novaVersao}`);
+  jogar = jogar.replace(new RegExp(`${a.arquivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?(?:v|release)=[0-9.]+`, 'g'), `${a.arquivo}?${parameter}=${versaoDoAsset(a.arquivo)}`);
 });
 escrever('jogar/index.html', jogar);
 
@@ -314,7 +323,7 @@ for (const file of DATA_CONSUMERS) {
   const before = ler(file);
   const after = before.replace(consumerBuster(file), (match, asset) => {
     const parameter = asset.startsWith('data/') ? 'release' : 'v';
-    return alterados.includes(asset) ? `${asset}?${parameter}=${novaVersao}` : match;
+    return alterados.includes(asset) ? `${asset}?${parameter}=${versaoDoAsset(asset)}` : match;
   });
   if (after !== before) escrever(file, after);
 }

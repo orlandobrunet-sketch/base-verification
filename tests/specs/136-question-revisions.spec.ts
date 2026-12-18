@@ -277,11 +277,11 @@ async function fault(page: Page, key: string, mode: string) {
 }
 
 test('actual full 722 catalog loads all four current runtime profiles from the published manifest', async ({ page }, info) => {
-  const expectedRelease = await page.evaluate(async () => {
-    const response = await fetch('/version.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Canonical version.json could not be loaded');
-    return (await response.json()).version;
-  });
+  const scripts = await page.locator('script[src*="question-revision-manifest.js"]').evaluateAll(
+    nodes => nodes.map(node => new URL((node as HTMLScriptElement).src).searchParams.get('release'))
+  );
+  expect(scripts).toHaveLength(1);
+  const [expectedRelease] = scripts;
   expect(expectedRelease).toMatch(/^\d+\.\d+$/);
   const report = await page.evaluate(() => {
     const w = window as any, bank = w.questionBank;
