@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.13
-const CACHE = 'nefroquest-v18.13';
+// NefroQuest Service Worker — v18.14
+const CACHE = 'nefroquest-v18.14';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,10 +254,10 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.13',
+  '/data/question-revision-manifest.js': '18.14',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
-  '/js/question-revisions.js': '17.27',
+  '/js/question-revisions.js': '18.14',
   '/data/competencies.js': '17.28',
   '/style.css': '18.13',
   '/styles/lumen/tokens.css': '15.77',
@@ -303,7 +303,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.84',
-  '/js/dashboard.js': '18.12',
+  '/js/dashboard.js': '18.14',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -396,11 +396,11 @@ const MEDIA_SHA256 = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","830536caf3b7a11e879651488040b252c6582792e11deee223ea3bdfa57e60f7"],
+  ["/offline.html","ee5fb20a8b94ee7ee76f58b938d645450ceb14a1f83a70c6d65966ff7c31c767"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.13","42028986d0274ffc92c473e8197dab849b7d2aed22a9e72ef37686e9dd9630d2"],
+  ["/data/question-revision-manifest.js?release=18.14","1c982b08ca7ed15bfdef2341a8381af052540510b8259396c29ee9dfecbbdecd"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
-  ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
+  ["/js/question-revisions.js?v=18.14","aefda11c85e398b38c059fdf7f2821abc36ad7a148849347d7b08a0fac9807c7"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
 ];
 // bump-release:offline-integrity:fim

@@ -127,9 +127,9 @@
   function createVerifier(options = {}) {
     return drainSteps(verifierSteps(options, digest));
   }
-  function* verifierSteps({manifest, history = []} = {}, identityDigest) {
+  function* verifierSteps({manifest, history = []} = {}, identityDigest, isolated = false) {
     const answers = helper(), entries = new Map();
-    manifest = copy(manifest); history = copy(history);
+    if (!isolated) { manifest = copy(manifest); history = copy(history); }
     if (manifest?.version !== 1 || typeof manifest.release !== 'string' || !object(manifest.current) || !Array.isArray(history)) {
       throw new TypeError('Published manifest required.');
     }
@@ -242,12 +242,15 @@
   function createCatalog(options = {}) {
     return constructionDigests(identityDigest => drainSteps(catalogSteps(options, identityDigest)));
   }
-  function* catalogSteps({manifest, history = [], authors, sources, references} = {}, identityDigest) {
-    const verifier = yield* verifierSteps({manifest, history}, identityDigest), answers = helper();
+  function* catalogSteps({manifest, history = [], authors, sources, references} = {}, identityDigest, isolated = false) {
+    // Só a fábrica assíncrona entrega dados privados, copiados antes da primeira pausa.
+    // Na chamada síncrona as referências externas devem ser relidas a cada perfil.
+    const verifier = yield* verifierSteps({manifest, history}, identityDigest, isolated), answers = helper();
+    const checkedAuthors = isolated ? new Map() : null;
     const authorMap = new Map(), sourceMap = new Map();
     if (!Array.isArray(authors) || !object(sources)) throw new TypeError('Published runtime sources required.');
     if (own(sources, 'study') && !object(references)) throw new TypeError('Study reference registry required.');
-    for (const author of copy(authors)) {
+    for (const author of isolated ? authors : copy(authors)) {
       if (typeof author.qid !== 'string' || authorMap.has(author.qid)) throw new TypeError('Unique stable authored IDs required.');
       authorMap.set(author.qid, author);
       yield;
@@ -258,10 +261,18 @@
         const source = answers.restore(input), qid = String(source?.id), expected = verifier.current(qid, profile);
         const author = authorMap.get(qid), manifestRecord = manifest.current[qid];
         if (!source || source._answerPresentation || !expected || !author ||
-            identityDigest(source) !== expected.sourceRevision || identityDigest(author) !== manifestRecord.authorRevision ||
+            identityDigest(source) !== expected.sourceRevision ||
             sourceMap.has(qid + '\n' + profile)) throw new TypeError('Runtime source differs from published manifest.');
-        const refs = references === undefined ? undefined : referencesFor(author, references);
-        if (refs && record(author, refs, identityDigest).recordRevision !== expected.binding.recordRevision) throw new TypeError('Runtime reference cards differ from published manifest.');
+        let checked = checkedAuthors?.get(qid);
+        if (!checked) {
+          const refs = references === undefined ? undefined : referencesFor(author, references);
+          const identity = refs ? record(author, refs, identityDigest) : { authorRevision: identityDigest(author) };
+          if (identity.authorRevision !== manifestRecord.authorRevision) throw new TypeError('Runtime source differs from published manifest.');
+          checked = { refs, revision: identity.recordRevision };
+          checkedAuthors?.set(qid, checked);
+        }
+        const refs = checked.refs;
+        if (refs && checked.revision !== expected.binding.recordRevision) throw new TypeError('Runtime reference cards differ from published manifest.');
         sourceMap.set(qid + '\n' + profile, {source, author, ...(refs ? {references: refs} : {})});
         yield;
       }
@@ -307,7 +318,7 @@
     // factory accepts JSON snapshots, not getters that can change while paused.
     const snapshot = {manifest: copy(manifest), history: copy(history), authors: copy(authors),
       sources: copy(sources), ...(references === undefined ? {} : {references: copy(references)})};
-    const scope = constructionDigestScope(), iterator = catalogSteps(snapshot, scope.digest);
+    const scope = constructionDigestScope(), iterator = catalogSteps(snapshot, scope.digest, true);
     const now = () => root.performance?.now() ?? Date.now();
     const pause = () => new Promise(resolve => setTimeout(resolve, 0));
     try {
@@ -318,7 +329,11 @@
       while (true) {
         const step = iterator.next();
         if (step.done) return step.value;
-        if (now() - started >= 8) { await pause(); started = now(); }
+        if (now() - started >= 8) {
+          if (typeof root.scheduler?.yield === 'function') await root.scheduler.yield();
+          else await pause();
+          started = now();
+        }
       }
     } finally {
       try { iterator.return(); } finally { scope.clear(); }
