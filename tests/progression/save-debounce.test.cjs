@@ -32,7 +32,7 @@ const product = [
   section('    const _pendingChestRewards = [];', '    function triggerChestRewardPopup('),
   ...['isCharacterPilot', '_currentSaveOwner', '_guestSavePair', '_canonicalSaveRecord', '_isSaveTombstone',
     '_writeSaveTombstone', '_mirrorLegacySave', '_captureJourneyBinding', '_matchesJourneyBinding',
-    '_questionSaveExtras', 'saveGame', '_doSaveGame', 'deleteSave', 'isProgressSandbox', 'beginProgressSandbox'].map(fn),
+    '_questionSaveExtras', 'saveGame', '_flushPendingLocalSave', '_doSaveGame', 'deleteSave', 'isProgressSandbox', 'beginProgressSandbox'].map(fn),
 ].join('\n');
 const constants = ['SAVE_KEY', 'CANONICAL_SAVE_KEY', 'SAVE_SCHEMA_VERSION', 'STATS_KEY'].map(name => {
   const match = new RegExp('^    const ' + name + '\\s*=([^;]+);', 'm').exec(game);
@@ -55,7 +55,7 @@ function harness(owner = null) {
     Date: ClockDate, console, characters: { nephros: {} }, authUser: owner === null ? null : { id: owner },
     localStorage: storage, nqProgressStorage: () => storage,
     crypto: { randomUUID: () => 'technical-save-' + (++revision) },
-    _saveTimer: null, _pilotAnswerTransaction: null, _normalJourneyStaging: false,
+    _saveTimer: null, _characterCloudConflict:false, _pilotAnswerTransaction: null, _normalJourneyStaging: false,
     _saveCleanupBlocked: false, _saveBaseline: undefined, _saveOwner: undefined,
     _legacySaveBaseline: undefined, _guestRecoveryAccepted: null,
     _cloudSyncTimer: null, _cloudLoadSyncTimer: null, _progressEpoch: 0, _recentIds: [],
@@ -108,6 +108,45 @@ test('legacy automatic save waits for both 500ms and 300ms boundaries before wri
   assert.equal(h.saved().score, 123);
   assert.equal(h.saved().timestamp, 800);
   assert.equal(h.values.get(h.legacyKey), h.values.get(h.key), 'Real legacy mirror agrees with canonical bytes');
+});
+
+for (const delay of [0, 499, 500, 799, 800]) {
+  test('leaving the page at ' + delay + ' ms saves the last guest reward exactly once', () => {
+    const h = harness();
+    h.run('state.gold += 50; state.xp += 18;');
+    h.advanceTo(delay);
+    assert.equal(h.run('_flushPendingLocalSave()'), true);
+    assert.deepEqual([h.saved().gold, h.saved().xp], [70, 18]);
+    assert.equal(h.run('_flushPendingLocalSave()'), true);
+    h.advanceTo(2000);
+    assert.equal(h.commits().length, 1);
+    assert.equal(h.pending(), 0);
+  });
+}
+
+test('leaving preserves a pending retry when local storage is blocked', () => {
+  const h = harness();
+  h.run('state.gold += 50;');
+  const get = h.context.localStorage.getItem;
+  h.context.localStorage.getItem = () => { throw Error('unavailable'); };
+  assert.equal(h.run('_flushPendingLocalSave()'), false);
+  h.context.localStorage.getItem = get;
+  h.advanceTo(800);
+  assert.equal(h.saved().gold, 70);
+  assert.equal(h.commits().length, 1);
+});
+
+test('no partial save at exit during transaction, owner change or unresolved conflict', () => {
+  for (const block of [
+    '_normalJourneyStaging = true', '_pilotAnswerTransaction = { normal:true }',
+    'window._authLogoutPending = true', '_characterCloudConflict = {owner:"tester"}',
+    'window.NQNormalProgress = { inTransaction:true }', '_saveCleanupBlocked = true'
+  ]) {
+    const h = harness('tester');
+    h.run('state.gold += 50; ' + block);
+    assert.equal(h.run('_flushPendingLocalSave()'), false, block);
+    assert.equal(h.commits().length, 0);
+  }
 });
 
 test('a burst waits from its last mutation and commits the latest snapshot once', () => {

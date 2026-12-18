@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.16
-const CACHE = 'nefroquest-v18.16';
+// NefroQuest Service Worker — v18.17
+const CACHE = 'nefroquest-v18.17';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -286,7 +286,7 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.13',
   '/js/leaderboard.js': '18.05',
   '/js/study-mode.js': '18.08',
-  '/js/game.js': '18.15',
+  '/js/game.js': '18.17',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.13',
   '/js/portal.js': '18.05',
