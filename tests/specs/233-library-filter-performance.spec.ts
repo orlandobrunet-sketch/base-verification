@@ -79,7 +79,13 @@ test('manter a visão geral aberta inicia a única revisão agendada após a val
     await page.locator('[data-atrium-route="library"]').click();
     await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
     await overview.click();
-    await dashboard.locator(reviewAction).click();
+    const review = dashboard.locator(reviewAction);
+    await review.click();
+    await expect(review).toBeDisabled();
+    await expect(review).toHaveAttribute('aria-busy', 'true');
+    await expect(review).toContainText('Preparando revisão…');
+    // Também exercita o atalho por ação, independentemente do estado do botão.
+    await page.evaluate(() => { (window as any)._dashStartSRStudy(); });
     await page.evaluate(async () => { await (window as any).__libraryPrep; });
     await expect(dashboard).toBeVisible();
     await expect(page.locator('#studyModePage')).toHaveCount(0);
@@ -91,6 +97,7 @@ test('manter a visão geral aberta inicia a única revisão agendada após a val
   await expect(page.locator('#studyOptions button')).toHaveCount(4);
   expect(await page.evaluate(() => (0, eval)('studyModeQuestions.map(q => q.qid || q.id)'))).toEqual([id]);
   await expect(page.locator('#studyModePage')).toHaveCount(1);
+  await expect(page.locator('[data-study-resume-choice]')).toHaveCount(0);
   await expect(page.locator('#studyModePage').getByRole('heading', { name: 'Revisão agendada', exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
   await page.getByRole('button', { name: 'Pausar e voltar', exact: true }).click();
@@ -115,6 +122,10 @@ for (const route of ['skills', 'skills-return', 'review'] as const) {
       await expect(action).toBeVisible();
       await action.click();
       await tab('library').click();
+      if (route === 'review') {
+        await expect(action).not.toHaveAttribute('aria-busy', 'true');
+        await expect(action).toContainText('Revisar agora');
+      }
       if (route === 'skills-return') await tab(origin).click();
       expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(false);
     } finally {

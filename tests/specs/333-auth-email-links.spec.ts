@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -29,22 +30,39 @@ for (const { template, action, type, expired } of [
     const fragment = expired
       ? 'error=access_denied&error_code=otp_expired&error_description=expired'
       : 'access_token=local-test&refresh_token=local-refresh&expires_in=3600&token_type=bearer&type=' + type;
+    // WebKit não permite um 302 sintético em route.fulfill. O servidor de
+    // loopback devolve o redirecionamento HTTP real com o fragmento de teste.
+    let redirected = 0;
+    let localVerify = '';
+    if (browserName === 'webkit') {
+      const server = createServer((req, res) => {
+        if (req.method !== 'GET' || req.url !== '/verify') return res.writeHead(404).end();
+        redirected++;
+        res.writeHead(302, { location: origin + '/#' + fragment, 'cache-control': 'no-store' }).end();
+      });
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      page.once('close', () => { server.close(); server.closeAllConnections(); });
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Servidor de teste indisponível');
+      localVerify = 'http://127.0.0.1:' + address.port + '/verify';
+    }
     const verifications: URL[] = [];
     let reads = 0;
     await context.routeWebSocket('**/*', socket => socket.close());
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url());
       if (req.method() !== 'GET') return route.abort();
-      if (url.origin === origin) return route.continue();
+      if (url.origin === origin || url.href === localVerify) return route.continue();
       if (url.origin !== supabase) return route.abort();
       if (url.pathname === '/auth/v1/verify' && req.isNavigationRequest()) {
         verifications.push(url);
         const destination = origin + '/#' + fragment;
-        // WebKit não permite que route.fulfill simule um 302. Preserve o
-        // destino e a substituição no histórico sem acessar o provedor real.
-        if (browserName === 'webkit') {
+        if (localVerify) {
           return route.fulfill({ contentType: 'text/html',
-            body: '<script>location.replace(' + JSON.stringify(destination) + ')</script>' });
+            body: '<meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=' + localVerify + '">' });
         }
         return route.fulfill({ status: 302, headers: { location: destination } });
       }
@@ -76,6 +94,7 @@ for (const { template, action, type, expired } of [
     await expect(page).toHaveURL(url => url.origin === origin && url.pathname === '/jogar/'
       && !url.search && !url.hash, { timeout: 12_000 });
     expect(verifications).toHaveLength(1);
+    if (localVerify) expect(redirected).toBe(1);
     expect([...verifications[0].searchParams.entries()].sort()).toEqual([
       ['redirect_to', 'https://nefroquest.com'], ['token', token], ['type', type],
     ]);

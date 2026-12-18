@@ -75,8 +75,8 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
   }
 });
 
-for (const font of [16, 32]) {
-  test(`modos em paisagem: retorno acessível e foco visível ao reabrir com fonte ${font}px`, async ({ page, isMobile }) => {
+for (const font of [16, 32]) for (const late of [false, true]) {
+  test(`modos em paisagem: retorno acessível e foco visível ao reabrir com fonte ${font}px · ${late ? 'Tab após rolagem' : 'foco antes da rolagem'}`, async ({ page, isMobile }) => {
     await page.setViewportSize({ width: 740, height: 320 });
     const start = Date.now();
     await page.clock.install({ time: start });
@@ -95,7 +95,7 @@ for (const font of [16, 32]) {
       document.documentElement.style.fontSize = size + 'px';
       await document.fonts.ready;
     }, font);
-    // O botão recebe foco antes que a rolagem da explicação seja disparada.
+    // Controle os dois lados da rolagem de 80 ms sem depender da velocidade do aparelho.
     await page.clock.pauseAt(start + 60_000);
     const wrong = await page.evaluate(() => (0, eval)('(state.current.a + 1) % 4'));
     await page.locator('#options .option').nth(wrong).click();
@@ -104,10 +104,18 @@ for (const font of [16, 32]) {
     const modes = page.getByRole('dialog', { name: 'Modos de jogo', exact: true });
     const first = modes.locator('[data-mode-route="study"]');
     const last = modes.locator('[data-mode-route="balance"]');
-    await back.focus();
+    if (late) {
+      await page.clock.fastForward(1000);
+      await page.clock.resume();
+      for (let i = 0; i < 24 && !await back.evaluate(el => document.activeElement === el); i++) {
+        await page.keyboard.press('Tab');
+      }
+    } else {
+      await back.focus();
+      await page.clock.fastForward(100);
+      await page.clock.resume();
+    }
     await expect(back).toBeFocused();
-    await page.clock.fastForward(100);
-    await page.clock.resume();
     await expect.poll(() => back.evaluate(el => {
       const rect = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));

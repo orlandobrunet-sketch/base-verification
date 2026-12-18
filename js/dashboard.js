@@ -1868,7 +1868,10 @@
     if (!root || !DASH_TABS.some(tab => tab.id === tabId)) return;
     // Sair da aba cancela a intenção de estudar, mesmo que a pessoa volte
     // antes de o catálogo terminar de carregar. O carregamento é compartilhado.
-    if (_activeTab !== tabId) root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
+    if (_activeTab !== tabId) {
+      root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
+      root._finishReviewLoad?.();
+    }
     if (_activeTab === 'library' && tabId !== 'library') _rememberLibraryReading(root);
     const enteringLibrary = tabId === 'library' && _activeTab !== 'library';
     _activeTab = tabId;
@@ -2736,11 +2739,32 @@
       if (typeof _toast === 'function') _toast('A revisão espaçada não está disponível.', 'error');
       return;
     }
+    const root = document.getElementById('nqDashboard');
+    if (!root || root._finishReviewLoad) return;
     const binding = _dashboardBinding || window.NQPilot?.captureBinding();
-    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
-    // The Study surface closes the Dashboard only after mounting a choice
-    // or saving a new session. A failed start leaves the current tab open.
-    window.startScheduledSRStudyMode();
+    const button = root.querySelector('[data-action="_dashStartSRStudy"]');
+    const label = button?.querySelector('span, strong');
+    const original = label?.textContent;
+    // A preparação do catálogo é compartilhada. Só a intenção deste painel
+    // pode iniciar a sessão ou restaurar o botão ao terminar.
+    const finish = () => {
+      if (root._finishReviewLoad !== finish) return;
+      delete root._finishReviewLoad;
+      if (label) label.textContent = original;
+      button?.removeAttribute('aria-busy');
+      button?.removeAttribute('aria-disabled');
+    };
+    root._finishReviewLoad = finish;
+    button?.setAttribute('aria-disabled', 'true');
+    button?.setAttribute('aria-busy', 'true');
+    if (label) label.textContent = 'Preparando revisão…';
+    try {
+      if (!(await _ensureTopics()) || !root.isConnected ||
+          root._finishReviewLoad !== finish || !_dashboardBindingCurrent(binding)) return;
+      await window.startScheduledSRStudyMode();
+    } finally {
+      finish();
+    }
   }
 
   async function _dashCopyTitle(button) {
