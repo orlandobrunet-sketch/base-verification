@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.14
-const CACHE = 'nefroquest-v18.14';
+// NefroQuest Service Worker — v18.15
+const CACHE = 'nefroquest-v18.15';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,7 +254,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.14',
+  '/data/question-revision-manifest.js': '18.15',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '18.14',
@@ -286,7 +286,7 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.13',
   '/js/leaderboard.js': '18.05',
   '/js/study-mode.js': '18.08',
-  '/js/game.js': '18.13',
+  '/js/game.js': '18.15',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.13',
   '/js/portal.js': '18.05',
@@ -295,7 +295,7 @@ const ASSET_VERSIONS = {
   '/js/account.js': '18.05',
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
-  '/js/admin.js': '18.13',
+  '/js/admin.js': '18.15',
   '/js/minigame.js': '18.00',
   '/js/minigame-acidbase.js': '17.96',
   '/js/achievements.js': '17.34',
@@ -396,9 +396,9 @@ const MEDIA_SHA256 = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","ee5fb20a8b94ee7ee76f58b938d645450ceb14a1f83a70c6d65966ff7c31c767"],
+  ["/offline.html","697fdac01e36bf47771c0a6c0e8b5db755c25109cba2051971de6c8e80a7d1d9"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.14","1c982b08ca7ed15bfdef2341a8381af052540510b8259396c29ee9dfecbbdecd"],
+  ["/data/question-revision-manifest.js?release=18.15","e38420c3381a76e94c415bcaae3165e362495e952491ea1ac7722d9c9259d18a"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=18.14","23d448a7c4eab2f604101d3faf8f21912999a79f072a682939e67b33936781ce"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

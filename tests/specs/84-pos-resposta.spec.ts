@@ -74,6 +74,10 @@ test('notas pelo teclado e dificuldade persistem na questão correta ao avançar
   expect(saved.ratings['scope:null:' + (q.qid || q.id)]).toEqual({ quality: 4, learning: 5, owner: null, delivery: 'confirmed', intent: expect.any(String) });
   expect(saved.ratings['scope:null:' + (q.qid || q.id)].intent.length).toBeGreaterThan(0);
   expect(saved.difficulty[q.qid || q.id]).toBe('hard');
+  for (const write of saved.writes.filter((w: any) => ['question_ratings', 'question_difficulty_votes'].includes(w.table))) {
+    expect(write.rows[0]).not.toHaveProperty('player_email');
+    expect(write.rows[0]).not.toHaveProperty('player_name');
+  }
   expect(saved.writes.find((w: any) => w.table === 'question_ratings').rows[0]).toMatchObject({ question_id: q.qid || q.id, rating_quality: 4, rating_learning: 5 });
   const ratingWrites = saved.writes.filter((w: any) => w.table === 'question_ratings');
   expect(ratingWrites).toHaveLength(1);
@@ -99,6 +103,9 @@ test('reflexão salva o erro escolhido e transfere o foco para a orientação', 
     writes: (window as any).__reviewWrites,
   }));
   expect(saved.data.log).toHaveLength(1);
+  const reflection = saved.writes.find((w: any) => w.table === 'question_error_reasons').rows[0];
+  expect(reflection).not.toHaveProperty('player_email');
+  expect(reflection).not.toHaveProperty('player_name');
   expect(saved.data.log[0]).toMatchObject({ qid: q.id, idx: q.originalIdx, reason });
   expect(saved.writes.find((w: any) => w.table === 'question_error_reasons').rows[0]).toMatchObject({ question_id: q.id, chosen_idx: q.originalIdx, reason });
 });
