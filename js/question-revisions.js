@@ -325,12 +325,15 @@
       // A timer is a real task boundary; a resolved promise would not let the
       // browser handle input or paint while the catalog is being checked.
       await pause();
-      let started = now();
+      let started = now(), slices = 0;
       while (true) {
         const step = iterator.next();
         if (step.done) return step.value;
         if (now() - started >= 8) {
-          if (typeof root.scheduler?.yield === 'function') await root.scheduler.yield();
+          // As continuações prioritárias de scheduler.yield() podem adiar
+          // todos os timers até o fim. A cada três fatias, devolva a vez
+          // também à fila normal, inclusive em navegadores com scheduler.
+          if (++slices % 3 && typeof root.scheduler?.yield === 'function') await root.scheduler.yield();
           else await pause();
           started = now();
         }

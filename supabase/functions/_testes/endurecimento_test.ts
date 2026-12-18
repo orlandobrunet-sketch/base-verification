@@ -14,7 +14,7 @@
 import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1';
 
 type Chamada = { metodo: string; url: string; corpo: string; headers: Headers };
-type Opcoes = { usuario?: Record<string, unknown>; limite?: unknown; limiteStatus?: number };
+type Opcoes = { perfil?: Record<string, unknown> | null; usuario?: Record<string, unknown>; limite?: unknown; limiteStatus?: number };
 
 async function montar(funcao: string, opcoes: Opcoes = {}) {
   const chamadas: Chamada[] = [];
@@ -35,7 +35,13 @@ async function montar(funcao: string, opcoes: Opcoes = {}) {
     chamadas.push({ metodo: req.method, url, corpo: await req.clone().text(), headers: req.headers });
     const json = (dado: unknown, status = 200) =>
       new Response(JSON.stringify(dado), { status, headers: { 'Content-Type': 'application/json' } });
+    if (funcao.startsWith('ai-') && url.includes('/rest/v1/profiles')) {
+      return json({ is_premium: false, premium_expires_at: null });
+    }
     if (url.includes('/auth/v1/user')) return json(usuario);
+    if (funcao === 'create-mp-preference' && url.includes('/rest/v1/profiles?')) {
+      return json(opcoes.perfil === null ? [] : [opcoes.perfil ?? { is_premium: false, premium_plan: null, premium_expires_at: null }]);
+    }
     if (url.includes('/rest/v1/rpc/increment_ai_usage')) return json(1);
     if (url.includes('/rest/v1/rpc/consume_edge_rate_limit')) return json(opcoes.limite ?? true, opcoes.limiteStatus ?? 200);
     if (url.startsWith('https://api.anthropic.com')) return json({ content: [{ text: 'ok' }] });
@@ -218,6 +224,24 @@ Deno.test('create-mp-preference: conta anônima ou sem e-mail não cria preferê
     try {
       assertEquals((await t.pedir({ plan: 'monthly' })).status, 403);
       assertEquals(t.para('https://api.mercadopago.com').length, 0);
+    } finally { t.restaurar(); }
+  }
+});
+
+Deno.test('create-mp-preference: protege vitalícios e perfis antigos, sem impedir a renovação mensal', async () => {
+  const futuro = new Date(Date.now() + 86_400_000).toISOString();
+  for (const [perfil, status] of [
+    [null, 503],
+    [{ is_premium: true, premium_plan: 'lifetime', premium_expires_at: null }, 409],
+    [{ is_premium: true, premium_plan: null, premium_expires_at: null }, 409],
+    [{ is_premium: true, premium_plan: 'lifetime', premium_expires_at: futuro }, 409],
+    [{ is_premium: false, premium_plan: 'lifetime', premium_expires_at: null }, 200],
+    [{ is_premium: true, premium_plan: 'monthly', premium_expires_at: futuro }, 200],
+  ] as const) {
+    const t = await montar('create-mp-preference', { perfil });
+    try {
+      for (const plan of ['monthly', 'lifetime']) assertEquals((await t.pedir({ plan })).status, status);
+      assertEquals(t.para('https://api.mercadopago.com').length, status === 200 ? 2 : 0);
     } finally { t.restaurar(); }
   }
 });
