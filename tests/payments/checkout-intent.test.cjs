@@ -32,6 +32,7 @@ function portal() {
     };
   }
   const app = vm.createContext({
+    navigator: { onLine: true },
     URL, URLSearchParams, location: new URL('https://example.test/jogar/'),
     document: {
       readyState: 'loading', addEventListener: noop, querySelectorAll: () => [],
