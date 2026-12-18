@@ -42,7 +42,10 @@ async function controlledDatabase(page: Page, options: { hold?: string; emptyLea
     };
     w.__adminClient = { from: (table: string) => {
       const chain = {
-        select() { return this; }, order() { return this; }, limit() { return this; },
+        select(columns: string) {
+          if (table === 'question_ratings') (window as any).__ratingsFields = columns;
+          return this;
+        }, order() { return this; }, limit() { return this; },
         abortSignal(signal: AbortSignal) {
           signal.addEventListener('abort', () => w.__adminReadAborts++, { once: true });
           return this;
@@ -77,6 +80,11 @@ test('Analytics com ranking vazio termina as consultas independentes de avaliaç
   await expect(page.locator('#anTotalPlayers')).toHaveText('0');
   await expect(page.locator('#anTop5')).toHaveText('Sem dados ainda.');
   await expect(page.locator('#anRatingsList')).toContainText('Registro técnico de avaliação');
+  await expect(page.locator('#anRatingsList')).not.toContainText('rating@example.invalid');
+  const columns = await page.evaluate(() => (window as any).__ratingsFields);
+  expect(columns.split(',').map((column: string) => column.trim())).toEqual([
+    'question_id', 'question_text', 'rating_quality', 'rating_learning', 'created_at',
+  ]);
   await expect(page.locator('#anDifficultyList')).not.toContainText(/Carregando/);
   expect(await page.evaluate(() => (window as any).__adminReads)).toEqual(['leaderboard', 'question_ratings', 'question_difficulty_votes']);
 });
