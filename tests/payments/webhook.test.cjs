@@ -19,7 +19,7 @@ function webhook(options = {}) {
   const statuses = [...(options.statuses || ['approved'])];
   const context = vm.createContext({
     Request, Response, URL, TextEncoder, Date, crypto: webcrypto,
-    console: { log() {}, error() {} },
+    console: { log() {}, error: (...args) => options.errors?.push(args) },
     Deno: { env: { get: () => 'test-only' }, serve: fn => { handler = fn; } },
     fetch: async url => {
       assert.equal(url, 'https://api.mercadopago.com/v1/payments/' + paymentId);
@@ -30,13 +30,13 @@ function webhook(options = {}) {
     },
     createClient: () => ({ rpc: async (name, p) => {
       assert.equal(name, 'process_mp_payment');
-      if (options.rpcError) return { data: null, error: { message: 'database unavailable' } };
+      if (options.rpcError) return { data: null, error: options.rpcError };
       if (options.beforeTransaction) await options.beforeTransaction(p.p_status);
       try {
         const { rows } = await db.query('SELECT public.process_mp_payment($1,$2,$3,$4,$5,$6) AS result',
           [p.p_payment_id, p.p_user_id, p.p_plan, p.p_status, p.p_amount, p.p_currency]);
         return { data: rows[0].result, error: null };
-      } catch (error) { return { data: null, error: { message: error.message } }; }
+      } catch (error) { return { data: null, error: { message: error.message, code: error.code } }; }
     } }),
   });
   vm.runInContext(code, context);
@@ -58,7 +58,7 @@ test('a signed webhook grants access through the real database transaction', asy
 
 // A preferência e a consulta usam o código de produção no mesmo banco do
 // webhook. Somente a sessão, a API externa e o transporte HTTP são simulados.
-async function invoke(name, body, fetch) {
+async function invoke(name, body, fetch, expectedStatus = 200, profileError = null) {
   let handler;
   const source = readFileSync(join(root, 'supabase/functions', name, 'index.ts'), 'utf8')
     .replace(/^import .*createClient.*;\r?\n/m, '');
@@ -66,15 +66,23 @@ async function invoke(name, body, fetch) {
   vm.runInNewContext(stripTypeScriptTypes(source), {
     Request, Response, URL, URLSearchParams, AbortSignal, Date, fetch,
     Deno: { env: { get: key => settings[key] ?? 'test-only' }, serve: fn => { handler = fn; } },
-    createClient: () => ({ auth: { getUser: async () => ({
-      data: { user: { id: user, email: 'buyer@example.test' } },
-    }) } }),
+    createClient: () => ({
+      auth: { getUser: async () => ({ data: { user: { id: user, email: 'buyer@example.test' } } }) },
+      from(table) {
+        assert.equal(table, 'profiles');
+        return {
+          select(fields) { assert.equal(fields, 'is_premium,premium_plan,premium_expires_at'); return this; },
+          eq(field, id) { assert.equal(field, 'id'); assert.equal(id, user); return this; },
+          async maybeSingle() { return { data: await profile(db) ?? null, error: profileError }; },
+        };
+      },
+    }),
   });
   const response = await handler(new Request(settings.SUPABASE_URL + '/functions/v1/' + name, {
     method: 'POST', headers: { Authorization: 'Bearer fixture', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }));
-  assert.equal(response.status, 200);
+  assert.equal(response.status, expectedStatus);
   return response.json();
 }
 
@@ -175,6 +183,55 @@ for (const reversal of ['refunded', 'charged_back']) {
   }
 }
 
+test('active lifetime blocks both plans on the authenticated profile before requesting checkout', async () => {
+  const approve = await preparePayment('123', 'lifetime', 199, ['approved']);
+  await approve();
+  let requests = 0;
+  for (const plan of ['monthly', 'lifetime']) {
+    const body = await invoke('create-mp-preference', { plan, userId: 'other', is_premium: false },
+      async () => { requests++; return Response.json({}); }, 409);
+    assert.match(body.error, /vitalício/i);
+    assert.equal(body.checkout_url, undefined);
+  }
+  assert.equal(requests, 0);
+});
+
+test('a failed profile read or a missing profile never starts checkout', async () => {
+  let requests = 0;
+  const fetch = async () => { requests++; return Response.json({}); };
+  await invoke('create-mp-preference', { plan: 'monthly' }, fetch, 503, { code: '42501' });
+  await db.query('DELETE FROM public.profiles WHERE id=$1', [user]);
+  await invoke('create-mp-preference', { plan: 'monthly' }, fetch, 503);
+  assert.equal(requests, 0);
+});
+
+test('lifetime no longer active allows checkout, as does a monthly renewal', async () => {
+  for (const values of [
+    { is_premium: false, premium_plan: 'lifetime' },
+    { is_premium: true, premium_plan: 'lifetime', premium_expires_at: '2000-01-01' },
+    { is_premium: true, premium_plan: 'monthly', premium_expires_at: '2099-01-01' },
+  ]) {
+    await reset(db, values);
+    await preparePayment('123', 'monthly', 14.90, ['approved']);
+  }
+});
+
+test('a new approval without a profile is acknowledged and flagged, even on redelivery', async () => {
+  await db.query('DELETE FROM public.profiles WHERE id=$1', [user]);
+  const errors = [];
+  const handler = webhook({ errors });
+  for (let i = 0; i < 2; i++) assert.equal((await handler(request())).status, 200);
+  assert.equal(await profile(db), undefined);
+  assert.equal((await db.query('SELECT * FROM public.processed_payments')).rows.length, 0);
+  assert.equal(errors.length, 2);
+  for (const [line] of errors) {
+    const alert = JSON.parse(line);
+    assert.equal(alert.event, 'mp_webhook_profile_missing');
+    assert.match(alert.paymentRef, /^[0-9a-f]{16}$/);
+    assert.ok(!line.includes(user));
+  }
+});
+
 test('cancelled or rejected payments never activate a plan', async () => {
   const notify = webhook({ statuses: ['cancelled', 'rejected'] });
   for (let i = 0; i < 2; i++) assert.equal((await notify(request())).status, 200);
@@ -205,9 +262,21 @@ test('unsigned notifications and mismatched signed IDs cannot grant access', asy
   assert.equal((await profile(db)).is_premium, false);
 });
 
-test('transient payment API errors request another notification', async () => {
-  for (const apiStatus of [429, 503]) assert.equal((await webhook({ apiStatus })(request())).status, 502);
+test('failed payment lookups must be retried, then redelivery grants once', async () => {
+  for (const apiStatus of [401, 403, 404, 429, 503]) {
+    const errors = [];
+    assert.equal((await webhook({ apiStatus, errors })(request())).status, 502, 'MP status ' + apiStatus);
+    assert.deepEqual(JSON.parse(errors[0][0]), { event: 'mp_webhook_lookup_failed', status: apiStatus });
+  }
   assert.equal((await profile(db)).is_premium, false);
+  assert.equal((await db.query('SELECT * FROM public.processed_payments')).rows.length, 0);
+  const retry = webhook();
+  assert.equal((await retry(request())).status, 200);
+  const active = await profile(db);
+  assert.equal(active.is_premium, true);
+  assert.equal((await retry(request())).status, 200);
+  assert.deepEqual(await profile(db), active);
+  assert.equal((await db.query('SELECT * FROM public.processed_payments')).rows.length, 1);
 });
 
 test('underpayment and a different currency never reach activation', async () => {
@@ -217,7 +286,10 @@ test('underpayment and a different currency never reach activation', async () =>
 });
 
 test('an unavailable transaction returns an error instead of acknowledging a grant', async () => {
-  assert.equal((await webhook({ rpcError: true })(request())).status, 500);
+  for (const rpcError of [
+    { code: '08006', message: 'database unavailable' },
+    { code: 'P0002', message: 'other missing row' },
+  ]) assert.equal((await webhook({ rpcError })(request())).status, 500);
   assert.equal((await profile(db)).is_premium, false);
 });
 

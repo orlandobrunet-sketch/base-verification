@@ -154,6 +154,26 @@ test('async construction gives other macrotasks repeated turns while retaining s
     assert.deepEqual(actual.current(author.qid, profile), expected.current(author.qid, profile));
 });
 
+test('priority continuations cannot starve normal tasks during catalog construction', async () => {
+  // Simulate a browser that services scheduler continuations before timers.
+  // A deterministic clock forces every work slice past its time budget.
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  let clock = 0, normal = 0, priority = 0;
+  const env = {
+    NQAnswers: answers,
+    performance: { now: () => (clock += 10) },
+    scheduler: { yield: async () => { priority++; } },
+    setTimeout: callback => setImmediate(() => { normal++; callback(); }),
+  };
+  runInNewContext(readFileSync(require.resolve('../../js/question-revisions.js'), 'utf8'), env);
+  const data = fixture('technical-priority');
+  const catalog = await env.NQQuestionRevisions.createCatalogAsync(data);
+  assert(priority > 0, 'Exercise the scheduler path.');
+  assert(normal >= 2, 'Normal tasks need a turn beyond the initial timer.');
+  for (const profile of Object.keys(data.sources)) assert(catalog.current('technical-priority', profile));
+});
+
 test('async and sync published catalogs retain every current and historical value, binding and policy in all four profiles', async () => {
   const builder = require('../../tools/build-question-revision-manifest.cjs');
   const authors = builder.load('data/topics.js', 'topics'), references = builder.load('data/refs.js', 'refsDB');
