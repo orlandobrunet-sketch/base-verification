@@ -1866,6 +1866,9 @@
   function _switchTab(tabId, moveFocus) {
     const root = document.getElementById('nqDashboard');
     if (!root || !DASH_TABS.some(tab => tab.id === tabId)) return;
+    // Sair da aba cancela a intenção de estudar, mesmo que a pessoa volte
+    // antes de o catálogo terminar de carregar. O carregamento é compartilhado.
+    if (_activeTab !== tabId) root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
     if (_activeTab === 'library' && tabId !== 'library') _rememberLibraryReading(root);
     const enteringLibrary = tabId === 'library' && _activeTab !== 'library';
     _activeTab = tabId;
@@ -2635,9 +2638,10 @@
 
   async function _ensureTopics() {
     const root = document.getElementById('nqDashboard');
+    const tabEpoch = root?._studyTabEpoch;
     const binding = _dashboardBinding || window.NQPilot?.captureBinding();
     const current = () => root?.isConnected && root === document.getElementById('nqDashboard')
-      && _dashboardBindingCurrent(binding);
+      && root._studyTabEpoch === tabEpoch && _dashboardBindingCurrent(binding);
     const catalogPending = () => !window.questionRevisionCatalog &&
       (typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' ||
         (window.NQ_REQUIRES_QUESTION_REVISIONS === true && typeof window.NQQuestionRevisions?.createCatalog !== 'function')) &&
@@ -2727,11 +2731,13 @@
     if (typeof _toast === 'function') _toast('A sessão salva não pôde ser restaurada.', 'error');
   }
 
-  function _dashStartSRStudy() {
+  async function _dashStartSRStudy() {
     if (typeof window.startScheduledSRStudyMode !== 'function') {
       if (typeof _toast === 'function') _toast('A revisão espaçada não está disponível.', 'error');
       return;
     }
+    const binding = _dashboardBinding || window.NQPilot?.captureBinding();
+    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
     // The Study surface closes the Dashboard only after mounting a choice
     // or saving a new session. A failed start leaves the current tab open.
     window.startScheduledSRStudyMode();

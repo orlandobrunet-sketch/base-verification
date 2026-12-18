@@ -17,7 +17,7 @@ for (const { template, action, type, expired } of [
   { template: 'confirmation', action: 'cadastro', type: 'signup', expired: true },
   { template: 'reset', action: 'senha', type: 'recovery', expired: true },
 ]) {
-  test('link de ' + action + (expired ? ' expirado volta ao Portal' : ' só é consumido após confirmação'), async ({ page, context, baseURL }) => {
+  test('link de ' + action + (expired ? ' expirado volta ao Portal' : ' só é consumido após confirmação'), async ({ page, context, baseURL, browserName }) => {
     const { origin, hostname } = new URL(baseURL!);
     test.skip(!['localhost', '127.0.0.1'].includes(hostname), 'O retorno precisa ser local.');
     const html = readFileSync(resolve(__dirname, '../../email-template-' + template + '.html'), 'utf8');
@@ -39,7 +39,14 @@ for (const { template, action, type, expired } of [
       if (url.origin !== supabase) return route.abort();
       if (url.pathname === '/auth/v1/verify' && req.isNavigationRequest()) {
         verifications.push(url);
-        return route.fulfill({ status: 302, headers: { location: origin + '/#' + fragment } });
+        const destination = origin + '/#' + fragment;
+        // WebKit não permite que route.fulfill simule um 302. Preserve o
+        // destino e a substituição no histórico sem acessar o provedor real.
+        if (browserName === 'webkit') {
+          return route.fulfill({ contentType: 'text/html',
+            body: '<script>location.replace(' + JSON.stringify(destination) + ')</script>' });
+        }
+        return route.fulfill({ status: 302, headers: { location: destination } });
       }
       const headers = { 'access-control-allow-origin': origin };
       if (url.pathname === '/auth/v1/user') {
@@ -82,6 +89,40 @@ for (const { template, action, type, expired } of [
     }
   });
 }
+
+test('a confirmação exibe o ícone sem buscar imagens na rede', async ({ page, context, baseURL }) => {
+  const { origin, hostname } = new URL(baseURL!);
+  test.skip(!['localhost', '127.0.0.1'].includes(hostname), 'A simulação usa apenas o servidor local.');
+  const resources: string[] = [];
+  await context.route('**/*', route => {
+    const req = route.request();
+    if (req.isNavigationRequest() && req.url() === origin + '/confirmar/') return route.continue();
+    resources.push(req.resourceType());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as any).__confirmationViolations = violations;
+    document.addEventListener('securitypolicyviolation', event => violations.push(event.effectiveDirective));
+  });
+  await page.goto('/confirmar/');
+  const violations = () => page.evaluate(() => (window as any).__confirmationViolations);
+  expect(await violations()).toEqual([]);
+  const icon = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    if (!link || new URL(link.href).protocol !== 'data:') return false;
+    const image = new Image();
+    image.src = link.href;
+    await image.decode();
+    return image.naturalWidth > 0 && image.naturalHeight > 0;
+  });
+  expect(icon).toBe(true);
+  expect(await violations()).toEqual([]);
+  // A política deve continuar bloqueando inclusive imagens do próprio site.
+  await page.evaluate(() => { new Image().src = '/favicon.ico'; });
+  await expect.poll(violations).toEqual(['img-src']);
+  expect(resources).toEqual([]);
+});
 
 test('link incompleto ou ambíguo não inicia a verificação', async ({ page, context, baseURL }) => {
   const { origin, hostname } = new URL(baseURL!);
