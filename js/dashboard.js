@@ -2408,7 +2408,8 @@
         || (filter.startsWith('theme:') && (item.dataset.libraryTheme || '').split(' · ').includes(filter.slice(6)));
       const read = item.querySelector('[data-library-read-key]');
       if (read) _syncLibraryReadAction(read, _libraryReadBlocked(models.get(read.dataset.libraryReadKey), root));
-      item.hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
+      const hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
+      if (item.hidden !== hidden) item.hidden = hidden;
       if (!item.hidden && !workElements.length) {
         if (item.dataset.libraryRetired === 'true') historicalVisible += 1;
         else visible += 1;
@@ -2417,15 +2418,20 @@
     workElements.forEach(work => {
       const variants = [...work.querySelectorAll('[data-library-entry]')];
       const selected = variants.filter(item => !item.hidden);
-      work.hidden = selected.length === 0;
+      const hidden = selected.length === 0;
+      if (work.hidden !== hidden) work.hidden = hidden;
       const representative = [...selected].sort(compare)[0] || variants[0];
       if (representative) ['libraryTitle', 'libraryYear', 'libraryType'].forEach(key => {
-        work.dataset[key] = representative.dataset[key] || '';
+        const value = representative.dataset[key] || '';
+        if (work.dataset[key] !== value) work.dataset[key] = value;
       });
       const heading = work.querySelector('.nqd-library-work-heading');
-      if (heading) heading.innerHTML = `${selected.length === variants.length
-        ? `Mesma publicação · ${variants.length} conteúdos`
-        : `${selected.length} de ${variants.length} conteúdos nesta seleção`}<span> Cada resumo mantém seu próprio acesso.</span>`;
+      if (heading) {
+        const label = selected.length === variants.length
+          ? `Mesma publicação · ${variants.length} conteúdos`
+          : `${selected.length} de ${variants.length} conteúdos nesta seleção`;
+        if (heading.firstChild.textContent !== label) heading.firstChild.textContent = label;
+      }
       if (!work.hidden) {
         if (selected.every(item => item.dataset.libraryRetired === 'true')) historicalVisible += 1;
         else visible += 1;

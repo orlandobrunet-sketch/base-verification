@@ -8847,6 +8847,19 @@
       const overlay    = document.getElementById('mobileOverlay');
       const leftPanel  = document.querySelector('.panel.left');
       const bottomDock = document.getElementById('mobileBottomDock');
+      // Consultar [hidden] dentro de body:has(...) fazia o WebKit reavaliar a
+      // página a cada artigo filtrado. Só o dock decide se oferece o atalho.
+      function syncDockHero() {
+        const available = bottomDock.style.display === 'flex' && !bottomDock.matches('[hidden], .hidden')
+          && bottomDock.querySelector(':scope > .mdock-btn.personagem[data-action="openMobileDrawer"]:not(:disabled):not([hidden]):not(.hidden)');
+        bottomDock.toggleAttribute('data-hero-available', !!available);
+      }
+      const dockHeroObserver = new MutationObserver(syncDockHero);
+      dockHeroObserver.observe(bottomDock, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['style', 'hidden', 'class', 'disabled', 'data-action'],
+      });
+      syncDockHero();
       // O menu acompanha as linhas reais do dock, inclusive com texto ampliado.
       const dockSizeObserver = new ResizeObserver(() => {
         const height = Math.ceil(bottomDock.getBoundingClientRect().height);

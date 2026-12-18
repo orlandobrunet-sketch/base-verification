@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
-test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page, context, baseURL }) => {
+test.beforeEach(async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL!).origin;
   await context.route('**/*', route => {
     const request = route.request();
@@ -12,6 +12,48 @@ test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-portal-route="guest"]').click();
+});
+
+test('alternar o acervo preserva o foco e repetir um filtro não reescreve a lista', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('unlockedArticles', JSON.stringify([0])));
+  await page.locator('[data-atrium-route="library"]').click();
+  await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+  const toggle = page.locator('[data-library-filter-toggle]');
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  const filter = page.locator('#nqDashLibraryDiscovery');
+  const entries = page.locator('[data-library-entry]:not([hidden])');
+  await filter.focus();
+  await filter.selectOption('locked');
+  const lockedCount = await entries.count();
+  expect(lockedCount).toBeGreaterThan(100);
+  await expect(entries.first().locator('.nqd-library-read-locked')).toBeDisabled();
+  await filter.selectOption('unlocked');
+  await expect(entries).toHaveCount(1);
+  await expect(filter).toBeFocused();
+  const read = entries.getByRole('button', { name: 'Ler resumo', exact: true });
+  await read.focus();
+  const writes = await filter.evaluate(select => {
+    const list = document.getElementById('nqDashLibraryList')!;
+    const observer = new MutationObserver(() => {});
+    observer.observe(list, { attributes: true, childList: true, characterData: true, subtree: true });
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const records = observer.takeRecords();
+    observer.disconnect();
+    return records.length;
+  });
+  await expect(read).toBeFocused();
+  expect(writes).toBe(0);
+  await filter.selectOption('locked');
+  await expect(entries).toHaveCount(lockedCount);
+  await expect(entries.locator('[data-action="_dashToggleArticle"]')).toHaveCount(0);
+  await filter.selectOption('unlocked');
+  await read.click();
+  await expect(page.locator('.bib-resumo-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(read).toBeFocused();
+});
+
+test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page }) => {
   await page.locator('[data-atrium-route="library"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   const cards = page.locator('[data-library-entry]');

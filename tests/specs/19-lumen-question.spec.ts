@@ -18,6 +18,27 @@ test.describe('Câmara de Conduta — tela de perguntas Lúmen', () => {
     await waitForGame(page);
   });
 
+  test('o atalho móvel do Herói só aparece quando a barra não oferece acesso', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const dock = page.locator('#mobileBottomDock');
+    const hero = dock.locator('.mdock-btn.personagem');
+    const fallback = page.locator('#mobileHeroBtn');
+    await expect(hero).toBeVisible();
+    await expect(fallback).toBeHidden();
+    for (const target of [dock, hero]) {
+      await target.evaluate(element => element.setAttribute('hidden', ''));
+      await expect(target).toBeHidden();
+      await expect(fallback).toBeVisible();
+      await target.evaluate(element => element.removeAttribute('hidden'));
+      await expect(target).toBeVisible();
+      await expect(fallback).toBeHidden();
+    }
+    await hero.evaluate(button => button.setAttribute('disabled', ''));
+    await expect(fallback).toBeVisible();
+    await fallback.click();
+    await expect(page.locator('.panel.left')).toHaveClass(/mobile-open/);
+  });
+
   test('retorna ao início ao clicar na marca do cabeçalho', async ({ page }) => {
     const brand = page.getByRole('button', { name: 'Voltar ao início do NefroQuest' });
 
