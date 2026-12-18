@@ -117,8 +117,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-    if (profile.is_premium === true && profile.premium_plan === 'lifetime' &&
-        (profile.premium_expires_at === null || Date.parse(profile.premium_expires_at) > Date.now())) {
+    // A RPC também preserva concessões antigas sem plano e sem vencimento.
+    if (profile.is_premium === true && (profile.premium_expires_at === null ||
+        (profile.premium_plan === 'lifetime' && Date.parse(profile.premium_expires_at) > Date.now()))) {
       return new Response(JSON.stringify({ error: 'Esta conta já tem acesso vitalício.' }), {
         status: 409,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
