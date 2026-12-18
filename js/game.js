@@ -3090,8 +3090,11 @@
         } catch (e) { _warnStorageFull(); return false; }
       }
 
-      // Progresso do minijogo de ácido-base/câmara de equilíbrio
-      if (cloud.acidBaseProgress && typeof cloud.acidBaseProgress === 'object') {
+      // Uma Câmara nunca aberta é enviada como {}. Materializar listas vazias
+      // na releitura mudaria o conteúdo local e dispararia outra sincronização.
+      if (cloud.acidBaseProgress && typeof cloud.acidBaseProgress === 'object' &&
+          (Array.isArray(cloud.acidBaseProgress.completed) ||
+           (cloud.acidBaseProgress.grimoireUses && typeof cloud.acidBaseProgress.grimoireUses === 'object'))) {
         let local = {};
         try { local = JSON.parse(localStorage.getItem('nq-acidbase-progress') || '{}'); } catch(e) {}
         const localCompleted = Array.isArray(local.completed) ? local.completed : [];
@@ -5283,7 +5286,12 @@
     /* A explicação nasce no fim da tela, e só o celular rolava até ela. Respeita
      * movimento reduzido e deixa a escolha de rolar de lado com o Oráculo aberto. */
     function _revealFeedback() {
+      const question = state.current;
       setTimeout(() => {
+        // Não desloque o controle que o jogador já escolheu, como Voltar aos modos.
+        if (state.current !== question || !state.answered) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !ui.feedback.contains(active)) return;
         if (document.getElementById('oraclePage')?.hidden === false) return;
         const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         ui.feedback.scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'nearest' });

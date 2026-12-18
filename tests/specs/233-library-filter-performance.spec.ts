@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
 });
 
-test('o Grimório abre durante a preparação das questões e o estudo espera o catálogo completo', async ({ page }) => {
+async function holdCatalog(page: Page) {
   await page.evaluate(() => {
     const w = window as any;
     const api = w.NQQuestionRevisions;
@@ -28,8 +28,12 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
     } };
   });
   await page.locator('[data-portal-route="guest"]').click();
+  await page.waitForFunction(() => (window as any).__libraryPrepCount === 1);
+}
+
+test('o Grimório abre durante a preparação das questões e o estudo espera o catálogo completo', async ({ page }) => {
+  await holdCatalog(page);
   try {
-    await page.waitForFunction(() => (window as any).__libraryPrepCount === 1);
     await page.locator('[data-atrium-route="library"]').click();
     await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
     const filter = page.locator('#nqDashLibrarySearch');
@@ -51,6 +55,89 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
   expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
   expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(true);
 });
+
+async function prepareDueReview(page: Page) {
+  return page.evaluate(() => {
+    const first = (window as any).questionBank[0];
+    const id = first.id || first.qid;
+    const due = new Date().setHours(0, 0, 0, 0);
+    localStorage.setItem('nefroquest-sr-data', JSON.stringify({
+      [id]: { S: 3, D: 5, due, interval: 3, last: due - 3 * 86400000, reps: 2, lapses: 0 },
+    }));
+    return id;
+  });
+}
+
+const reviewAction = '#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]';
+
+test('manter a visão geral aberta inicia a única revisão agendada após a validação', async ({ page }) => {
+  await holdCatalog(page);
+  const dashboard = page.locator('#nqDashboard');
+  const id = await prepareDueReview(page);
+  const overview = dashboard.locator('[data-dash-tab="overview"]');
+  try {
+    await page.locator('[data-atrium-route="library"]').click();
+    await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
+    await overview.click();
+    const review = dashboard.locator(reviewAction);
+    await review.click();
+    await expect(review).toBeDisabled();
+    await expect(review).toHaveAttribute('aria-busy', 'true');
+    await expect(review).toContainText('Preparando revisão…');
+    // Também exercita o atalho por ação, independentemente do estado do botão.
+    await page.evaluate(() => { (window as any)._dashStartSRStudy(); });
+    await page.evaluate(async () => { await (window as any).__libraryPrep; });
+    await expect(dashboard).toBeVisible();
+    await expect(page.locator('#studyModePage')).toHaveCount(0);
+    expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(false);
+  } finally {
+    await page.evaluate(() => (window as any).__finishLibraryPrep());
+  }
+  await page.waitForFunction(() => !!(window as any).questionRevisionCatalog);
+  await expect(page.locator('#studyOptions button')).toHaveCount(4);
+  expect(await page.evaluate(() => (0, eval)('studyModeQuestions.map(q => q.qid || q.id)'))).toEqual([id]);
+  await expect(page.locator('#studyModePage')).toHaveCount(1);
+  await expect(page.locator('[data-study-resume-choice]')).toHaveCount(0);
+  await expect(page.locator('#studyModePage').getByRole('heading', { name: 'Revisão agendada', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
+  await page.getByRole('button', { name: 'Pausar e voltar', exact: true }).click();
+  await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
+  await expect(overview).toHaveAttribute('aria-selected', 'true');
+});
+
+for (const route of ['skills', 'skills-return', 'review'] as const) {
+  test('trocar de aba cancela o início pendente de estudo · ' + route, async ({ page }) => {
+    await holdCatalog(page);
+    const dashboard = page.locator('#nqDashboard');
+    const tab = (id: string) => dashboard.locator('[data-dash-tab="' + id + '"]');
+    const origin = route === 'review' ? 'overview' : 'skills';
+    try {
+      if (route === 'review') await prepareDueReview(page);
+      await page.locator('[data-atrium-route="library"]').click();
+      await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
+      await tab(origin).click();
+      const action = route === 'review'
+        ? dashboard.locator(reviewAction)
+        : dashboard.locator('.nqs-atlas-header [data-action="_dashExploreSkills"]');
+      await expect(action).toBeVisible();
+      await action.click();
+      await tab('library').click();
+      if (route === 'review') {
+        await expect(action).not.toHaveAttribute('aria-busy', 'true');
+        await expect(action).toContainText('Revisar agora');
+      }
+      if (route === 'skills-return') await tab(origin).click();
+      expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(false);
+    } finally {
+      await page.evaluate(() => (window as any).__finishLibraryPrep());
+    }
+    await page.waitForFunction(() => !!(window as any).questionRevisionCatalog);
+    await expect(dashboard).toBeVisible();
+    await expect(tab(route === 'skills-return' ? origin : 'library')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.study-mode-popup, #studyModePage')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBeNull();
+  });
+}
 
 test('falha do validador mantém o acervo e impede a demonstração até recarregar', async ({ page }) => {
   const script = '**/js/question-revisions.js*';

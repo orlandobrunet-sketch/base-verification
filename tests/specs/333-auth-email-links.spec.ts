@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -17,7 +18,7 @@ for (const { template, action, type, expired } of [
   { template: 'confirmation', action: 'cadastro', type: 'signup', expired: true },
   { template: 'reset', action: 'senha', type: 'recovery', expired: true },
 ]) {
-  test('link de ' + action + (expired ? ' expirado volta ao Portal' : ' só é consumido após confirmação'), async ({ page, context, baseURL }) => {
+  test('link de ' + action + (expired ? ' expirado volta ao Portal' : ' só é consumido após confirmação'), async ({ page, context, baseURL, browserName }) => {
     const { origin, hostname } = new URL(baseURL!);
     test.skip(!['localhost', '127.0.0.1'].includes(hostname), 'O retorno precisa ser local.');
     const html = readFileSync(resolve(__dirname, '../../email-template-' + template + '.html'), 'utf8');
@@ -29,17 +30,41 @@ for (const { template, action, type, expired } of [
     const fragment = expired
       ? 'error=access_denied&error_code=otp_expired&error_description=expired'
       : 'access_token=local-test&refresh_token=local-refresh&expires_in=3600&token_type=bearer&type=' + type;
+    // WebKit não permite um 302 sintético em route.fulfill. O servidor de
+    // loopback devolve o redirecionamento HTTP real com o fragmento de teste.
+    let redirected = 0;
+    let localVerify = '';
+    if (browserName === 'webkit') {
+      const server = createServer((req, res) => {
+        if (req.method !== 'GET' || req.url !== '/verify') return res.writeHead(404).end();
+        redirected++;
+        res.writeHead(302, { location: origin + '/#' + fragment, 'cache-control': 'no-store' }).end();
+      });
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      page.once('close', () => { server.close(); server.closeAllConnections(); });
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Servidor de teste indisponível');
+      localVerify = 'http://127.0.0.1:' + address.port + '/verify';
+    }
     const verifications: URL[] = [];
     let reads = 0;
     await context.routeWebSocket('**/*', socket => socket.close());
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url());
       if (req.method() !== 'GET') return route.abort();
-      if (url.origin === origin) return route.continue();
+      if (url.origin === origin || url.href === localVerify) return route.continue();
       if (url.origin !== supabase) return route.abort();
       if (url.pathname === '/auth/v1/verify' && req.isNavigationRequest()) {
         verifications.push(url);
-        return route.fulfill({ status: 302, headers: { location: origin + '/#' + fragment } });
+        const destination = origin + '/#' + fragment;
+        if (localVerify) {
+          return route.fulfill({ contentType: 'text/html',
+            body: '<meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=' + localVerify + '">' });
+        }
+        return route.fulfill({ status: 302, headers: { location: destination } });
       }
       const headers = { 'access-control-allow-origin': origin };
       if (url.pathname === '/auth/v1/user') {
@@ -69,6 +94,7 @@ for (const { template, action, type, expired } of [
     await expect(page).toHaveURL(url => url.origin === origin && url.pathname === '/jogar/'
       && !url.search && !url.hash, { timeout: 12_000 });
     expect(verifications).toHaveLength(1);
+    if (localVerify) expect(redirected).toBe(1);
     expect([...verifications[0].searchParams.entries()].sort()).toEqual([
       ['redirect_to', 'https://nefroquest.com'], ['token', token], ['type', type],
     ]);
@@ -82,6 +108,40 @@ for (const { template, action, type, expired } of [
     }
   });
 }
+
+test('a confirmação exibe o ícone sem buscar imagens na rede', async ({ page, context, baseURL }) => {
+  const { origin, hostname } = new URL(baseURL!);
+  test.skip(!['localhost', '127.0.0.1'].includes(hostname), 'A simulação usa apenas o servidor local.');
+  const resources: string[] = [];
+  await context.route('**/*', route => {
+    const req = route.request();
+    if (req.isNavigationRequest() && req.url() === origin + '/confirmar/') return route.continue();
+    resources.push(req.resourceType());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as any).__confirmationViolations = violations;
+    document.addEventListener('securitypolicyviolation', event => violations.push(event.effectiveDirective));
+  });
+  await page.goto('/confirmar/');
+  const violations = () => page.evaluate(() => (window as any).__confirmationViolations);
+  expect(await violations()).toEqual([]);
+  const icon = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    if (!link || new URL(link.href).protocol !== 'data:') return false;
+    const image = new Image();
+    image.src = link.href;
+    await image.decode();
+    return image.naturalWidth > 0 && image.naturalHeight > 0;
+  });
+  expect(icon).toBe(true);
+  expect(await violations()).toEqual([]);
+  // A política deve continuar bloqueando inclusive imagens do próprio site.
+  await page.evaluate(() => { new Image().src = '/favicon.ico'; });
+  await expect.poll(violations).toEqual(['img-src']);
+  expect(resources).toEqual([]);
+});
 
 test('link incompleto ou ambíguo não inicia a verificação', async ({ page, context, baseURL }) => {
   const { origin, hostname } = new URL(baseURL!);

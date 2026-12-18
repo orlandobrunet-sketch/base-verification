@@ -97,6 +97,39 @@ test('keeping the local journey cannot accept an invalid ledger or question pres
   }
 });
 
+test('reler a Câmara ainda vazia não cria progresso nem exige outra gravação', () => {
+  const key = 'nq-acidbase-progress';
+  for (const initial of [null, '{}']) {
+    const f = fixture({ failKey: key });
+    if (initial) f.values.set(key, initial);
+    for (let i = 0; i < 2; i++) {
+      assert.equal(f.merge({ acidBaseProgress: {} }, { keepSave: true }), true);
+      assert.equal(f.values.get(key) ?? null, initial);
+    }
+  }
+});
+
+test('a Câmara conserva casos e usa o maior total por caso sem somar a cada leitura', () => {
+  const f = fixture(), key = 'nq-acidbase-progress';
+  const local = { completed: ['a', 'b'], grimoireUses: { a: 1, b: 3 } };
+  f.values.set(key, JSON.stringify(local));
+  assert.equal(f.merge({ acidBaseProgress: {} }, { keepSave: true }), true);
+  assert.deepEqual(JSON.parse(f.values.get(key)), local);
+  const remote = { completed: ['a', 'c'], grimoireUses: { a: 4, b: 1, c: 0 } };
+  for (let i = 0; i < 2; i++) {
+    assert.equal(f.merge({ acidBaseProgress: remote }, { keepSave: true }), true);
+    assert.deepEqual(JSON.parse(f.values.get(key)), {
+      completed: ['a', 'b', 'c'], grimoireUses: { a: 4, b: 3, c: 0 },
+    });
+  }
+});
+
+test('a Câmara já inicializada na nuvem é reproduzida mesmo sem casos concluídos', () => {
+  const f = fixture(), empty = { completed: [], grimoireUses: {} };
+  assert.equal(f.merge({ acidBaseProgress: empty }, { keepSave: true }), true);
+  assert.deepEqual(JSON.parse(f.values.get('nq-acidbase-progress')), empty);
+});
+
 test('every failed remote-history write prevents acknowledging the cloud merge', () => {
   const payload = {
     stats: { bestScore: 123, questionsAnsweredAllTime: 9 },
