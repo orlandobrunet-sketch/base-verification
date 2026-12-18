@@ -35,6 +35,9 @@ async function montar(funcao: string, opcoes: Opcoes = {}) {
     chamadas.push({ metodo: req.method, url, corpo: await req.clone().text(), headers: req.headers });
     const json = (dado: unknown, status = 200) =>
       new Response(JSON.stringify(dado), { status, headers: { 'Content-Type': 'application/json' } });
+    if (funcao.startsWith('ai-') && url.includes('/rest/v1/profiles')) {
+      return json({ is_premium: false, premium_expires_at: null });
+    }
     if (url.includes('/auth/v1/user')) return json(usuario);
     if (funcao === 'create-mp-preference' && url.includes('/rest/v1/profiles?')) {
       return json(opcoes.perfil === null ? [] : [opcoes.perfil ?? { is_premium: false, premium_plan: null, premium_expires_at: null }]);
