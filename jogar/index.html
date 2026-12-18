@@ -146,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.05',
+          release: 'nefroquest@18.06',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -212,6 +212,28 @@
     #authStartup { display: none; }
     .nq-auth-pending #authStartup { display: grid !important; position: fixed; inset: 0; z-index: 1001; background: #0a0e1a; place-content: center; text-align: center; color: #e9e5d2; }
   </style>
+  <script>
+    // No primeiro acesso o navegador ainda pode estar sem o cache do jogo.
+    // Repete só a folha que falhou, na posição original da cascata.
+    (function () {
+      function retryStyle(event) {
+        const link = event.target;
+        if (!(link instanceof HTMLLinkElement) || link.parentNode !== document.head ||
+            link.rel !== 'stylesheet' || !navigator.onLine) return;
+        const url = new URL(link.href);
+        if (url.origin !== location.origin || !url.searchParams.has('v') ||
+            url.searchParams.has('retry') || !url.pathname.endsWith('.css')) return;
+        url.searchParams.set('retry', '1');
+        const replacement = link.cloneNode(false);
+        replacement.href = url.href;
+        link.replaceWith(replacement);
+      }
+      document.addEventListener('error', retryStyle, true);
+      window.addEventListener('load', function () {
+        document.removeEventListener('error', retryStyle, true);
+      }, { once: true });
+    })();
+  </script>
   <link rel="stylesheet" href="style.css?v=17.86">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
@@ -2057,7 +2079,7 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=18.05"></script>
+  <script defer src="data/question-revision-manifest.js?release=18.06"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
