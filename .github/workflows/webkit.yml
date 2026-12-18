@@ -1,0 +1,37 @@
+name: NefroQuest WebKit
+
+on:
+  schedule:
+    - cron: '23 6 * * *' # 03h23 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit mobile (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install webkit --with-deps
+      - run: npx playwright test --config=playwright.webkit.config.ts
+      - name: Upload WebKit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-webkit
+          path: |
+            tests/report/webkit/
+            tests/test-results/webkit/
+          retention-days: 7
