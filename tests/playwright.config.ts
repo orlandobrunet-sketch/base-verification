@@ -27,7 +27,7 @@ export default defineConfig({
   workers: 1,
   reporter: [
     ['list'],
-    ['html', { open: 'never', outputFolder: 'report' }]
+    ['html', { open: 'never', outputFolder: process.env.PLAYWRIGHT_HTML_OUTPUT_DIR || 'report' }]
   ],
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:5500',

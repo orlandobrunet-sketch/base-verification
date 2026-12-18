@@ -400,7 +400,7 @@ const OFFLINE_FILES = [
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
   ["/data/question-revision-manifest.js?release=18.15","e38420c3381a76e94c415bcaae3165e362495e952491ea1ac7722d9c9259d18a"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
-  ["/js/question-revisions.js?v=18.14","aefda11c85e398b38c059fdf7f2821abc36ad7a148849347d7b08a0fac9807c7"],
+  ["/js/question-revisions.js?v=18.14","23d448a7c4eab2f604101d3faf8f21912999a79f072a682939e67b33936781ce"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
 ];
 // bump-release:offline-integrity:fim
