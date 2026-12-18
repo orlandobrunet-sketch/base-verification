@@ -65,7 +65,7 @@ async function withSite(initial: Bundle, run: (site: {
   requests: string[],
   publish: (next: Bundle, fail: string, stale?: Buffer) => void,
   fix: () => void,
-}) => Promise<void>, cleanUrls = false) {
+}) => Promise<void>, cleanUrls = false, cacheScripts = false) {
   let current = initial;
   let fault = '';
   let staleBytes: Buffer | undefined;
@@ -78,6 +78,13 @@ async function withSite(initial: Bundle, run: (site: {
     if (url === fault && !staleBytes) return response.writeHead(503, { 'Cache-Control': 'no-store' }).end();
     if (url === '/fixture-quota') return response.writeHead(200).end();
     if (cleanUrls && url === '/offline.html') return response.writeHead(301, { Location: '/offline', 'Cache-Control': 'no-store' }).end();
+    if (cacheScripts && url === '/start') {
+      const scripts = [...initial.files.keys()].slice(1).map(src => '<script defer src="' + src + '"></script>');
+      return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(scripts.join(''));
+    }
+    if (cacheScripts && url !== '/offline.html' && current.files.has(url)) {
+      return response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=600' }).end(current.files.get(url));
+    }
     const file = cleanUrls && url === '/offline' ? '/offline.html' : url;
     const bytes = url === fault ? staleBytes : current.files.get(file);
     if (bytes) return response.writeHead(200, { 'Content-Type': file === '/offline.html' ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }).end(bytes);
@@ -110,6 +117,23 @@ test.use({ launchOptions: {
   args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
 } });
 test.describe.configure({ timeout: 45_000 });
+
+test('the first offline install does not transfer the same verified scripts twice', async ({ page, context }) => {
+  const initial = bundle();
+  await withSite(initial, async site => {
+    await page.goto(new URL('/start', site.url).href);
+    const scripts = [...initial.files.keys()].slice(1);
+    const counts = () => scripts.map(src => site.requests.filter(url => url === src).length);
+    expect(counts()).toEqual(scripts.map(() => 1));
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
+    await controller(page);
+    expect(await ready(page, initial.id)).toBe(true);
+    expect(counts()).toEqual(scripts.map(() => 1));
+    await context.setOffline(true);
+    await page.goto(site.url);
+    await expect(choices(page)).toHaveCount(4);
+  }, false, true);
+});
 
 test('a direct visitor can answer offline and reconnect without duplicating credit', async ({ page, context }) => {
   const initial = bundle();

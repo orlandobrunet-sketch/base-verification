@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.20
-const CACHE = 'nefroquest-v18.20';
+// NefroQuest Service Worker — v18.21
+const CACHE = 'nefroquest-v18.21';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -543,7 +543,21 @@ async function previousOfflineBundle() {
   return null;
 }
 
-async function saveOfflineBundle(files, obtain) {
+// A primeira visita já carregou vários scripts antes de registrar o worker.
+// Só tente a URL exata do pacote atual. Ausência ou falha não bloqueia a rede.
+async function cachedOfflineScript(path, hash) {
+  if (!path.includes('.js?')) return null;
+  try {
+    const response = await fetch(path, {
+      cache: 'only-if-cached', mode: 'same-origin', redirect: 'error',
+      signal: AbortSignal.timeout(2000),
+    });
+    if (await verifiedOfflineResponse(response, hash)) return response;
+  } catch (_) { /* cache ausente, indisponível ou ilegível */ }
+  return null;
+}
+
+async function saveOfflineBundle(files, obtain, previous) {
   const id = offlineId(files);
   try {
     const cache = await caches.open(offlineCacheName(id));
@@ -557,8 +571,15 @@ async function saveOfflineBundle(files, obtain) {
       const key = offlineKey(id, index);
       const staged = await cache.match(key);
       if (await verifiedOfflineResponse(staged, hash)) continue;
-      const response = await obtain(path, hash);
-      if (!await verifiedOfflineResponse(response, hash)) return null;
+      // Reutilize apenas bytes verificados, inclusive do pacote privado.
+      const match = previous?.files.findIndex(([, digest]) => digest === hash) ?? -1;
+      let response = match >= 0 ? previous.entries[match].clone() : null;
+      if (response && !await verifiedOfflineResponse(response, hash)) response = null;
+      if (!response && files === OFFLINE_FILES) response = await cachedOfflineScript(path, hash);
+      if (!response) {
+        response = await obtain(path);
+        if (!await verifiedOfflineResponse(response, hash)) return null;
+      }
       await cache.put(key, response);
     }
     await cache.put(offlineKey(id, 'ready'), new Response(JSON.stringify(files)));
@@ -586,16 +607,14 @@ function prepareCurrentOfflineBundle(previous) {
   if (offlinePreparation) return offlinePreparation;
   if (Date.now() - lastOfflinePreparation < 5000) return Promise.resolve(null);
   lastOfflinePreparation = Date.now();
-  offlinePreparation = saveOfflineBundle(OFFLINE_FILES, async (path, hash) => {
-    const match = previous?.files.findIndex(([, digest]) => digest === hash) ?? -1;
-    if (match >= 0) return previous.entries[match].clone();
+  offlinePreparation = saveOfflineBundle(OFFLINE_FILES, async path => {
     const options = { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) };
     if (path !== '/offline.html') return fetch(path, options);
     // Alguns hosts servem o mesmo documento por /offline. Tente apenas as
     // duas rotas conhecidas, sem seguir redirecionamentos ou pular o digest.
     const direct = await fetch(path, options).catch(() => null);
     return direct?.status === 200 ? direct : fetch(OFFLINE_CLEAN_PATH, options);
-  }).finally(() => { offlinePreparation = null; });
+  }, previous).finally(() => { offlinePreparation = null; });
   return offlinePreparation;
 }
 
