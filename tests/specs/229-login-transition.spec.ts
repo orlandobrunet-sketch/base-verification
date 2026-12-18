@@ -38,7 +38,8 @@ async function controlledAuth(page: Page, stored = false, holdPaywall = false, m
           win.__loginCount = (win.__loginCount || 0) + 1;
           return { data: { session: win.__loginSession, user: win.__loginSession?.user }, error: win.__loginError || null };
         },
-        signUp: async () => {
+        signUp: async (request: any) => {
+          win.__registrationMetadata = request.options.data;
           win.__registrationCount = (win.__registrationCount || 0) + 1;
           if (win.__earlySignIn) await callback('SIGNED_IN', win.__loginSession);
           if (win.__holdSignUp) await new Promise(resolve => { win.__finishSignUp = resolve; });
@@ -177,6 +178,8 @@ test('cadastro sem sessão oferece reenvio, mantém o portal e descarta o endere
   await page.locator('#authRegBtn').click();
   await expect(page.locator('#authMsg')).toContainText('link de confirmação');
   await expect(page.locator('#authMsg')).toContainText('Confirme seu cadastro no NefroQuest');
+  expect(await page.evaluate(() => (window as any).__registrationMetadata)).toEqual({ nickname: 'Teste', specialty: 'Nefrologia' });
+  await expect(page.locator('#authDisplayName')).toHaveAttribute('autocomplete', 'nickname');
   await expect(page.getByRole('dialog', {name:'Confira seu e-mail'})).toBeVisible();
   await expect(page.locator('#authConfirmationTitle')).toBeFocused();
   await expect(page.locator('#authConfirmationEmail')).toHaveText(session.user.email);
@@ -653,6 +656,65 @@ async function passwordDialog(page: Page) {
   await page.locator('#newPasswordConfirm').fill('fixture-password');
   return page.locator('#updatePasswordSaveBtn');
 }
+
+test('trocar de aba no Portal não rouba o foco do campo que a pessoa já escolheu', async ({ page }) => {
+  await registration(page);
+  const selected = await page.evaluate(async () => {
+    const choose = (id: string) => document.getElementById(id)!;
+    const next = () => new Promise(resolve => setTimeout(resolve, 0));
+    const steps = [];
+    choose('tabEntrar').click();
+    choose('tabCadastrar').click();
+    choose('authPasswordReg').focus();
+    await next();
+    steps.push(document.activeElement?.id);
+    choose('tabCadastrar').focus();
+    choose('tabCadastrar').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    choose('authPassword').focus();
+    await next();
+    steps.push(document.activeElement?.id);
+    return steps;
+  });
+  expect(selected).toEqual(['authPasswordReg', 'authPassword']);
+  await page.keyboard.type('simulado');
+  await expect(page.locator('#authPassword')).toHaveValue('simulado');
+  await expect(page.locator('#authDisplayName')).toHaveValue('Teste');
+});
+
+test('o foco inicial da recuperação respeita quem já escolheu confirmar senha', async ({ page }) => {
+  await passwordDialog(page);
+  const active = await page.evaluate(async () => {
+    const win = window as any;
+    win.closeUpdatePasswordModal();
+    win.showUpdatePasswordModal();
+    document.getElementById('newPasswordConfirm')!.focus();
+    await new Promise(requestAnimationFrame);
+    return document.activeElement?.id;
+  });
+  expect(active).toBe('newPasswordConfirm');
+});
+
+test('redefinição ignora Enter e Escape durante a composição do teclado', async ({ page }) => {
+  await passwordDialog(page);
+  for (const selector of ['#newPassword', '#newPasswordConfirm']) {
+    const field = page.locator(selector);
+    for (const key of ['Escape', 'Enter']) {
+      await field.evaluate((element, key) => {
+        for (const extra of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }, { canceled: true }]) {
+          const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra });
+          if ('canceled' in extra) event.preventDefault();
+          element.dispatchEvent(event);
+        }
+      }, key);
+      expect(await field.isVisible()).toBe(true);
+      await expect(field).toHaveValue('fixture-password');
+    }
+  }
+  expect(await page.evaluate(() => (window as any).__passwordRequests || 0)).toBe(0);
+  await page.locator('#newPasswordConfirm').press('Enter');
+  await expect(page.locator('#updatePwMsg')).toContainText('sucesso');
+  expect(await page.evaluate(() => (window as any).__passwordRequests)).toBe(1);
+});
 
 test('troca de conta encerra a redefinição de senha, renovação da mesma sessão a preserva', async ({ page }) => {
   await passwordDialog(page);

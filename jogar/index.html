@@ -146,7 +146,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.04',
+          release: 'nefroquest@18.05',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -215,7 +215,7 @@
   <link rel="stylesheet" href="style.css?v=17.86">
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
-  <link rel="stylesheet" href="styles/lumen/portal.css?v=17.99">
+  <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
   <link rel="stylesheet" href="styles/lumen/game.css?v=17.96">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
@@ -1875,8 +1875,8 @@
       <div id="authFormCadastrar" role="tabpanel" aria-labelledby="tabCadastrar" style="display:none;">
         <div class="auth-field">
           <label for="authDisplayName">Nome de exibição</label>
-          <input type="text" id="authDisplayName" placeholder="Como podemos chamar você?" maxlength="30" autocomplete="name" aria-describedby="authDisplayNameHint" required aria-required="true" />
-          <small id="authDisplayNameHint" class="nql-portal-auth__hint">É assim que você aparecerá no ranking; não precisa ser seu nome real.</small>
+          <input type="text" id="authDisplayName" placeholder="Como podemos chamar você?" maxlength="30" autocomplete="nickname" aria-describedby="authDisplayNameHint" required aria-required="true" />
+          <small id="authDisplayNameHint" class="nql-portal-auth__hint">Este apelido aparece no ranking público. Pode ser um nome fictício.</small>
         </div>
         <div class="auth-field">
           <label for="authSpecialty">Momento profissional <span>(opcional)</span></label>
@@ -2057,23 +2057,23 @@
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=18.04"></script>
+  <script defer src="data/question-revision-manifest.js?release=18.05"></script>
   <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=17.27"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
   <script defer src="js/utils.js?v=18.00"></script>
   <script defer src="js/audio.js?v=17.85"></script>
-  <script defer src="js/leaderboard.js?v=17.87"></script>
+  <script defer src="js/leaderboard.js?v=18.05"></script>
   <script defer src="js/study-mode.js?v=17.96"></script>
-  <script defer src="js/game.js?v=18.00"></script>
+  <script defer src="js/game.js?v=18.05"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.04"></script>
-  <script defer src="js/portal.js?v=18.04"></script>
+  <script defer src="js/auth.js?v=18.05"></script>
+  <script defer src="js/portal.js?v=18.05"></script>
   <script defer src="js/atrium.js?v=17.94"></script>
   <script defer src="js/paywall.js?v=17.95"></script>
-  <script defer src="js/account.js?v=17.84"></script>
+  <script defer src="js/account.js?v=18.05"></script>
   <script defer src="js/boss.js?v=17.85"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>
   <script defer src="js/cinema-equipment-seals.js?v=16.43"></script>

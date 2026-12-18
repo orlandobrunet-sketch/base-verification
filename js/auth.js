@@ -76,7 +76,7 @@
         if (document.getElementById('updatePasswordModal')?.getAttribute('aria-hidden') === 'false') {
           closeUpdatePasswordModal();
         }
-        document.getElementById('nicknameModal')?.remove();
+        _closeNicknamePrompt();
         document.getElementById('guestHookDialog')?.remove();
       }
       if (ownerChanged) window._closeAccountOnOwnerChange?.();
@@ -242,91 +242,160 @@
       });
     })();
 
-    function _authDisplayName() {
-      if (!authUser) return null;
-      // Apelido tem prioridade — preserva a privacidade no ranking (não expõe o nome real).
-      return window._accountNickname?.(authUser)
-        || authUser.user_metadata?.nickname
-        || authUser.user_metadata?.full_name
-        || authUser.user_metadata?.name
-        || authUser.email?.split('@')[0]
-        || 'Aventureiro';
-    }
-
     // ── Apelido (privacidade no ranking) ────────────────────────────────────
     const NICK_ASKED_KEY = 'nq-nickname-asked';
 
-    // Pede o apelido na PRIMEIRA vez (usuário logado, sem apelido definido).
+    let _nicknameTimer;
+    let _nicknamePrompt;
+
+    function _authKeyIgnored(event) {
+      return event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat;
+    }
+
+    function _closeNicknamePrompt() {
+      clearTimeout(_nicknameTimer);
+      const prompt = _nicknamePrompt;
+      _nicknamePrompt = null;
+      if (!prompt) return;
+      prompt.controller?.abort();
+      prompt.dialog.close();
+      prompt.dialog.remove();
+    }
+
+    function _needsNickname() {
+      if (!authUser?.id || _nicknamePrompt || window._accountNickname?.(authUser)) return false;
+      // A resposta de uma conta não decide por outra que use o mesmo navegador.
+      try { if (localStorage.getItem(NICK_ASKED_KEY) === authUser.id) return false; } catch {}
+      return true;
+    }
+
     function _maybePromptNickname() {
-      if (!authUser) return;
-      if (window._accountNickname?.(authUser) || authUser.user_metadata?.nickname) return;
-      try { if (localStorage.getItem(NICK_ASKED_KEY) === '1') return; } catch (e) {}
-      setTimeout(() => {
+      if (!_needsNickname()) return;
+      const epoch = _authSessionEpoch;
+      clearTimeout(_nicknameTimer);
+      _nicknameTimer = setTimeout(() => {
         const ws = document.getElementById('welcomeScreen');
+        if (epoch !== _authSessionEpoch || !_needsNickname()) return;
         if (!ws || ws.classList.contains('hidden') || ws.inert || document.getElementById('nqSaveRecovery')) return;
-        if (!authUser || window._accountNickname?.(authUser) || authUser.user_metadata?.nickname) return;
-        _showNicknameModal(true);
+        const busy = [...document.querySelectorAll('dialog[open],[aria-modal="true"],.nq-overlay')]
+          .some(el => !el.closest('[inert],[hidden],[aria-hidden="true"]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        if (!busy) _showNicknameModal(true);
       }, 900);
     }
     window._maybePromptNickname = _maybePromptNickname;
 
     function _showNicknameModal(firstTime) {
-      document.getElementById('nicknameModal')?.remove();
-      const suggested = (window._accountNickname?.(authUser) || authUser?.user_metadata?.nickname || authUser?.user_metadata?.full_name?.split(' ')[0] || '');
-      const overlay = document.createElement('div');
-      overlay.id = 'nicknameModal';
-      overlay.className = 'nq-overlay';
-      overlay.style.cssText = 'background:rgba(0,0,0,0.9);z-index:10001;backdrop-filter:blur(8px);padding:24px;';
-      overlay.innerHTML = `
-        <div style="max-width:420px;width:100%;background:linear-gradient(180deg,#12192e,#0b1428);border:2px solid var(--gold);border-radius:14px;padding:26px 24px;text-align:center;box-shadow:0 0 40px rgba(255,215,0,0.2);">
-          <div style="font-size:1.8rem;margin-bottom:8px;">🏷️</div>
-          <h3 class="nq-modal-heading">Escolha seu apelido</h3>
-          <p style="color:#c8d8f0;font-size:0.84rem;line-height:1.6;margin:0 0 16px;">É o nome que aparece no ranking. <strong>Não precisa ser seu nome real</strong> — use o que quiser para se identificar.</p>
-          <input id="nickInput" type="text" maxlength="40" placeholder="ex.: NefroMestre, Dra. Renal..." value="${suggested.replace(/"/g,'&quot;')}" style="width:100%;background:#0d1525;border:1px solid var(--blue-dark);color:var(--txt);border-radius:8px;padding:10px 12px;font-size:1rem;text-align:center;margin-bottom:16px;">
-          <div style="display:flex;gap:10px;">
-            ${firstTime ? `<button data-action="_skipNickname" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--blue-dark);color:#c8d8f0;border-radius:8px;padding:10px;cursor:pointer;font-size:0.85rem;">Agora não</button>` : ''}
-            <button data-action="_saveNicknameFromModal" style="flex:2;background:linear-gradient(135deg,#daa520,#b8860b);border:none;color:#1a0e00;font-weight:700;border-radius:8px;padding:10px;cursor:pointer;font-size:0.85rem;">Salvar apelido</button>
-          </div>
+      if (!authUser?.id || _nicknamePrompt) return;
+      const dialog = document.createElement('dialog');
+      dialog.id = 'nicknameModal';
+      dialog.dataset.nqUi = 'lumen';
+      dialog.setAttribute('aria-labelledby', 'nickTitle');
+      dialog.setAttribute('aria-describedby', 'nickHint');
+      dialog.innerHTML = `
+        <div class="nql-nick__kicker">
+          <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 1 28 5v10Q28 25 15 33 2 25 2 15V5Z"/>
+            <path d="M15 6 17 13 23 15 17 17 15 24 13 17 7 15 13 13Z" fill="currentColor"/>
+          </svg>
+          Ranking público
+        </div>
+        <h2 id="nickTitle">Escolha seu apelido</h2>
+        <p id="nickHint">Use um nome fictício se quiser. Sem apelido, você aparece como Anônimo.</p>
+        <label for="nickInput">Apelido</label>
+        <input id="nickInput" type="text" autocomplete="nickname" maxlength="40" placeholder="Ex. Mestre dos Néfrons" autofocus>
+        <p id="nickStatus" role="alert"></p>
+        <div class="nql-nick__actions">
+          <button type="button" id="nickSkip">${firstTime ? 'Agora não' : 'Cancelar'}</button>
+          <button type="button" id="nickSave">Salvar apelido</button>
         </div>`;
-      document.body.appendChild(overlay);
-      setTimeout(() => document.getElementById('nickInput')?.focus(), 80);
-      document.getElementById('nickInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') _saveNicknameFromModal(); });
+      const input = dialog.querySelector('#nickInput');
+      input.value = window._accountNickname?.(authUser) ?? '';
+      const prompt = { dialog, owner: authUser.id, epoch: _authSessionEpoch };
+      _nicknamePrompt = prompt;
+      const dismiss = () => {
+        if (prompt !== _nicknamePrompt || prompt.controller) return;
+        if (firstTime && _accountIsCurrent(prompt)) {
+          try { localStorage.setItem(NICK_ASKED_KEY, prompt.owner); } catch {}
+        }
+        _closeNicknamePrompt();
+      };
+      dialog.querySelector('#nickSkip').addEventListener('click', dismiss);
+      dialog.querySelector('#nickSave').addEventListener('click', _saveNicknameFromModal);
+      dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+      dialog.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' && event.key !== 'Enter') return;
+        event.stopPropagation();
+        if (_authKeyIgnored(event)) {
+          if (event.key === 'Escape' || event.repeat) event.preventDefault();
+          return;
+        }
+        if (event.key === 'Enter' && event.target === input) {
+          event.preventDefault();
+          _saveNicknameFromModal();
+        }
+      });
+      document.body.appendChild(dialog);
+      dialog.showModal();
     }
     window._showNicknameModal = _showNicknameModal;
 
-    function _skipNickname() {
-      try { localStorage.setItem(NICK_ASKED_KEY, '1'); } catch (e) {}
-      document.getElementById('nicknameModal')?.remove();
-    }
-    window._skipNickname = _skipNickname;
-
     async function _saveNicknameFromModal() {
-      const input = document.getElementById('nickInput');
-      const nick = (input?.value || '').trim().substring(0, 40);
-      if (!nick) { if (typeof _toast === 'function') _toast('Digite um apelido.', 'warning'); return; }
-      try { localStorage.setItem(NICK_ASKED_KEY, '1'); } catch (e) {}
-      await _saveNickname(nick);
-      document.getElementById('nicknameModal')?.remove();
-      if (typeof _toast === 'function') _toast('Apelido salvo! 🏷️', 'success');
+      const prompt = _nicknamePrompt;
+      if (!prompt || prompt.controller || !_accountIsCurrent(prompt)) return;
+      const { dialog, owner } = prompt;
+      const input = dialog.querySelector('#nickInput');
+      const status = dialog.querySelector('#nickStatus');
+      const save = dialog.querySelector('#nickSave');
+      const skip = dialog.querySelector('#nickSkip');
+      const nickname = input.value.trim().substring(0, 40);
+      if (!nickname) {
+        status.textContent = 'Digite um apelido para salvar.';
+        input.focus();
+        return;
+      }
+      const current = () => prompt === _nicknamePrompt && _accountIsCurrent(prompt) && dialog.open;
+      const controller = new AbortController();
+      prompt.controller = controller;
+      // O SDK pode demorar antes mesmo de iniciar o envio HTTP.
+      const aborted = new Promise((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(new Error('Tempo esgotado')), { once: true });
+      });
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      input.readOnly = save.disabled = skip.disabled = true;
+      save.textContent = 'Salvando…';
+      status.textContent = '';
+      try {
+        const session = await Promise.race([_getAccountSession(_supaClient, prompt), aborted]);
+        if (!current()) return;
+        const previous = session.user.user_metadata?.nickname || '';
+        const updatedAt = await Promise.race([_putAccountMetadata(session, { nickname }, controller.signal), aborted]);
+        if (!current()) return;
+        const data = _readAccountData(owner);
+        data.nicknameConfirmation = { previous, value: nickname, updatedAt };
+        try {
+          localStorage.setItem(_accountKey(owner), JSON.stringify(data));
+          localStorage.setItem(NICK_ASKED_KEY, owner);
+        } catch {}
+        authUser.user_metadata = { ...authUser.user_metadata, nickname };
+      } catch {
+        if (current()) {
+          status.textContent = 'Não foi possível confirmar o apelido. Tente novamente.';
+          input.focus();
+        }
+        return;
+      } finally {
+        clearTimeout(timeout);
+        prompt.controller = null;
+        if (current()) {
+          input.readOnly = save.disabled = skip.disabled = false;
+          save.textContent = 'Salvar apelido';
+        }
+      }
+      _closeNicknamePrompt();
+      _syncAccountRanking(prompt, 'Apelido salvo!');
+      window.refreshWelcomeSave?.();
     }
     window._saveNicknameFromModal = _saveNicknameFromModal;
-
-    // Persiste o apelido no Supabase (user_metadata) e atualiza o estado local.
-    async function _saveNickname(nick) {
-      if (!nick) return;
-      if (authUser) {
-        window._clearAccountNicknameConfirmation?.(authUser.id);
-        authUser.user_metadata = authUser.user_metadata || {};
-        authUser.user_metadata.nickname = nick;
-      }
-      if (_supaClient && authUser) {
-        try { await _supaClient.auth.updateUser({ data: { nickname: nick } }); }
-        catch (e) { if (typeof _track === 'function') _track('error_save_nickname', { msg: String(e) }); }
-      }
-      try { if (typeof profileStatsPush === 'function') profileStatsPush(); } catch (e) {}
-      try { if (typeof refreshWelcomeSave === 'function') refreshWelcomeSave(); } catch (e) {}
-    }
-    window._saveNickname = _saveNickname;
 
     function updateWelcomeUserBadge(event) {
       // Itens de admin só aparecem para admin LOGADO. Recalculado sempre —
@@ -347,6 +416,9 @@
           if (musicEnabled && !welcomeMusicStarted) startWelcomeMusic();
         }
         if (event === 'SIGNED_IN' && document.getElementById('authModal')?.classList.contains('show')) _hideAuthModal();
+        if (navigator.onLine && (!event || event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+          window.syncPendingLeaderboard?.().catch(() => {});
+        }
         _maybePromptNickname();
       } else if (_guestMode) {
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.add('visible'));
@@ -622,7 +694,7 @@
       finally { btn.disabled = false; btn.textContent = 'Enviar Link de Redefinição'; _cfCaptchaReset(); }
     }
     function authKeyPress(e) {
-      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat) return;
+      if (e.key !== 'Enter' || _authKeyIgnored(e)) return;
       const entrarVisible = document.getElementById('authFormEntrar').style.display !== 'none';
       entrarVisible ? authEmailLogin() : authEmailRegister();
     }
@@ -838,7 +910,7 @@
         const { data, error } = await _supaClient.auth.signUp({
           email, password,
           options: {
-            data: { full_name: name, specialty },
+            data: { nickname: name, specialty },
             emailRedirectTo: AUTH_REDIRECT_URL,
             ...(captchaToken ? { captchaToken } : {})
           }
@@ -1049,6 +1121,7 @@
     }
 
     function showUpdatePasswordModal() {
+      _closeNicknamePrompt();
       let modal = document.getElementById('updatePasswordModal');
       if (modal?.getAttribute('aria-hidden') === 'false') return;
       if (!modal) {
@@ -1082,6 +1155,8 @@
 
         modal.addEventListener('keydown', event => {
           if (event.key === 'Escape') {
+            event.stopPropagation();
+            if (_authKeyIgnored(event)) return;
             event.preventDefault();
             closeUpdatePasswordModal();
             return;
@@ -1102,7 +1177,7 @@
         });
         ['newPassword', 'newPasswordConfirm'].forEach(id => {
           document.getElementById(id)?.addEventListener('keydown', event => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && !_authKeyIgnored(event)) {
               event.preventDefault();
               saveNewPassword();
             }
@@ -1116,7 +1191,7 @@
       modal.inert = false;
       document.body.classList.add('nql-auth-open');
       _setPasswordBackgroundInert(true);
-      requestAnimationFrame(() => document.getElementById('newPassword')?.focus({ preventScroll: true }));
+      document.getElementById('newPassword')?.focus({ preventScroll: true });
     }
 
     async function saveNewPassword() {

@@ -273,6 +273,7 @@
       }
     });
 
+    var keyboardTab = null;
     var tabs = modal.querySelector('.auth-tabs');
     if (tabs) {
       tabs.addEventListener('keydown', function (event) {
@@ -284,23 +285,24 @@
             ? false
             : document.activeElement === tabCadastrar;
         var nextTab = useLogin ? tabEntrar : tabCadastrar;
-        if (nextTab) nextTab.click();
-        window.setTimeout(function () {
+        if (nextTab) {
+          keyboardTab = nextTab;
+          try { nextTab.click(); } finally { keyboardTab = null; }
           syncPanels();
-          if (nextTab) nextTab.focus();
-        }, 0);
+          nextTab.focus({ preventScroll: true });
+        }
       });
     }
 
-    modal.addEventListener('click', function (event) {
-      var forgotTrigger = event.target.closest('[data-action="showForgotPassword"]');
-      var tabTrigger = event.target.closest('[data-action="switchAuthTab"]');
-      if (!forgotTrigger && !tabTrigger) return;
-      window.setTimeout(function () {
-        syncPanels();
-        var target = firstFieldForCurrentPanel();
-        if (target) target.focus({ preventScroll: true });
-      }, 0);
+    // O despachante do jogo já trocou o painel ao chegar aqui. Não agendar
+    // um foco para depois, quando o usuário pode estar digitando em outro campo.
+    document.addEventListener('click', function (event) {
+      if (!modal.contains(event.target) || !modal.classList.contains('show')) return;
+      var trigger = event.target.closest('[data-action="showForgotPassword"],[data-action="switchAuthTab"]');
+      if (!trigger || trigger === keyboardTab) return;
+      syncPanels();
+      var target = firstFieldForCurrentPanel();
+      if (isVisible(target)) target.focus({ preventScroll: true });
     });
 
     if (authMsg) {
@@ -309,7 +311,12 @@
         var hasMessage = !!authMsg.textContent.trim();
         authMsg.setAttribute('role', isError ? 'alert' : 'status');
         if (!hasMessage || !modal.classList.contains('show')) return;
+        var panel = firstFieldForCurrentPanel();
+        var focused = document.activeElement;
+        var message = authMsg.textContent;
         window.requestAnimationFrame(function () {
+          if (!modal.classList.contains('show') || panel !== firstFieldForCurrentPanel() ||
+              message !== authMsg.textContent || focused !== document.activeElement) return;
           authMsg.scrollIntoView({ block: 'center', behavior: 'auto' });
           if (isError) {
             var invalidField = modal.querySelector('[aria-invalid="true"]');

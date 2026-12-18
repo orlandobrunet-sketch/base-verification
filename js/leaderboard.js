@@ -104,6 +104,140 @@
       return typeof _currentSaveOwner === 'function' ? _currentSaveOwner() : authUser?.id || null;
     }
 
+    // O nome de cadastro e o e-mail são privados. Um apelido removido também
+    // prevalece sobre os metadados antigos da sessão.
+    function _rankingPublicName(user, guestName) {
+      const name = user?.id
+        ? (window._accountNickname?.(user) ?? user.user_metadata?.nickname)
+        : guestName;
+      return (typeof name === 'string' && name.trim().substring(0, 40)) || 'Anônimo';
+    }
+
+    function _rankingBinding(owner) {
+      return {owner, epoch: typeof _authSessionEpoch === 'undefined' ? null : _authSessionEpoch};
+    }
+
+    function _requireRankingOwner({owner, epoch}) {
+      if (owner && (authUser?.id !== owner || (epoch !== null && epoch !== _authSessionEpoch))) {
+        throw new Error('A conta do Ranking mudou');
+      }
+    }
+
+    function _rankingHttpError(status) {
+      return Object.assign(new Error('HTTP ' + status), {status});
+    }
+
+    // Ordenar gravações por conta e tabela. Uma edição lenta não pode
+    // restaurar o apelido antigo depois que o jogador já o removeu.
+    const _rankingWrites = new Map();
+    async function _writeRanking(binding, method, path, payload, prefer) {
+      const send = signal => _sendRanking(binding, method, path, payload, prefer, signal);
+      if (!binding.owner) return send();
+      const key = binding.owner + ':' + path.split('?')[0];
+      const pending = _rankingWrites.get(key);
+      const write = async () => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        try {
+          return await Promise.race([send(controller.signal), new Promise((_, reject) => {
+            controller.signal.addEventListener('abort', () => reject(new Error('Tempo esgotado no Ranking')), {once:true});
+          })]);
+        } finally { clearTimeout(timer); }
+      };
+      const current = pending ? pending.then(write, write) : write();
+      _rankingWrites.set(key, current);
+      try { return await current; }
+      finally { if (_rankingWrites.get(key) === current) _rankingWrites.delete(key); }
+    }
+
+    async function _sendRanking(binding, method, path, payload, prefer, signal) {
+      const {owner} = binding;
+      let token = SUPA_KEY;
+      let user = null;
+      if (owner) {
+        _requireRankingOwner(binding);
+        const {data, error} = await _supaClient?.auth?.getSession?.() || {};
+        const session = data?.session;
+        if (error || !session?.access_token || session.user?.id !== owner) {
+          throw new Error('Sessão do Ranking indisponível');
+        }
+        _requireRankingOwner(binding);
+        if (signal.aborted) throw new Error('Tempo esgotado no Ranking');
+        token = session.access_token;
+        user = Date.parse(session.user.updated_at) > Date.parse(authUser.updated_at) ? session.user : authUser;
+      }
+      // A fila legada pode conter o nome de cadastro. Recalcular após validar a sessão.
+      const player_name = _rankingPublicName(user, payload.player_name);
+      const res = await fetch(`${SUPA_URL}/rest/v1/${path}`, {
+        method, signal,
+        headers: {
+          'apikey': SUPA_KEY,
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Prefer': prefer
+        },
+        body: JSON.stringify({...payload, player_name})
+      });
+      _requireRankingOwner(binding);
+      return res;
+    }
+
+    async function _patchRankingRecord(binding, stats = null) {
+      if (!binding.owner) throw new Error('Conta do Ranking indisponível');
+      let path = 'leaderboard?user_id=eq.' + encodeURIComponent(binding.owner) + '&select=user_id';
+      if (stats) {
+        const {score,level} = stats;
+        if (!Number.isSafeInteger(score) || !Number.isSafeInteger(level)) throw _rankingHttpError(400);
+        // O próprio UPDATE compara o recorde, mesmo com outra partida em paralelo.
+        path += `&or=(score.lt.${score},and(score.eq.${score},level.lt.${level}))`;
+      }
+      const res = await _writeRanking(binding, 'PATCH', path, stats || {}, 'return=representation');
+      if (!res.ok) throw _rankingHttpError(res.status);
+      const rows = await res.json();
+      _requireRankingOwner(binding);
+      if (!Array.isArray(rows) || rows.length > 1 || (rows.length && rows[0]?.user_id !== binding.owner)) {
+        throw new Error('Resposta do Ranking inesperada');
+      }
+      return rows.length === 1;
+    }
+
+    async function _postPublicRanking(table, payload) {
+      const binding = _rankingBinding(payload.user_id);
+      const prefer = table === 'profiles_stats' ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal';
+      const res = await _writeRanking(binding, 'POST', table, payload, prefer);
+      if (res.ok) return;
+      // A chave primária é id. A restrição única de user_id é um índice parcial.
+      if (binding.owner && table === 'leaderboard' && res.status === 409) {
+        let code;
+        try { code = (await res.json())?.code; } catch {}
+        if (code === '23505') {
+          const {score, level, character_name, chests_opened, best_streak, played_at} = payload;
+          if (await _patchRankingRecord(binding, {score, level, character_name, chests_opened, best_streak, played_at})) return;
+          // A partida anterior foi melhor ou empatou. Preservar todos os dados dela.
+          if (await _patchRankingRecord(binding)) return;
+        }
+      }
+      throw _rankingHttpError(res.status);
+    }
+
+    window.syncRankingNickname = async function () {
+      if (!authUser?.id || !navigator.onLine) return false;
+      const binding = _rankingBinding(authUser.id);
+      // O apelido é independente das partidas. Nunca criar linhas ou publicar
+      // totais do aparelho ao editar o nome. Tentar as duas tabelas mesmo se uma falhar.
+      const updates = await Promise.allSettled(['leaderboard', 'profiles_stats'].map(async table => {
+        const path = table + '?user_id=eq.' + encodeURIComponent(binding.owner);
+        const res = await _writeRanking(binding, 'PATCH', path, {}, 'return=minimal');
+        if (!res.ok) throw _rankingHttpError(res.status);
+      }));
+      _boardCache = null;
+      _profileCache = null;
+      try { localStorage.removeItem(BOARD_LOCAL_KEY); } catch {}
+      const failed = updates.find(result => result.status === 'rejected');
+      if (failed && typeof _reportError === 'function') _reportError(failed.reason, {action:'syncRankingNickname'});
+      return !failed;
+    };
+
     function _normalScoreLedgerValid(record, owner, journeyId) {
       try {
         const domain = record.journeyDomain ?? record.domain;
@@ -155,7 +289,7 @@
       const charName = characters[character]?.name || 'Desconhecido';
       const userId = authUser?.id || null;
       const payload = {
-        player_name: (playerName || 'Anônimo').substring(0, 40), // limite de tamanho
+        player_name: _rankingPublicName(authUser, playerName),
         character_name: charName,
         score: Math.floor(score),
         level: Math.floor(level),
@@ -183,20 +317,7 @@
       }
 
       try {
-        // Upsert por user_id quando autenticado (evita entradas duplicadas no ranking)
-        const prefer = userId
-          ? 'resolution=merge-duplicates,return=minimal'
-          : 'return=minimal';
-        await fetch(`${SUPA_URL}/rest/v1/leaderboard`, {
-          method: 'POST',
-          headers: {
-            'apikey': SUPA_KEY,
-            'Authorization': `Bearer ${await (async()=>{ try { return (await _supaClient?.auth?.getSession())?.data?.session?.access_token || SUPA_KEY; } catch { return SUPA_KEY; } })()}`,
-            'Content-Type': 'application/json',
-            'Prefer': prefer
-          },
-          body: JSON.stringify(payload)
-        });
+        await _postPublicRanking('leaderboard', payload);
         _boardCache = null; // invalidar cache local
         transitionBoardPush('done');
       } catch(e) {
@@ -215,7 +336,7 @@
     // Envia (upsert) as estatísticas acumuladas do usuário autenticado.
     async function profileStatsPush() {
       const userId = authUser?.id;
-      if (!userId) return; // só autenticados têm perfil global acumulado
+      if (!userId) return false; // só autenticados têm perfil global acumulado
       let totalCorrect = 0, totalGames = 0, bestLevel = 1;
       try {
         // Account/nickname saves can call this while a pilot is active.
@@ -225,28 +346,24 @@
         totalCorrect = Math.max(0, Math.min(100000000, Math.floor(ds.totalCorrect || 0)));
         totalGames   = Math.max(0, Math.min(1000000, Math.floor(gs.gamesPlayed || 0)));
         bestLevel    = Math.max(1, Math.min(999, Math.floor(gs.bestLevel || 1)));
-      } catch (e) { return; }
-      const playerName = ((typeof _authDisplayName === 'function' && _authDisplayName()) || state.lastSubmittedName || 'Anônimo').substring(0, 40);
+      } catch (e) { return false; }
       const normalRecord = (() => { try { return JSON.parse(localStorage.getItem('nefroquest-save-v7') || 'null'); } catch { return null; } })();
       const normalCharacter = window.NQPilot?.active || state.journeyDomain === 'pilot'
         ? (normalRecord?.save || normalRecord)?.character : state.character;
       const charName = normalCharacter && characters[normalCharacter] ? characters[normalCharacter].name : null;
       const payload = {
-        user_id: userId, player_name: playerName, character_name: charName,
+        user_id: userId, character_name: charName,
         total_correct: totalCorrect, total_games: totalGames, best_level: bestLevel,
         updated_at: new Date().toISOString()
       };
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) return false;
       try {
-        const token = await (async () => { try { return (await _supaClient?.auth?.getSession())?.data?.session?.access_token || SUPA_KEY; } catch { return SUPA_KEY; } })();
-        await fetch(`${SUPA_URL}/rest/v1/profiles_stats`, {
-          method: 'POST',
-          headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(payload)
-        });
+        await _postPublicRanking('profiles_stats', payload);
         _profileCache = null;
+        return true;
       } catch (e) {
         if (typeof _reportError === 'function') _reportError(e, { action: 'profileStatsPush' });
+        return false;
       }
     }
     window.profileStatsPush = profileStatsPush;
@@ -269,33 +386,54 @@
     // Exposto para o dashboard reaproveitar o ranking de Perfil Global.
     window._profileGlobalFetch = _doProfileFetch;
 
-    async function syncPendingLeaderboard() {
-      if (!navigator.onLine) return;
+    let _pendingRankingSync = null;
+    function syncPendingLeaderboard() {
+      if (!navigator.onLine) return Promise.resolve();
+      if (!_pendingRankingSync) {
+        _pendingRankingSync = _flushPendingLeaderboard().finally(() => { _pendingRankingSync = null; });
+      }
+      return _pendingRankingSync;
+    }
+
+    async function _flushPendingLeaderboard() {
+      const key = 'nq-pending-leaderboard';
+      const readQueue = () => JSON.parse(localStorage.getItem(key) || '[]');
       try {
-        const pending = JSON.parse(localStorage.getItem('nq-pending-leaderboard') || '[]');
-        if (!pending.length) return;
-        localStorage.removeItem('nq-pending-leaderboard');
+        const pending = readQueue();
+        if (!Array.isArray(pending)) return;
         for (const queued of pending) {
-          // Validate each queued snapshot against its own payload owner, independently
-          // of the current journey. Historical ordinary records keep their eligibility.
           const owner = queued?.user_id || null;
-          if (_pilotLeaderboardBlocked(queued, queued?._nqJourney, owner) ||
-              _pilotLeaderboardBlocked(queued, queued?.origin, owner)) continue;
-          const {_nqJourney, origin, domain, journeyDomain, classBenefits, character, difficulty, owner: snapshotOwner,
-            schemaVersion, pilot, ...payload} = queued;
-          const prefer = payload.user_id ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal';
-          await fetch(`${SUPA_URL}/rest/v1/leaderboard`, {
-            method: 'POST',
-            headers: {
-              'apikey': SUPA_KEY,
-              'Authorization': `Bearer ${await (async()=>{ try { return (await _supaClient?.auth?.getSession())?.data?.session?.access_token || SUPA_KEY; } catch { return SUPA_KEY; } })()}`,
-              'Content-Type': 'application/json',
-              'Prefer': prefer
-            },
-            body: JSON.stringify(payload)
-          });
+          if (owner && owner !== authUser?.id) continue;
+          const serialized = JSON.stringify(queued);
+          const matches = entry => JSON.stringify(entry) === serialized;
+          if (!readQueue().some(matches)) continue;
+          // Validar a jornada capturada, independentemente da partida atual.
+          if (queued && !_pilotLeaderboardBlocked(queued, queued._nqJourney, owner) &&
+              !_pilotLeaderboardBlocked(queued, queued.origin, owner)) {
+            const {player_name, character_name, score, level, chests_opened, best_streak, played_at} = queued;
+            try {
+              await _postPublicRanking('leaderboard', {
+                player_name, character_name, score, level, chests_opened, best_streak, played_at,
+                ...(owner ? {user_id:owner} : {})
+              });
+            } catch (e) {
+              // Uma rejeição do registro não deve bloquear os demais. O item
+              // fica para nova tentativa. Falhas de sessão, rede e limite pausam a fila.
+              if (e.status !== 400 && e.status !== 409) throw e;
+              if (typeof _reportError === 'function') _reportError(e, {action:'syncPendingLeaderboard'});
+              continue;
+            }
+            _boardCache = null;
+          }
+          // Só retirar o item confirmado ou inelegível. Um logout ou outra
+          // partida pode ter alterado a fila enquanto o POST estava em curso.
+          const current = readQueue();
+          const index = current.findIndex(matches);
+          if (index < 0) continue;
+          current.splice(index, 1);
+          if (current.length) localStorage.setItem(key, JSON.stringify(current));
+          else localStorage.removeItem(key);
         }
-        _boardCache = null;
       } catch(e) {
         if (typeof _reportError === 'function') _reportError(e, { action: 'syncPendingLeaderboard' });
       }
@@ -612,7 +750,8 @@
         const rl = i < 3 ? rankLabel[i] : (i + 1);
         const avatar = charAvatars[r.character_name] || 'assets/classes-cinema/clerigo_renal/nivel_01.webp';
         const dateStr = r.played_at ? new Date(r.played_at).toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit',year:'2-digit'}) : '-';
-        const isMe = state.lastSubmittedName && r.player_name === state.lastSubmittedName;
+        const isMe = authUser?.id ? r.user_id === authUser.id
+          : !r.user_id && state.lastSubmittedName && r.player_name === state.lastSubmittedName;
 
         const tr = document.createElement('tr');
         tr.className = `rank-${i < 3 ? i+1 : 'n'}${isMe ? ' rank-me' : ''}`;

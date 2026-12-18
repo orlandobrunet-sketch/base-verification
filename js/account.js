@@ -21,16 +21,16 @@
     function _accountNickname(user, saved = _readAccountData(user?.id)) {
       const serverNickname = user?.user_metadata?.nickname || '';
       const confirmed = saved.nicknameConfirmation;
-      return user && confirmed?.previous === serverNickname && typeof confirmed.value === 'string'
-        ? confirmed.value : serverNickname;
+      // O SDK ainda pode devolver a sessão anterior ao PUT. Assim que o
+      // servidor devolver uma versão igual ou mais nova, até um nome apagado
+      // em outro aparelho tem precedência. Nunca comparar relógios locais.
+      if (!user || confirmed?.previous !== serverNickname || typeof confirmed.value !== 'string') return serverNickname;
+      const refreshed = Date.parse(user.updated_at);
+      const written = Date.parse(confirmed.updatedAt);
+      if (Number.isFinite(refreshed) && !(refreshed < written)) return serverNickname;
+      return confirmed.value;
     }
     window._accountNickname = _accountNickname;
-    window._clearAccountNicknameConfirmation = function (owner) {
-      const saved = _readAccountData(owner);
-      if (!saved.nicknameConfirmation) return;
-      delete saved.nicknameConfirmation;
-      try { localStorage.setItem(_accountKey(owner), JSON.stringify(saved)); } catch {}
-    };
 
     function _accountIsCurrent(binding) {
       return binding && binding.owner === (authUser?.id || null) && binding.epoch === _authSessionEpoch;
@@ -43,6 +43,40 @@
         throw new Error('Sessão da conta indisponível');
       }
       return session;
+    }
+
+    // O token pertence à sessão conferida antes do envio. Uma troca de
+    // conta em outra aba não pode redirecionar a gravação para o novo dono.
+    async function _putAccountMetadata(session, metadata, signal) {
+      const result = await fetch(SUPA_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: metadata }),
+        signal
+      });
+      if (!result.ok) throw new Error('Perfil não confirmado');
+      const user = await result.json();
+      if (user?.id !== session.user.id ||
+          ('nickname' in metadata && (user.user_metadata?.nickname ?? '') !== metadata.nickname)) {
+        throw new Error('Perfil não confirmado');
+      }
+      return user.updated_at;
+    }
+
+    async function _syncAccountRanking(binding, message) {
+      if (!_accountIsCurrent(binding)) return;
+      let timer;
+      let confirmed = false;
+      try {
+        // Alterar um apelido não pode reenviar totais locais de outro aparelho.
+        const pending = window.syncRankingNickname?.();
+        confirmed = await Promise.race([pending, new Promise(resolve => {
+          timer = setTimeout(() => resolve(false), 12000);
+        })]);
+      } catch {} finally { clearTimeout(timer); }
+      if (!_accountIsCurrent(binding)) return;
+      if (confirmed) _toast(message, 'success');
+      else _toast('Conta salva. Não conseguimos confirmar o Ranking. Salve de novo em Minha Conta.', 'warning', 6500);
     }
 
     function openAccountModal() {
@@ -60,7 +94,7 @@
             <div class="nqnarr-reading" role="region" tabindex="0" aria-label="Dados e preferências da conta">
               <header class="nqaccount-heading"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="7"/><path d="M10 40v-5c0-8 28-8 28 0v5M17 40h14"/></svg><h2 id="accountTitle">Minha Conta</h2></header>
               <div class="nqaccount-fields">
-                <div class="nqaccount-field nqaccount-wide"><label for="acctNickname">Apelido <span>Aparece no ranking</span></label><input id="acctNickname" type="text" placeholder="Ex. NefroMestre" maxlength="40" aria-describedby="acctNicknameHint"><small id="acctNicknameHint">Pode ser um nome fictício.</small></div>
+                <div class="nqaccount-field nqaccount-wide"><label for="acctNickname">Apelido <span>Aparece no ranking</span></label><input id="acctNickname" type="text" autocomplete="nickname" placeholder="Ex. NefroMestre" maxlength="40" aria-describedby="acctNicknameHint"><small id="acctNicknameHint">Deixe em branco para aparecer como Anônimo.</small></div>
                 <div class="nqaccount-field nqaccount-wide"><label for="acctEmail">Email</label><input id="acctEmail" type="email" placeholder="seu@email.com" disabled></div>
                 <div class="nqaccount-field nqaccount-wide"><label for="acctIdentity">Modo preferido</label><select id="acctIdentity"><option value="">Não definido</option><option value="study">📖 Estudar</option><option value="combat">⚔️ Combater</option></select></div>
                 <p class="nqaccount-group nqaccount-wide">Opcional<span>Não aparece para outros jogadores.</span></p>
@@ -79,7 +113,8 @@
       }
       _accountBinding = { owner, epoch: _authSessionEpoch };
       const saved = _readAccountData(_accountBinding.owner);
-      document.getElementById('acctNickname').value = _accountNickname(authUser, saved);
+      _accountBinding.nickname = _accountNickname(authUser, saved);
+      document.getElementById('acctNickname').value = _accountBinding.nickname;
       document.getElementById('acctName').value     = saved.name ?? authUser?.user_metadata?.full_name ?? '';
       document.getElementById('acctEmail').value    = authUser?.email || '';
       document.getElementById('acctPhone').value    = saved.phone || '';
@@ -243,28 +278,24 @@
           if (!_accountIsCurrent(binding)) return;
           // Fixar o token evita aplicar o formulário da conta anterior à sessão nova.
           const metadata = { full_name: data.name, specialty: data.spec };
-          if (nickname) metadata.nickname = nickname;
-          const result = await fetch(SUPA_URL + '/auth/v1/user', {
-            method: 'PUT',
-            headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: metadata })
-          });
-          if (!result.ok) throw new Error('Perfil não confirmado');
+          // Uma remoção explícita também deve sobreviver ao próximo login.
+          if (nickname || binding.nickname) metadata.nickname = nickname;
+          const updatedAt = await _putAccountMetadata(session, metadata);
           if (!_accountIsCurrent(binding)) return;
           // O SDK pode ainda restaurar os metadados anteriores no próximo
           // carregamento. Um token já atualizado volta a ter precedência.
-          if (nickname) {
-            data.nicknameConfirmation = { previous: session.user.user_metadata?.nickname || '', value: nickname };
+          if ('nickname' in metadata) {
+            data.nicknameConfirmation = { previous: session.user.user_metadata?.nickname || '', value: nickname, updatedAt };
             localStorage.setItem(_accountKey(binding.owner), JSON.stringify(data));
           }
-          localStorage.setItem('nq-nickname-asked', '1');
+          localStorage.setItem('nq-nickname-asked', binding.owner);
           authUser.user_metadata = { ...authUser.user_metadata, ...metadata };
-          if (typeof profileStatsPush === 'function') profileStatsPush();
+          _syncAccountRanking(binding, 'Perfil salvo com sucesso!');
           if (typeof refreshWelcomeSave === 'function') refreshWelcomeSave();
         }
         if (_accountBinding !== binding) return;
         closeAccountModal();
-        _toast(binding.owner ? 'Perfil salvo com sucesso!' : 'Perfil salvo neste dispositivo.', 'success');
+        if (!binding.owner) _toast('Perfil salvo neste dispositivo.', 'success');
       } catch {
         if (_accountBinding !== binding || !_accountIsCurrent(binding)) return;
         _track('error_save_account');

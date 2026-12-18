@@ -8,7 +8,10 @@ const benefitsSource = fs.readFileSync(path.join(__dirname, '../../js/character-
 function fixture({pilot=false, online=true, user=null, benefitsModule=true}={}) {
   const values=new Map(), calls=[];
   const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};
-  const ctx={window:{NQPilot:{active:pilot}},state:{character:'clerigo',score:10,level:1},characters:{clerigo:{name:'Dr. Nephros'},maga:{name:'Dra. Aquaria'},nephros:{name:'Dr. Nephros'},aquaria:{name:'Dra. Aquaria'},glomerulus:{name:'Dr. Glomerulus'}},authUser:user,SUPA_URL:'https://fixture.invalid',SUPA_KEY:'public-fixture',_supaClient:null,navigator:{onLine:online},localStorage:storage,document:{readyState:'loading',addEventListener(){},body:{classList:{contains:()=>false}}},console:{log(){},warn(){}},setTimeout:()=>1,clearTimeout(){},_track(){},_toast(){},fetch:async(url,options)=>{calls.push({url,options,payload:options?.body?JSON.parse(options.body):null});return {ok:true,json:async()=>[]};}};
+  const ctx={AbortController,window:{NQPilot:{active:pilot}},state:{character:'clerigo',score:10,level:1},characters:{clerigo:{name:'Dr. Nephros'},maga:{name:'Dra. Aquaria'},nephros:{name:'Dr. Nephros'},aquaria:{name:'Dra. Aquaria'},glomerulus:{name:'Dr. Glomerulus'}},authUser:user,SUPA_URL:'https://fixture.invalid',SUPA_KEY:'public-fixture',navigator:{onLine:online},localStorage:storage,document:{readyState:'loading',addEventListener(){},body:{classList:{contains:()=>false}}},console:{log(){},warn(){}},setTimeout:()=>1,clearTimeout(){},_track(){},_toast(){},fetch:async(url,options)=>{calls.push({url,options,payload:options?.body?JSON.parse(options.body):null});return {ok:true,json:async()=>[]};}};
+  ctx._supaClient = {auth:{getSession: async () => ({data:{session:ctx.authUser
+    ? {user:ctx.authUser,access_token:'session-' + ctx.authUser.id}
+    : null}})}};
   vm.createContext(ctx);if(benefitsModule)vm.runInContext(benefitsSource,ctx);vm.runInContext(source,ctx);
   return {ctx,values,calls,storage};
 }
@@ -202,4 +205,288 @@ test('replay rejects invalid new snapshots and noncompetitive tags but preserves
   await f.ctx.syncPendingLeaderboard();
   assert.deepEqual(f.calls.map(c=>c.payload.score),[1,2,12,15]);
   assert.ok(f.calls.every(c=>!('_nqJourney' in c.payload)&&!('classBenefits' in c.payload)&&!('domain' in c.payload)));
+});
+
+test('public scores and totals use only the account nickname, never registration or guest names', async () => {
+  for (const [nickname, confirmed, expected] of [
+    [undefined, undefined, 'Anônimo'],
+    ['  ', undefined, 'Anônimo'],
+    ['  Lótus  ', undefined, 'Lótus'],
+    ['Antigo', 'Novo', 'Novo'],
+    ['Antigo', '', 'Anônimo'],
+  ]) {
+    const user = {id:'owner-a', email:'private@example.invalid', user_metadata:{full_name:'Private Name',nickname}};
+    const f = fixture({user});
+    f.ctx._authDisplayName = () => 'Private Name';
+    f.ctx.state.lastSubmittedName = 'Last Guest';
+    if (confirmed !== undefined) f.ctx.window._accountNickname = account => account.id === user.id ? confirmed : undefined;
+    await f.ctx.boardPush(30,2,'private@example.invalid');
+    await f.ctx.profileStatsPush();
+    assert.ok(f.calls.every(c => c.options.headers.Authorization === 'Bearer session-owner-a'));
+    assert.deepEqual(f.calls.map(c => [c.url.split('/').pop(), c.payload.player_name, c.payload.user_id]), [
+      ['leaderboard', expected, user.id], ['profiles_stats', expected, user.id]
+    ]);
+  }
+});
+
+test('offline ranking keeps foreign scores and republishes only the owner’s current nickname', async () => {
+  const user = {id:'owner-a',email:'private@example.invalid'};
+  const f = fixture({online:false,user});
+  const key = 'nq-pending-leaderboard';
+  await f.ctx.boardPush(31,2,'Private Name',normalJourney(f));
+  const [score] = JSON.parse(f.storage.getItem(key));
+  assert.equal(score.player_name, 'Anônimo');
+  score.player_name = 'Old private name';
+  score.email = user.email;
+  const guest = {score:10,level:2,player_name:'Visitante'};
+  f.storage.setItem(key,JSON.stringify([score,guest]));
+  f.ctx.navigator.onLine = true;
+  f.ctx.authUser = {id:'owner-b',user_metadata:{nickname:'Outro'}};
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(f.calls.map(c => c.payload), [guest]);
+  assert.equal(f.calls[0].options.headers.Authorization,'Bearer public-fixture');
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[score]);
+  f.ctx.authUser = null;
+  await f.ctx.syncPendingLeaderboard();
+  assert.equal(f.calls.length,1);
+  f.ctx.authUser = user;
+  f.ctx.window._accountNickname = () => 'Aurora';
+  await Promise.all([f.ctx.syncPendingLeaderboard(),f.ctx.syncPendingLeaderboard()]);
+  assert.equal(f.calls.length,2);
+  assert.equal(f.calls[1].payload.player_name,'Aurora');
+  assert.equal(f.calls[1].payload.user_id,user.id);
+  assert.equal('email' in f.calls[1].payload,false);
+  assert.equal(f.storage.getItem(key),null);
+});
+
+test('pending scores survive a failed POST without losing new entries or restoring a cleared queue', async () => {
+  const user = {id:'owner-a'};
+  const f = fixture({user});
+  const key = 'nq-pending-leaderboard';
+  const old = {score:12,level:1,user_id:user.id,player_name:'Old private name'};
+  const added = {score:13,level:2,player_name:'Visitante'};
+  f.storage.setItem(key,JSON.stringify([old]));
+  f.ctx.fetch = async () => ({ok:false,status:503});
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[old]);
+  f.ctx.fetch = async (url,options) => {
+    assert.equal(JSON.parse(options.body).player_name,'Anônimo');
+    f.storage.setItem(key,JSON.stringify([old,added]));
+    return {ok:true};
+  };
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[added]);
+  f.ctx.fetch = async () => { f.storage.removeItem(key); throw new Error('Offline'); };
+  await f.ctx.syncPendingLeaderboard();
+  assert.equal(f.storage.getItem(key),null);
+});
+
+test('a changed or expired session cannot submit account scores, totals or pending entries', async () => {
+  for (const changeOwner of [true,false]) {
+    const user = {id:'owner-a',user_metadata:{nickname:'Aurora'}};
+    const f = fixture({user});
+    const key = 'nq-pending-leaderboard';
+    const queue = JSON.stringify([{score:40,level:2,user_id:user.id,player_name:'Private Name'}]);
+    f.storage.setItem(key,queue);
+    f.ctx._supaClient = {auth:{getSession: async () => {
+      if (changeOwner) f.ctx.authUser = {id:'owner-b'};
+      return {data:{session:changeOwner ? {user,access_token:'fixture'} : null}};
+    }}};
+    for (const send of [() => f.ctx.boardPush(30,1,'Private Name'), f.ctx.profileStatsPush, f.ctx.syncPendingLeaderboard]) {
+      f.ctx.authUser = user;
+      await send();
+      assert.equal(f.calls.length,0);
+      assert.equal(f.storage.getItem(key),queue);
+    }
+  }
+});
+
+test('missing SDK or a foreign session never substitutes the public key for a player token', async () => {
+  const user = {id:'owner-a'};
+  for (const client of [null, {}, {auth:{getSession:async () => ({data:{session:{user:{id:'owner-b'},access_token:'foreign'}}})}}]) {
+    const f = fixture({user,online:false});
+    await f.ctx.boardPush(10,1,null);
+    const key = 'nq-pending-leaderboard';
+    const queued = f.storage.getItem(key);
+    assert.ok(queued);
+    f.ctx._supaClient = client;
+    f.ctx.navigator.onLine = true;
+    await f.ctx.boardPush(10,1,null);
+    await f.ctx.profileStatsPush();
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(f.calls.length,0);
+    assert.equal(f.storage.getItem(key),queued);
+  }
+});
+
+test('same display name does not highlight other accounts or guest rows', () => {
+  const f = fixture({user:{id:'owner-a'}});
+  const rows = [];
+  f.ctx.state.lastSubmittedName = 'Anônimo';
+  f.ctx.document.createElement = () => ({appendChild(){},setAttribute(){}});
+  f.ctx.ui = {boardBody:{appendChild:row => rows.push(row)}};
+  f.ctx._renderBoardRows(['owner-b','owner-a',null].map(user_id => ({user_id, player_name:'Anônimo'})));
+  assert.deepEqual(rows.map(r => r.className.includes('rank-me')),[false,true,false]);
+  f.ctx.authUser = null;
+  f.ctx._renderBoardRows(['owner-a',null].map(user_id => ({user_id, player_name:'Anônimo'})));
+  assert.deepEqual(rows.slice(3).map(r => r.className.includes('rank-me')),[false,true]);
+});
+
+function recordRankingRequests(f, respond) {
+  f.ctx.fetch = async (url, options) => {
+    const call = {url:new URL(url),method:options.method,headers:options.headers,body:JSON.parse(options.body)};
+    f.calls.push(call);
+    return respond(call,f.calls.length);
+  };
+}
+const rankingReply = (status, body) => ({ok:status>=200 && status<300,status,json:async()=>body});
+
+test('an existing record is replaced atomically only for a higher score or a tie won by level', async () => {
+  const user = {id:'owner-a',user_metadata:{nickname:'Aurora'}};
+  for (const [score,level,better] of [[110,1,true],[100,4,true],[100,3,false],[100,2,false],[90,9,false]]) {
+    const f = fixture({user});
+    const before = {player_name:'Old',score:100,level:3,played_at:'original',character_name:'Dra. Aquaria',chests_opened:3,best_streak:42};
+    const record = {...before};
+    recordRankingRequests(f,({method,body,url}) => {
+      if (method === 'POST') return rankingReply(409,{code:'23505'});
+      if (url.searchParams.has('or') && !better) return rankingReply(200,[]);
+      Object.assign(record,body);
+      return rankingReply(200,[{user_id:user.id}]);
+    });
+    await f.ctx.boardPush(score,level,null);
+    assert.deepEqual(f.calls.map(c => c.method),better ? ['POST','PATCH'] : ['POST','PATCH','PATCH']);
+    for (const c of f.calls.slice(1)) {
+      assert.equal(c.url.pathname,'/rest/v1/leaderboard');
+      assert.equal(c.url.searchParams.get('user_id'),'eq.owner-a');
+      assert.equal(c.url.searchParams.get('select'),'user_id');
+      assert.equal(c.headers.Authorization,'Bearer session-owner-a');
+      assert.equal(c.headers.Prefer,'return=representation');
+      assert.equal('user_id' in c.body,false);
+    }
+    assert.equal(f.calls[1].url.searchParams.get('or'),'(score.lt.'+score+',and(score.eq.'+score+',level.lt.'+level+'))');
+    const {user_id,...result} = f.calls[0].body;
+    assert.deepEqual(f.calls[1].body,result);
+    if (!better) {
+      assert.deepEqual(f.calls[2].body,{player_name:'Aurora'});
+      assert.equal(f.calls[2].url.searchParams.has('or'),false);
+    }
+    assert.deepEqual(record,better ? result : {...before,player_name:'Aurora'});
+    assert.equal(f.ctx.window._boardPushedThisSession,true);
+  }
+});
+
+test('only a duplicate authenticated leaderboard score can trigger a conditional PATCH', async () => {
+  for (const [user,table,status,code] of [
+    [null,'leaderboard',409,'23505'], [{id:'a'},'profiles_stats',409,'23505'],
+    [{id:'a'},'leaderboard',409,'23503'], [{id:'a'},'leaderboard',400,'23505'],
+  ]) {
+    const f = fixture({user});
+    recordRankingRequests(f,() => rankingReply(status,{code}));
+    if (table === 'profiles_stats') assert.equal(await f.ctx.profileStatsPush(),false);
+    else await f.ctx.boardPush(50,1,null);
+    assert.deepEqual(f.calls.map(c=>c.method),['POST']);
+    assert.equal(f.ctx.window._boardPushedThisSession,false);
+  }
+});
+
+test('replay keeps rejected entries and advances past 400/409, stopping on rate limits or outages', async () => {
+  const key = 'nq-pending-leaderboard';
+  for (const status of [400,409,429,500,503]) {
+    const f = fixture({user:{id:'owner-a'}});
+    const queue = [50,60].map(score=>({user_id:'owner-a',score,level:1}));
+    f.storage.setItem(key,JSON.stringify(queue));
+    recordRankingRequests(f,({body}) => body.score===50 ? rankingReply(status,{code:'other'}) : rankingReply(201));
+    await f.ctx.syncPendingLeaderboard();
+    const advance = status===400 || status===409;
+    assert.deepEqual(f.calls.map(c=>c.body.score),advance ? [50,60] : [50]);
+    assert.deepEqual(JSON.parse(f.storage.getItem(key)),advance ? [queue[0]] : queue);
+  }
+});
+
+test('a duplicate in the offline queue is acknowledged only after an owner row is returned', async () => {
+  const key = 'nq-pending-leaderboard';
+  for (const outcome of ['record','nickname','missing','switched','expired']) {
+    const f = fixture({user:{id:'owner-a'}});
+    f.ctx._authSessionEpoch = 2;
+    f.storage.setItem(key,JSON.stringify([{user_id:'owner-a',score:20,level:1}]));
+    recordRankingRequests(f,({method},step) => {
+      if (method === 'POST') {
+        if (outcome==='switched') f.ctx.authUser = {id:'owner-b'};
+        return rankingReply(409,{code:'23505'});
+      }
+      if (outcome==='expired') ++f.ctx._authSessionEpoch;
+      const matched = outcome==='record' || (outcome==='nickname' && step===3);
+      return rankingReply(200,matched ? [{user_id:'owner-a'}] : []);
+    });
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(f.calls.length,{record:2,nickname:3,missing:3,switched:1,expired:2}[outcome]);
+    assert.equal(f.storage.getItem(key)===null,['record','nickname'].includes(outcome));
+  }
+});
+
+test('explicit nickname edits update both rankings without uploading totals or creating rows', async () => {
+  const user = {id:'owner-a',user_metadata:{nickname:'Anterior'}};
+  const f = fixture({user});
+  recordRankingRequests(f,({method})=>method==='PATCH' ? rankingReply(204) : rankingReply(201));
+  for (const nickname of ['Aurora','']) {
+    f.ctx.window._accountNickname = () => nickname;
+    vm.runInContext('_boardCache = []; _profileCache = [];',f.ctx);
+    f.storage.setItem('nefroquest-leaderboard','cached');
+    assert.equal(await f.ctx.window.syncRankingNickname(),true);
+    const updates = f.calls.slice(-2);
+    assert.deepEqual(updates.map(c=>c.url.pathname).sort(),['/rest/v1/leaderboard','/rest/v1/profiles_stats']);
+    for (const call of updates) {
+      assert.equal(call.method,'PATCH');
+      assert.equal(call.url.search,'?user_id=eq.owner-a');
+      assert.equal(call.headers.Authorization,'Bearer session-owner-a');
+      assert.equal(call.headers.Prefer,'return=minimal');
+      assert.deepEqual(call.body,{player_name:nickname||'Anônimo'});
+    }
+    assert.equal(vm.runInContext('_boardCache === null && _profileCache === null',f.ctx),true);
+    assert.equal(f.storage.getItem('nefroquest-leaderboard'),null);
+  }
+  assert.equal(f.calls.length,4);
+  assert.equal(await f.ctx.profileStatsPush(),true);
+  assert.equal(f.calls.at(-1).method,'POST');
+  assert.equal(f.calls.at(-1).url.pathname,'/rest/v1/profiles_stats');
+  assert.equal(f.calls.at(-1).headers.Prefer,'resolution=merge-duplicates,return=minimal');
+});
+
+test('late ranking writes cannot restore a nickname that was just removed', async () => {
+  const user = {id:'owner-a', user_metadata:{nickname:'Aurora'}};
+  const f = fixture({user});
+  const stored = new Map();
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  recordRankingRequests(f, async ({url,body}) => {
+    if (body.player_name === 'Aurora') await delayed;
+    stored.set(url.pathname, body.player_name);
+    return rankingReply(204);
+  });
+  const edit = f.ctx.window.syncRankingNickname();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.calls.length, 2);
+  user.user_metadata.nickname = '';
+  const removal = f.ctx.window.syncRankingNickname();
+  await new Promise(resolve => setImmediate(resolve));
+  release();
+  assert.deepEqual(await Promise.all([edit, removal]), [true, true]);
+  assert.equal(stored.size, 2);
+  assert.deepEqual([...stored.values()], ['Anônimo', 'Anônimo']);
+});
+
+test('nickname sync signals partial failure and refuses stale, offline or guest sessions', async () => {
+  const f = fixture({user:{id:'owner-a'}});
+  recordRankingRequests(f,({url})=>rankingReply(url.pathname.endsWith('profiles_stats') ? 503 : 204));
+  assert.equal(await f.ctx.window.syncRankingNickname(),false);
+  assert.equal(f.calls.length,2);
+  f.ctx.navigator.onLine = false;
+  assert.equal(await f.ctx.window.syncRankingNickname(),false);
+  f.ctx.navigator.onLine = true;
+  f.ctx._supaClient = {auth:{getSession:async()=>({data:{session:{user:{id:'owner-b'},access_token:'foreign'}}})}};
+  assert.equal(await f.ctx.window.syncRankingNickname(),false);
+  f.ctx.authUser = null;
+  assert.equal(await f.ctx.window.syncRankingNickname(),false);
+  assert.equal(await f.ctx.profileStatsPush(),false);
+  assert.equal(f.calls.length,2);
 });

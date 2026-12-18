@@ -60,9 +60,10 @@ for (const failure of ['profile', 'auth', 'throw']) {
       };
       return route.request().method() === 'OPTIONS'
         ? route.fulfill({ status: 204, headers })
-        : route.fulfill({ status: authFailure ? 500 : 200, json: {}, headers });
+        : route.fulfill({ status: authFailure ? 500 : 200, json: { id: '00000000-0000-4000-8000-000000000001', user_metadata: route.request().postDataJSON().data }, headers });
     });
     await page.evaluate(failure => {
+      (window as any).syncRankingNickname = async () => true;
       (window as any).accountFailure = failure;
       (0, eval)(`authUser = {id:'00000000-0000-4000-8000-000000000001',user_metadata:{},app_metadata:{}};
         _supaClient = {from:()=>({upsert:async()=>{
