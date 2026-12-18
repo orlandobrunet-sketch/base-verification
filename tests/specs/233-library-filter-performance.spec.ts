@@ -56,6 +56,48 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
   expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(true);
 });
 
+async function prepareDueReview(page: Page) {
+  return page.evaluate(() => {
+    const first = (window as any).questionBank[0];
+    const id = first.id || first.qid;
+    const due = new Date().setHours(0, 0, 0, 0);
+    localStorage.setItem('nefroquest-sr-data', JSON.stringify({
+      [id]: { S: 3, D: 5, due, interval: 3, last: due - 3 * 86400000, reps: 2, lapses: 0 },
+    }));
+    return id;
+  });
+}
+
+const reviewAction = '#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]';
+
+test('manter a visão geral aberta inicia a única revisão agendada após a validação', async ({ page }) => {
+  await holdCatalog(page);
+  const dashboard = page.locator('#nqDashboard');
+  const id = await prepareDueReview(page);
+  const overview = dashboard.locator('[data-dash-tab="overview"]');
+  try {
+    await page.locator('[data-atrium-route="library"]').click();
+    await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
+    await overview.click();
+    await dashboard.locator(reviewAction).click();
+    await page.evaluate(async () => { await (window as any).__libraryPrep; });
+    await expect(dashboard).toBeVisible();
+    await expect(page.locator('#studyModePage')).toHaveCount(0);
+    expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(false);
+  } finally {
+    await page.evaluate(() => (window as any).__finishLibraryPrep());
+  }
+  await page.waitForFunction(() => !!(window as any).questionRevisionCatalog);
+  await expect(page.locator('#studyOptions button')).toHaveCount(4);
+  expect(await page.evaluate(() => (0, eval)('studyModeQuestions.map(q => q.qid || q.id)'))).toEqual([id]);
+  await expect(page.locator('#studyModePage')).toHaveCount(1);
+  await expect(page.locator('#studyModePage').getByRole('heading', { name: 'Revisão agendada', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
+  await page.getByRole('button', { name: 'Pausar e voltar', exact: true }).click();
+  await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
+  await expect(overview).toHaveAttribute('aria-selected', 'true');
+});
+
 for (const route of ['skills', 'skills-return', 'review'] as const) {
   test('trocar de aba cancela o início pendente de estudo · ' + route, async ({ page }) => {
     await holdCatalog(page);
@@ -63,18 +105,12 @@ for (const route of ['skills', 'skills-return', 'review'] as const) {
     const tab = (id: string) => dashboard.locator('[data-dash-tab="' + id + '"]');
     const origin = route === 'review' ? 'overview' : 'skills';
     try {
-      if (route === 'review') await page.evaluate(() => {
-        const first = (window as any).questionBank[0];
-        const due = new Date().setHours(0, 0, 0, 0);
-        localStorage.setItem('nefroquest-sr-data', JSON.stringify({
-          [first.id || first.qid]: {S:3, D:5, due, interval:3, last:due - 3 * 86400000, reps:2, lapses:0},
-        }));
-      });
+      if (route === 'review') await prepareDueReview(page);
       await page.locator('[data-atrium-route="library"]').click();
       await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
       await tab(origin).click();
       const action = route === 'review'
-        ? dashboard.locator('[data-action="_dashStartSRStudy"]:visible')
+        ? dashboard.locator(reviewAction)
         : dashboard.locator('.nqs-atlas-header [data-action="_dashExploreSkills"]');
       await expect(action).toBeVisible();
       await action.click();

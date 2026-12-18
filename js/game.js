@@ -3090,8 +3090,11 @@
         } catch (e) { _warnStorageFull(); return false; }
       }
 
-      // Progresso do minijogo de ácido-base/câmara de equilíbrio
-      if (cloud.acidBaseProgress && typeof cloud.acidBaseProgress === 'object') {
+      // Uma Câmara nunca aberta é enviada como {}. Materializar listas vazias
+      // na releitura mudaria o conteúdo local e dispararia outra sincronização.
+      if (cloud.acidBaseProgress && typeof cloud.acidBaseProgress === 'object' &&
+          (Array.isArray(cloud.acidBaseProgress.completed) ||
+           (cloud.acidBaseProgress.grimoireUses && typeof cloud.acidBaseProgress.grimoireUses === 'object'))) {
         let local = {};
         try { local = JSON.parse(localStorage.getItem('nq-acidbase-progress') || '{}'); } catch(e) {}
         const localCompleted = Array.isArray(local.completed) ? local.completed : [];
