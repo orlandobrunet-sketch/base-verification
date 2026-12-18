@@ -392,3 +392,39 @@ test('a sessão atualiza o mapa aberto e a saída encerra o caso privativo', asy
   await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
   expect(await progress(page)).toBe(before);
 });
+
+test('o fundo decorativo termina junto da arte móvel e libera o cenário ao sair', async ({ page, isMobile }) => {
+  const layersBehindGame = page.locator('body > .bg-layer, body > .bg-overlay');
+  const backgrounds = () => layersBehindGame.evaluateAll(layers => layers.map(node => getComputedStyle(node).display));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enterChamber(page);
+  const previous = await backgrounds();
+  expect(previous).toHaveLength(2);
+  await map(page).locator('[data-ab-map-case="aldric"]').click();
+  await page.locator('[data-ab-start-acts]').click();
+  const stage = page.locator('#acidBaseOverlay[data-abx-stage="act"]');
+  await expect(stage.locator('.ab-prompt')).toBeVisible();
+  const decoration = stage.locator('.abx-atmosphere');
+  const size = () => decoration.evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    fade: 25 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+    card: el.parentElement!.clientHeight,
+  }));
+  const narrow = await size();
+  expect(narrow.height).toBeGreaterThan(0);
+  expect(narrow.height).toBeLessThanOrEqual(narrow.fade + 1);
+  expect(await backgrounds()).toEqual(['none', 'none']);
+
+  if (!isMobile && await page.evaluate(() => matchMedia('(pointer:fine)').matches)) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(async () => {
+      const wide = await size();
+      return wide.height > wide.fade && Math.abs(wide.height - wide.card) <= 1;
+    }).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await page.getByRole('button', { name: 'Sair da Câmara', exact: true }).click();
+  await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
+  await expect.poll(backgrounds).toEqual(previous);
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+});
