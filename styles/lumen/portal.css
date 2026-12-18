@@ -1220,6 +1220,118 @@ body.nql-auth-open {
   }
 }
 
+/* Apelido público no primeiro acesso */
+#nicknameModal[data-nq-ui="lumen"] {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.15rem, 5vw, 2rem);
+  overflow-y: auto;
+  border: 1px solid var(--nql-line-strong);
+  border-radius: var(--nql-radius-dialog);
+  color: var(--nql-text);
+  background: radial-gradient(ellipse at top left, rgba(var(--nql-lumen-rgb), .12), transparent 60%), var(--nql-surface-solid);
+  box-shadow: var(--nql-shadow-dialog);
+  font-family: var(--nql-font-body);
+  text-align: left;
+}
+#nicknameModal::backdrop {
+  background: rgba(var(--nql-abyss-rgb), .82);
+  backdrop-filter: blur(.65rem);
+}
+#nicknameModal .nql-nick__kicker {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  color: var(--nql-mastery);
+  font: 600 .74rem var(--nql-font-body);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+#nicknameModal .nql-nick__kicker::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: .55;
+}
+#nicknameModal h2 {
+  margin: 1rem 0 .55rem;
+  color: var(--nql-text);
+  font: 600 clamp(1.75rem, 7vw, 2.3rem)/1.05 var(--nql-font-display);
+  letter-spacing: -.025em;
+}
+#nicknameModal #nickHint {
+  margin: 0 0 1.25rem;
+  font-size: .96rem;
+  line-height: 1.5;
+  color: var(--nql-text-soft);
+}
+#nicknameModal label { font-weight: 600; }
+#nicknameModal input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .4rem;
+  padding: .75rem;
+  border: 1px solid var(--nql-line-strong);
+  border-radius: var(--nql-radius-control);
+  font: 400 1rem var(--nql-font-body);
+  background: rgba(var(--nql-abyss-rgb), .75);
+  color: var(--nql-text);
+}
+#nicknameModal input::placeholder { color: var(--nql-text-soft); }
+#nicknameModal #nickStatus:not(:empty) {
+  margin: .75rem 0 0;
+  font-size: .94rem;
+  line-height: 1.4;
+  color: #ffbbba;
+}
+#nicknameModal .nql-nick__actions {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .6rem;
+}
+#nicknameModal button {
+  min-height: 3rem;
+  padding: .6rem;
+  border: 1px solid var(--nql-line-strong);
+  border-radius: var(--nql-radius-control);
+  background: transparent;
+  color: var(--nql-text);
+  font: 700 .94rem var(--nql-font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+#nicknameModal #nickSave {
+  color: #17130a;
+  border-color: var(--nql-mastery);
+  background: linear-gradient(120deg, #e5c46f, var(--nql-mastery));
+}
+#nicknameModal button:enabled:hover { border-color: var(--nql-text); }
+#nicknameModal button:disabled { cursor: progress; opacity: .7; }
+#nicknameModal :focus-visible { outline: 2px solid var(--nql-lumen); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  #nicknameModal[open] { animation: nql-nickname-enter .24s ease-out both; }
+  @keyframes nql-nickname-enter {
+    from { opacity: 0; transform: translateY(.55rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (max-height: 26rem) {
+  #nicknameModal[data-nq-ui="lumen"] { padding: .9rem 1.1rem; }
+  #nicknameModal .nql-nick__kicker { display: none; }
+  #nicknameModal label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #nicknameModal h2 { margin: 0 0 .4rem; font-size: 1.6rem; }
+  #nicknameModal #nickHint { margin-bottom: .25rem; font-size: .88rem; }
+  #nicknameModal .nql-nick__actions { margin-top: .85rem; }
+}
+
 /* Etapa final do fluxo de recuperação de senha. */
 #updatePasswordModal[data-nq-ui="lumen"] {
   position: fixed;

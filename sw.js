@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.03
-const CACHE = 'nefroquest-v18.03';
+// NefroQuest Service Worker — v18.05
+const CACHE = 'nefroquest-v18.05';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,7 +254,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.03',
+  '/data/question-revision-manifest.js': '18.05',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
@@ -262,7 +262,7 @@ const ASSET_VERSIONS = {
   '/style.css': '17.86',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
-  '/styles/lumen/portal.css': '17.99',
+  '/styles/lumen/portal.css': '18.05',
   '/styles/lumen/atrium.css': '17.94',
   '/styles/lumen/game.css': '17.96',
   '/styles/lumen/difficulty.css': '17.85',
@@ -284,15 +284,15 @@ const ASSET_VERSIONS = {
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '16.09',
   '/js/audio.js': '17.85',
-  '/js/leaderboard.js': '17.87',
+  '/js/leaderboard.js': '18.05',
   '/js/study-mode.js': '17.96',
-  '/js/game.js': '18.00',
+  '/js/game.js': '18.05',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.02',
-  '/js/portal.js': '17.85',
+  '/js/auth.js': '18.05',
+  '/js/portal.js': '18.05',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '17.95',
-  '/js/account.js': '17.84',
+  '/js/account.js': '18.05',
   '/js/boss.js': '17.85',
   '/js/exam.js': '17.34',
   '/js/admin.js': '17.43',
@@ -309,9 +309,9 @@ const ASSET_VERSIONS = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","c7690f2d673ced1d0a87c1659240029f70cf6964a674b7f16f3e28da65f636c8"],
+  ["/offline.html","1dc68110fb796eb2f7e326ac0fe6ce91de962d7e289a0bbd5320f56cd765ad2a"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.03","ad935713afc71ce47529b121e9bf9be9e1b873e0b0d81b74a44e86c01bd0ca6d"],
+  ["/data/question-revision-manifest.js?release=18.05","986cc1d1e9e8de11ccd3833dbd39e4e1d8a0c91c6fc4f9c50c655ff980f313b0"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

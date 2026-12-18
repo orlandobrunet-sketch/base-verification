@@ -6959,8 +6959,8 @@
 
       // Se usuário autenticado, pular modal de nome
       if (authUser) {
-        const name = _authDisplayName();
-        boardPush(pendingScore.score, pendingScore.level, name, pendingScore.origin);
+        // O Ranking resolve o apelido público da conta, inclusive ao reenviar offline.
+        boardPush(pendingScore.score, pendingScore.level, null, pendingScore.origin);
         if (typeof profileStatsPush === 'function') profileStatsPush();
         pendingScore = null;
         finishGameUI();

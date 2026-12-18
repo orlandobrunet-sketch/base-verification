@@ -527,13 +527,16 @@ test('Perfil Global usa acumulados normais quando o piloto está ativo; cloud n�
     localStorage.setItem('nefroquest-detailed-stats', JSON.stringify({ totalCorrect: 17 }));
     localStorage.setItem('nefroquest-stats', JSON.stringify({ gamesPlayed: 4, bestLevel: 6 }));
     (0, eval)('authUser = {id:"pilot-profile-fixture"}');
+    (window as any).__pilotBackend.auth = { getSession: async () => ({ data: { session: {
+      user: { id: 'pilot-profile-fixture' }, access_token: 'pilot-test-token'
+    } } }) };
     await (window as any).profileStatsPush();
     await (0, eval)('_syncProgressToCloud()');
     (0, eval)('_mergeCloudProgress({save:{classBenefits:{shieldSpent:false},gold:99999},updated_at:new Date().toISOString()})');
   });
   const writes = await page.evaluate(() => (window as any).__pilotBackendWrites);
   expect(writes).toHaveLength(1);
-  expect(writes[0]).toMatchObject({ table: 'profiles_stats', payload: { total_correct: 17, total_games: 4, best_level: 6 } });
+  expect(writes[0]).toMatchObject({ table: 'profiles_stats', payload: { player_name: 'Anônimo', total_correct: 17, total_games: 4, best_level: 6 } });
   expect(writes.some((write: any) => write.table === 'game_progress')).toBe(false);
   expect((await pilotEnvelope(page)).classBenefits).toEqual(before.classBenefits);
   expect((await pilotEnvelope(page)).save.gold).toBe(before.save.gold);
