@@ -371,7 +371,9 @@ test('confirmação antiga não vale para a sessão que outra aba acabou de avan
 
   const other = await context.newPage();
   await other.goto('/jogar/', {waitUntil: 'domcontentloaded'});
-  if (await other.locator('[data-portal-route="guest"]').isVisible()) await other.locator('[data-portal-route="guest"]').click();
+  // The two tabs share the guest session. Wait for automatic entry instead
+  // of clicking the transient Portal while the session is being restored.
+  expect(await other.evaluate(() => localStorage.getItem('nq_guest_mode'))).toBe('1');
   await expect(other.locator('#welcomeScreen')).toBeVisible();
   await openHub(other);
   await other.locator('[data-action="resumeSavedStudyMode"]:visible').click();

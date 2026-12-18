@@ -1553,7 +1553,12 @@ body.reading-mode:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[d
 
   /* O dock já oferece Herói; o duplicado fixo cobre alternativas após rolar.
    * Preservar o gatilho de reserva quando o dock ou seu botão não estiver disponível. */
-  body:has(#mainApp[data-nq-ui="lumen"]:not(.hidden)):not(.boss-battle-mode):not(.arqui-nefromante-final):has(#mobileBottomDock[style*="display: flex"]:not([hidden]):not(.hidden) > .mdock-btn.personagem[data-action="openMobileDrawer"]:not(:disabled):not([hidden]):not(.hidden)) #mobileHeroBtn {
+  body:has(#mainApp[data-nq-ui="lumen"]:not(.hidden)):not(.boss-battle-mode):not(.arqui-nefromante-final):has(#mobileBottomDock[data-hero-available]) #mobileHeroBtn {
+    display: none !important;
+  }
+
+  #mobileBottomDock[hidden],
+  #mobileBottomDock > .mdock-btn.personagem[hidden] {
     display: none !important;
   }
 

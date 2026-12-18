@@ -2408,7 +2408,8 @@
         || (filter.startsWith('theme:') && (item.dataset.libraryTheme || '').split(' · ').includes(filter.slice(6)));
       const read = item.querySelector('[data-library-read-key]');
       if (read) _syncLibraryReadAction(read, _libraryReadBlocked(models.get(read.dataset.libraryReadKey), root));
-      item.hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
+      const hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
+      if (item.hidden !== hidden) item.hidden = hidden;
       if (!item.hidden && !workElements.length) {
         if (item.dataset.libraryRetired === 'true') historicalVisible += 1;
         else visible += 1;
@@ -2417,15 +2418,20 @@
     workElements.forEach(work => {
       const variants = [...work.querySelectorAll('[data-library-entry]')];
       const selected = variants.filter(item => !item.hidden);
-      work.hidden = selected.length === 0;
+      const hidden = selected.length === 0;
+      if (work.hidden !== hidden) work.hidden = hidden;
       const representative = [...selected].sort(compare)[0] || variants[0];
       if (representative) ['libraryTitle', 'libraryYear', 'libraryType'].forEach(key => {
-        work.dataset[key] = representative.dataset[key] || '';
+        const value = representative.dataset[key] || '';
+        if (work.dataset[key] !== value) work.dataset[key] = value;
       });
       const heading = work.querySelector('.nqd-library-work-heading');
-      if (heading) heading.innerHTML = `${selected.length === variants.length
-        ? `Mesma publicação · ${variants.length} conteúdos`
-        : `${selected.length} de ${variants.length} conteúdos nesta seleção`}<span> Cada resumo mantém seu próprio acesso.</span>`;
+      if (heading) {
+        const label = selected.length === variants.length
+          ? `Mesma publicação · ${variants.length} conteúdos`
+          : `${selected.length} de ${variants.length} conteúdos nesta seleção`;
+        if (heading.firstChild.textContent !== label) heading.firstChild.textContent = label;
+      }
       if (!work.hidden) {
         if (selected.every(item => item.dataset.libraryRetired === 'true')) historicalVisible += 1;
         else visible += 1;
@@ -2498,9 +2504,13 @@
       if (typeof window.carregarDadosGrimorio === 'function') await window.carregarDadosGrimorio();
       dadosGrimorioCarregados = true;
       if (!current()) { abandonStale(); return; }
-      if (typeof window._loadTopics === 'function') {
+      // O Grimório usa os vínculos entre temas e fontes. A entrada no estudo
+      // continua aguardando as revisões completas das questões em _ensureTopics.
+      const load = requestedTab === 'library' && typeof window._loadTopicIndex === 'function'
+        ? window._loadTopicIndex : window._loadTopics;
+      if (typeof load === 'function') {
         try {
-          await window._loadTopics();
+          await load();
         } catch (error) {
           topicsLoadError = true;
           console.error('[NQ] Falha ao atualizar questões para o Dashboard', error);
@@ -2629,7 +2639,8 @@
     const current = () => root?.isConnected && root === document.getElementById('nqDashboard')
       && _dashboardBindingCurrent(binding);
     const catalogPending = () => !window.questionRevisionCatalog &&
-      typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' &&
+      (typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' ||
+        (window.NQ_REQUIRES_QUESTION_REVISIONS === true && typeof window.NQQuestionRevisions?.createCatalog !== 'function')) &&
       typeof window._loadTopics === 'function';
     if (!current()) return false;
     if (typeof topics !== 'undefined' && Array.isArray(topics) && topics.length && !catalogPending()) return true;

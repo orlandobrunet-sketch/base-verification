@@ -148,6 +148,30 @@ test('Boss preview cannot enter its sandbox until the full catalog is ready', as
   assert.equal(h.calls.sandbox, 0); h.ready();
   await assert.rejects(task, /post-readiness preview boundary/); assert.equal(h.calls.sandbox, 1);
 });
+for (const entry of ['startBossPreview', 'startGameWithCharacter']) {
+  test(entry + ' blocks a missing required validator even after the library opened', async () => {
+    const h = boss(entry);
+    delete h.context.NQQuestionRevisions;
+    h.gate.resolve();
+    await h.run(entry + '()');
+    assert.equal(h.calls.load, 1);
+    assert.equal(h.calls.sandbox, 0);
+    assert.equal(h.calls.toast.filter(row => row.type === 'error').length, 1);
+  });
+}
+test('Study and dashboard cannot launch questions without the required validator', async () => {
+  const d = dashboard();
+  delete d.context.NQQuestionRevisions;
+  d.gate.resolve();
+  assert.equal(await d.run('_ensureTopics()'), false);
+  const h = study('startScheduledSRStudyMode');
+  delete h.context.NQQuestionRevisions;
+  h.gate.resolve();
+  await h.run('startScheduledSRStudyMode()');
+  assert.equal(h.calls.load, 1);
+  assert.equal(h.calls.mount, 0);
+  assert.equal(h.context.studyModeActive, false);
+});
 test('saved Study resume retains its synchronous boolean contract', () => {
   const h = base(); h.load('study-mode', ['_studyCaptureBinding', '_studyBindingCurrent', 'resumeSavedStudyMode']);
   h.context._loadStudyState = () => null;
