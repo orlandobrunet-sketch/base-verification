@@ -2504,9 +2504,13 @@
       if (typeof window.carregarDadosGrimorio === 'function') await window.carregarDadosGrimorio();
       dadosGrimorioCarregados = true;
       if (!current()) { abandonStale(); return; }
-      if (typeof window._loadTopics === 'function') {
+      // O Grimório usa os vínculos entre temas e fontes. A entrada no estudo
+      // continua aguardando as revisões completas das questões em _ensureTopics.
+      const load = requestedTab === 'library' && typeof window._loadTopicIndex === 'function'
+        ? window._loadTopicIndex : window._loadTopics;
+      if (typeof load === 'function') {
         try {
-          await window._loadTopics();
+          await load();
         } catch (error) {
           topicsLoadError = true;
           console.error('[NQ] Falha ao atualizar questões para o Dashboard', error);
@@ -2635,7 +2639,8 @@
     const current = () => root?.isConnected && root === document.getElementById('nqDashboard')
       && _dashboardBindingCurrent(binding);
     const catalogPending = () => !window.questionRevisionCatalog &&
-      typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' &&
+      (typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' ||
+        (window.NQ_REQUIRES_QUESTION_REVISIONS === true && typeof window.NQQuestionRevisions?.createCatalog !== 'function')) &&
       typeof window._loadTopics === 'function';
     if (!current()) return false;
     if (typeof topics !== 'undefined' && Array.isArray(topics) && topics.length && !catalogPending()) return true;

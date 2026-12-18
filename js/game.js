@@ -3906,10 +3906,14 @@
       return pending;
     }
     function _loadTopics(options) {
+      // Todos os caminhos de jogo aguardam a validação integral das questões.
+      return _loadTopicIndex().then(_initializeQuestionRevisionCatalog);
+    }
+    function _loadTopicIndex() {
       // A primeira carta lê refsDB: o download ocioso pode ainda estar em
       // andamento quando a pessoa entra rapidamente na Jornada.
       const referencesReady = carregarDadosGrimorio({refsOnly:true});
-      if (questionBank) return referencesReady.then(_initializeQuestionRevisionCatalog);
+      if (questionBank) return referencesReady;
       if (!_topicsPromise) _topicsPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         // The older worker canonicalizes only ?v=; ?release= also bypasses its
@@ -3932,8 +3936,9 @@
         document.head.appendChild(s);
       });
       // Uma falha nas referências não descarta o download de questões em andamento.
-      return Promise.all([_topicsPromise, referencesReady]).then(_initializeQuestionRevisionCatalog);
+      return Promise.all([_topicsPromise, referencesReady]);
     }
+    window._loadTopicIndex = _loadTopicIndex;
     window._loadTopics = _loadTopics;
     // Aquece a jornada quando há intenção de jogar; acesso e navegação não
     // precisam construir o banco e seu catálogo de revisões no thread principal.

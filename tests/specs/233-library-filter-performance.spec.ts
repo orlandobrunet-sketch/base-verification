@@ -11,10 +11,77 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   });
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+});
+
+test('o Grimório abre durante a preparação das questões e o estudo espera o catálogo completo', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    const api = w.NQQuestionRevisions;
+    const hold = new Promise<void>(resolve => { w.__finishLibraryPrep = resolve; });
+    w.__libraryPrepCount = 0;
+    w.NQQuestionRevisions = { ...api, async createCatalogAsync(options: unknown) {
+      w.__libraryPrepCount++;
+      w.__libraryPrep = api.createCatalogAsync(options);
+      const catalog = await w.__libraryPrep;
+      await hold;
+      return catalog;
+    } };
+  });
   await page.locator('[data-portal-route="guest"]').click();
+  try {
+    await page.waitForFunction(() => (window as any).__libraryPrepCount === 1);
+    await page.locator('[data-atrium-route="library"]').click();
+    await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+    const filter = page.locator('#nqDashLibrarySearch');
+    await filter.fill('10.1056/NEJMoa2024816');
+    const results = page.locator('[data-library-entry]:not([hidden])');
+    expect(await results.count()).toBeGreaterThanOrEqual(2);
+    await expect(results.first().locator('.nqd-library-read-locked')).toBeDisabled();
+    // Keep publication on hold even after the real validation finishes.
+    await page.evaluate(async () => { await (window as any).__libraryPrep; });
+    await page.locator('#nqDashboard [data-dash-tab="skills"]').click();
+    await page.locator('#nqDashboard .nqs-atlas-header [data-action="_dashExploreSkills"]').click();
+    await expect(page.locator('#nqDashboard')).toBeVisible();
+    await expect(page.locator('.study-mode-popup')).toHaveCount(0);
+    expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(false);
+  } finally {
+    await page.evaluate(() => (window as any).__finishLibraryPrep());
+  }
+  await expect(page.locator('.study-mode-popup [data-action="showTopicSelector"]')).toBeFocused();
+  expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
+  expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(true);
+});
+
+test('falha do validador mantém o acervo e impede a demonstração até recarregar', async ({ page }) => {
+  const script = '**/js/question-revisions.js*';
+  await page.route(script, route => route.abort());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-portal-route="guest"]').click();
+  await page.locator('[data-atrium-route="library"]').click();
+  await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+  await expect(page.locator('[data-library-entry]').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  const save = () => page.evaluate(() => ['nefroquest-save', 'nefroquest-save-v7'].map(key => localStorage.getItem(key)));
+  const before = await save();
+  expect(await page.evaluate(() => !!(window as any).questionBank && !(window as any).NQQuestionRevisions)).toBe(true);
+  await page.evaluate(() => (window as any).startBossPreview());
+  await expect(page.locator('.nq-toast').filter({ hasText: 'Erro ao carregar a demonstração' })).toBeVisible();
+  await expect(page.locator('#mainApp')).toBeHidden();
+  expect(await save()).toEqual(before);
+
+  await page.unroute(script);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#welcomeScreen')).toBeVisible();
+  await page.evaluate(() => (window as any).startBossPreview());
+  await expect(page.locator('#mainApp')).toBeVisible();
+  await expect(page.locator('#question')).not.toBeEmpty();
+  expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(true);
+  expect(await save()).toEqual(before);
 });
 
 test('alternar o acervo preserva o foco e repetir um filtro não reescreve a lista', async ({ page }) => {
+  await page.locator('[data-portal-route="guest"]').click();
   await page.evaluate(() => localStorage.setItem('unlockedArticles', JSON.stringify([0])));
   await page.locator('[data-atrium-route="library"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
@@ -54,6 +121,7 @@ test('alternar o acervo preserva o foco e repetir um filtro não reescreve a lis
 });
 
 test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page }) => {
+  await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="library"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   const cards = page.locator('[data-library-entry]');

@@ -1072,7 +1072,8 @@
     }
     function _studyCatalogPending() {
       return _studyRequiresQuestionRevisions() && !window.questionRevisionCatalog &&
-        typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' &&
+        (typeof window.NQQuestionRevisions?.createCatalogAsync === 'function' ||
+          (window.NQ_REQUIRES_QUESTION_REVISIONS === true && typeof window.NQQuestionRevisions?.createCatalog !== 'function')) &&
         typeof window._loadTopics === 'function';
     }
     function _studyRevisionCatalog() {
