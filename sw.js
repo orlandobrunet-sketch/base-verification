@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.15
-const CACHE = 'nefroquest-v18.15';
+// NefroQuest Service Worker — v18.16
+const CACHE = 'nefroquest-v18.16';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,7 +254,7 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.15',
+  '/data/question-revision-manifest.js': '18.16',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '18.14',
@@ -303,7 +303,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '17.15',
   '/styles/lumen/skills.css': '17.84',
-  '/js/dashboard.js': '18.14',
+  '/js/dashboard.js': '18.16',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -396,9 +396,9 @@ const MEDIA_SHA256 = {
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","697fdac01e36bf47771c0a6c0e8b5db755c25109cba2051971de6c8e80a7d1d9"],
+  ["/offline.html","80480e8502dac45eef9b5a2749fe8b43299273b541f5a432e417705ab8994391"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.15","e38420c3381a76e94c415bcaae3165e362495e952491ea1ac7722d9c9259d18a"],
+  ["/data/question-revision-manifest.js?release=18.16","acb7ec91ab1d3bbd1c10d713dbdf229c0bca3c6f41e056b92cc2a5623b720234"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=18.14","aefda11c85e398b38c059fdf7f2821abc36ad7a148849347d7b08a0fac9807c7"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],

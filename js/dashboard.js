@@ -1607,9 +1607,11 @@
     return normalized.charAt(0).toLocaleUpperCase('pt-BR') + normalized.slice(1);
   }
 
+  // Reutilize a ordenação em português ao filtrar as centenas de títulos do acervo.
+  const _libraryOrder = new Intl.Collator('pt-BR', { sensitivity: 'base' });
   function _sortLibraryItems(items, mode) {
     const list = [...items];
-    const byTitle = (a, b) => (a.displayTitle || a.title).localeCompare(b.displayTitle || b.title, 'pt-BR', { sensitivity: 'base' });
+    const byTitle = (a, b) => _libraryOrder.compare(a.displayTitle || a.title, b.displayTitle || b.title);
     const year = item => {
       const parsed = Number.parseInt(item.year, 10);
       return Number.isFinite(parsed) ? parsed : null;
@@ -1623,7 +1625,7 @@
         if (yearA !== yearB) return mode === 'oldest' ? yearA - yearB : yearB - yearA;
       }
       if (mode === 'type') {
-        const typeOrder = a.type.localeCompare(b.type, 'pt-BR', { sensitivity: 'base' });
+        const typeOrder = _libraryOrder.compare(a.type, b.type);
         if (typeOrder) return typeOrder;
       }
       return byTitle(a, b);
@@ -2403,10 +2405,10 @@
         if (aYear !== bYear) return sort === 'oldest' ? aYear - bYear : bYear - aYear;
       }
       if (sort === 'type') {
-        const byType = (a.dataset.libraryType || '').localeCompare(b.dataset.libraryType || '', 'pt-BR', { sensitivity: 'base' });
+        const byType = _libraryOrder.compare(a.dataset.libraryType || '', b.dataset.libraryType || '');
         if (byType) return byType;
       }
-      return title(a).localeCompare(title(b), 'pt-BR', { sensitivity: 'base' });
+      return _libraryOrder.compare(title(a), title(b));
     };
     const workElements = [...list.children].filter(item => item.hasAttribute('data-library-work'));
     const sortable = workElements.length ? workElements : items;
