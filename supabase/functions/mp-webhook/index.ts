@@ -120,9 +120,10 @@ Deno.serve(async (req) => {
       headers: { 'Authorization': `Bearer ${mpToken}` },
     });
     if (!mpRes.ok) {
-      const transient = mpRes.status === 429 || mpRes.status >= 500;
-      console.error('Failed to fetch payment from MP:', mpRes.status);
-      return new Response(transient ? 'MP unavailable' : 'ok', { status: transient ? 502 : 200 });
+      // A notificação é válida, mas ainda não sabemos se houve pagamento.
+      // Falhas de autorização e 404 também precisam de nova tentativa.
+      console.error(JSON.stringify({ event: 'mp_webhook_lookup_failed', status: mpRes.status }));
+      return new Response('MP unavailable', { status: 502 });
     }
 
     const payment = await mpRes.json();
@@ -151,13 +152,21 @@ Deno.serve(async (req) => {
       p_currency: payment.currency_id ?? null,
     });
     if (error) {
-      console.error('Atomic payment update failed:', error);
+      // A aprovação chegou sem um perfil para receber o acesso. A RPC
+      // não gravou recibo. Sinalize para conciliação, sem recriar a conta.
+      if (payment.status === 'approved' && error.code === 'P0002' && error.message === 'Payment profile not found') {
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(paymentId));
+        const paymentRef = Array.from(new Uint8Array(hash, 0, 8), b => b.toString(16).padStart(2, '0')).join('');
+        console.error(JSON.stringify({ event: 'mp_webhook_profile_missing', paymentRef }));
+        return new Response('ok', { status: 200 });
+      }
+      console.error(JSON.stringify({ event: 'mp_webhook_rpc_failed', code: error.code }));
       return new Response('DB error', { status: 500 });
     }
     console.log('Payment processed:', paymentId, data?.outcome);
     return new Response('ok', { status: 200 });
-  } catch (err) {
-    console.error('Webhook error:', err);
+  } catch {
+    console.error(JSON.stringify({ event: 'mp_webhook_failed' }));
     return new Response('Internal error', { status: 500 });
   }
 });
