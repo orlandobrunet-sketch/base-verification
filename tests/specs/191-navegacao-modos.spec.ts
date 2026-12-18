@@ -43,6 +43,8 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
       const wrong = await page.evaluate(() => (0, eval)('(state.current.a + 1) % state.current.o.length'));
       await options.nth(wrong).click();
       await expect(page.locator('#feedback')).toContainText('Explicação para conferir a retomada.');
+      // Sem uma nova escolha de foco, a explicação deve continuar acessível.
+      await expect(page.locator('#feedback')).toBeInViewport();
     }
     const snapshot = () => page.evaluate(() => (0, eval)(
       '({ id:state.current.id, idx:state.idx, answered:state.answered, lives:state.lives, gold:state.gold, xp:state.xp, correct:state.correctTotal })'));
@@ -76,6 +78,8 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
 for (const font of [16, 32]) {
   test(`modos em paisagem: retorno acessível e foco visível ao reabrir com fonte ${font}px`, async ({ page, isMobile }) => {
     await page.setViewportSize({ width: 740, height: 320 });
+    const start = Date.now();
+    await page.clock.install({ time: start });
     await page.route('**/*', route => {
       const request = route.request();
       return ['localhost', '127.0.0.1'].includes(new URL(request.url()).hostname) && request.method() === 'GET'
@@ -91,6 +95,8 @@ for (const font of [16, 32]) {
       document.documentElement.style.fontSize = size + 'px';
       await document.fonts.ready;
     }, font);
+    // O botão recebe foco antes que a rolagem da explicação seja disparada.
+    await page.clock.pauseAt(start + 60_000);
     const wrong = await page.evaluate(() => (0, eval)('(state.current.a + 1) % 4'));
     await page.locator('#options .option').nth(wrong).click();
     await expect(page.locator('#feedback')).toContainText('Explicação técnica');
@@ -99,6 +105,9 @@ for (const font of [16, 32]) {
     const first = modes.locator('[data-mode-route="study"]');
     const last = modes.locator('[data-mode-route="balance"]');
     await back.focus();
+    await expect(back).toBeFocused();
+    await page.clock.fastForward(100);
+    await page.clock.resume();
     await expect.poll(() => back.evaluate(el => {
       const rect = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
