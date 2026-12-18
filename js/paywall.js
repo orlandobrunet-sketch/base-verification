@@ -53,7 +53,7 @@
         ? `Você esgotou as <strong class="nq-text-gold">${FREE_QUESTIONS_LIMIT} questões gratuitas</strong>.<br>Desbloqueie o banco completo e todas as trilhas temáticas!`
         : `Você respondeu <strong class="nq-text-gold">${FREE_QUESTIONS_LIMIT} questões gratuitas</strong>.<br>Desbloqueie o acesso completo para continuar sua jornada nefrológica!`;
       const _pwDesc  = _identity === 'study'
-        ? 'Acesso vitalício · +1000 questões · Todas as trilhas · Futuras atualizações'
+        ? 'Acesso vitalício · Banco completo de questões · Todas as trilhas · Futuras atualizações'
         : 'Acesso vitalício · Todas as questões · Futuras atualizações';
       modal.innerHTML = `
         <div class="paywall-content">
@@ -229,7 +229,7 @@
             <div class="promo-banner-text">
               Restam <strong class="nq-text-gold">${remaining} questões</strong> gratuitas.
               Desbloqueie <strong style="color:#c8d8f0">${questionBank?.length ?? '+'} questões</strong>, modo de estudo por tema
-              e atualizações constantes — por menos de um café por mês.
+              e atualizações constantes.
             </div>
           </div>
           <button class="promo-banner-cta" data-remove-id="promoBannerOverlay" data-action="showPricingModal">Ver Planos</button>
@@ -332,7 +332,9 @@
 
     function _leavePaymentPreparation(attempt) {
       if (_paymentPreparation !== attempt) return;
+      const viewPlan = attempt.alreadyActive && _paymentPreparationSameOwner(attempt);
       _closePaymentPreparation(attempt);
+      if (viewPlan) { openPlanModal(); return; }
       // Encerra somente esta preparação local, sem cancelar uma compra no
       // provedor nem apagar comprovantes de outro fluxo.
       showPricingModal();
@@ -379,6 +381,18 @@
         if (!_paymentPreparationCurrent(attempt)) return;
         const data = await wait(res.json());
         if (!_paymentPreparationCurrent(attempt)) return;
+        if (res.status === 409 && data?.error === 'Esta conta já tem acesso vitalício.') {
+          // A leitura do plano continua sendo a fonte de acesso. O conflito
+          // não concede Premium, não inicia nova compra e preserva o recibo.
+          attempt.preparing = false;
+          attempt.alreadyActive = true;
+          attempt.overlay.querySelector('h2').textContent = 'Acesso vitalício já ativo';
+          attempt.overlay.querySelector('[data-payment-spinner]').hidden = true;
+          attempt.overlay.querySelector('[data-preparation-message]').textContent =
+            'Esta conta já tem acesso vitalício. Nenhum novo pagamento foi iniciado.';
+          attempt.overlay.querySelector('[data-preparation-back]').textContent = 'Ver meu plano';
+          return;
+        }
         if (!res.ok || typeof data.checkout_url !== 'string') throw new Error('Checkout indisponível');
         const checkout = new URL(data.checkout_url);
         if (checkout.protocol !== 'https:' && !(checkout.protocol === 'http:' && checkout.origin === location.origin)) {
@@ -428,7 +442,8 @@
       el.querySelector('[data-preparation-retry]').onclick = () => {
         if (_paymentPreparation === attempt && _paymentPreparationSameOwner(attempt)) _initPayment(attempt.plan);
       };
-      attempt.releaseFocus = manageDialogFocus(el, () => _leavePaymentPreparation(attempt), document.activeElement,
+      attempt.releaseFocus = manageDialogFocus(el, () => attempt.alreadyActive
+        ? _closePaymentPreparation(attempt) : _leavePaymentPreparation(attempt), document.activeElement,
         el.querySelector('[data-preparation-back]'));
     }
 
