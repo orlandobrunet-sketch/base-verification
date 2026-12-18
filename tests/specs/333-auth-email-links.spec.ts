@@ -3,7 +3,16 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 
-test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' }, storageState: { cookies: [], origins: [] } });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (location.pathname === '/jogar/') {
+      localStorage.setItem('nefroquest-music', 'off');
+      localStorage.setItem('nefroquest-sound', 'off');
+    }
+  });
+});
 
 const supabase = 'https://wviutasgroltjuyxpevc.supabase.co';
 const token = 'ab'.repeat(28);
@@ -44,7 +53,16 @@ for (const { template, action, type, expired } of [
         server.once('error', reject);
         server.listen(0, '127.0.0.1', resolve);
       });
-      page.once('close', () => { server.close(); server.closeAllConnections(); });
+      // Em WebKit o contexto pode encerrar junto com o worker. Não segure
+      // a saída do processo caso o evento da página deixe de ser entregue.
+      server.unref();
+      const close = () => {
+        if (!server.listening) return;
+        server.close();
+        server.closeAllConnections();
+      };
+      page.once('close', close);
+      context.once('close', close);
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('Servidor de teste indisponível');
       localVerify = 'http://127.0.0.1:' + address.port + '/verify';

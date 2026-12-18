@@ -103,6 +103,29 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Use a sessão validada e a mesma definição de acesso ativo da RPC.
+    // Sem perfil confirmado não há como garantir a entrega da compra.
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('is_premium,premium_plan,premium_expires_at')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError || !profile) {
+      console.error(JSON.stringify({ event: 'mp_checkout_profile_unavailable', code: profileError?.code }));
+      return new Response(JSON.stringify({ error: 'Não foi possível verificar o acesso. Tente novamente.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    // A RPC também preserva concessões antigas sem plano e sem vencimento.
+    if (profile.is_premium === true && (profile.premium_expires_at === null ||
+        (profile.premium_plan === 'lifetime' && Date.parse(profile.premium_expires_at) > Date.now()))) {
+      return new Response(JSON.stringify({ error: 'Esta conta já tem acesso vitalício.' }), {
+        status: 409,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const appUrl = Deno.env.get('APP_URL') ?? 'https://nefroquest.com';
     const mpToken = Deno.env.get('MP_ACCESS_TOKEN');
 
@@ -153,8 +176,7 @@ Deno.serve(async (req) => {
     });
 
     if (!mpRes.ok) {
-      const errText = await mpRes.text();
-      console.error('MP API error:', mpRes.status, errText);
+      console.error(JSON.stringify({ event: 'mp_checkout_failed', status: mpRes.status }));
       return new Response(JSON.stringify({ error: 'Erro ao criar preferência MP' }), {
         status: 502,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -167,8 +189,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ checkout_url: checkoutUrl, preference_id: mpData.id }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (err) {
-    console.error('Edge Function error:', err);
+  } catch {
+    console.error(JSON.stringify({ event: 'mp_checkout_internal_error' }));
     return new Response(JSON.stringify({ error: 'Erro interno' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
