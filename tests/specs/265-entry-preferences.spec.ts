@@ -177,6 +177,15 @@ for (const motion of ['no-preference', 'reduce'] as const) test('portal routes f
   // Panel opacity changes must not resize the settled dialog.
   await expect(page.locator('#authBox')).toHaveCSS('transform', 'none');
   const box = await page.locator('#authBox').boundingBox();
+  const starts = () => page.evaluate(() => (window as any).__entryPanelStarts as string[]);
+  const expected: string[] = [];
+  async function expectEntrance(form: string) {
+    // Two animation frames can elapse before animationstart is delivered.
+    // Check focus first, then require the exact sequence before leaving a form.
+    if (motion === 'no-preference') expected.push(form.slice(1));
+    await expect.poll(starts).toEqual(expected);
+  }
+  await expectEntrance('#authFormEntrar');
   for (const route of [
     {button: '#tabCadastrar', form: '#authFormCadastrar', field: '#authDisplayName'},
     {button: '#tabEntrar', form: '#authFormEntrar', field: '#authEmail'},
@@ -187,17 +196,21 @@ for (const motion of ['no-preference', 'reduce'] as const) test('portal routes f
     await expect(page.locator(route.form)).toHaveClass(/nql-auth-panel-active/);
     await expect(page.locator(route.form)).toHaveCSS('animation-name', motion === 'reduce' ? 'none' : 'nql-auth-panel-enter');
     if (motion === 'no-preference') await expect(page.locator(route.form)).toHaveCSS('animation-duration', '0.18s');
+    await expectEntrance(route.form);
     const next = await page.locator('#authBox').boundingBox(); expect(Math.abs(next!.height - box!.height)).toBeLessThan(1);
   }
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const starts = await page.evaluate(() => (window as any).__entryPanelStarts);
   // Empty recovery invokes native validation only; no authentication request.
   await page.locator('#authForgotBtn').click(); await expect(page.locator('#authMsg.error')).toBeVisible();
-  expect(await page.evaluate(() => (window as any).__entryPanelStarts)).toEqual(starts);
+  // Let any entrance triggered by validation finish before checking for duplicates.
+  await page.locator('#authFormForgot').evaluate(async form => {
+    await Promise.all(form.getAnimations().filter(a => a instanceof CSSAnimation &&
+      a.animationName === 'nql-auth-panel-enter').map(a => a.finished));
+  });
+  expect(await starts()).toEqual(expected);
   await expect(page.locator('#authFormForgot')).toHaveClass(/nql-auth-panel-active/);
   await page.keyboard.press('Escape'); await expect(trigger).toBeFocused();
   await expect(page.locator('#authModal .nql-auth-panel-active')).toHaveCount(0);
-  if (motion === 'reduce') expect(starts).toEqual([]);
+  expect(await starts()).toEqual(expected);
 });
 test('reading preview and applied state remain in the same menu without extra announcements or preference keys', async ({page}, info) => {
   await enter(page);
