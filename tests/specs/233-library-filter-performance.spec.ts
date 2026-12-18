@@ -38,6 +38,23 @@ test('o índice inicia enquanto os artigos aguardam, e fechar impede uma abertur
   await expect(page.locator('#nqDashboard')).toHaveCount(0);
 });
 
+test('o redimensionamento só atualiza as abas do Painel aberto', async ({ page }) => {
+  const updates = await page.evaluate(async () => {
+    const w = window as any;
+    await w.openDashboard({ tab: 'skills' });
+    const nav = document.querySelector<HTMLElement>('#nqDashboard .nqd-nav')!;
+    const resize = () => {
+      delete nav.dataset.fade;
+      window.dispatchEvent(new Event('resize'));
+      return nav.hasAttribute('data-fade');
+    };
+    const active = resize();
+    w.closeDashboard({ restoreFocus: false });
+    return { active, closed: resize() };
+  });
+  expect(updates).toEqual({ active: true, closed: false });
+});
+
 async function holdCatalog(page: Page) {
   await page.evaluate(() => {
     const w = window as any;
@@ -95,15 +112,16 @@ async function prepareDueReview(page: Page) {
 
 const reviewAction = '#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]';
 
-test('manter a visão geral aberta inicia a única revisão agendada após a validação', async ({ page }) => {
+async function reviewFrom(page: Page, entry: 'dashboard' | 'library') {
   await holdCatalog(page);
   const dashboard = page.locator('#nqDashboard');
   const id = await prepareDueReview(page);
   const overview = dashboard.locator('[data-dash-tab="overview"]');
   try {
-    await page.locator('[data-atrium-route="library"]').click();
+    await page.locator('[data-atrium-route="' + entry + '"]').click();
     await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
-    await overview.click();
+    if (entry === 'library') await overview.click();
+    await expect(overview).toHaveAttribute('aria-selected', 'true');
     const review = dashboard.locator(reviewAction);
     await review.click();
     await expect(review).toBeDisabled();
@@ -128,7 +146,13 @@ test('manter a visão geral aberta inicia a única revisão agendada após a val
   await page.getByRole('button', { name: 'Pausar e voltar', exact: true }).click();
   await expect(dashboard).toHaveAttribute('data-dashboard-state', 'ready');
   await expect(overview).toHaveAttribute('aria-selected', 'true');
-});
+}
+
+for (const entry of ['dashboard', 'library'] as const) {
+  test(entry + ' abre antes do catálogo e inicia a revisão agendada só após a validação', async ({ page }) => {
+    await reviewFrom(page, entry);
+  });
+}
 
 for (const route of ['skills', 'skills-return', 'review'] as const) {
   test('trocar de aba cancela o início pendente de estudo · ' + route, async ({ page }) => {
