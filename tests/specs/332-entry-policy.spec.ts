@@ -24,7 +24,7 @@ for (const path of ['/', '/jogar/']) {
         headers: { 'access-control-allow-origin': '*' } });
       if (url.hostname === 'js-de.sentry-cdn.com') return script(`
         window.Sentry = { onLoad: cb => cb(), init: config => window.__monitor = config,
-          captureException: error => window.__captured = error.message };`);
+          captureException: (error, extra) => window.__captured = [error.message, extra] };`);
       if (url.hostname === 'www.googletagmanager.com') return script('window.__gaLoaded = true;');
       if (url.hostname === 'challenges.cloudflare.com') return script('window.nqTurnstileReady();');
       if (url.hostname === 'fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: '/* mock */' });
@@ -56,6 +56,9 @@ for (const path of ['/', '/jogar/']) {
       return [w.__monitor?.release, w.__monitor?.environment, w.__gaLoaded,
         w.dataLayer?.filter((e:any) => e[0] === 'config').length];
     })).toEqual(['nefroquest@' + version, 'development', true, 1]);
+    const config = await page.evaluate(() => (window as any).dataLayer.find((e:any) => e[0] === 'config')[2]);
+    expect(config.app_version).toBe(version);
+    expect(config.page_location).toBe(preview + path);
     if (game) {
       await expect(page.locator('#nqDeferredFonts')).toHaveAttribute('media','all');
       await page.locator('[data-portal-route="guest"]').click();
@@ -74,10 +77,26 @@ for (const path of ['/', '/jogar/']) {
         .map((e:any) => e[1]))).toEqual(['game_started','question_answered']);
       expect(await page.evaluate(() => {
         const w = window as any;
-        const sample = w.__monitor.beforeSend({user:{ip_address:'192.0.2.1'}});
-        w._reportError(new Error('teste local'));
-        return [w.__captured, Object.keys(sample.user)];
-      })).toEqual(['teste local', []]);
+        const marker = 'exemplo@invalid.test';
+        const sample = w.__monitor.beforeSend({user:{ip_address:'192.0.2.1',email:marker},
+          breadcrumbs:[{message:marker}],request:{url:location.href+'?code='+marker}});
+        w._reportError(new Error(marker), {action:'adminAddWhitelist',email:marker});
+        w._track('error_cloud_load', {msg:marker,src:marker,status:503});
+        w._track('error_reflection', {reason:'confusion'});
+        for (let i = 0; i < 2; i++) {
+          const node = document.createElement('script');
+          node.type = 'application/json';
+          node.src = '/arquivo.js?code=' + marker;
+          document.head.appendChild(node);
+          node.dispatchEvent(new Event('error'));
+          node.remove();
+        }
+        const find = (name:string) => w.dataLayer.filter((e:any) => e[1] === name).map((e:any) => e[2]);
+        return [w.__captured[0], Object.keys(sample.user),
+          JSON.stringify([sample, w.__captured, w.dataLayer]).includes(marker),
+          find('error_cloud_load'), find('error_reflection'), find('asset_load_failed'),
+          performance.getEntriesByName('nq:first-options').length];
+      })).toEqual(['NQ: adminAddWhitelist', [], false, [{status:503}], [{reason:'confusion'}], [{kind:'script'}], 1]);
     } else {
       await expect(page.locator('h1').first()).toBeVisible();
     }

@@ -3889,6 +3889,7 @@
       if (!window.NQQuestionRevisions || !window.NQQuestionRevisionManifest || !window.NQQuestionRevisionHistory) {
         throw new Error('Published question revision files unavailable.');
       }
+      window.nqMarkOnce?.('catalog-start');
       const revisions = window.NQQuestionRevisions;
       const options = {
         manifest:window.NQQuestionRevisionManifest, history:window.NQQuestionRevisionHistory,
@@ -3902,6 +3903,7 @@
           ? revisions.createCatalogAsync(options) : revisions.createCatalog(options)
       ).then(catalog => {
         window.questionRevisionCatalog = catalog;
+        window.nqMarkOnce?.('catalog-ready');
       }).finally(() => {
         if (_questionRevisionCatalogPromise === pending) _questionRevisionCatalogPromise = null;
       });
@@ -5514,6 +5516,9 @@
       ui.bonusBtn.classList.add('hidden');
       if (ui.oraculoBtn) ui.oraculoBtn.classList.add('hidden');
       _renderOptions(q);
+      if (window.nqMarkOnce?.('first-options')) {
+        requestAnimationFrame(() => requestAnimationFrame(() => window.nqMarkOnce?.('first-question-frame')));
+      }
       if (!restoringPilot) _applyEpicLifelines(q);
       _updateSkipButton();
       updateBossUI();
