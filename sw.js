@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.12
-const CACHE = 'nefroquest-v18.12';
+// NefroQuest Service Worker — v18.13
+const CACHE = 'nefroquest-v18.13';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -254,12 +254,12 @@ const ASSET_VERSIONS = {
   '/data/refs.js': '17.67',
   '/data/articles.js': '17.28',
   '/data/topics.js': '17.67',
-  '/data/question-revision-manifest.js': '18.12',
+  '/data/question-revision-manifest.js': '18.13',
   '/data/question-source-positions.js': '17.28',
   '/data/question-revision-history.js': '17.67',
   '/js/question-revisions.js': '17.27',
   '/data/competencies.js': '17.28',
-  '/style.css': '17.86',
+  '/style.css': '18.13',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
@@ -279,23 +279,23 @@ const ASSET_VERSIONS = {
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '17.85',
   '/js/library-catalog.js': '17.51',
-  '/js/utils.js': '18.00',
+  '/js/utils.js': '18.13',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '16.09',
-  '/js/audio.js': '17.85',
+  '/js/audio.js': '18.13',
   '/js/leaderboard.js': '18.05',
   '/js/study-mode.js': '18.08',
-  '/js/game.js': '18.12',
+  '/js/game.js': '18.13',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.05',
+  '/js/auth.js': '18.13',
   '/js/portal.js': '18.05',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '17.95',
   '/js/account.js': '18.05',
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
-  '/js/admin.js': '17.43',
+  '/js/admin.js': '18.13',
   '/js/minigame.js': '18.00',
   '/js/minigame-acidbase.js': '17.96',
   '/js/achievements.js': '17.34',
@@ -305,13 +305,100 @@ const ASSET_VERSIONS = {
   '/styles/lumen/skills.css': '17.84',
   '/js/dashboard.js': '18.12',
 };
+const MEDIA_SHA256 = {
+  '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
+  '/assets/chamber/patients/aldric.webp': 'a9ed18b164e9b5ce5ac9c2fc42b17a80e80186c7cc105600ee2156aa72053836',
+  '/assets/chamber/patients/mara.webp': 'f2f2d8a2be7d7c3ea0c77b7403037672ef843575581402936a6ea9f79f751575',
+  '/assets/chamber/patients/theron.webp': '4b8eafb84f0eba898c99815bba0b65d4cd3bea577d76e94b64094ad70d677f99',
+  '/assets/chamber/patients/vance.webp': '232a549dcbfca9f1ced28e3e5b623ec9981b8332692a7cb5e98b7016e85260d1',
+  '/assets/chamber/patients/kael.webp': 'e4834320f1daad1317fd9e6bec53ea2a8baafafcf2c5d4cbd9b2958497b19ba4',
+  '/assets/chamber/patients/vorgath.webp': '1b280846555743e88a35008e8d4f9dc72e6f953829ee5aaed211a9560bc290cd',
+  '/assets/chamber/patients/selene.webp': '256941d3d41ca16ffdb9fef3ea759951bba8db9b4f76f937cc867bfe6afc03b7',
+  '/assets/chamber/patients/edrin.webp': '636431810938b2adbcfa40bf187a8f22a60a347eade6aff158e42994248c827f',
+  '/assets/chamber/patients/liora.webp': '47b6ec89d8f51517a270a2356c342184d4cf72491cef55666645e043c88c7416',
+  '/assets/chamber/patients/borius.webp': 'a3d696df5a381595dd1aa7b8298f6ffc91b2c95084a5e9b7d0dea345e5b774db',
+  '/assets/chamber/patients/isolde.webp': '796e7670366d4e070b5707291987691703ec127ffe5736e27681263e9acddac6',
+  '/assets/chamber/patients/corvin.webp': '98e2738f72eef9ebfee73424f8a5f01d672581b6f936190bf7a22ef095baab11',
+  '/assets/chamber/patients/ophelia.webp': 'adeffdb0a3f5525e186a325c26f405b0845735ec407484548e375fc96721a07f',
+  '/assets/chamber/patients/helena.webp': 'db93a6564a888014903e4b0d30876019c11c707e5df13ddcb7083f21ebf43e06',
+  '/assets/chamber/patients/brann.webp': '7b0616e6a54a09410a95dc3741740575c1e4a71d48c1d24acafe6c478079eb32',
+  '/assets/chamber/patients/nara.webp': 'f2cffc3bcae7e433d7fcf1133bcde45a5c55be56f113d5d864e24e81a935285d',
+  '/assets/chamber/patients/galen.webp': 'f758b9e6560eeefa9d9b26b83847b8123e44ef08803d80372f0150be32f350e9',
+  '/assets/chamber/patients/maelis.webp': 'ee3aa3994a79f4aa4497bfe50c8298d68c6389f16c9983c51364a61eec46ff78',
+  '/assets/chamber/patients/ivar.webp': '189b61120d25895b72b82a84ecb9704e05e7ec3c9118685a395b309ba40bc971',
+  '/assets/chamber/patients/mireth.webp': '8cf71a2eb20d2a231984883c8e586e2b2e0bc899687a70f87bb1dfe426a08705',
+  '/assets/scenes/chamber-balance-still.webp': 'd6de449d2ea09c1b83a3b2ecb2c0ad3ea7732e431aec770f3cddd54ace220891',
+  '/assets/scenes/chamber-campaign.webp': '02aa7fa0c93a7bb1a3e126cbde2426f83dd3b7ea7d23ff3893a0e98def7d4bad',
+  '/assets/scenes/chamber-atlas.webp': 'af77176f30ea344492aaf72d0b790f69284235ca37d9c1650aa2b385c02533c9',
+  '/assets/scenes/chamber-sanctuary.webp': '77cd33f1747639786fb5d20d86a097b6436416b62faa54d89739d25776c6f64b',
+  '/assets/boss-cinema/v2/hit1.webp': 'ebb30de33d24330b201d52c08ccf1424725fe42d5c961151907abdba0f9e32fc',
+  '/assets/boss-cinema/v2/hit2.webp': '565adea6e71386c0306d151c236e8018622616a3cf777952183a1633d86ee7b9',
+  '/assets/boss-cinema/v2/hit4.webp': '16f45dffb5c764d08888635a32e6b557368903b6f98ab31e78bb1df0331d971a',
+  '/assets/boss-cinema/v2/hit5.webp': '009fb8ac53383c7d69fad43a539a896a80d8194d1d53a2423d3a8b87abc47116',
+  '/assets/boss-cinema/v2/hit6.webp': 'd9580dcfa51c7128a0cfb97d22fd37be847e69f47cecb46736ed8d7bcc15742a',
+  '/assets/boss-cinema/v2/hit7.webp': '2b8a2d0441f6f9334720486b9e960d085d8b1adb2a0048a7cd290a5d42f17423',
+  '/assets/poison-cinema/v2/nephros-nivel10-veneno-v2.webp': '6ac08a66f1e160025e8925147d6e97b3d89e351cc9b5234c32acd4cb81ada8bf',
+  '/assets/poison-cinema/v2/aquaria-nivel10-veneno-v2.webp': 'ad0179fe8f6a32182e9c0dfaff5873f836d7d4d079a21e9ab18a135bf2d858e7',
+  '/assets/poison-cinema/v2/glomerulus-nivel10-veneno-v2.webp': '2a3445245f91b69ee34366265b50a8ba7854ed06776e59194be4abc559f5a1d4',
+  '/assets/cinema-audio/v1/battle-dragon-due.mp3': '1c5a91ab37c70c7251640f93a54c4f145b3da0f4cb90e0e0e36181387abfcbc0',
+  '/assets/cinema-audio/v1/victory-sovereign-ascent.mp3': 'a24323e1a4c3cc3c4c78f6d3612f291cf3442ad0652fa622cf893657786b6327',
+  '/assets/sounds/bgmusic.mp3': 'c397afd08dbb8bfc4415a0d1803b805bf05209c0ee0ae9599affe3fa38bcc80a',
+  '/assets/sounds/correct.mp3': '075313a9488797873d3c755f84b353a179e4cb103708b0508a970a2c4e373eaa',
+  '/assets/sounds/wrong.mp3': '5f71e2bdd82963a9d963b620819c7a7e88f13c4f8d042d6d2208717d7a54ea07',
+  '/assets/sounds/levelup.mp3': '03017b72d2b995363f2d28b2a223839849dd0ab471a154d8efdc27925fa0993e',
+  '/assets/sounds/streak.mp3': 'b8f21f39a73dfb1ca5e884f8d5d52305ad26c625a66292e13b71741a37f60eeb',
+  '/assets/sounds/forge.mp3': '02477f081561799de62d541f6d2273dd031424bbfc4b3c11a35c0412547bc02b',
+  '/assets/sounds/chest.mp3': '5894171ad1ad2cd3a06f981d9537107b0acec0599d0da160000d949bc575727c',
+  '/assets/sounds/click.mp3': 'f8f8e950fd93f68c551d127ad40273f33bcde335e1fa0c89a4697ebf1802d229',
+  '/assets/sounds/boss.mp3': '59976b9bc188960e84d07d5db8231cfafd7363628315b1d7e8ae986a261d426a',
+  '/assets/sounds/victory.mp3': 'f810abb5d0eadce6b0b6483095531d187e1a057c59cd611486b744870f055cc3',
+  '/assets/audio/welcome-theme.mp3': '1d1275094963570ed2985566e2805ccb64ece79da1fbc00df0f39f44971b1488',
+  '/assets/nefromancer.png': '0a72cd91e47b5908c858e53bb439891ea23272613bd145e0766f81730622142b',
+  '/assets/scenes/forge-panorama-dark.webp': '3f88102e10b909af7d83a9440a08460facd8c56ad7695de2be16650526139a03',
+  '/assets/chests/reliquias-sprites.png': '8eee1c4901f6d465a5ef1077267a46e9727edbf5a73e9375d0a88fe1c8527594',
+  '/assets/badges/badge1-384.jpg': 'b477c017c83a435743377080738acb9ef074253e8feba532a458d4ef09a27993',
+  '/assets/badges/badge2-384.jpg': 'e19ef2398a9e49e8c6fea26c3528d7bfc4619c74e25a899ca9f6b1acdb043045',
+  '/assets/badges/badge3-384.jpg': 'a022b4329d830e1256c52fe004784422299a1898893b2a3536ce55a5982bf03c',
+  '/assets/badges/badge4-384.jpg': '3d4a6e7b7ffb4f6e7ad877f9f3fcec2a2bfa72f560a3f4312bf9778689482965',
+  '/assets/badges/badge5-384.jpg': '51aee6bb6b8953b0fba8bf8a04f320dfc0b6434bfb29ff1651d4f3215ec319db',
+  '/assets/badges/badge1.png': '447cb308d67d2e7e9894a0b2ce04e13798fcec4b1c79bf7369a467794fdc0486',
+  '/assets/badges/badge2.png': 'c053ccc052bce88c3f497db9d39df10ebd00e5a254200c5c451cf4330934f8b0',
+  '/assets/badges/badge3.png': '04bfd227ccc848417abac75b7584ca4ec0a6d29cbb164f8d749af2941f873189',
+  '/assets/badges/badge4.png': '8a1d842184ef3a4452a5cdf70baf25e508c245cd5d5712523167228f8e89e059',
+  '/assets/badges/badge5.png': 'ba5f98a2722dface24a32120d5501830b3dd54e1c470492c580f80c39b274012',
+  '/assets/achievements/hemodialise.webp': 'f7ed514346ff506850f444f60fa8ae9cb2c1039524b8335d1192aa3e1ac84680',
+  '/assets/achievements/guardiao.webp': '6284c6d50c864b30ad07ed1bb66bdaecbc983b13859c42c5b3d858c1c7faf73b',
+  '/assets/achievements/cristal.webp': '5289a4477e60430cf3715bf4bfd8ed9b7afa9d00a999b7f644cf19b00b29a6ce',
+  '/assets/achievements/transplante.webp': 'abc1ffdddf2158de2edb0dd5bd48b0fb6b312af24cabb0fe5369095f67aa4dbb',
+  '/assets/achievements/microscopio.webp': 'b59ccc8f741c88c97f555319aeae460592dbff8867640f4600d1ddc3cfe97eb2',
+  '/assets/achievements/centenario.webp': '86f6f5b726e0c6d9467b2c96f4396deb10a63a0960cebba41e5d8584cdaa4011',
+  '/assets/achievements/precisao.webp': 'a45ba78153cf3ef317bfdbf6239192780b447b4bb9c812a2c0562127c3d8f2ab',
+  '/assets/achievements/hardcore.webp': 'c65d79da01f82deecb751472ce59b7f537c6383652437a1cb9f8477835fd9205',
+  '/assets/achievements/alquimia.webp': 'c5be0aa965474f17f7c8dd4a40f07a75e9ed1bc064fea1060c63d396dabf62c5',
+  '/assets/achievements/grimorio.webp': '452e37ca7834c358037cbc71f0d7acd831235a361cd7fa368966c7579e3d3ce0',
+  '/assets/achievements/louros.webp': '7769da16f6615d3f84234ab73d4dfb10420160dbf1d27c2f26cb79f79d9ddc98',
+  '/assets/achievements/campeao.webp': '336fc9ff383d7b5ac912468870ae10e4eca44ffa952675d0a98406e91b7a5e35',
+  '/assets/images/google-g.png': 'd1ce9c2af0b10a7333abc99bc706f9a6a199e5b65bf3e3009624f076b8638e6a',
+  '/assets/images/google-sans-medium.woff2': '7ee2b232de66f7530be28964818bc8a813e62553138e48bffd917e95b19bd7fa',
+  '/assets/badges/badge1.webp': '5455e9d2202ffe4df80cdde25d9485af459af112388ce1b969b42e6773280c7e',
+  '/assets/badges/badge2.webp': '351a1a84cfa06c822c17726d48fb3b76055b79f36c4aef247a55581b7200980b',
+  '/assets/badges/badge3.webp': 'aece4d8c808120b2c43bf60db476db6e032764d51dddcdc2496548d65b3041bb',
+  '/assets/badges/badge4.webp': '77a8c4d2e5e95f0cc976dcfce3c4d524da0d31217546f45c720f098987ec0d5e',
+  '/assets/badges/badge5.webp': '0ef406106f9a96a2f67c2074ca1c90c0b903e5ed43f5ab2ed7e29af5cc108208',
+  '/assets/badges/badge1-384.webp': '6160e99bdceda8131d9959c943c49cef30dc878257616497e187cf35ed297777',
+  '/assets/badges/badge2-384.webp': '1f2a68efacfaee7b36c66a76fb615ad4bfd14826d5a86e047c215102ecd9f598',
+  '/assets/badges/badge3-384.webp': 'b86694ca46ade3d875f49760e3cc1f40880ea374ab5f86520516814c3175978c',
+  '/assets/badges/badge4-384.webp': '413e00498b806e76fa6d9c7f0946b2576d0ee7f3c816b3fb79edc659df4c326c',
+  '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
+  '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
+};
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","26f6bbe000cb107df0679f5cd04d68567c39f6e5afa1a9668553fe67adbabe04"],
+  ["/offline.html","830536caf3b7a11e879651488040b252c6582792e11deee223ea3bdfa57e60f7"],
   ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
-  ["/data/question-revision-manifest.js?release=18.12","57a18f7118a567119b73cbfa9c1f9158b03e605aa2dc3c70958ec1ecbe2bb12d"],
+  ["/data/question-revision-manifest.js?release=18.13","42028986d0274ffc92c473e8197dab849b7d2aed22a9e72ef37686e9dd9630d2"],
   ["/data/question-revision-history.js?release=17.67","615b97c5eda503e83e909a76aaab515ae2ed5ce2b7358cb8f21bc4ccad9b6b2b"],
   ["/js/question-revisions.js?v=17.27","855d5deb204150997ca2efbb46e2629535c4ed3c80d7371e85623cb7712ae6b4"],
   ["/data/topics.js?release=17.67","c9e066e10b993ceedde0892f3395a1d914b4ffaea0fe54f9b3a4fa836c4e672c"],
@@ -587,6 +674,38 @@ async function canonicalizeVersionedAssetEntries(cache) {
   }));
 }
 
+async function previousMediaCache() {
+  try {
+    const name = (await caches.keys()).reverse().find(key =>
+      key !== CACHE && /^nefroquest-v\d+\.\d+$/.test(key));
+    if (name) return await caches.open(name);
+  } catch { /* a instalação pode continuar pela rede */ }
+}
+
+async function precacheMedia(cache, paths) {
+  const previous = await previousMediaCache();
+  // Limita a memória usada por clone(), verificação e gravação simultâneas.
+  async function copyNext() {
+    while (paths.length) {
+      const path = paths.pop();
+      if (previous) {
+        try {
+          const saved = await previous.match(path);
+          if (await verifiedOfflineResponse(saved, MEDIA_SHA256[path])) {
+            await cache.put(path, saved);
+            continue;
+          }
+        } catch { /* arquivo antigo ilegível, recarregue-o */ }
+      }
+      try {
+        const fresh = await fetch(path, { cache: 'no-store', redirect: 'error' });
+        if (await verifiedOfflineResponse(fresh, MEDIA_SHA256[path])) await cache.put(path, fresh);
+      } catch { /* a mídia opcional continua disponível sob demanda */ }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(6, paths.length)}, copyNext));
+}
+
 let installOfflineReady;
 self.addEventListener('install', e => {
   installOfflineReady = (async () => {
@@ -598,7 +717,9 @@ self.addEventListener('install', e => {
   })();
   e.waitUntil(installOfflineReady.then(async () => {
     const cache = await caches.open(CACHE).catch(() => null);
-    if (cache) await Promise.allSettled(STATIC_ASSETS.filter(path => !offlinePaths.has(path)).map(async path => {
+    const assets = STATIC_ASSETS.filter(path => !offlinePaths.has(path));
+    const media = cache && precacheMedia(cache, assets.filter(path => MEDIA_SHA256[path]));
+    if (cache) await Promise.allSettled(assets.filter(path => !MEDIA_SHA256[path]).map(async path => {
       const version = ASSET_VERSIONS[path];
       const parameter = path.startsWith('/data/') ? 'release' : 'v';
       const response = version
@@ -606,6 +727,7 @@ self.addEventListener('install', e => {
         : await fetch(path, { cache: 'no-store' });
       if (response.ok) await cache.put(path, response);
     }));
+    await media;
     await self.skipWaiting();
   }));
 });

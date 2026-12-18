@@ -188,6 +188,16 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
     function _track(event, params = {}) {
       try {
         if (typeof gtag === 'function') {
+          // Mensagens de rede podem carregar e-mail, consulta e parâmetros de autenticação.
+          if (event.startsWith('error_')) {
+            const safe = {};
+            if (Number.isInteger(params.line)) safe.line = params.line;
+            if (Number.isInteger(params.status)) safe.status = params.status;
+            if (event === 'error_reflection' && ['knowledge','between_two','confusion','anchoring','misread','guess'].includes(params.reason)) {
+              safe.reason = params.reason;
+            }
+            params = safe;
+          }
           gtag('event', event, params);
         }
         // Nota: _track envia SÓ para o GA4 (gtag). O Sentry é canal separado e
@@ -196,23 +206,19 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
       } catch(e) { /* silencia erros de analytics */ }
     }
 
-    function _reportError(error, context = {}) {
-      console.error('[NQ Error]', error, context);
-      
-      // Envia para o Sentry
+    const _errorActions = new Set([
+      'adminAddWhitelist', 'adminRemoveWhitelist', 'adminLoadWhitelist', 'loadAnalyticsData',
+      'boardFetch', 'boardFetch_parseCache', 'syncRankingNickname', 'boardPush',
+      'profileStatsPush', 'profileFetch', 'syncPendingLeaderboard'
+    ]);
+    function _reportError(_error, context = {}) {
+      const action = _errorActions.has(context?.action) ? context.action : 'unknown';
+      console.error('[NQ Error]', action);
       try {
-        if (typeof Sentry !== 'undefined' && typeof Sentry.captureException === 'function') {
-          Sentry.captureException(error, { extra: context });
-        }
-      } catch(e) {}
-
-      // Envia evento para o GA4
-      try {
-        _track('app_error', {
-          error_message: error instanceof Error ? error.message : String(error),
-          error_context: JSON.stringify(context)
-        });
-      } catch(e) {}
+        // Mantém o ponto de chamada, sem a mensagem e o contexto recebidos do servidor.
+        window.Sentry?.captureException?.(new Error('NQ: ' + action), { extra: { action } });
+      } catch {}
+      _track('app_error', { action });
     }
     window._reportError = _reportError;
 

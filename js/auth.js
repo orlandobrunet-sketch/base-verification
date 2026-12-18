@@ -137,6 +137,7 @@
       new URLSearchParams(part.slice(1)).get('error_code') === 'otp_expired');
 
     function _finishAuthStartup() {
+      window.nqMarkOnce?.('auth-ready');
       clearTimeout(window.__nqAuthStartupTimer);
       document.documentElement.classList.remove('nq-auth-pending');
     }

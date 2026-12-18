@@ -151,7 +151,16 @@ function mapaDesejado(htmlTexto, swTexto) {
   const linhas = estaticos
     .filter(c => versoes.has(c.replace(/^\//, '')))
     .map(c => `  '${c}': '${versoes.get(c.replace(/^\//, ''))}',`);
-  return linhas.length ? `const ASSET_VERSIONS = {\n${linhas.join('\n')}\n};` : 'const ASSET_VERSIONS = {};';
+  const mapa = linhas.length ? `const ASSET_VERSIONS = {\n${linhas.join('\n')}\n};` : 'const ASSET_VERSIONS = {};';
+  // Somente binários estáticos sem buster. HTML, scripts e o pacote de
+  // Estudo Offline seguem suas próprias regras de versão e integridade.
+  const midias = estaticos
+    .filter(c => /^\/assets\/.+\.(?:mp3|webp|png|jpg|woff2)$/.test(c) && !versoes.has(c.slice(1)))
+    .map(c => {
+      const hash = createHash('sha256').update(readFileSync(resolve(raiz, c.slice(1)))).digest('hex');
+      return `  '${c}': '${hash}',`;
+    });
+  return mapa + `\nconst MEDIA_SHA256 = {\n${midias.join('\n')}\n};`;
 }
 
 /** Caminhos do STATIC_ASSETS do sw.js, sem a barra inicial. */

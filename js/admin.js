@@ -496,8 +496,8 @@
         adminLoadWhitelist();
       } catch(e) {
         if (!view.current()) return;
-        if (typeof _reportError === 'function') _reportError(e, { action: 'adminAddWhitelist', email });
-        _toast('Erro ao adicionar: ' + (e.message || e), 'error');
+        if (typeof _reportError === 'function') _reportError(e, { action: 'adminAddWhitelist' });
+        _toast('Não foi possível adicionar o acesso. Tente novamente.', 'error');
       }
     }
     async function adminRemoveWhitelist(email) {
@@ -517,8 +517,8 @@
         adminLoadWhitelist();
       } catch(e) {
         if (!view.current()) return;
-        if (typeof _reportError === 'function') _reportError(e, { action: 'adminRemoveWhitelist', email });
-        _toast('Erro ao remover: ' + (e.message || e), 'error');
+        if (typeof _reportError === 'function') _reportError(e, { action: 'adminRemoveWhitelist' });
+        _toast('Não foi possível remover o acesso. Tente novamente.', 'error');
       }
     }
 

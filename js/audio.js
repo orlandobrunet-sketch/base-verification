@@ -49,6 +49,7 @@ let _musicRequested = false;
 let _wmRun = 0, _bgRun = 0;
 let _wmTimer = null, _wmRaf = null, _bgTimer = null, _bgRaf = null;
 let activeTrack = bgA, _crossfading = false;
+let suspendedMusic = null;
 // Each track has an envelope independent of the user's master volume.
 // Updating the slider applies the latest volume immediately, including while
 // play() is pending and throughout fade-in, fade-out and crossfade callbacks.
@@ -127,12 +128,19 @@ function _welcomeLoop(run) {
       }, 'welcome');
   }, Math.max(0, remaining - fadeDuration));
 }
-function startWelcomeMusic(_fromUserGesture = false) {
+function startWelcomeMusic(_fromUserGesture = false, resumeAt = 0) {
   if (!_musicAllowed() || welcomeMusicStarted) return;
+  if (suspendedMusic?.scene === 'welcome' && document.hidden) return;
+  if (document.hidden) {
+    stopBgMusic();
+    suspendedMusic = { scene: 'welcome', position: resumeAt };
+    return;
+  }
+  suspendedMusic = null;
   stopBgMusic();
   const run = ++_wmRun;
   clearTimeout(_wmTimer); cancelAnimationFrame(_wmRaf);
-  wmTrack.currentTime = 0; _setMusicEnvelope(wmTrack, 0); wmTrack.muted = false;
+  wmTrack.currentTime = resumeAt; _setMusicEnvelope(wmTrack, 0); wmTrack.muted = false;
   transitionWelcomeMusic('starting');
   wmTrack.play().then(() => {
     if (run !== _wmRun || !_musicAllowed()) return;
@@ -143,6 +151,7 @@ function startWelcomeMusic(_fromUserGesture = false) {
   }).catch(() => { if (run === _wmRun) transitionWelcomeMusic('failed'); });
 }
 function stopWelcomeMusic(_withFade = false, onComplete) {
+  if (suspendedMusic?.scene === 'welcome') suspendedMusic = null;
   ++_wmRun; clearTimeout(_wmTimer); cancelAnimationFrame(_wmRaf);
   wmTrack.pause(); _setMusicEnvelope(wmTrack, 0);
   transitionWelcomeMusic('stopped');
@@ -193,21 +202,33 @@ wmTrack.addEventListener('ended', () => {
   clearTimeout(_wmTimer); cancelAnimationFrame(_wmRaf);
   transitionWelcomeMusic('paused'); startWelcomeMusic();
 });
-function startBgMusic() {
+function startBgMusic(resumeAt = 0) {
   if (!_musicAllowed() || musicStarted) return;
+  if (suspendedMusic?.scene === 'game' && document.hidden) return;
+  if (document.hidden) {
+    stopWelcomeMusic(false);
+    suspendedMusic = { scene: 'game', position: resumeAt };
+    return;
+  }
+  suspendedMusic = null;
   stopWelcomeMusic(false);
   const run = ++_bgRun;
   clearTimeout(_bgTimer); cancelAnimationFrame(_bgRaf);
   activeTrack = bgA; _crossfading = false;
-  bgA.currentTime = 0; _setMusicEnvelope(bgA, 1); bgA.muted = false;
+  bgA.currentTime = resumeAt; _setMusicEnvelope(bgA, resumeAt ? 0 : 1); bgA.muted = false;
   transitionBgMusic('starting');
   bgA.play().then(() => {
     if (run !== _bgRun || !_musicAllowed()) return;
     _applyMusicVolume();
-    transitionBgMusic('playing'); _scheduleBg(run);
+    transitionBgMusic('playing');
+    if (resumeAt) {
+      _fadeTrack(bgA, 350, progress => progress,
+        () => run === _bgRun && _musicAllowed(), () => _scheduleBg(run), 'game');
+    } else _scheduleBg(run);
   }).catch(() => { if (run === _bgRun) transitionBgMusic('failed'); });
 }
 function stopBgMusic() {
+  if (suspendedMusic?.scene === 'game') suspendedMusic = null;
   ++_bgRun; clearTimeout(_bgTimer); cancelAnimationFrame(_bgRaf); _crossfading = false;
   [bgA, bgB].forEach(track => { track.pause(); _musicEnvelopes.set(track, 0); });
   _applyMusicVolume();
@@ -342,7 +363,29 @@ document.addEventListener('keydown', event => {
 document.addEventListener('nq:header-open', event => {
   if (event.detail?.kind !== 'audio') _closeAudioControls();
 });
-// No load/canplay/first-click/visibility handler starts music.
+// A preferência salva nunca inicia uma sessão. Só se retoma o pedido desta aba.
+function suspendPageMusic() {
+  if (!_musicAllowed() || suspendedMusic) return;
+  if (musicStarted) {
+    const position = activeTrack.ended ? 0 : activeTrack.currentTime;
+    stopBgMusic();
+    suspendedMusic = { scene: 'game', position };
+  } else if (welcomeMusicStarted) {
+    const position = wmTrack.ended ? 0 : wmTrack.currentTime;
+    stopWelcomeMusic(false);
+    suspendedMusic = { scene: 'welcome', position };
+  }
+}
+function resumePageMusic() {
+  if (document.hidden || !_musicAllowed() || !suspendedMusic) return;
+  const { scene, position } = suspendedMusic;
+  suspendedMusic = null;
+  if (scene === 'game') startBgMusic(position);
+  else startWelcomeMusic(false, position);
+}
+document.addEventListener('visibilitychange', () => document.hidden ? suspendPageMusic() : resumePageMusic());
+window.addEventListener('pagehide', suspendPageMusic);
+window.addEventListener('pageshow', resumePageMusic);
 _initAudioControls();
 Object.assign(window, { setMusicVolume, setSfxVolume, toggleSound, toggleMusic, updateAudioIcons, playSound,
   startWelcomeMusic, stopWelcomeMusic, startBgMusic, stopBgMusic });
