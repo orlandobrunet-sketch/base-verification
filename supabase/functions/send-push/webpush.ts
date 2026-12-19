@@ -153,6 +153,8 @@ export async function sendWebPush(
     },
     body: body as BodyInit,
     redirect: 'manual',
+    signal: AbortSignal.timeout(8_000),
   });
+  await res.body?.cancel().catch(() => {});
   return { ok: res.status >= 200 && res.status < 300, status: res.status, endpoint: subscription.endpoint };
 }
