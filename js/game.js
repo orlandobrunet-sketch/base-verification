@@ -9758,19 +9758,20 @@
     // o mesmo retorno do botão, sem inserir etapas no histórico do navegador.
     function _watchModesBack(origin) {
       _releaseModesBack?.();
-      if (typeof window.CloseWatcher !== 'function') return;
       let watcher;
-      try { watcher = new window.CloseWatcher(); }
-      catch { return; } // Documento inativo. O botão e Escape continuam disponíveis.
-      watcher.addEventListener('close', closeGameModesPopup, { once: true });
-      // No Átrio também dá para retomar a jornada sem escolher uma rota.
+      if (typeof window.CloseWatcher === 'function') {
+        try { watcher = new window.CloseWatcher(); }
+        catch { /* Documento inativo. O botão e Escape continuam disponíveis. */ }
+        watcher?.addEventListener('close', closeGameModesPopup, { once: true });
+      }
+      // Iniciar ou retomar a jornada também fecha Modos, mesmo sem CloseWatcher.
       const observer = new MutationObserver(() => {
         if (origin.classList.contains('hidden') || origin.inert) closeGameModesPopup();
       });
       if (origin) observer.observe(origin, { attributes: true, attributeFilter: ['class', 'inert'] });
       _releaseModesBack = () => {
         observer.disconnect();
-        watcher.destroy();
+        watcher?.destroy();
         _releaseModesBack = null;
       };
     }

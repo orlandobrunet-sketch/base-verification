@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { confirmCharacterStart } from '../helpers/cinema';
 import { injectGameState } from '../helpers/game';
 import { attachFailureEvidence } from '../helpers/failure-evidence';
 import { routeTechnicalQuestionBank } from '../helpers/technical-question-bank';
@@ -40,15 +41,23 @@ async function simularVoltar(page: Page) {
   return (fechar = false) => page.evaluate(fechar => (window as any).testVoltar(fechar), fechar);
 }
 
-test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átrio e no chefe', async ({ page }) => {
-  const voltar = await simularVoltar(page);
+async function abrirAtrioParaNavegacao(page: Page) {
   await page.route('**/*', route => {
     const req = route.request();
     return ['localhost', '127.0.0.1'].includes(new URL(req.url()).hostname) && req.method() === 'GET'
       ? route.continue() : route.abort();
   });
+  await routeTechnicalQuestionBank(page, [{
+    qid: 'modes-back', q: 'Qual opção completa o percurso?', opts: ['Um', 'Dois', 'Três', 'Quatro'],
+    ans: 0, exp: 'Teste de navegação.', cat: 'geral', diff: 'medium', refs: [],
+  }]);
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-portal-route="guest"]').click();
+}
+
+test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átrio e no chefe', async ({ page }) => {
+  const voltar = await simularVoltar(page);
+  await abrirAtrioParaNavegacao(page);
   const origem = page.locator('[data-atrium-route="modes"]');
   const painel = page.locator('#atriumModesPanel');
   const historico = () => page.evaluate(() => [history.length, location.href]);
@@ -61,7 +70,8 @@ test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átri
   expect(await voltar()).toBe(0);
   await origem.click();
   await painel.locator('[data-mode-route="study"]').click();
-  await expect(page.locator('.study-mode-popup')).toBeVisible();
+  // O Estudo transfere o foco no próximo quadro. Escape deve chegar à tela já ativa.
+  await expect(page.locator('.study-mode-popup [data-action="closeStudySetup"]')).toBeFocused();
   expect(await voltar()).toBe(0);
   await page.keyboard.press('Escape');
   await origem.click();
@@ -83,6 +93,39 @@ test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átri
   expect(await voltar()).toBe(0);
   expect(await estado()).toEqual(inicial);
   expect(await historico()).toEqual(antes);
+});
+
+test('Início restaura as rotas após iniciar ou retomar a jornada sem CloseWatcher disponível', async ({ page }) => {
+  await abrirAtrioParaNavegacao(page);
+  const origem = page.locator('[data-atrium-route="modes"]');
+  const painel = page.locator('#atriumModesPanel');
+  const rotas = page.locator('.nql-atrium__routes');
+  for (const iniciar of [true, false]) {
+    // Sem suporte no WebKit ou construtor recusado em documento inativo.
+    await page.evaluate(ausente => {
+      Object.defineProperty(window, 'CloseWatcher', { configurable: true, value: ausente ? undefined : class {
+        constructor() { throw new DOMException('Documento inativo', 'InvalidStateError'); }
+      } });
+    }, iniciar);
+    await origem.click();
+    await expect(painel).toBeVisible();
+    await expect(origem).toHaveAttribute('aria-expanded', 'true');
+    if (iniciar) {
+      await page.locator('[data-action="startNewFromWelcome"]:visible').click();
+      await page.locator('#diffConfirmBtn').click();
+      await page.locator('#charSelectModal [data-char="aquaria"]').click();
+      await confirmCharacterStart(page);
+    } else {
+      await page.locator('#welcomeContinueBtn').click();
+    }
+    await expect(page.locator('#mainApp:visible #options .option')).toHaveCount(4);
+    await page.locator('[data-action="goToWelcomeFromGame"]:visible').first().click();
+    await expect(page.locator('#welcomeScreen')).toBeVisible();
+    await expect(painel).toHaveJSProperty('hidden', true);
+    await expect(origem).toHaveAttribute('aria-expanded', 'false');
+    await expect(rotas).not.toHaveAttribute('data-atrium-view', 'modes');
+    await expect(origem).toBeVisible();
+  }
 });
 
 test('retorno aos modos preserva a questão aberta e a correção ao visitar a Câmara', async ({ page, isMobile }) => {
