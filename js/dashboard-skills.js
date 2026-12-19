@@ -231,6 +231,7 @@
       event.preventDefault();
       group[next].focus({ preventScroll: true });
       select(group[next].dataset.nqsSelect);
+      group[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     const onMotionBoundary = () => { if (!motionAllowed()) stopDetailMotion(); };
     const onAnimationEnd = event => {

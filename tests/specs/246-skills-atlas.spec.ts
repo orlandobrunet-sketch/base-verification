@@ -76,6 +76,53 @@ test('perfil completo aproxima o radar e os detalhes do cabeçalho sem repetir a
   expect(gap).toBeLessThan(16);
 });
 
+test('a rolagem de Competências fica no conteúdo e mantém a navegação do Painel acessível', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
+  await node(page, meta[1].id).click();
+  const panel = page.locator('#nqDashboard');
+  const nav = panel.locator('[data-dash-tab="skills"]');
+  const main = panel.locator('.nqd-main');
+  const initial = await nav.boundingBox();
+  await expect(nav).toBeInViewport();
+  await card(page, meta[6].id).evaluate(el => el.scrollIntoView({ block: 'end' }));
+  await expect(card(page, meta[6].id)).toBeInViewport();
+  expect(await main.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await panel.locator('.nqs-atlas-header').evaluate(el => el.scrollIntoView({ block: 'start' }));
+  await expect(panel.locator('.nqs-atlas-header')).toBeInViewport();
+  expect(await panel.evaluate(el => el.scrollTop)).toEqual(0);
+  await expect(nav).toBeInViewport();
+  expect((await nav.boundingBox())?.y).toEqual(initial?.y);
+  await nav.press('Escape');
+  await expect(panel).toHaveCount(0);
+});
+
+for (const action of ['End', 'Shift+Tab']) {
+  test(`Competências mantém o foco à vista com ${action} em tela estreita`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
+    const panel = page.locator('#nqDashboard');
+    const close = panel.locator('.nqd-brand-close');
+    const first = card(page, meta[0].id);
+    const last = action === 'End' ? card(page, meta[6].id) : panel.locator('.nqd-error-study button');
+    // No WebKit o clique no botão não assegura o foco do teclado.
+    if (action === 'End') await first.scrollIntoViewIfNeeded();
+    await (action === 'End' ? first : close).press(action);
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 0.9, timeout: 2500 });
+    if (action === 'End') {
+      await page.keyboard.press('Home');
+      await expect(first).toBeFocused();
+      await expect(first).toBeInViewport({ ratio: 0.9 });
+    } else {
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await expect(close).toBeInViewport();
+    }
+    expect(await panel.evaluate(el => el.scrollTop)).toBe(0);
+  });
+}
+
 test('selos, linhas e teclado selecionam a mesma área sem mudar resultados ou registros', async ({ page }) => {
   const meta = await openAtlas(page), before = await progress(page);
   expect(meta.slice(0, 3).map((skill: any) => skill.accuracy)).toEqual([20, 60, 80]);

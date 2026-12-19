@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.32
-const CACHE = 'nefroquest-v18.32';
+// NefroQuest Service Worker — v18.33
+const CACHE = 'nefroquest-v18.33';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -266,7 +266,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/atrium.css': '17.94',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
-  '/styles/lumen/dashboard.css': '17.85',
+  '/styles/lumen/dashboard.css': '18.33',
   '/styles/lumen/charselect.css': '17.85',
   '/styles/lumen/modes.css': '17.84',
   '/styles/lumen/exam.css': '17.84',
@@ -301,9 +301,9 @@ const ASSET_VERSIONS = {
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
-  '/js/dashboard-skills.js': '18.26',
+  '/js/dashboard-skills.js': '18.33',
   '/styles/lumen/skills.css': '18.26',
-  '/js/dashboard.js': '18.19',
+  '/js/dashboard.js': '18.33',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
