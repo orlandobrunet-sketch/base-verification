@@ -9722,6 +9722,27 @@
     // ============ POPUP MODOS DE JOGO (mobile) ============
     let _gameModesFocus = null;
     let _atriumModesOrigin = null;
+    let _releaseModesBack = null;
+    // Android pode enviar um pedido de fechamento em vez de Escape. Usamos
+    // o mesmo retorno do botão, sem inserir etapas no histórico do navegador.
+    function _watchModesBack(origin) {
+      _releaseModesBack?.();
+      if (typeof window.CloseWatcher !== 'function') return;
+      let watcher;
+      try { watcher = new window.CloseWatcher(); }
+      catch { return; } // Documento inativo. O botão e Escape continuam disponíveis.
+      watcher.addEventListener('close', closeGameModesPopup, { once: true });
+      // No Átrio também dá para retomar a jornada sem escolher uma rota.
+      const observer = new MutationObserver(() => {
+        if (origin.classList.contains('hidden') || origin.inert) closeGameModesPopup();
+      });
+      if (origin) observer.observe(origin, { attributes: true, attributeFilter: ['class', 'inert'] });
+      _releaseModesBack = () => {
+        observer.disconnect();
+        watcher.destroy();
+        _releaseModesBack = null;
+      };
+    }
     function openGameModesPopup() {
       const el = document.getElementById('gameModesOverlay');
       if (!el || el.classList.contains('show')) return;
@@ -9747,6 +9768,7 @@
         trigger?.setAttribute('aria-expanded', 'true');
         trigger?.setAttribute('aria-controls', 'atriumModesPanel');
         panel.querySelector('.nqmodes-route')?.focus({ preventScroll: true });
+        _watchModesBack(welcome);
         return;
       }
       const returnFocus = dialogReturnTarget();
@@ -9763,8 +9785,10 @@
       const initial = first.getBoundingClientRect().top < dialog.getBoundingClientRect().bottom
         ? first : el.querySelector('.nqmodes-close');
       _gameModesFocus = manageDialogFocus(el, closeGameModesPopup, returnFocus, initial);
+      _watchModesBack(document.getElementById('mainApp'));
     }
     function closeGameModesPopup() {
+      _releaseModesBack?.();
       const panel = document.getElementById('atriumModesPanel');
       if (panel && !panel.hidden) {
         panel.hidden = true;

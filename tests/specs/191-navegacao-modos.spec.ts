@@ -22,7 +22,71 @@ async function entrar(page: Page, modo: 'exam' | 'study') {
   await expect(page.locator(modo === 'exam' ? '#examOpts button' : '#studyOptions button')).toHaveCount(4);
 }
 
+// O gesto do Android chega ao navegador como pedido de fechamento. Só o
+// observador é simulado, sem produzir popstate ou emular navegação por URL.
+async function simularVoltar(page: Page) {
+  await page.addInitScript(() => {
+    const ativos = new Set<EventTarget>();
+    (window as any).CloseWatcher = class extends EventTarget {
+      constructor() { super(); ativos.add(this); }
+      destroy() { ativos.delete(this); }
+    };
+    (window as any).testVoltar = (fechar: boolean) => {
+      const total = ativos.size;
+      if (fechar && total === 1) [...ativos][0].dispatchEvent(new Event('close'));
+      return total;
+    };
+  });
+  return (fechar = false) => page.evaluate(fechar => (window as any).testVoltar(fechar), fechar);
+}
+
+test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átrio e no chefe', async ({ page }) => {
+  const voltar = await simularVoltar(page);
+  await page.route('**/*', route => {
+    const req = route.request();
+    return ['localhost', '127.0.0.1'].includes(new URL(req.url()).hostname) && req.method() === 'GET'
+      ? route.continue() : route.abort();
+  });
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-portal-route="guest"]').click();
+  const origem = page.locator('[data-atrium-route="modes"]');
+  const painel = page.locator('#atriumModesPanel');
+  const historico = () => page.evaluate(() => [history.length, location.href]);
+  const antes = await historico();
+  await origem.click();
+  await expect(painel).toBeVisible();
+  expect(await voltar(true)).toBe(1);
+  await expect(origem).toBeFocused();
+  await expect(origem).toHaveAttribute('aria-expanded', 'false');
+  expect(await voltar()).toBe(0);
+  await origem.click();
+  await painel.locator('[data-mode-route="study"]').click();
+  await expect(page.locator('.study-mode-popup')).toBeVisible();
+  expect(await voltar()).toBe(0);
+  await page.keyboard.press('Escape');
+  await origem.click();
+  // Uma rota fora do painel também pode ocultar o Átrio.
+  await page.evaluate(() => (window as any).startBossPreview());
+  await expect(page.locator('body')).toHaveAttribute('data-progress-sandbox', 'boss-preview');
+  await expect(page.locator('#options .option')).toHaveCount(4);
+  expect(await voltar()).toBe(0);
+  const estado = () => page.evaluate(() => {
+    const s = (0, eval)('state');
+    return [s.idx, s.current.id, s.answered, s.score, s.lives, s.gold, s.xp, s.correctTotal, (window as any).getBossHP()];
+  });
+  const inicial = await estado();
+  const botao = page.locator('.nql-journey-modes');
+  await botao.click();
+  await expect(page.locator('#gameModesOverlay')).toBeVisible();
+  expect(await voltar(true)).toBe(1);
+  await expect(botao).toBeFocused();
+  expect(await voltar()).toBe(0);
+  expect(await estado()).toEqual(inicial);
+  expect(await historico()).toEqual(antes);
+});
+
 test('retorno aos modos preserva a questão aberta e a correção ao visitar a Câmara', async ({ page, isMobile }) => {
+  const voltar = await simularVoltar(page);
   await page.route('**/*', route => {
     const request = route.request();
     return ['localhost', '127.0.0.1'].includes(new URL(request.url()).hostname) && request.method() === 'GET'
@@ -55,13 +119,19 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
     await button.scrollIntoViewIfNeeded();
     if (isMobile) await button.tap(); else await button.click();
     await expect(modes).toBeVisible();
+    expect(await voltar(true)).toBe(1);
+    await expect(button).toBeFocused();
+    expect(await voltar()).toBe(0);
+    await button.click();
     await modes.getByRole('button', { name: 'Fechar modos de jogo' }).click();
     await expect(button).toBeFocused();
+    expect(await voltar()).toBe(0);
     await button.click();
     await modes.locator('[data-mode-route="balance"]').click();
     if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
     const exit = page.getByRole('button', { name: 'Sair da Câmara', exact: true });
     await expect(exit).toBeVisible();
+    expect(await voltar()).toBe(0);
     await exit.click();
     await expect(page.locator('#mainApp')).toBeVisible();
     await expect(page.locator('#welcomeScreen')).toBeHidden();
