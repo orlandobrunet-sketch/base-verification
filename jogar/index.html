@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.30',
+          release: 'nefroquest@18.31',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -279,7 +279,7 @@
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
-  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=17.85">
+  <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=18.26">
   <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.85">
@@ -413,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.30'.split('@')[1],
+      app_version: 'nefroquest@18.31'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })(),
       debug_mode: ['localhost', '127.0.0.1'].includes(location.hostname),
@@ -2148,8 +2148,8 @@
   <script defer src="js/cinema-boss-art-states.js?v=16.39"></script>
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
-  <script defer src="js/admin.js?v=18.29"></script>
-  <script defer src="js/minigame.js?v=18.30"></script>
+  <script defer src="js/admin.js?v=18.31"></script>
+  <script defer src="js/minigame.js?v=18.31"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-victory-epilogue.js?v=17.64"></script>

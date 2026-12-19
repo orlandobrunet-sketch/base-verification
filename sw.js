@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.30
-const CACHE = 'nefroquest-v18.30';
+// NefroQuest Service Worker — v18.31
+const CACHE = 'nefroquest-v18.31';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -265,7 +265,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/portal.css': '18.05',
   '/styles/lumen/atrium.css': '17.94',
   '/styles/lumen/game.css': '18.08',
-  '/styles/lumen/difficulty.css': '17.85',
+  '/styles/lumen/difficulty.css': '18.31',
   '/styles/lumen/dashboard.css': '17.85',
   '/styles/lumen/charselect.css': '17.85',
   '/styles/lumen/modes.css': '17.84',
@@ -295,8 +295,8 @@ const ASSET_VERSIONS = {
   '/js/account.js': '18.18',
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
-  '/js/admin.js': '18.29',
-  '/js/minigame.js': '18.30',
+  '/js/admin.js': '18.31',
+  '/js/minigame.js': '18.31',
   '/js/minigame-acidbase.js': '17.96',
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',
