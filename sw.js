@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.25
-const CACHE = 'nefroquest-v18.25';
+// NefroQuest Service Worker — v18.26
+const CACHE = 'nefroquest-v18.26';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -301,8 +301,8 @@ const ASSET_VERSIONS = {
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
-  '/js/dashboard-skills.js': '17.15',
-  '/styles/lumen/skills.css': '17.84',
+  '/js/dashboard-skills.js': '18.26',
+  '/styles/lumen/skills.css': '18.26',
   '/js/dashboard.js': '18.19',
 };
 const MEDIA_SHA256 = {

@@ -59,6 +59,23 @@ async function selected(page: Page, id: string) {
   await expect(page.locator('[data-nqs-component]')).toHaveAttribute('data-nqs-current', id);
 }
 
+test('perfil completo aproxima o radar e os detalhes do cabeçalho sem repetir a legenda', async ({ page }) => {
+  const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
+  const figure = page.locator('.nqs-instrument');
+  await expect(figure).toHaveAccessibleName('Percentual de acertos por área');
+  await expect(figure.locator('figcaption')).toHaveCount(0);
+  await expect(figure.locator('.nqs-vertex')).toHaveCount(7);
+  await node(page, meta[1].id).click();
+  await selected(page, meta[1].id);
+  const gap = await page.locator('.nqs-atlas').evaluate(atlas => {
+    const header = atlas.querySelector('.nqs-atlas-header')!.getBoundingClientRect();
+    const radar = atlas.querySelector('.nqs-astrolabe')!.getBoundingClientRect();
+    return radar.top - header.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(16);
+});
+
 test('selos, linhas e teclado selecionam a mesma área sem mudar resultados ou registros', async ({ page }) => {
   const meta = await openAtlas(page), before = await progress(page);
   expect(meta.slice(0, 3).map((skill: any) => skill.accuracy)).toEqual([20, 60, 80]);
