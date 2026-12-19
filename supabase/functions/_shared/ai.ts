@@ -44,14 +44,14 @@ async function hasPremium(db: SupabaseClient, user: User): Promise<boolean> {
   return entry?.email === user.email;
 }
 
-// Não repetir um estorno de resultado incerto. Uma reserva concorrente
-// altera count e impede este PATCH de desfazer o consumo de outra consulta.
-async function refund(db: SupabaseClient, userId: string, feature: Feature, date: string, count: number) {
+// A devolução usa o comprovante gerado pelo banco. Nunca deduzir qual
+// consulta falhou pela posição atual de um contador compartilhado.
+async function refund(db: SupabaseClient, userId: string, feature: Feature, date: string, receipt: string) {
   try {
-    const { error } = await db.from('ai_usage').update({ count: count - 1 })
-      .eq('user_id', userId).eq('feature', feature).eq('date', date).eq('count', count)
-      .abortSignal(AbortSignal.timeout(3_000));
-    if (error) throw error;
+    const { data, error } = await db.rpc('release_ai_usage', {
+      p_user_id: userId, p_feature: feature, p_date: date, p_receipt: receipt,
+    }).retry(false).abortSignal(AbortSignal.timeout(3_000));
+    if (error || data !== true) throw new Error('refund');
   } catch {
     console.error('AI quota refund failed', feature);
   }
@@ -95,27 +95,24 @@ export async function requestAI({ feature, token, client, cors, system, messages
     const date = new Date().toISOString().slice(0, 10);
     if (client.aborted) return cancelled();
     deadline.throwIfAborted();
-    const { data: count, error: rpcError } = await db.rpc('increment_ai_usage', {
-      p_user_id: user.id, p_feature: feature, p_date: date,
-    });
-    if (rpcError || !Number.isSafeInteger(count) || count < 1) return unavailable();
-    release = () => refund(db, user.id, feature, date, count);
-    // Até o envio podemos cancelar sem custo. Após o envio, uma desconexão
-    // não prova falha do provedor e não pode autorizar novas consultas grátis.
-    if (client.aborted) {
-      await release();
-      return cancelled();
-    }
-    if (count > limit) {
-      // A RPC incrementa inclusive na recusa. Não carregar tentativas negadas
-      // para um plano ativado mais tarde no mesmo dia.
-      await release();
+    const { data: receipt, error: rpcError } = await db.rpc('reserve_ai_usage', {
+      p_user_id: user.id, p_feature: feature, p_date: date, p_limit: limit,
+    }).retry(false);
+    if (rpcError) return unavailable();
+    if (receipt === 'limit') {
+      if (client.aborted) return cancelled();
       if (!premium) return json({ error: 'quota_exceeded', message: 'Limite diário atingido.' }, 429);
-      // As telas atuais exibem uma oferta de compra para qualquer 429.
       const reset = Date.parse(date + 'T00:00:00Z') + 86_400_000;
       return json({ error: 'ai_safety_limit', message: 'Limite diário de segurança atingido.' }, 503, {
         'Retry-After': String(Math.max(1, Math.ceil((reset - Date.now()) / 1000))),
       });
+    }
+    if (typeof receipt !== 'string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(receipt)) return unavailable();
+    release = () => refund(db, user.id, feature, date, receipt);
+    // Após o envio, desconexão não prova falha do provedor.
+    if (client.aborted) {
+      await release();
+      return cancelled();
     }
   } catch {
     return unavailable();

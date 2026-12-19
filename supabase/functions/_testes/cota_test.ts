@@ -12,7 +12,8 @@ type Opcoes = {
   perfil?: Record<string, unknown>;
   lista?: string;
   teto?: string;
-  contagem?: unknown;
+  proxima?: number;
+  invalida?: unknown;
   cancelar?: 'antes' | 'reserva' | 'enviada';
   erro?: 'auth' | 'perfil' | 'lista' | 'cota' | 'estorno';
   ia?: 'indisponivel' | 'tempo' | 'corpo-lento' | 'vazia' | 'json-invalido';
@@ -24,6 +25,7 @@ const ALUNO = {
 };
 const MENSAL = { is_premium: true, premium_plan: 'monthly', premium_expires_at: '2099-01-01T00:00:00Z' };
 const VITALICIO = { is_premium: true, premium_plan: 'lifetime', premium_expires_at: null };
+const RECIBO = 'f0182140-d498-4f28-b699-f4236039b33a';
 const VALIDO = {
   'ai-mentor': { userQuestion: 'Por que a resposta é a C?', questionText: 'Enunciado', options: ['a', 'b', 'c'] },
   'ai-diagnosis': { axes: [{ name: 'DRC', correct: 3, wrong: 2 }], totalCorrect: 3, totalWrong: 2, accuracy: 60 },
@@ -62,13 +64,16 @@ async function montar(funcao: Funcao, opcoes: Opcoes = {}) {
     if (url.includes('/rest/v1/access_whitelist')) {
       return opcoes.erro === 'lista' ? erro() : json(opcoes.lista ? [{ email: opcoes.lista }] : []);
     }
-    if (url.includes('/rest/v1/rpc/increment_ai_usage')) {
+    if (url.includes('/rest/v1/rpc/reserve_ai_usage')) {
       if (opcoes.cancelar === 'reserva') cliente.abort();
-      return opcoes.erro === 'cota' ? erro() : json(opcoes.contagem ?? 1);
+      if (opcoes.erro === 'cota') return erro();
+      if ('invalida' in opcoes) return json(opcoes.invalida);
+      const { p_limit } = await req.json();
+      return json((opcoes.proxima ?? 1) > p_limit ? 'limit' : RECIBO);
     }
-    if (url.includes('/rest/v1/ai_usage')) {
+    if (url.includes('/rest/v1/rpc/release_ai_usage')) {
       req.signal.throwIfAborted();
-      return opcoes.erro === 'estorno' ? erro() : new Response(null, { status: 204 });
+      return opcoes.erro === 'estorno' ? erro() : json(true);
     }
     if (url.startsWith('https://api.anthropic.com')) {
       if (opcoes.cancelar === 'enviada') cliente.abort();
@@ -112,8 +117,8 @@ async function montar(funcao: Funcao, opcoes: Opcoes = {}) {
     Deno.env.delete(teto);
   };
   const para = (trecho: string) => chamadas.filter(c => c.url.includes(trecho));
-  const cotas = () => para('increment_ai_usage');
-  const devolucoes = () => para('/rest/v1/ai_usage').filter(c => c.metodo === 'PATCH');
+  const cotas = () => para('reserve_ai_usage');
+  const devolucoes = () => para('release_ai_usage');
   const ia = () => para('https://api.anthropic.com');
   return { pedir, restaurar, para, cotas, devolucoes, ia };
 }
@@ -146,14 +151,15 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
   });
 
   Deno.test(`${funcao}: última resposta gratuita gasta um crédito da conta autenticada`, async () => {
-    const t = await montar(funcao, { contagem: limite });
+    const t = await montar(funcao, { proxima: limite });
     try {
-      const r = await t.pedir({ ...VALIDO[funcao], userId: 'outra-conta' });
+      const r = await t.pedir({ ...VALIDO[funcao], userId: 'outra-conta', p_limit: 100, p_receipt: 'forjado' });
       assertEquals(r.status, 200);
       assertEquals(await r.json(), funcao === 'ai-mentor' ? { reply: 'ok' } : { diagnosis: 'ok' });
       assertEquals(t.cotas().length, 1);
       assertEquals(JSON.parse(t.cotas()[0].corpo).p_user_id, ALUNO.id);
       assertEquals(JSON.parse(t.cotas()[0].corpo).p_feature, feature);
+      assertEquals(JSON.parse(t.cotas()[0].corpo).p_limit, limite);
       assertEquals(t.devolucoes().length, 0);
       assertEquals(t.ia().length, 1);
       const enviado = JSON.parse(t.ia()[0].corpo);
@@ -171,7 +177,7 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
       { lista: ALUNO.email },
     ];
     for (const acesso of concessoes) {
-      const t = await montar(funcao, { ...acesso, contagem: limite + 1, teto: '12' });
+      const t = await montar(funcao, { ...acesso, proxima: limite + 1, teto: '12' });
       try {
         assertEquals((await t.pedir()).status, 200, JSON.stringify(acesso));
         assertEquals(t.ia().length, 1);
@@ -195,13 +201,13 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
       { usuario: { ...ALUNO, email_confirmed_at: null }, lista: ALUNO.email },
     ];
     for (const acesso of negados) {
-      const t = await montar(funcao, { ...acesso, contagem: limite + 1, teto: '12' });
+      const t = await montar(funcao, { ...acesso, proxima: limite + 1, teto: '12' });
       try {
         const r = await t.pedir({ ...VALIDO[funcao], premium: true, is_admin: true, email: 'outro@teste.dev' });
         assertEquals(r.status, 429);
         assertEquals((await r.json()).error, 'quota_exceeded');
-        assertEquals(t.devolucoes().length, 1);
-        assertEquals(JSON.parse(t.devolucoes()[0].corpo), { count: limite });
+        assertEquals(t.devolucoes().length, 0);
+        assertEquals(JSON.parse(t.cotas()[0].corpo).p_limit, limite);
         assertEquals(t.ia().length, 0);
       } finally { t.restaurar(); }
     }
@@ -209,13 +215,15 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
 
   Deno.test(`${funcao}: Premium tem teto finito, sem convite para comprar quando atinge o limite`, async () => {
     for (const teto of ['12', undefined, '0', '-1', '2.5', 'Infinity', '101']) {
-      const t = await montar(funcao, { perfil: MENSAL, teto, contagem: teto === '12' ? 13 : limite + 1 });
+      const t = await montar(funcao, { perfil: MENSAL, teto, proxima: teto === '12' ? 13 : limite + 1 });
       try {
         const r = await t.pedir();
         assertEquals(r.status, 503);
         assert(Number(r.headers.get('Retry-After')) > 0);
         const body = await r.json();
         assertEquals(body.error, 'ai_safety_limit');
+        assertEquals(t.devolucoes().length, 0);
+        assertEquals(JSON.parse(t.cotas()[0].corpo).p_limit, teto === '12' ? 12 : limite);
         assert(!JSON.stringify(body).includes('upgrade'));
         assertEquals(t.ia().length, 0);
       } finally { t.restaurar(); }
@@ -225,7 +233,7 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
   Deno.test(`${funcao}: falha de consulta ou dado inconclusivo não simula cota gratuita esgotada`, async () => {
     const falhas: Opcoes[] = [
       { erro: 'auth' }, { erro: 'perfil' }, { erro: 'lista' }, { erro: 'cota' },
-      { contagem: -1 }, { contagem: 0 }, { contagem: '1' }, { contagem: 1.5 },
+      { invalida: null }, { invalida: 1 }, { invalida: '1' }, { invalida: '' }, { invalida: true },
       { perfil: { is_premium: true } },
       { perfil: { ...MENSAL, premium_plan: 'desconhecido' } },
       { perfil: { ...MENSAL, premium_expires_at: 'invalido' } },
@@ -244,8 +252,8 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
   });
 
   for (const ia of ['indisponivel', 'tempo', 'corpo-lento', 'vazia', 'json-invalido'] as const) {
-    Deno.test(`${funcao}: IA ${ia} tenta devolver uma vez, na mesma conta, recurso, data e contagem`, async () => {
-      const t = await montar(funcao, { ia, contagem: 2 });
+    Deno.test(`${funcao}: IA ${ia} tenta devolver uma vez, com o recibo da mesma conta, recurso e data`, async () => {
+      const t = await montar(funcao, { ia, proxima: 2 });
       try {
         const r = await t.pedir();
         assertEquals(r.status, ['tempo', 'corpo-lento'].includes(ia) ? 504 : 502);
@@ -253,22 +261,19 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
         assertEquals(t.ia().length, 1);
         const dev = t.devolucoes();
         assertEquals(dev.length, 1);
-        assertEquals(JSON.parse(dev[0].corpo), { count: 1 });
-        const q = new URL(dev[0].url).searchParams;
-        assertEquals(q.get('count'), 'eq.2');
-        assertEquals(q.get('user_id'), 'eq.u1');
-        assertEquals(q.get('feature'), 'eq.' + feature);
-        assertEquals(q.get('date'), 'eq.' + JSON.parse(t.cotas()[0].corpo).p_date);
+        assertEquals(JSON.parse(dev[0].corpo), {
+          p_user_id: ALUNO.id, p_feature: feature, p_receipt: RECIBO, p_date: JSON.parse(t.cotas()[0].corpo).p_date,
+        });
       } finally { t.restaurar(); }
     });
   }
 
   Deno.test(`${funcao}: falha na devolução não repete a operação nem oculta timeout Premium`, async () => {
-    const t = await montar(funcao, { perfil: MENSAL, teto: '12', contagem: 8, ia: 'tempo', erro: 'estorno' });
+    const t = await montar(funcao, { perfil: MENSAL, teto: '12', proxima: 8, ia: 'tempo', erro: 'estorno' });
     try {
       assertEquals((await t.pedir()).status, 504);
       assertEquals(t.devolucoes().length, 1);
-      assertEquals(JSON.parse(t.devolucoes()[0].corpo), { count: 7 });
+      assertEquals(JSON.parse(t.devolucoes()[0].corpo).p_receipt, RECIBO);
       assertEquals(t.ia().length, 1);
     } finally { t.restaurar(); }
   });
