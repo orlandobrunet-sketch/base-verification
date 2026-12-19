@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL('../../' + path.replace(/^\//, ''), im
 const source = read('sw.js').toString();
 const origin = 'https://nq.test';
 
-function worker({ failure, waitForWrite } = {}) {
+function worker({ failure, waitForWrite, httpCache, badNetwork } = {}) {
   const handlers = new Map(), stores = new Map(), network = [];
   let skipped = 0;
   const key = request => new URL(typeof request === 'string' ? request : request.url, origin).pathname;
@@ -30,9 +30,13 @@ function worker({ failure, waitForWrite } = {}) {
   const sandbox = {
     self: { addEventListener: (type, handler) => handlers.set(type, handler), skipWaiting() { skipped++; } },
     caches: { open, keys: async () => [...stores.keys()], has: async name => stores.has(name) },
-    fetch: async request => {
+    fetch: async (request, options) => {
       const path = key(request);
+      if (options?.cache === 'only-if-cached') {
+        return httpCache ? httpCache(request, options) : new Response('', {status: 504});
+      }
       network.push(path);
+      if (badNetwork === path) return new Response('wrong release');
       return new Response(path === '/offline.html' || /\/(?:answer-presentation|question-revisions|topics|question-revision-(?:manifest|history))\.js$/.test(path) ? read(path) : 'generic fixture');
     },
     console, URL, Request, Response, Headers, Uint8Array, AbortSignal, crypto: webcrypto, location: {origin},
@@ -45,6 +49,48 @@ function worker({ failure, waitForWrite } = {}) {
   };
   return { stores, network, open, lifecycle, skipped: () => skipped };
 }
+
+test('initial offline bundle reuses only verified versioned scripts, without requesting the HTML from HTTP cache', async () => {
+  const probes = [];
+  const w = worker({ httpCache(url, options) {
+    probes.push([url, options.mode, options.redirect]);
+    return new Response(read(url.split('?')[0]));
+  }});
+  await w.lifecycle('install');
+  const scripts = source.split('const OFFLINE_FILES = [')[1].split('];')[0]
+    .match(/\/[^"]+\.js\?[^"]+/g);
+  assert.equal(scripts.length, 5);
+  assert.deepEqual(probes, scripts.map(url => [url, 'same-origin', 'error']));
+  for (const url of scripts) assert.ok(!w.network.includes(url.split('?')[0]), url);
+  assert.ok(w.network.includes('/offline.html'));
+  assert.ok(w.skipped() > 0);
+});
+
+test('missing, unsupported, partial, stale and redirected HTTP copies all fall back to fresh bytes', async () => {
+  const paths = [];
+  const w = worker({ httpCache(url) {
+    const path = url.split('?')[0];
+    paths.push(path);
+    switch (paths.length) {
+      case 1: throw new TypeError('unsupported');
+      case 2: return new Response('', {status: 504});
+      case 3: return new Response(read(path), {status: 206});
+      case 4: return new Response('wrong release');
+      default: return Object.defineProperty(new Response(read(path)), 'redirected', {value:true});
+    }
+  }});
+  await w.lifecycle('install');
+  assert.equal(paths.length, 5);
+  for (const path of paths) assert.equal(w.network.filter(url => url === path).length, 1, path);
+  assert.ok(w.skipped() > 0);
+});
+
+test('wrong bytes in both HTTP cache and network never activate the worker', async () => {
+  const w = worker({ httpCache: () => new Response('wrong copy'), badNetwork: '/data/question-revision-history.js' });
+  await assert.rejects(w.lifecycle('install'), /Nenhum pacote/);
+  assert.equal(w.skipped(), 0);
+  assert.ok(w.network.includes('/data/question-revision-history.js'));
+});
 
 test('install only reuses complete matching media from the previous application cache', async () => {
   const w = worker();
