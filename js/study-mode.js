@@ -1365,6 +1365,28 @@
     const DIAG_QUOTA_KEY   = 'nq-diag-quota';
     const MENTOR_DAILY_LIMIT = 5;
     const DIAG_DAILY_LIMIT   = 3;
+    const AI_RESET_NOTICE = 'O limite é renovado às 00h UTC (21h de Brasília).';
+    const AI_SAFETY_NOTICE = 'Limite diário de segurança atingido. ' + AI_RESET_NOTICE;
+    const AI_BUSY_NOTICE = 'Limite temporário atingido. Aguarde um pouco e tente novamente.';
+
+    // O código de erro distingue a cota gratuita do teto de segurança e de
+    // uma limitação temporária de tráfego. Só o primeiro esgota a cota local.
+    function _aiRefusal(status, body) {
+      if ((status === 503 || status === 429) && body?.error === 'ai_safety_limit') return 'limite-seguranca';
+      if (status !== 429) return '';
+      if (body?.error === 'quota_exceeded' && !isPremium()) return 'recusado';
+      return 'temporario';
+    }
+
+    async function _aiResponseBody(response) {
+      try { return await response.json(); }
+      catch (error) {
+        // Um intermediário pode recusar por tráfego sem enviar JSON.
+        if (response.status === 429) return null;
+        throw error;
+      }
+    }
+
     let _mentorCurrentQ = null;
     let _mentorHistory = [];
     let _mentorContextVersion = 0;
@@ -2035,7 +2057,7 @@
                 🔮 Consultar Oráculo
                </button>`;
         } else {
-          mentorBtnInner = `<div style="font-size:0.75rem;color:var(--txt-dim);margin:0;">Limite diário de perguntas atingido — <button class="btn ghost" style="font-size:0.72rem;padding:4px 10px;" data-action="showPricingModal">Premium ilimitado</button></div>`;
+          mentorBtnInner = `<div style="font-size:0.75rem;color:var(--txt-dim);margin:0;">Limite diário de perguntas atingido. ${AI_RESET_NOTICE}</div>`;
         }
       }
 
@@ -2174,7 +2196,7 @@
       const card = document.getElementById('aiDiagnosisCard');
       if (!card) return;
       const { estado, texto, motivo } = resultado;
-      const cota = !isPremium() && estado !== 'visitante' ? _diagRemainingText() : '';
+      const cota = !isPremium() && estado !== 'visitante' && estado !== 'limite-seguranca' ? _diagRemainingText() : '';
       const upgrade = `<button type="button" class="mentor-inline-action" data-action="showPaywallModal">faça upgrade para Premium</button>`;
       let corpo = '';
       if (estado === 'carregando') {
@@ -2185,13 +2207,15 @@
             <button type="button" class="btn gold" data-action="showRegisterFromDiagnosis">Criar conta gratuita</button>
             <button type="button" class="btn sec" data-action="showLoginFromDiagnosis">Entrar</button>
           </div>`;
+      } else if (estado === 'limite-seguranca') {
+        corpo = `<p class="ai-diagnosis-status">${AI_SAFETY_NOTICE}</p>`;
       } else if (estado === 'sem-cota' || estado === 'recusado') {
-        corpo = `<p class="ai-diagnosis-status">Limite diário de ${DIAG_DAILY_LIMIT} diagnósticos atingido. Volte amanhã ou ${upgrade} para uso ilimitado.</p>`;
+        corpo = `<p class="ai-diagnosis-status">Limite diário de ${DIAG_DAILY_LIMIT} diagnósticos atingido. ${AI_RESET_NOTICE}${!isPremium() ? ` Para acessar o banco completo de questões, ${upgrade}.` : ''}</p>`;
       } else if (estado === 'sessao') {
         corpo = `<p class="ai-diagnosis-status">Sua sessão expirou, então o diagnóstico não pôde ser gerado. Entre de novo para recebê-lo.</p>
           <div class="ai-diagnosis-actions"><button type="button" class="btn sec" data-action="showLoginFromDiagnosis">Entrar</button></div>`;
       } else if (estado === 'falha') {
-        corpo = `<p class="ai-diagnosis-status ai-diagnosis-erro">${motivo === 'tempo' ? 'A resposta demorou mais do que o esperado.' : 'O diagnóstico não pôde ser gerado agora.'} Você pode tentar novamente.${!isPremium() ? ' Uma nova tentativa pode usar outra consulta do seu limite diário.' : ''}</p>
+        corpo = `<p class="ai-diagnosis-status ai-diagnosis-erro">${motivo === 'temporario' ? AI_BUSY_NOTICE : (motivo === 'tempo' ? 'A resposta demorou mais do que o esperado. Você pode tentar novamente.' : 'O diagnóstico não pôde ser gerado agora. Você pode tentar novamente.')}${!isPremium() ? ' Uma nova tentativa pode usar outra consulta do seu limite diário.' : ''}</p>
           <div class="ai-diagnosis-actions"><button type="button" class="btn sec" data-action="tentarDiagnosticoNovamente">Tentar novamente</button></div>`;
       } else if (estado === 'pronto') {
         const weakCats = _getWeakCats();
@@ -2228,7 +2252,14 @@
           });
           check();
           if (!_studyBindingCurrent(binding)) return { estado: 'cancelado' };
-          if (res.status === 429) return { estado: 'recusado' };
+          if (res.status === 429 || res.status === 503) {
+            const body = await _aiResponseBody(res);
+            check();
+            if (!_studyBindingCurrent(binding)) return { estado: 'cancelado' };
+            const estado = _aiRefusal(res.status, body);
+            if (estado === 'temporario') return { estado: 'falha', motivo: estado };
+            if (estado) return { estado };
+          }
           if (res.status === 401) return { estado: 'sessao' };
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const { diagnosis } = await res.json();
@@ -2259,7 +2290,9 @@
       if (isGuest) { _desenharDiagnostico({ estado: 'visitante' }); return; }
 
       const chave = _assinaturaDaSessao(correct, wrong);
-      const anterior = _diagPorSessao.get(chave);
+      let anterior = _diagPorSessao.get(chave);
+      // A recusa expira com o dia UTC. Uma análise já pronta continua válida.
+      if (anterior?.diaLimite && anterior.diaLimite !== new Date().toISOString().slice(0, 10)) anterior = null;
       if (anterior?.promessa) {
         _desenharDiagnostico({ estado: 'carregando' });
         const result = await anterior.promessa;
@@ -2279,6 +2312,9 @@
       const resultado = await promessa;
       _studyDiagnosisControllers.delete(controller);
       if (!current() || resultado.estado === 'cancelado') return;
+      if (resultado.estado === 'recusado' || resultado.estado === 'limite-seguranca') {
+        resultado.diaLimite = new Date().toISOString().slice(0, 10);
+      }
       _diagPorSessao.set(chave, resultado);
       _desenharDiagnostico(resultado);
     }
@@ -2599,7 +2635,7 @@
          * (`MENTOR_DAILY_LIMIT` aqui, `MENTOR_LIMIT` na Edge Function). A
          * barra ao lado já dizia "5/5", então a mesma tela informava dois
          * limites diferentes. Sai da constante para não divergir de novo. */
-        _appendMentorMsg(chat, 'system', `Você atingiu o limite diário de ${MENTOR_DAILY_LIMIT} perguntas. Faça upgrade para Premium para perguntas ilimitadas.`);
+        _appendMentorMsg(chat, 'system', `Você atingiu o limite diário de ${MENTOR_DAILY_LIMIT} perguntas. ${AI_RESET_NOTICE}`);
         return;
       }
 
@@ -2638,14 +2674,15 @@
           });
           check();
           if (!_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || !chat.isConnected) return null;
-          const data = await res.json();
+          const data = await _aiResponseBody(res);
           check();
           return { res, data };
         });
         if (!response || requestController.signal.aborted || !_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || !chat.isConnected) return;
         const { res, data } = response;
-        if (res.status === 429) throw new Error('quota_exceeded');
-        if (!res.ok || !data.reply) throw new Error(data.error || 'Erro ao contatar o mentor.');
+        const refusal = _aiRefusal(res.status, data);
+        if (refusal) throw Object.assign(new Error(refusal), { refusal });
+        if (!res.ok || !data?.reply) throw new Error('Oráculo HTTP ' + res.status);
 
         thinkingEl.classList.remove('mentor-thinking');
         thinkingEl.innerHTML = _renderMentorMarkdown(data.reply);
@@ -2674,11 +2711,17 @@
         // Keep the failed question ready to edit or send again in this context.
         if (input.isConnected && !input.value) input.value = text;
         thinkingEl.classList.remove('mentor-thinking');
-        if (String(err).includes('quota_exceeded')) {
+        if (err?.refusal === 'limite-seguranca') {
+          thinkingEl.textContent = AI_SAFETY_NOTICE;
+          const bar = document.getElementById('mentorQuotaBar');
+          if (bar) bar.textContent = '';
+        } else if (err?.refusal === 'temporario') {
+          thinkingEl.textContent = AI_BUSY_NOTICE;
+        } else if (err?.refusal === 'recusado') {
           // A recusa do servidor é a fonte: alinha o contador local antes de
           // desenhar, senão a barra segue prometendo perguntas que não há.
           _esgotarMentorQuotaLocal();
-          thinkingEl.innerHTML = `Limite diário atingido. <button type="button" class="mentor-inline-action" data-action="closeMentorModalAndUpgrade">Faça upgrade para Premium</button> para perguntas ilimitadas.`;
+          thinkingEl.innerHTML = `Limite diário atingido. ${AI_RESET_NOTICE} <button type="button" class="mentor-inline-action" data-action="closeMentorModalAndUpgrade">Faça upgrade para Premium</button> para acessar o banco completo de questões.`;
         } else {
           thinkingEl.textContent = (err?.name === 'TimeoutError'
             ? 'A resposta demorou mais do que o esperado. Sua dúvida foi preservada. Tente novamente quando quiser.'

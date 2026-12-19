@@ -189,8 +189,9 @@ git config core.hooksPath .githooks
 
 ## PWA e Service Worker
 
-- `version.json` → cliente detecta versão nova → redireciona para `clear-cache.html` → SW limpa cache
-- `sw.js` CACHE name `nefroquest-vX.XX` → activate event deleta caches antigos
+- Ao abrir `/jogar/`, o cliente lê `version.json` sem cache. Se a versão técnica avançou, solicita a atualização do worker. O navegador também verifica a cada dois minutos e quando a aba volta ao primeiro plano. A partida aberta continua sem recarga forçada.
+- O worker ativa `nefroquest-vX.XX` e remove as gerações antigas desse cache. O pacote de estudo offline tem integridade e ciclo próprios. Até duas versões anteriores válidas podem ser mantidas para abas já abertas.
+- Uma atualização só de interface preserva a versão do manifesto de questões quando todo o catálogo gerado continua idêntico. Use `node scripts/bump-release.mjs --check --base origin/main` para conferir as URLs e a integridade.
 - `version.json` e `/clear-cache.html` são excluídos do fetch handler do SW (sempre rede)
 - iOS: splash screens em `assets/images/` para múltiplos tamanhos
 

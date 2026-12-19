@@ -31,7 +31,7 @@ async function openClarity(page: Page, options: {admin?: boolean; empty?: boolea
     w.isAdminUser = () => !!options.admin;
     if (options.missingBank) {
       w.questionBank = [];
-      w._loadTopics = async () => { throw new Error('deterministic topics unavailable'); };
+      w._loadTopicIndex = async () => { throw new Error('deterministic topics unavailable'); };
     }
     return {
       lockedKey: keys.find(key => key !== keys[0] && key !== keys[1])!,
@@ -147,6 +147,7 @@ test('mantém acesso administrativo separado das descobertas pessoais e conserva
 
 test('deixa a coleção vazia explorável e não inventa ausência de vínculo quando o banco falha', async ({page}) => {
   await openClarity(page, {empty: true, missingBank: true});
+  await expect(page.locator('#nqDashboard .nqd-notice')).toContainText('Alguns dados não carregaram');
   await page.getByRole('tab', {name: 'Grimório', exact: true}).click();
   await expect(page.locator('[data-library-empty]')).toBeVisible();
   await expect(page.locator('[data-library-empty]')).toBeVisible();

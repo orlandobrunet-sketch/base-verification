@@ -1561,6 +1561,27 @@
         _doSaveGame();
       }, 300);
     }
+    // O navegador pode congelar a aba antes dos 500 + 300 ms do autosave.
+    // Só consome os temporizadores depois da escrita local confirmada.
+    function _flushPendingLocalSave() {
+      if ((!_autoSaveTimer && !_saveTimer) || !state.gameStarted || state.gameOver ||
+          isProgressSandbox() || isCharacterPilot()) return true;
+      if (_normalJourneyStaging || _pilotAnswerTransaction || _saveCleanupBlocked ||
+          window._authLogoutPending || window.NQ_LEGACY_SAVE_PROMOTION === true ||
+          window.NQNormalProgress?.inTransaction ||
+          (_characterCloudConflict && _characterCloudConflict.owner === _currentSaveOwner())) return false;
+      try {
+        if (!_doSaveGame()) return false;
+      } catch (_) {
+        // A leitura do armazenamento pode falhar. A tentativa agendada continua válida.
+        return false;
+      }
+      clearTimeout(_autoSaveTimer);
+      clearTimeout(_saveTimer);
+      _autoSaveTimer = _saveTimer = null;
+      return true;
+    }
+
     function _doSaveGame() {
       if (isProgressSandbox()) return false;
       if (_saveCleanupBlocked) return false;
@@ -1646,6 +1667,19 @@
           else store.save(saveData);
           _scheduleCloudSync();return true;
         } catch(error) {return false;}
+      }
+      // Um salvamento explícito pode ter confirmado a mesma jogada antes
+      // do temporizador ou da saída. Não crie um conflito entre abas apenas
+      // por alterar a data e a revisão de duas cópias já idênticas.
+      if (!state.classBenefits && !_normalJourneyStaging && currentRaw &&
+          currentRaw === _saveBaseline && owner === _saveOwner &&
+          currentRaw === localStorage.getItem(SAVE_KEY)) {
+        const {timestamp, saveRevision} = JSON.parse(currentRaw);
+        if (Number.isFinite(timestamp) && typeof saveRevision === 'string' && saveRevision &&
+            JSON.stringify({...saveData, timestamp, saveRevision}) === currentRaw) {
+          _scheduleCloudSync();
+          return true;
+        }
       }
       const raw = JSON.stringify(saveData);
       if (state.classBenefits && currentRaw) {
@@ -4019,6 +4053,10 @@
     // debounces saveGame() 500 ms after the last mutation, so rapid bursts
     // (Object.assign, level-up sequences) collapse into a single write.
     let _autoSaveTimer = null;
+    function _runProxyAutosave() {
+      _autoSaveTimer = null;
+      saveGame();
+    }
     let _progressSandboxMode = null;
     const _stateData = {
       level:1,xp:0,xpToNext:200,score:0,lives:3,maxLives:3,streak:0,gold:0,difficulty:"normal",legendaryAbilityUsed:{},
@@ -4056,7 +4094,7 @@
         _invalidateStatsCache();
         if (!_progressSandboxMode && !_normalJourneyStaging && !_pilotAnswerTransaction?.normal) {
           clearTimeout(_autoSaveTimer);
-          _autoSaveTimer = setTimeout(saveGame, 500);
+          _autoSaveTimer = setTimeout(_runProxyAutosave, 500);
         }
         return true;
       }
@@ -9760,9 +9798,9 @@
         if (ws && !ws.classList.contains('hidden')) refreshWelcomeSave();
         if (authUser) _loadProgressFromCloud().catch(() => {});
       } else {
-        // Quando entra em background, força sincronização imediata
+        const saved = _flushPendingLocalSave();
         flushPendingRating();
-        if (typeof _syncProgressToCloud === 'function') {
+        if (saved && typeof _syncProgressToCloud === 'function') {
           _syncProgressToCloud().catch(() => {});
         }
       }
@@ -9771,8 +9809,10 @@
       if (authUser) _syncProgressToCloud().catch(() => {});
     });
 
-    // Garante o envio da avaliação pendente ao fechar/descarregar a página.
-    window.addEventListener('pagehide', () => { flushPendingRating(); });
+    window.addEventListener('pagehide', () => {
+      _flushPendingLocalSave();
+      flushPendingRating();
+    });
 
     // Wrappers expostos no window para serem chamáveis via data-action
     window._mobileCallback = function(type) {

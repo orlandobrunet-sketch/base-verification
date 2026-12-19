@@ -2097,6 +2097,7 @@
     if (nav) {
       const sincronizar = () => _sincronizarFadeDasAbas(nav);
       nav.addEventListener('scroll', sincronizar, { passive: true });
+      root._nqdResizeListener = sincronizar;
       window.addEventListener('resize', sincronizar);
       // O scrollIntoView da troca de aba é suave: sincroniza depois de assentar.
       nav.addEventListener('scrollend', sincronizar);
@@ -2518,10 +2519,9 @@
     let topicsLoadError = false;
     let dadosGrimorioCarregados = false;
     try {
-      // Artigos e questões compartilham o pedido de referências. Não espere
-      // o último artigo para iniciar o índice, nem valide parcialmente o Estudo.
-      const load = requestedTab === 'library' && typeof window._loadTopicIndex === 'function'
-        ? window._loadTopicIndex : window._loadTopics;
+      // Todas as abas usam o índice e o acervo. Só as ações de estudo e
+      // revisão precisam aguardar a validação completa em _ensureTopics().
+      const load = typeof window._loadTopicIndex === 'function' ? window._loadTopicIndex : window._loadTopics;
       const library = Promise.resolve().then(() => window.carregarDadosGrimorio?.())
         .then(() => { dadosGrimorioCarregados = true; });
       const topicsReady = Promise.resolve().then(() => {
@@ -2572,6 +2572,7 @@
     _rememberLibraryReading(root);
     const restoreFocus = !(options && options.restoreFocus === false);
     root.removeEventListener('keydown', _handleDashboardKeydown);
+    if (root._nqdResizeListener) window.removeEventListener('resize', root._nqdResizeListener);
     root._nqsSkillsCleanup?.();
     window.clearTimeout(_rankingSearchTimer);
     _rankingSearchTimer = null;

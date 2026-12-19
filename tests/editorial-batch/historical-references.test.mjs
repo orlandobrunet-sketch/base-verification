@@ -29,7 +29,7 @@ function fixture(){
     changedPaths:paths,beforeQuestions:new Map([[author.qid,author],[other.qid,other]]),afterQuestions:new Map([[other.qid,other]]),
     beforeReferenceIds:new Set(Object.keys(refs)),afterReferenceIds:new Set(Object.keys(refs)),
     beforeConsumers:referenceConsumers(new Map([[author.qid,author],[other.qid,other]])),afterConsumers:referenceConsumers(new Map([[other.qid,other]])),
-    beforeRefsText:refsSource(refs),afterRefsText:refsSource(refs),beforeVersions:versions('17.27'),afterVersions:versions('17.28'),
+    beforeRefsText:refsSource(refs),afterRefsText:refsSource(refs),baseCatalogRelease:'17.27',beforeVersions:versions('17.27'),afterVersions:versions('17.28'),
     baseRevisionManifestText:wrap('manifest',base),baseRevisionHistoryText:wrap('history',[]),afterRevisionHistoryText:wrap('history',[archived]),referenceReviewReports:new Map()};
 }
 function editHistory(input,change){const value=parsePublishedSnapshot(input.afterRevisionHistoryText,'history');change(value);input.afterRevisionHistoryText=wrap('history',value);}
@@ -44,6 +44,16 @@ function addReviews(input,current){
     decl[role]={...axes,report_path:path,report_sha256:rawHash(raw),version_pointer:'/version',gate_pointer:'/gate'};
   }
 }
+test('historical references use the authenticated catalog, including after an interface-only release', () => {
+  const input = fixture();
+  input.beforeVersions = versions('17.28');
+  assert.deepEqual(validateHistoricalReferenceRetention(input).errors, []);
+  for (const value of ['17.28', '', undefined]) {
+    input.baseCatalogRelease = value;
+    assert.ok(validateHistoricalReferenceRetention(input).errors.length);
+  }
+});
+
 function editReview(input,role,change){const descriptor=input.manifest.historical_reference_retention.references.ref_a[role],report=JSON.parse(input.referenceReviewReports.get(descriptor.report_path));change(report);const raw=JSON.stringify(report);input.referenceReviewReports.set(descriptor.report_path,raw);descriptor.report_sha256=rawHash(raw);}
 function addTransport(input,role){
   const descriptor=input.manifest.historical_reference_retention.references.ref_a[role],receipt=JSON.parse(input.referenceReviewReports.get(descriptor.report_path));
@@ -155,11 +165,13 @@ test('CLI reads the authenticated snapshots from the selected git base and head,
   const input=fixture(),repo=await mkdtemp(path.join(tmpdir(),'nq-history-retention-'));
   const git=args=>{const result=spawnSync('git',args,{cwd:repo,encoding:'utf8'});assert.equal(result.status,0,result.stderr);return result.stdout.trim();};
   const write=async(relative,text)=>{const file=path.join(repo,relative);await mkdir(path.dirname(file),{recursive:true});await writeFile(file,text);};
-  const versionFiles=async version=>{await write('version.json',JSON.stringify({version}));await write('sw.js',`// NefroQuest Service Worker — v${version}\nconst CACHE = 'nefroquest-v${version}';\n`);await write('index.html',`release: 'nefroquest@${version}'\n`);};
+  const versionFiles=async version=>{await write('version.json',JSON.stringify({version}));await write('sw.js',`// NefroQuest Service Worker — v${version}\nconst CACHE = 'nefroquest-v${version}';\nconst ASSET_VERSIONS = { '/data/question-revision-manifest.js': '17.27' };\n`);await write('index.html',`release: 'nefroquest@${version}'\n`);};
   const topicText=questions=>'const topics = [\n'+[...questions.values()].map(q=>'  '+JSON.stringify(q)+',').join('\n')+'\n];\n';
   git(['init']);git(['config','user.email','test@example.test']);git(['config','user.name','Technical fixture']);
   await write('data/topics.js',topicText(input.beforeQuestions));await write('data/refs.js',input.beforeRefsText);
   await write('data/question-revision-manifest.js',input.baseRevisionManifestText);await write('data/question-revision-history.js',input.baseRevisionHistoryText);await versionFiles('17.27');
+  await write('jogar/index.html','<script defer src="data/question-revision-manifest.js?release=17.27"></script>');
+  await write('offline.html','<script src="/data/question-revision-manifest.js?release=17.27"></script>');
   git(['add','.']);git(['commit','-m','trusted base']);const base=git(['rev-parse','HEAD']);
   await write('data/topics.js',topicText(input.afterQuestions));await write('data/question-revision-history.js',input.afterRevisionHistoryText);await versionFiles('17.28');await write(input.manifestPath,JSON.stringify(input.manifest));
   git(['add','.']);git(['commit','-m','preserve historical consumer']);const head=git(['rev-parse','HEAD']);

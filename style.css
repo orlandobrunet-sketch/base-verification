@@ -14371,7 +14371,11 @@ li.nq-exam-opcao { cursor: default; }
   border-radius: 7px;
   box-shadow: inset 0 -2px #a46d36;
 }
+/* Não desloque o alvo sob o ponteiro. Na borda, 1px pode alternar
+   o hover a cada quadro e impedir o clique na recompensa. */
+.nqreward-footer .nqreward-primary:is(:hover, :active) { transform: none; }
 .nqreward-primary:hover { filter: brightness(1.08); }
+.nqreward-primary:active { filter: brightness(.94); }
 .nqreward-card :focus-visible { outline: 2px solid #9fe1e8; outline-offset: 3px; }
 .nqreward-card .nqreward-reading:focus-visible { outline-offset: -3px; }
 @container nqreward (max-width: 28rem) {

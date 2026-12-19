@@ -68,7 +68,7 @@ async function dismissCampaignOverlays(page: Page, pendingChest = false) {
 async function observePilotAutosave(page: Page) {
   await page.evaluate(key => {
     const view = window as any;
-    const saveGame = (0, eval)('saveGame');
+    const runAutosave = (0, eval)('_runProxyAutosave');
     const nativeSetTimeout = window.setTimeout;
     const nativeClearTimeout = window.clearTimeout;
     const probe = { pending: new Set<number>(), running: 0, scheduled: 0, cancelled: 0, completed: 0,
@@ -78,14 +78,14 @@ async function observePilotAutosave(page: Page) {
     };
     // Observe the real Proxy debounce; every timer still uses its native clock and ID.
     window.setTimeout = function (this: Window, handler: TimerHandler, delay?: number, ...args: unknown[]) {
-      if (handler !== saveGame || delay !== 500) {
+      if (handler !== runAutosave || delay !== 500) {
         return Reflect.apply(nativeSetTimeout, this, [handler, delay, ...args]);
       }
       let id: number;
       const callback = function (this: unknown, ...nativeArgs: unknown[]) {
         const beforeRaw = readRaw();
         probe.running++;
-        try { return Reflect.apply(saveGame, this, nativeArgs); }
+        try { return Reflect.apply(runAutosave, this, nativeArgs); }
         finally {
           probe.last = { beforeRaw, raw: readRaw() };
           probe.completed++;
@@ -124,9 +124,10 @@ async function observePilotAutosave(page: Page) {
         const snapshot = await page.evaluate(key => {
           const probe = (window as any).__pilotAutosaveProbe;
           return { raw: localStorage.getItem(key), pending: probe.pending.size, running: probe.running,
+            timer: (0, eval)('_autoSaveTimer'),
             scheduled: probe.scheduled, cancelled: probe.cancelled, completed: probe.completed, last: probe.last };
         }, PILOT_KEY);
-        expect(snapshot).toMatchObject({ pending: 0, running: 0 });
+        expect(snapshot).toMatchObject({ pending: 0, running: 0, timer: null });
         expect(snapshot.completed).toBeGreaterThan(0);
         expect(snapshot.last?.beforeRaw).not.toBeNull();
         expect(snapshot.raw).not.toBeNull();
