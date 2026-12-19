@@ -29,6 +29,29 @@ async function fixture({canonicalRaw}={}){
  const binding=()=>({owner:'u',progressEpoch:ctx._progressEpoch});
  return {map,storage,n,ctx,counts,initial,binding,build:()=>ctx._buildCloudProgress(),remember:remote=>ctx._rememberCloudProgress('u',remote),reconcile:remote=>ctx._reconcileCloudProgress(binding(),remote)};
 }
+test('revisões empatadas convergem nos dois sentidos sem reenvios após confirmar a agenda', async () => {
+ const key = 'nefroquest-sr-data';
+ const good = { reps: 1, last: 1704067200000, due: 1704240000000, S: 2.4, D: 4.93, interval: 2, lapses: 0 };
+ const again = { ...good, due: 1704153600000, S: 0.4, D: 6.81, interval: 1, lapses: 1 };
+ for (const [here, there] of [[good,again], [again,good]]) {
+  const f = await fixture();
+  try {
+   const remote = { version: 3, progress: f.build() };
+   f.remember(remote);
+   f.map.set(key, JSON.stringify({ q: here }));
+   remote.progress.srData = { q: there };
+   remote.version++;
+   assert.equal(f.reconcile(remote), true);
+   const merged = f.build();
+   assert.deepEqual(merged.srData, { q: again });
+   assert.equal(f.ctx._cloudFingerprint(merged) === f.ctx._cloudCheckpoint('u').payload, there === again);
+   assert.equal(f.reconcile({ version: 5, progress: merged }), true);
+   assert.equal(f.ctx._cloudFingerprint(f.build()), f.ctx._cloudCheckpoint('u').payload);
+   assert.equal(f.counts.stopped, 0);
+  } finally { await f.n.release(); }
+ }
+});
+
 test('pre-canonical recovery keeps progress local until the protected page reloads',async()=>{
  const context={NQ_LEGACY_SAVE_PROMOTION:true,authUser:{id:'u'},_supaClient:{},
   isCharacterPilot:()=>false,_saveCleanupBlocked:false,_normalJourneyStaging:null,_pilotAnswerTransaction:null,
