@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.24',
+          release: 'nefroquest@18.25',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -413,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.24'.split('@')[1],
+      app_version: 'nefroquest@18.25'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })(),
       debug_mode: ['localhost', '127.0.0.1'].includes(location.hostname),
@@ -2131,7 +2131,7 @@
   <script defer src="js/audio.js?v=18.13"></script>
   <script defer src="js/leaderboard.js?v=18.05"></script>
   <script defer src="js/study-mode.js?v=18.18"></script>
-  <script defer src="js/game.js?v=18.24"></script>
+  <script defer src="js/game.js?v=18.25"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.13"></script>

@@ -3158,7 +3158,8 @@
           const lCard = local[qid];
           const cCard = cloud.srData[qid];
           if (lCard && cCard) {
-            if (cCard.reps > lCard.reps) {
+            const tied = Number.isSafeInteger(lCard.reps) && lCard.reps >= 0 && lCard.reps === cCard.reps;
+            if (cCard.reps > lCard.reps || (tied && _preferRemoteSRTie(lCard, cCard))) {
               mergedSR[qid] = cCard;
             }
           } else if (cCard) {
@@ -3168,6 +3169,33 @@
         try { localStorage.setItem('nefroquest-sr-data', JSON.stringify(mergedSR)); } catch(e) { persisted = false; console.error('[NQ] saveSRData (cloud merge) failed', e); }
       }
       return persisted;
+    }
+
+    // Uma revisão guarda um estado inteiro do agendador. Em empate, nunca
+    // some tentativas nem combine S/D de uma resposta com o prazo da outra.
+    function _preferRemoteSRTie(local, remote) {
+      // A fila aceita timestamps numéricos legados. Não converta null, booleanos
+      // ou listas em datas e não perca um agendamento por um prazo corrompido.
+      const timestamp = value => {
+        if (typeof value === 'string' && value.trim()) value = Number(value);
+        return Number.isSafeInteger(value) && value >= 0 && value <= 8640000000000000 ? value : null;
+      };
+      const aDue = timestamp(local.due), bDue = timestamp(remote.due);
+      if ((aDue === null) !== (bDue === null)) return bDue !== null;
+      const aLast = timestamp(local.last), bLast = timestamp(remote.last);
+      if (aLast !== bLast) return (bLast ?? -1) > (aLast ?? -1);
+      // last registra meia-noite. Respostas no mesmo dia podem divergir:
+      // prefira revisar antes, sem adiar a questão que teve uma falha.
+      if (aDue !== bDue) return bDue < aDue;
+      const lapses = card => Number.isSafeInteger(card.lapses) && card.lapses >= 0 &&
+        card.lapses <= card.reps ? card.lapses : -1;
+      const delta = lapses(remote) - lapses(local);
+      if (delta) return delta > 0;
+      // Normalmente são duas cópias idênticas, só com as chaves reordenadas.
+      const keys = Object.keys(local);
+      if (keys.length === Object.keys(remote).length && keys.every(key => local[key] === remote[key])) return false;
+      const fingerprint = window.NQCloudAuthority?.fingerprint || JSON.stringify;
+      return fingerprint(remote) < fingerprint(local);
     }
 
     function _prepareFirstJourneyCloudUpload(remote, remoteFingerprint, remoteVersion) {

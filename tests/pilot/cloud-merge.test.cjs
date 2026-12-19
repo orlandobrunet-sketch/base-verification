@@ -28,7 +28,7 @@ function fixture({ failKey = null, save = localSave } = {}) {
   }
   const before = Object.fromEntries(values);
   const context = {
-    window: {},
+    window: { NQCloudAuthority: require('../../js/cloud-authority.js') },
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => {
@@ -128,6 +128,106 @@ test('a Câmara já inicializada na nuvem é reproduzida mesmo sem casos conclu�
   const f = fixture(), empty = { completed: [], grimoireUses: {} };
   assert.equal(f.merge({ acidBaseProgress: empty }, { keepSave: true }), true);
   assert.deepEqual(JSON.parse(f.values.get('nq-acidbase-progress')), empty);
+});
+
+const srKey = 'nefroquest-sr-data';
+const day = 86400000;
+const morning = 1704067200000;
+const card = { reps: 3, last: morning, due: morning + 2 * day, lapses: 0, interval: 2, S: 2.4, D: 4.93 };
+
+function mergeCards(local, remote, expected) {
+  const f = fixture();
+  f.values.set(srKey, JSON.stringify({ both: local, here: card }));
+  const srData = { both: remote, there: { reps: 1 } };
+  const before = JSON.stringify(srData);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(f.merge({ srData }, { keepSave: true }), true);
+    assert.deepEqual(JSON.parse(f.values.get(srKey)), { both: JSON.parse(JSON.stringify(expected)), here: card, there: { reps: 1 } });
+    assert.equal(JSON.stringify(srData), before);
+    assert.equal(f.values.get(canonicalKey), f.before[canonicalKey]);
+  }
+  return f;
+}
+
+function bothWays(winner, other) {
+  mergeCards(winner, other, winner);
+  return mergeCards(other, winner, winner);
+}
+
+test('SR mantém o cartão inteiro de maior reps e desempata por última revisão, prazo e falhas', () => {
+  const recent = { ...card, last: morning + day, due: morning + 3 * day };
+  const early = { ...card, due: morning + day, S: 1, interval: 1 };
+  bothWays(card, { ...recent, reps: 2 });
+  bothWays(recent, early);
+  bothWays(early, { ...card, lapses: 1 });
+  bothWays({ ...card, lapses: 2, D: 6 }, { ...card, lapses: 1 });
+  bothWays({ ...recent, last: String(recent.last) }, card);
+  bothWays({ ...early, due: String(early.due) }, card);
+  const legacy = { reps: 3, interval: 1, ef: 2.5, due: morning + day };
+  bothWays(card, legacy);
+  bothWays(legacy, { ...legacy, interval: 4, due: morning + 4 * day });
+});
+
+test('SR em empate não troca uma agenda válida por data inválida nem coage valores corrompidos', () => {
+  for (const bad of [undefined, null, true, false, '', '  ', [], {}, { toString: null }, 'Infinity', -1, 9e15]) {
+    bothWays(card, { ...card, last: bad, due: morning + day });
+    bothWays(card, { ...card, last: morning + day, due: bad });
+    bothWays(card, { ...card, lapses: bad });
+  }
+  bothWays(card, { ...card, lapses: 1.5 });
+  bothWays(card, { ...card, lapses: card.reps + 1 });
+});
+
+test('SR limita o desempate a contagens válidas e mantém o cartão local nos legados sem reps', () => {
+  for (const reps of [undefined, null, '', '3', false, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const here = { ...card, reps }, there = { ...card, reps, last: morning + day };
+    mergeCards(here, there, here);
+    mergeCards(there, here, there);
+  }
+});
+
+test('SR desempata campos restantes de forma canônica, inclusive após reordenar as chaves da nuvem', () => {
+  const a = { ...card, extra: { x: 1, y: 9 } };
+  const b = { ...card, extra: { x: 2, y: 8 } };
+  bothWays(a, b);
+  bothWays(a, { extra: { y: 8, x: 2 }, ...card });
+  bothWays(card, { ...card, S: 3 });
+});
+
+test('SR isola as respostas do piloto mesmo quando a revisão da nuvem é mais recente', () => {
+  const f = fixture();
+  f.context.isCharacterPilot = () => true;
+  f.values.set(srKey, JSON.stringify({ q: card }));
+  assert.equal(f.merge({ srData: { q: { ...card, last: morning + day } } }), false);
+  assert.deepEqual(JSON.parse(f.values.get(srKey)), { q: card });
+});
+
+test('SR de acerto e erro no mesmo dia converge e a fila real oferece uma única revisão no dia seguinte', () => {
+  const utils = readFileSync(resolve(__dirname, '../../js/utils.js'), 'utf8');
+  const scheduler = utils.slice(utils.indexOf('    const SR_KEY ='), utils.indexOf('    const READING_MODE_KEY ='));
+  function load(f, date) {
+    f.context.Date = class extends Date { constructor() { super(date); } };
+    f.context._nqUtilsProgressStorage = () => f.context.localStorage;
+    vm.runInContext(scheduler, f.context);
+  }
+  function first(correct) {
+    const f = fixture();
+    load(f, new Date(2026, 0, 5, 12).getTime());
+    f.context.updateSRData('both', correct);
+    return JSON.parse(f.values.get(srKey)).both;
+  }
+  const good = first(true), again = first(false);
+  assert.equal(good.reps, again.reps);
+  assert.equal(good.last, again.last);
+  assert.equal(good.due - again.due, day);
+  const f = bothWays(again, good);
+  load(f, again.due);
+  assert.equal(f.context.getSRScheduledDueQuestions([{qid:'both'}, {qid:'unseen'}]).length, 1);
+  f.context.updateSRData('both', true);
+  const reviewed = JSON.parse(f.values.get(srKey)).both;
+  assert.equal(reviewed.reps, 2);
+  assert.equal(reviewed.lapses, 1);
+  assert.equal(f.context.getSRScheduledDueQuestions([{qid:'both'}]).length, 0);
 });
 
 test('every failed remote-history write prevents acknowledging the cloud merge', () => {

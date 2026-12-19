@@ -115,7 +115,7 @@ function harness(f) {
   for (const name of ['isProgressSandbox', '_currentSaveOwner', '_guestSavePair', '_canonicalSaveRecord', '_isSaveTombstone', '_mirrorLegacySave',
     '_captureJourneyBinding', '_matchesJourneyBinding', 'saveGame', '_doSaveGame', '_migrateSave', 'projectSavedProgress', 'restoreGame', '_renderOptions',
     '_campaignQuestionRevisionRaw', '_renderCampaignQuestionRevisionNotice', 'useCurrentCampaignQuestionRevision', 'renderQuestion', 'answer',
-    '_isDetailedStatsRecord', '_maxNumero', '_mergeMapaDeContadores', '_mergeHistoricoDeQuestoes', '_mergeDetailedStats', '_mergeCloudProgress']) evaluate(fn(name), 'game.js ' + name);
+    '_isDetailedStatsRecord', '_maxNumero', '_mergeMapaDeContadores', '_mergeHistoricoDeQuestoes', '_mergeDetailedStats', '_preferRemoteSRTie', '_mergeCloudProgress']) evaluate(fn(name), 'game.js ' + name);
   const utils = fs.readFileSync(path.join(ROOT, 'js/utils.js'), 'utf8');
   evaluate(utils.slice(utils.indexOf('    function escapeHtml('), utils.indexOf('    function shuffle(')), 'utils.js real escapeHtml');
   function run(code) { return vm.runInContext(code, context); }
