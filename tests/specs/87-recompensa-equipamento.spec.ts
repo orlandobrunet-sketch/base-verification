@@ -37,6 +37,30 @@ for(const width of [320,390])test('leitura completa e botão acessível a 200% e
  await button.click();await expect(card).toHaveCount(0);
 });
 
+test('Continuar permanece clicável até na borda inferior da recompensa', async ({page}, info) => {
+  test.skip(info.project.name !== 'chromium', 'O problema requer um ponteiro com hover.');
+  const card = await abrir(page, true);
+  const button = card.locator('.nqreward-primary');
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(0, 0);
+  const before = await button.boundingBox();
+  if (!before) throw Error('Botão ausente');
+  const x = Math.floor(before.x + before.width / 2);
+  const y = Math.ceil(before.y + before.height) - 1;
+  await page.mouse.move(x, y);
+  const samples = await button.evaluate(async b => {
+    const ys = [];
+    for (let i = 0; i < 10; i++) {
+      await new Promise(requestAnimationFrame);
+      ys.push(b.getBoundingClientRect().y);
+    }
+    return ys;
+  });
+  expect([...new Set(samples)]).toEqual([before.y]);
+  await page.mouse.click(x, y);
+  await expect(card).toHaveCount(0);
+});
+
 async function mostrar(page: Page, item: RewardItem) {
  const slot = item.rar === 'mythic' ? 'relic' : 'weapon';
  await page.evaluate(({item,slot}) => (0, eval)(`showForgePopup(${JSON.stringify(item)},'${slot}',['bônus'],'Equipamento Encontrado!')`), {item,slot});

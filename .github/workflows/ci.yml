@@ -119,6 +119,9 @@ jobs:
       - name: Protocol diagnostic projection and capture contracts
         run: node --test tests/diagnostics/*.test.cjs
 
+      - name: Check Playwright shard allocation
+        run: node --test tests/ci-shards/*.test.cjs
+
       - name: Editorial batch scope gate
         run: >-
           node scripts/editorial-batch-validator.mjs
@@ -539,8 +542,9 @@ jobs:
       - name: Run Playwright tests
         id: general
         working-directory: tests
-        run: npx playwright test --grep-invert '@medical-consolidation' --shard=${{ matrix.shard }}/16 --timeout=20000
+        run: npx playwright test --grep-invert '@medical-consolidation' --timeout=20000
         env:
+          NQ_GENERAL_SHARD: ${{ matrix.shard }}/16
           BASE_URL: http://localhost:5500
 
       # A segunda seleção também bloqueia o merge e roda mesmo se a primeira

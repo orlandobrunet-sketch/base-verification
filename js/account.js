@@ -322,7 +322,7 @@
       let badgeClass = 'free', badgeLabel = '🎓 Plano Gratuito', detailHtml;
       if (access === 'admin') {
         badgeClass = 'admin'; badgeLabel = '🛡 Admin — Acesso Total';
-        detailHtml = `<p class="plan-stat">Conta de administrador com acesso irrestrito.</p>`;
+        detailHtml = `<p class="plan-stat">Conta de administrador com acesso ao banco completo de questões.</p>`;
       } else if (access === 'premium') {
         badgeClass = 'premium'; badgeLabel = '👑 Premium';
         detailHtml = `<p class="plan-stat">Acesso completo a todas as questões.</p>`;

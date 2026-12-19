@@ -599,11 +599,16 @@ test.describe('Central de Comando do aprendizado', () => {
     await expect(pane.locator('details, summary, .nqd-achievement-detail')).toHaveCount(0);
     const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').map((item: any) => ({ id: item.id, description: item.description })));
     await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(requirements.length);
-    for (const requirement of requirements) {
-      const copy = pane.locator(`[data-achievement-id="${requirement.id}"] .nqd-achievement-copy`);
-      await expect(copy).toHaveText(requirement.description);
-      await expect(copy).toBeVisible();
-    }
+    // Verifica cada vínculo e texto visível em uma leitura, sem duas idas
+    // ao navegador por conquista. A ordenação da coleção pode variar.
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+    const copies = pane.locator('.nqd-achievement:visible .nqd-achievement-copy:visible');
+    await expect(copies).toHaveCount(requirements.length);
+    const visible = await copies.evaluateAll(nodes => nodes.map(node => ({
+      id: node.closest<HTMLElement>('[data-achievement-id]')!.dataset.achievementId!,
+      description: node.textContent,
+    })));
+    expect(visible.sort(byId)).toEqual(requirements.sort(byId));
     const preservedKeys = ['nefroquest-save', 'nefroquest-save-v7', 'nefroquest-detailed-stats', 'nefroquest-achievements', 'nefroquest-badge-history'];
     const before = await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), preservedKeys);
     await expect(pane.getByRole('button', { name: 'Objetivos', exact: true })).toHaveCount(0);
