@@ -4,6 +4,7 @@ import { changedPaths, readAtRevision } from './editorial-batch/git-diff.mjs';
 import { findChangedManifest, isEditorialManifestPath, validateManifest } from './editorial-batch/manifest.mjs';
 import { parseQuestions } from './editorial-batch/questions.mjs';
 import { parseReferenceIds, referenceConsumers, referenceReviewPaths, referenceTransportPaths } from './editorial-batch/references.mjs';
+import { trustedManifestRelease } from './editorial-batch/manifest-release.mjs';
 import { extractVersions } from './editorial-batch/versions.mjs';
 import { validateBatch } from './editorial-batch/rules.mjs';
 import { CHAMBER_SOURCE } from './editorial-batch/chamber.mjs';
@@ -67,7 +68,14 @@ function main() {
   for (const raw of [...referenceReviewReports.values()]) {
     for (const path of referenceTransportPaths(raw)) if (!referenceReviewReports.has(path)) referenceReviewReports.set(path, readAtRevision(head, path, cwd));
   }
+  const beforeVersions = loadVersions(base, cwd);
   const historicalSources = manifest.historical_reference_retention ? {
+    baseCatalogRelease: trustedManifestRelease({
+      game: readAtRevision(base, 'jogar/index.html', cwd),
+      offline: readAtRevision(base, 'offline.html', cwd),
+      sw: readAtRevision(base, 'sw.js', cwd),
+      version: beforeVersions.json,
+    }),
     baseRevisionManifestText: readAtRevision(base, 'data/question-revision-manifest.js', cwd),
     baseRevisionHistoryText: readAtRevision(base, 'data/question-revision-history.js', cwd),
     afterRevisionHistoryText: readAtRevision(head, 'data/question-revision-history.js', cwd),
@@ -84,7 +92,7 @@ function main() {
     beforeConsumers: referenceConsumers(beforeQuestions),
     afterConsumers: referenceConsumers(afterQuestions),
     beforeRefsText, afterRefsText, beforeTopicsText: beforeTopics, afterTopicsText: afterTopics, referenceReviewReports,
-    beforeVersions: loadVersions(base, cwd), afterVersions: loadVersions(head, cwd),
+    beforeVersions, afterVersions: loadVersions(head, cwd),
   });
   if (errors.length) {
     for (const error of errors) console.error(`ERROR [${error.code}] ${error.message}`);
