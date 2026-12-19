@@ -67,7 +67,7 @@ export function validateHistoricalReferenceRetention(input) {
     baseManifest = parsePublishedSnapshot(input.baseRevisionManifestText, 'manifest');
     baseHistory = parsePublishedSnapshot(input.baseRevisionHistoryText, 'history');
     afterHistory = parsePublishedSnapshot(input.afterRevisionHistoryText, 'history');
-    if (baseManifest.release !== input.beforeVersions?.json) throw Error('Base release differs from the trusted base version');
+    if (baseManifest.release !== input.baseCatalogRelease || !input.baseCatalogRelease) throw Error('Base release differs from the trusted base version');
     revisions.createVerifier({ manifest: baseManifest, history: baseHistory });
     beforeCards = parseReferenceCards(input.beforeRefsText).cards;
     afterCards = parseReferenceCards(input.afterRefsText).cards;

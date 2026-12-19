@@ -46,6 +46,56 @@ async function openRapid(page: Page) {
   await expect(page.locator('#welcomeScreen')).toBeHidden();
 }
 
+test.describe('recompensa do Julgamento na jornada de visitante', () => {
+  test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+  for (const event of ['pagehide', 'visibilitychange'] as const) {
+    test('salva ouro e XP uma vez ao sair pelo ' + event, async ({ page, baseURL }) => {
+      await page.addInitScript(() => {
+        Object.assign(window, { NQ_DURABLE_PROGRESS: true, NQ_OWNER_CLOUD_GUARD_VERIFIED: true });
+      });
+      await prepare(page, baseURL!);
+      await page.locator('#welcomeScreen [data-action="startNewFromWelcome"]').click();
+      await page.locator('#diffSelectorOverlay .difficulty-card[data-diff-key="normal"]').click();
+      await page.locator('#diffConfirmBtn').click();
+      await page.locator('#charSelectModal [data-action="selectCharacter"][data-arg="nephros"]').click();
+      await page.locator('#charSelectModal [data-action="startCharacterPreview"]:visible,#charIntroOverlay [data-action="closeIntroAndStart"]:visible').first().click();
+      await page.clock.runFor(1000);
+      if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
+      await page.clock.runFor(1500);
+      const saved = () => page.evaluate(() => {
+        const { gold, xp, saveRevision } = (window as any).NQNormalProgress.loadSave();
+        return { gold, xp, saveRevision };
+      });
+      const before = await saved();
+      await page.context().setOffline(true);
+      await page.evaluate(() => {
+        (window as any).showRapidQuizMinigame(false);
+        for (let i = 0; i < 10; i++) {
+          document.getElementById(i === 0 ? 'mgTrue' : 'mgFalse')!.click();
+          document.getElementById('mgProxima')!.click();
+        }
+      });
+      await expect(page.locator('#mgResultado')).toBeVisible();
+      // O relógio continua parado durante os dois eventos.
+      const leave = (type: string) => page.evaluate(type => {
+        if (type === 'pagehide') {
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        } else {
+          Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+          Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+      }, type);
+      await leave(event);
+      const result = await saved();
+      expect(result).toMatchObject({ gold: before.gold + 50, xp: before.xp + 18 });
+      await leave(event === 'pagehide' ? 'visibilitychange' : 'pagehide');
+      await page.clock.runFor(1500);
+      expect(await saved()).toEqual(result);
+    });
+  }
+});
+
 test.afterEach(async ({ page }, info) => {
   const audit = audits.get(page);
   if (!audit) return;
