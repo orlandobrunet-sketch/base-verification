@@ -81,10 +81,13 @@
     const measured = skills.filter(skill => skill.measured);
     const ready = measured.length >= 3;
     const complete = ready && measured.length === skills.length;
-    const title = !ready ? 'Unindo seus primeiros pontos' : complete ? 'Seu perfil observado' : 'Seu perfil observado é parcial';
-    const context = !ready ? 'O perfil visual aparece quando três áreas tiverem pelo menos cinco respostas.'
-      : complete ? 'A forma mostra a porcentagem de acertos nas respostas registradas.'
-        : 'As áreas sem amostra suficiente ficam sem ponto. Os intervalos permanecem abertos.';
+    const label = complete ? 'aria-label="Percentual de acertos por área"'
+      : 'aria-labelledby="nqsProfileTitle" aria-describedby="nqsProfileContext"';
+    const caption = complete ? '' : `<figcaption class="nqs-instrument-heading">
+      <h3 id="nqsProfileTitle">${ready ? 'Seu perfil observado é parcial' : 'Unindo seus primeiros pontos'}</h3>
+      <p id="nqsProfileContext">${ready ? 'As áreas sem amostra suficiente ficam sem ponto. Os intervalos permanecem abertos.'
+        : 'O perfil visual aparece quando três áreas tiverem pelo menos cinco respostas.'}</p>
+    </figcaption>`;
     const ringMarkup = [0.25, 0.5, 0.75, 1].map(ratio => {
       const polygon = skills.map((_, index) => xy(point(index, skills.length, 170 * ratio))).join(' ');
       return `<polygon class="nqs-orbit-grid" points="${polygon}"/>`;
@@ -106,8 +109,8 @@
       const description = skill.measured ? `${skill.value}% de acertos, ${responses(skill.total)}` : STATE_LABELS[skill.state];
       return `<button type="button" class="nqs-orbit-node${index === selected ? ' is-selected' : ''}" data-nqs-select="${index}" data-skill-id="${escape(skill.id)}" aria-pressed="${index === selected}" aria-controls="nqsDetail-${index}" aria-label="${escape(skill.label)}, ${escape(description)}. Ver área" style="--nqs-node-x:${position.x / 5.6}%;--nqs-node-y:${position.y / 5.6}%">${icon(skill.id)}<span class="nqs-node-name">${escape(skill.label)}</span></button>`;
     }).join('');
-    return `<figure class="nqs-instrument${ready ? '' : ' is-forming'}" aria-labelledby="nqsProfileTitle" aria-describedby="nqsProfileContext">
-      <figcaption class="nqs-instrument-heading"><h3 id="nqsProfileTitle">${title}</h3><p id="nqsProfileContext">${context}</p></figcaption>
+    return `<figure class="nqs-instrument${ready ? '' : ' is-forming'}" ${label}>
+      ${caption}
       <div class="nqs-astrolabe">
         <svg class="nqs-chart" viewBox="0 0 560 560" aria-hidden="true" focusable="false">
           <circle class="nqs-outer-orbit" cx="280" cy="280" r="226"/>
