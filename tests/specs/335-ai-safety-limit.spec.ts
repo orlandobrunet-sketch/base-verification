@@ -42,6 +42,21 @@ async function confirmPlan(page: Page, premium: boolean) {
   expect(access).toBe(premium ? 'premium' : 'free');
 }
 
+async function ask(page: Page, endpoint: string) {
+  if (endpoint === 'ai-mentor') {
+    const correct = await page.evaluate(() => (0, eval)('state.current.a'));
+    await page.locator('#options .option').nth(correct).click();
+    await page.locator('[data-action="openOraculoFromJourney"]:visible').first().click();
+    await page.locator('#mentorInput').fill(draft);
+    await page.locator('#mentorInput').press('Enter');
+  } else {
+    await page.evaluate(() => (window as any).startFreeStudyMode());
+    await page.locator('#studyOptions button').first().click();
+    await page.locator('[data-action="nextStudyQuestion"]').click();
+  }
+}
+
+const yesterday = '2026-05-30', today = '2026-05-31';
 for (const api of [
   { name: 'Oráculo', endpoint: 'ai-mentor', base: 'nq-mentor-quota', read: '_getMentorQuota()', panel: '#mentorPanel' },
   { name: 'Diagnóstico', endpoint: 'ai-diagnosis', base: 'nq-diag-quota', read: '_getDiagQuota()', panel: '#aiDiagnosisCard' },
@@ -62,19 +77,12 @@ for (const api of [
         return route.fulfill({ status, json: status === 503 ? { error: 'ai_safety_limit' } : {} });
       });
       const panel = page.locator(api.panel);
+      await ask(page, api.endpoint);
       if (api.endpoint === 'ai-mentor') {
-        const correct = await page.evaluate(() => (0, eval)('state.current.a'));
-        await page.locator('#options .option').nth(correct).click();
-        await page.locator('[data-action="openOraculoFromJourney"]:visible').first().click();
-        await page.locator('#mentorInput').fill(draft);
-        await page.locator('#mentorInput').press('Enter');
         await expect(page.locator('#mentorChat')).toContainText(notice);
         await expect(page.locator('#mentorInput')).toBeEnabled();
         await expect(page.locator('#mentorInput')).toHaveValue(draft);
       } else {
-        await page.evaluate(() => (window as any).startFreeStudyMode());
-        await page.locator('#studyOptions button').first().click();
-        await page.locator('[data-action="nextStudyQuestion"]').click();
         await expect(panel).toHaveAttribute('data-estado', status === 503 ? 'limite-seguranca' : 'falha');
         await expect(panel).toHaveAttribute('aria-busy', 'false');
         await expect(panel.getByRole('status')).toContainText(notice);
@@ -85,6 +93,60 @@ for (const api of [
       expect(calls).toEqual(['POST']);
       expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(saved);
       expect(await page.evaluate(read => (0, eval)(read).count, api.read)).toBe(1);
+    });
+  }
+  for (const scenario of [
+    { name: 'sucesso legado na virada', status: 200 },
+    { name: 'sucesso da véspera com dia do servidor', status: 200, day: yesterday },
+    { name: 'reserva após a meia-noite prevalece sobre o início', status: 200, day: today, charge: true },
+    { name: 'data impossível recua para o início', status: 200, day: '2026-02-30', sameDay: true, charge: true },
+    { name: 'recusa legada na virada', status: 429, error: 'quota_exceeded' },
+    { name: 'recusa da véspera pelo relógio do servidor', status: 429, error: 'quota_exceeded', day: yesterday, sameDay: true },
+    { name: 'teto de segurança da véspera', status: 503, error: 'ai_safety_limit', day: yesterday },
+    { name: 'reserva pendente no mesmo dia', status: 429, error: 'ai_quota_pending', day: today, sameDay: true },
+  ]) {
+    test(`${api.name} • ${scenario.name}`, async ({ page }) => {
+      const midnight = new Date(today + 'T00:00:01Z');
+      await page.clock.setFixedTime(scenario.sameDay ? midnight : new Date(yesterday + 'T23:59:59Z'));
+      await confirmPlan(page, false);
+      const key = api.base + ':' + encodeURIComponent(owner.id);
+      const panel = page.locator(api.panel), mentor = api.endpoint === 'ai-mentor';
+      const success = { [mentor ? 'reply' : 'diagnosis']: 'Resposta de exemplo' };
+      let calls = 0;
+      await page.route(`**/functions/v1/${api.endpoint}`, async route => {
+        if (++calls > 1) return route.fulfill({ json: { ...success, quota_day: today } });
+        if (!scenario.sameDay) await page.clock.setFixedTime(midnight);
+        // Outra aba já consumiu uma consulta de hoje. Uma resposta antiga não pode alterá-la.
+        await page.evaluate(({ key, today }) => {
+          localStorage.setItem(key, JSON.stringify({ date: today, count: 1 }));
+        }, { key, today });
+        return route.fulfill({
+          status: scenario.status,
+          json: { ...(scenario.error ? { error: scenario.error } : success), quota_day: scenario.day },
+        });
+      });
+      const checkCount = async (count: number) => {
+        expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key)).toEqual({ date: today, count });
+        expect(await page.evaluate(read => (0, eval)(read).count, api.read)).toBe(count);
+        await expect(panel).toContainText(mentor ? `${5 - count}/5` : `${3 - count}/3`);
+      };
+      await ask(page, api.endpoint);
+      if (scenario.error) {
+        await expect(panel).toContainText(scenario.error === 'ai_quota_pending' ? /outra consulta ainda pode liberar/i : /dia anterior/i);
+        await expect(panel).not.toContainText(/upgrade|segurança atingido/i);
+        await checkCount(1);
+        expect(calls).toBe(1);
+        if (mentor) {
+          await expect(page.locator('#mentorInput')).toHaveValue(draft);
+          await page.locator('#mentorInput').press('Enter');
+        } else {
+          expect(await page.evaluate(() => (0, eval)('[..._diagPorSessao.values()].some(item => item.diaLimite)'))).toBe(false);
+          await panel.getByRole('button', { name: 'Tentar novamente' }).click();
+        }
+      }
+      await expect(panel).toContainText('Resposta de exemplo');
+      await checkCount(scenario.charge || scenario.error ? 2 : 1);
+      expect(calls).toBe(scenario.error ? 2 : 1);
     });
   }
 }

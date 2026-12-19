@@ -1369,12 +1369,37 @@
     const AI_SAFETY_NOTICE = 'Limite diário de segurança atingido. ' + AI_RESET_NOTICE;
     const AI_BUSY_NOTICE = 'Limite temporário atingido. Aguarde um pouco e tente novamente.';
 
+    const AI_PENDING_NOTICE = 'Outra consulta ainda pode liberar uma vaga. Tente novamente em alguns segundos.';
+    const AI_NEW_DAY_NOTICE = 'Esse limite era do dia anterior. Você já pode tentar novamente.';
+
+    function _aiToday() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    // O banco pode reservar depois da meia-noite mesmo se o envio foi antes.
+    // Sem um dia válido do servidor, vale o envio, nunca a chegada da resposta.
+    function _aiQuotaDay(body, sentDay) {
+      const day = body?.quota_day;
+      if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return sentDay;
+      const date = new Date(day + 'T00:00:00Z');
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : sentDay;
+    }
+
+    function _aiRetryNotice(reason) {
+      if (reason === 'pendente') return AI_PENDING_NOTICE;
+      if (reason === 'dia-anterior') return AI_NEW_DAY_NOTICE;
+      return reason === 'temporario' ? AI_BUSY_NOTICE : '';
+    }
+
     // O código de erro distingue a cota gratuita do teto de segurança e de
     // uma limitação temporária de tráfego. Só o primeiro esgota a cota local.
-    function _aiRefusal(status, body) {
-      if ((status === 503 || status === 429) && body?.error === 'ai_safety_limit') return 'limite-seguranca';
+    function _aiRefusal(status, body, day) {
+      if (status === 429 && body?.error === 'ai_quota_pending') return 'pendente';
+      if ((status === 503 || status === 429) && body?.error === 'ai_safety_limit') {
+        return day === _aiToday() ? 'limite-seguranca' : 'dia-anterior';
+      }
       if (status !== 429) return '';
-      if (body?.error === 'quota_exceeded' && !isPremium()) return 'recusado';
+      if (body?.error === 'quota_exceeded' && !isPremium()) return day === _aiToday() ? 'recusado' : 'dia-anterior';
       return 'temporario';
     }
 
@@ -1501,7 +1526,7 @@
     // A cópia transitória conserva dono/dia e aceita uma cota maior de outra aba.
     const _aiQuotaMemory = new Map();
     function _readAIQuota(base) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = _aiToday();
       const key = _aiQuotaStorageKey(base);
       let quota = { date: today, count: 0 };
       try {
@@ -1558,11 +1583,12 @@
       return !_aiQuotaReached(MENTOR_QUOTA_KEY, _getMentorQuota(), MENTOR_DAILY_LIMIT);
     }
 
-    function _incrementMentorQuota() {
+    function _incrementMentorQuota(day) {
       if (isPremium()) return;
       const key = _aiQuotaStorageKey(MENTOR_QUOTA_KEY);
       if (!key) return;
       const q = _getMentorQuota();
+      if (q.date !== day) return;
       q.count = (q.count || 0) + 1;
       _rememberAIQuota(key, q);
     }
@@ -1577,11 +1603,12 @@
      * Medido: a barra dizia 5/5 ao lado do aviso "Limite diário atingido",
      * na mesma tela. Quando o servidor recusa por cota, o local passa a
      * refletir isso. */
-    function _esgotarMentorQuotaLocal() {
+    function _esgotarMentorQuotaLocal(day) {
       if (isPremium()) return;
       const key = _aiQuotaStorageKey(MENTOR_QUOTA_KEY);
       if (!key) return;
       const q = _getMentorQuota();
+      if (q.date !== day) return;
       q.count = MENTOR_DAILY_LIMIT;
       _rememberAIQuota(key, q, true);
       const barra = document.getElementById('mentorQuotaBar');
@@ -1642,22 +1669,24 @@
       return !_aiQuotaReached(DIAG_QUOTA_KEY, _getDiagQuota(), DIAG_DAILY_LIMIT);
     }
 
-    function _incrementDiagQuota() {
+    function _incrementDiagQuota(day) {
       if (isPremium()) return;
       const key = _aiQuotaStorageKey(DIAG_QUOTA_KEY);
       if (!key) return;
       const q = _getDiagQuota();
+      if (q.date !== day) return;
       q.count = (q.count || 0) + 1;
       _rememberAIQuota(key, q);
     }
 
     /* Mesmo contrato do Oráculo: a recusa por cota do servidor é a verdade,
      * e o contador local passa a refleti-la. */
-    function _esgotarDiagQuotaLocal() {
+    function _esgotarDiagQuotaLocal(day) {
       if (isPremium()) return;
       const key = _aiQuotaStorageKey(DIAG_QUOTA_KEY);
       if (!key) return;
       const q = _getDiagQuota();
+      if (q.date !== day) return;
       q.count = DIAG_DAILY_LIMIT;
       _rememberAIQuota(key, q, true);
     }
@@ -2215,7 +2244,7 @@
         corpo = `<p class="ai-diagnosis-status">Sua sessão expirou, então o diagnóstico não pôde ser gerado. Entre de novo para recebê-lo.</p>
           <div class="ai-diagnosis-actions"><button type="button" class="btn sec" data-action="showLoginFromDiagnosis">Entrar</button></div>`;
       } else if (estado === 'falha') {
-        corpo = `<p class="ai-diagnosis-status ai-diagnosis-erro">${motivo === 'temporario' ? AI_BUSY_NOTICE : (motivo === 'tempo' ? 'A resposta demorou mais do que o esperado. Você pode tentar novamente.' : 'O diagnóstico não pôde ser gerado agora. Você pode tentar novamente.')}${!isPremium() ? ' Uma nova tentativa pode usar outra consulta do seu limite diário.' : ''}</p>
+        corpo = `<p class="ai-diagnosis-status ai-diagnosis-erro">${_aiRetryNotice(motivo) || (motivo === 'tempo' ? 'A resposta demorou mais do que o esperado. Você pode tentar novamente.' : 'O diagnóstico não pôde ser gerado agora. Você pode tentar novamente.')}${!isPremium() ? ' Uma nova tentativa pode usar outra consulta do seu limite diário.' : ''}</p>
           <div class="ai-diagnosis-actions"><button type="button" class="btn sec" data-action="tentarDiagnosticoNovamente">Tentar novamente</button></div>`;
       } else if (estado === 'pronto') {
         const weakCats = _getWeakCats();
@@ -2244,6 +2273,7 @@
           const _diagToken = (typeof window.getAuthToken === 'function') ? (await window.getAuthToken()) : null;
           check();
           if (!_studyBindingCurrent(binding)) return { estado: 'cancelado' };
+          const sentDay = _aiToday();
           const res = await fetch(`${SUPA_URL}/functions/v1/ai-diagnosis`, {
             signal: controller.signal,
             method: 'POST',
@@ -2256,21 +2286,25 @@
             const body = await _aiResponseBody(res);
             check();
             if (!_studyBindingCurrent(binding)) return { estado: 'cancelado' };
-            const estado = _aiRefusal(res.status, body);
-            if (estado === 'temporario') return { estado: 'falha', motivo: estado };
-            if (estado) return { estado };
+            const day = _aiQuotaDay(body, sentDay);
+            const estado = _aiRefusal(res.status, body, day);
+            if (_aiRetryNotice(estado)) return { estado: 'falha', motivo: estado };
+            if (estado) return { estado, diaLimite: day };
           }
           if (res.status === 401) return { estado: 'sessao' };
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          const { diagnosis } = await res.json();
+          const data = await res.json();
           check();
           if (!_studyBindingCurrent(binding)) return { estado: 'cancelado' };
-          if (!diagnosis) throw new Error('empty');
-          return { estado: 'pronto', texto: diagnosis };
+          if (!data?.diagnosis) throw new Error('empty');
+          return { estado: 'pronto', texto: data.diagnosis, day: _aiQuotaDay(data, sentDay) };
         });
         if (!_studyBindingCurrent(binding) || controller.signal.aborted) return { estado: 'cancelado' };
-        if (result.estado === 'recusado') _esgotarDiagQuotaLocal();
-        if (result.estado === 'pronto') _incrementDiagQuota();
+        if (result.estado === 'recusado') _esgotarDiagQuotaLocal(result.diaLimite);
+        if (result.estado === 'pronto') {
+          _incrementDiagQuota(result.day);
+          return { estado: 'pronto', texto: result.texto };
+        }
         return result;
       } catch (err) {
         if (!_studyBindingCurrent(binding) || (controller.signal.aborted && err?.name !== 'TimeoutError')) return { estado: 'cancelado' };
@@ -2292,7 +2326,7 @@
       const chave = _assinaturaDaSessao(correct, wrong);
       let anterior = _diagPorSessao.get(chave);
       // A recusa expira com o dia UTC. Uma análise já pronta continua válida.
-      if (anterior?.diaLimite && anterior.diaLimite !== new Date().toISOString().slice(0, 10)) anterior = null;
+      if (anterior?.diaLimite && anterior.diaLimite !== _aiToday()) anterior = null;
       if (anterior?.promessa) {
         _desenharDiagnostico({ estado: 'carregando' });
         const result = await anterior.promessa;
@@ -2312,9 +2346,6 @@
       const resultado = await promessa;
       _studyDiagnosisControllers.delete(controller);
       if (!current() || resultado.estado === 'cancelado') return;
-      if (resultado.estado === 'recusado' || resultado.estado === 'limite-seguranca') {
-        resultado.diaLimite = new Date().toISOString().slice(0, 10);
-      }
       _diagPorSessao.set(chave, resultado);
       _desenharDiagnostico(resultado);
     }
@@ -2658,6 +2689,7 @@
           check();
           // A autenticação pode demorar: não enviar se a questão já mudou.
           if (!_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || !input.isConnected) return null;
+          const sentDay = _aiToday();
           const res = await fetch(`${SUPA_URL}/functions/v1/ai-mentor`, {
             signal: requestController.signal,
             method: 'POST',
@@ -2676,12 +2708,12 @@
           if (!_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || !chat.isConnected) return null;
           const data = await _aiResponseBody(res);
           check();
-          return { res, data };
+          return { res, data, day: _aiQuotaDay(data, sentDay) };
         });
         if (!response || requestController.signal.aborted || !_studyBindingCurrent(binding) || !_mentorContextValid(q) || contextVersion !== _mentorContextVersion || !chat.isConnected) return;
-        const { res, data } = response;
-        const refusal = _aiRefusal(res.status, data);
-        if (refusal) throw Object.assign(new Error(refusal), { refusal });
+        const { res, data, day } = response;
+        const refusal = _aiRefusal(res.status, data, day);
+        if (refusal) throw Object.assign(new Error(refusal), { refusal, day });
         if (!res.ok || !data?.reply) throw new Error('Oráculo HTTP ' + res.status);
 
         thinkingEl.classList.remove('mentor-thinking');
@@ -2691,7 +2723,7 @@
         _mentorHistory.push({ role: 'user', content: text });
         _mentorHistory.push({ role: 'assistant', content: data.reply });
 
-        _incrementMentorQuota();
+        _incrementMentorQuota(day);
 
         const quotaBar = document.getElementById('mentorQuotaBar');
         if (quotaBar) quotaBar.textContent = _mentorRemainingText();
@@ -2711,16 +2743,19 @@
         // Keep the failed question ready to edit or send again in this context.
         if (input.isConnected && !input.value) input.value = text;
         thinkingEl.classList.remove('mentor-thinking');
+        const retryNotice = _aiRetryNotice(err?.refusal);
         if (err?.refusal === 'limite-seguranca') {
           thinkingEl.textContent = AI_SAFETY_NOTICE;
           const bar = document.getElementById('mentorQuotaBar');
           if (bar) bar.textContent = '';
-        } else if (err?.refusal === 'temporario') {
-          thinkingEl.textContent = AI_BUSY_NOTICE;
+        } else if (retryNotice) {
+          thinkingEl.textContent = retryNotice;
+          const bar = document.getElementById('mentorQuotaBar');
+          if (bar) bar.textContent = _mentorRemainingText();
         } else if (err?.refusal === 'recusado') {
           // A recusa do servidor é a fonte: alinha o contador local antes de
           // desenhar, senão a barra segue prometendo perguntas que não há.
-          _esgotarMentorQuotaLocal();
+          _esgotarMentorQuotaLocal(err.day);
           thinkingEl.innerHTML = `Limite diário atingido. ${AI_RESET_NOTICE} <button type="button" class="mentor-inline-action" data-action="closeMentorModalAndUpgrade">Faça upgrade para Premium</button> para acessar o banco completo de questões.`;
         } else {
           thinkingEl.textContent = (err?.name === 'TimeoutError'
