@@ -154,7 +154,8 @@ test.describe('Página 3A — Calibração da Jornada Lúmen', () => {
     await expect(page.locator('#welcomeScreen')).toHaveAttribute('aria-hidden', 'false');
   });
 
-  test('avisa só sobre a jornada protegida do titular e acompanha a restauração sem perder a seleção', async ({ page }) => {
+  test('avisa só sobre a jornada protegida do titular e acompanha a restauração sem perder a seleção', async ({ page }, testInfo) => {
+    await page.setViewportSize(testInfo.project.name === 'mobile' ? { width: 320, height: 568 } : { width: 1280, height: 600 });
     const owner = 'conta-ficticia';
     const key = (id: string | null) => 'nefroquest-owner-authority-v1:' + encodeURIComponent(JSON.stringify(id));
     const active = (id: string | null) => ({
@@ -176,13 +177,18 @@ test.describe('Página 3A — Calibração da Jornada Lúmen', () => {
     const hard = dialog.locator('.difficulty-card[data-diff-key="hard"]');
     await hard.click();
 
-    // O Átrio pode receber o progresso depois de o seletor já estar aberto.
+    // O Átrio pode receber o progresso quando o cabeçalho já saiu da tela.
+    await settleDifficultyGeometry(page.locator('#diffSelectorOverlay'));
+    await dialog.locator('.nql-difficulty__content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(dialog.locator('#diffSelectorTitle')).not.toBeInViewport();
     const guest = JSON.stringify(active(null));
     await page.evaluate(({ k, guest }) => {
       localStorage.setItem(k, guest);
       (window as any).refreshWelcomeSave();
     }, { k: key(null), guest });
-    await expect(warning).toBeVisible();
+    await expect(warning).toBeInViewport({ ratio: .99 });
+    await expect(dialog.locator('#diffConfirmBtn')).toBeInViewport({ ratio: .99 });
+    await expect(dialog.locator('.difficulty-cancel')).toBeInViewport({ ratio: .99 });
     await expect(dialog).toHaveAttribute('aria-describedby', 'diffSelectorDesc diffSelectorWarning');
     await expect(hard).toHaveAttribute('aria-checked', 'true');
     await expect(hard).toBeFocused();

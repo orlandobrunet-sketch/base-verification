@@ -529,7 +529,7 @@
     function _showPushCampaignReceipt(view, receipt) {
       if (!receipt || !view?.current()) return;
       const status = view.modal.querySelector('#pushCampStatus');
-      status.style.color = receipt.failed ? '#f87171' : '#4ade80';
+      status.style.color = receipt.failed ? '#f87171' : receipt.warning ? '#fbbf24' : '#4ade80';
       status.textContent = receipt.message;
     }
     function _setPushCampaignBusy(view, busy) {
@@ -603,6 +603,15 @@
       if (!partial && stale === undefined) return true;
       return Number.isSafeInteger(stale) && stale >= 0 && stale <= failed;
     }
+    function _campaignTotals({ sent, failed, stale_removed: stale }) {
+      const confirmed = sent === 1 ? '1 envio confirmado' : `${sent} envios confirmados`;
+      if (!failed) return sent ? confirmed : 'Nenhum envio confirmado';
+      const failures = failed === 1 ? '1 falha' : `${failed} falhas`;
+      const totals = sent ? `${confirmed} e ${failures}` : `Nenhum envio confirmado. ${failures}`;
+      if (!stale) return totals;
+      const removed = stale === 1 ? '1 inscrição expirada removida' : `${stale} inscrições expiradas removidas`;
+      return `${totals}, incluindo ${removed}`;
+    }
     async function _campaignFailureMessage(error) {
       const fallback = 'Não foi possível confirmar o envio. Verifique o resultado antes de tentar novamente.';
       // O SDK guarda o recibo parcial no Response do erro HTTP. Ignorar
@@ -614,11 +623,7 @@
       catch { return fallback; }
       if (!['subscription_read_failed', 'unexpected_subscription_page'].includes(data?.error) ||
           !_campaignCountsValid(data, true)) return fallback;
-      const { sent, failed, stale_removed: stale } = data;
-      const confirmed = sent === 1 ? '1 envio confirmado' : `${sent} envios confirmados`;
-      const failures = failed === 1 ? '1 falha' : `${failed} falhas`;
-      const removed = stale === 1 ? '1 inscrição expirada removida' : `${stale} inscrições expiradas removidas`;
-      return `Campanha interrompida. ${confirmed}, ${failures} e ${removed}. Confira o resultado antes de reenviar para evitar duplicatas.`;
+      return `Campanha interrompida. ${_campaignTotals(data)}. Confira o resultado antes de reenviar para evitar duplicatas.`;
     }
     async function _sendPushCampaign() {
       if (!isAdminUser()) return;
@@ -642,14 +647,17 @@
         const { data, error } = await _supaClient.functions.invoke('send-push', { body: { title, body, url } });
         if (error) throw error;
         if (data?.error || !_campaignCountsValid(data, false)) throw new Error('Recibo inválido');
-        const { sent, failed, stale_removed: stale = 0 } = data;
+        const { sent, failed } = data;
+        const complete = sent > 0 && failed === 0;
         const receipt = {
-          failed: false,
-          message: `✅ Enviado para ${sent} dispositivo(s). Falhas: ${failed}${stale ? ` · ${stale} expirada(s) removida(s)` : ''}.`,
+          failed: !sent && failed > 0,
+          warning: !complete,
+          message: complete ? `✅ Enviado para ${sent} ${sent === 1 ? 'dispositivo' : 'dispositivos'}.`
+            : failed ? `${_campaignTotals(data)}.` : 'Nenhuma inscrição para receber a campanha.',
         };
         _pushCampaignReceipts.set(pending.owner, receipt);
         _showPushCampaignReceipt(pending.view, receipt);
-        if (pending.view.current() && typeof playSound === 'function') playSound('chest');
+        if (complete && pending.view.current() && typeof playSound === 'function') playSound('chest');
       } catch (e) {
         const receipt = { failed: true, message: await _campaignFailureMessage(e) };
         _pushCampaignReceipts.set(pending.owner, receipt);
