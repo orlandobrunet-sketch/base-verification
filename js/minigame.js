@@ -1120,7 +1120,13 @@
 
       renderDiff();
       updateJourneyWarning();
-      if (fromWelcome) overlay.addEventListener('nq:welcome-save', updateJourneyWarning);
+      if (fromWelcome) overlay.addEventListener('nq:welcome-save', () => {
+        // A restauração da nuvem limpa o estado da jornada em curso. O
+        // seletor continua aberto e conserva a escolha visível do titular.
+        window._pendingDiff = selectedDiff;
+        document.getElementById('welcomeScreen').inert = true;
+        updateJourneyWarning();
+      });
       document.body.appendChild(overlay);
       updateDifficultyPreview(selectedDiff);
       overlay.querySelector('.difficulty-card[aria-checked="true"]')?.focus({ preventScroll: true });

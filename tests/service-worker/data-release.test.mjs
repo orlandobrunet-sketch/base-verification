@@ -69,6 +69,7 @@ async function nativeLazyURLs() {
   const scripts = [], context = vm.createContext({Promise, Error, window: {NQLibraryCatalog: library.NQLibraryCatalog},
     document: {querySelector: () => ({getAttribute: () => scriptURLs(read('jogar/index.html')).find(url => url.includes('js/library-catalog.js'))}),
       createElement: () => ({remove() {}}), head: {appendChild(script) {scripts.push(script.src);
+      if (script.src.includes('question-revision-history.js')) context.window.NQQuestionRevisionHistory = [];
       if (script.src.includes('refs.js')) context.refsDB = {};
       if (script.src.includes('articles.js')) context.nefroArticles = [];
       script.onload();}}},
@@ -78,6 +79,10 @@ async function nativeLazyURLs() {
   vm.runInContext(utils.slice(utils.indexOf('let _promessaGrimorio = null;'), utils.indexOf('window.carregarDadosGrimorio = carregarDadosGrimorio;')) + '\nglobalThis.carregarDadosGrimorio = carregarDadosGrimorio;', context);
   const game = read('js/game.js');
   vm.runInContext(game.slice(game.indexOf('let _topicsPromise = null;'), game.indexOf('window._loadTopics = _loadTopics;')), context);
+  context._requiresQuestionRevisionCatalog = () => true;
+  await Promise.all([context._loadQuestionHistory(), context._loadQuestionHistory()]);
+  assert.equal(scripts.filter(url => url.includes('question-revision-history.js')).length, 1);
+  context._requiresQuestionRevisionCatalog = () => false;
   await context._loadTopics();
   // The question path needs refs only; library/idle later loads the articles.
   // Exercise both native paths so the article release URL remains covered.

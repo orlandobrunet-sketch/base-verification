@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.31
-const CACHE = 'nefroquest-v18.31';
+// NefroQuest Service Worker — v18.32
+const CACHE = 'nefroquest-v18.32';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -210,7 +210,7 @@ const STATIC_ASSETS = [
 // bump-release:asset-versions:início
 const ASSET_VERSIONS = {
   '/js/owner-authority.js': '17.90',
-  '/js/normal-authority.js': '17.39',
+  '/js/normal-authority.js': '18.32',
   '/js/cloud-authority.js': '17.90',
   '/js/legacy-cloud-decision.js': '17.37',
   '/js/auxiliary-progress.js': '17.37',
@@ -286,9 +286,9 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.13',
   '/js/leaderboard.js': '18.05',
   '/js/study-mode.js': '18.27',
-  '/js/game.js': '18.30',
+  '/js/game.js': '18.32',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.13',
+  '/js/auth.js': '18.32',
   '/js/portal.js': '18.05',
   '/js/atrium.js': '17.94',
   '/js/paywall.js': '18.18',
@@ -296,7 +296,7 @@ const ASSET_VERSIONS = {
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
   '/js/admin.js': '18.31',
-  '/js/minigame.js': '18.31',
+  '/js/minigame.js': '18.32',
   '/js/minigame-acidbase.js': '17.96',
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',

@@ -66,6 +66,7 @@
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged || signedOut) {
+        window._closeDifficultySelector?.(false);
         // Uma saída em outra aba pode chegar enquanto ainda aguardamos o cadastro.
         // A renovação da mesma sessão deve preservar o que a pessoa está digitando.
         // Ao sair, abandone também o plano e a verificação que aguardava login.
