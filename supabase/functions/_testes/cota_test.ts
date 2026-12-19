@@ -13,6 +13,7 @@ type Opcoes = {
   lista?: string;
   teto?: string;
   proxima?: number;
+  pendente?: boolean;
   invalida?: unknown;
   cancelar?: 'antes' | 'reserva' | 'enviada';
   erro?: 'auth' | 'perfil' | 'lista' | 'cota' | 'estorno';
@@ -67,6 +68,7 @@ async function montar(funcao: Funcao, opcoes: Opcoes = {}) {
     if (url.includes('/rest/v1/rpc/reserve_ai_usage')) {
       if (opcoes.cancelar === 'reserva') cliente.abort();
       if (opcoes.erro === 'cota') return erro();
+      if (opcoes.pendente) return json('pending');
       if ('invalida' in opcoes) return json(opcoes.invalida);
       const { p_limit } = await req.json();
       return json((opcoes.proxima ?? 1) > p_limit ? 'limit' : RECIBO);
@@ -153,9 +155,11 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
   Deno.test(`${funcao}: última resposta gratuita gasta um crédito da conta autenticada`, async () => {
     const t = await montar(funcao, { proxima: limite });
     try {
-      const r = await t.pedir({ ...VALIDO[funcao], userId: 'outra-conta', p_limit: 100, p_receipt: 'forjado' });
+      const r = await t.pedir({ ...VALIDO[funcao], userId: 'outra-conta', p_limit: 100, p_receipt: 'forjado', quota_day: '1999-01-01' });
       assertEquals(r.status, 200);
-      assertEquals(await r.json(), funcao === 'ai-mentor' ? { reply: 'ok' } : { diagnosis: 'ok' });
+      const dia = JSON.parse(t.cotas()[0].corpo).p_date;
+      assert(/^\d{4}-\d{2}-\d{2}$/.test(dia) && dia !== '1999-01-01');
+      assertEquals(await r.json(), { ...(funcao === 'ai-mentor' ? { reply: 'ok' } : { diagnosis: 'ok' }), quota_day: dia });
       assertEquals(t.cotas().length, 1);
       assertEquals(JSON.parse(t.cotas()[0].corpo).p_user_id, ALUNO.id);
       assertEquals(JSON.parse(t.cotas()[0].corpo).p_feature, feature);
@@ -205,9 +209,29 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
       try {
         const r = await t.pedir({ ...VALIDO[funcao], premium: true, is_admin: true, email: 'outro@teste.dev' });
         assertEquals(r.status, 429);
-        assertEquals((await r.json()).error, 'quota_exceeded');
+        const body = await r.json();
+        assertEquals(body.error, 'quota_exceeded');
+        assertEquals(body.quota_day, JSON.parse(t.cotas()[0].corpo).p_date);
         assertEquals(t.devolucoes().length, 0);
         assertEquals(JSON.parse(t.cotas()[0].corpo).p_limit, limite);
+        assertEquals(t.ia().length, 0);
+      } finally { t.restaurar(); }
+    }
+  });
+
+  Deno.test(`${funcao}: reserva recente não esgota o dia nem autoriza outra chamada`, async () => {
+    for (const perfil of [undefined, MENSAL]) {
+      const t = await montar(funcao, { perfil, pendente: true });
+      try {
+        const r = await t.pedir();
+        assertEquals(r.status, 429);
+        assertEquals(r.headers.get('Retry-After'), '30');
+        assertEquals(r.headers.get('Access-Control-Expose-Headers'), 'Retry-After');
+        const body = await r.json();
+        assertEquals(body.error, 'ai_quota_pending');
+        assertEquals(body.quota_day, JSON.parse(t.cotas()[0].corpo).p_date);
+        assertEquals(t.cotas().length, 1);
+        assertEquals(t.devolucoes().length, 0);
         assertEquals(t.ia().length, 0);
       } finally { t.restaurar(); }
     }
@@ -222,6 +246,7 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis'] as const) {
         assert(Number(r.headers.get('Retry-After')) > 0);
         const body = await r.json();
         assertEquals(body.error, 'ai_safety_limit');
+        assertEquals(body.quota_day, JSON.parse(t.cotas()[0].corpo).p_date);
         assertEquals(t.devolucoes().length, 0);
         assertEquals(JSON.parse(t.cotas()[0].corpo).p_limit, teto === '12' ? 12 : limite);
         assert(!JSON.stringify(body).includes('upgrade'));

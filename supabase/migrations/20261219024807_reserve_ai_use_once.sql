@@ -12,9 +12,11 @@ CREATE TABLE nq_ai.reservations (
   user_id uuid NOT NULL,
   feature text NOT NULL,
   day date NOT NULL,
+  issued_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   FOREIGN KEY (user_id, feature, day) REFERENCES public.ai_usage(user_id, feature, date) ON DELETE CASCADE
 );
 CREATE INDEX reservations_daily_idx ON nq_ai.reservations(user_id, feature, day);
+CREATE INDEX reservations_expiry_idx ON nq_ai.reservations(day, id);
 ALTER TABLE nq_ai.reservations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE nq_ai.reservations FROM PUBLIC, anon, authenticated;
 GRANT INSERT, SELECT, DELETE ON TABLE nq_ai.reservations TO service_role;
@@ -34,11 +36,26 @@ BEGIN
     VALUES (p_user_id, p_feature, p_date, 1)
     ON CONFLICT (user_id, feature, date) DO UPDATE SET count = usage.count + 1
       WHERE usage.count < p_limit;
-  IF NOT FOUND THEN RETURN 'limit'; END IF;
+  IF NOT FOUND THEN
+    -- Durante 25 s de consulta + 3 s de devolução + 2 s de margem, o cliente
+    -- ainda pode recuperar a vaga. Nem 'pending' nem 'limit' dão uma vaga extra.
+    IF EXISTS (
+      SELECT 1 FROM nq_ai.reservations
+      WHERE user_id = p_user_id AND feature = p_feature AND day = p_date
+        AND issued_at > clock_timestamp() - interval '30 seconds'
+    ) THEN RETURN 'pending'; END IF;
+    RETURN 'limit';
+  END IF;
 
-  -- Manter ontem para consultas iniciadas durante a virada do dia UTC.
-  DELETE FROM nq_ai.reservations
-    WHERE user_id = p_user_id AND feature = p_feature AND day < p_date - 1;
+  -- Um único lote global por vez. Se outra reserva já limpa, seguir sem
+  -- esperar. Preservar ontem para devoluções na virada do dia UTC.
+  IF pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('nefroquest:ai:purge', 0)) THEN
+    WITH expired AS MATERIALIZED (
+      SELECT id FROM nq_ai.reservations
+      WHERE day < p_date - 1 ORDER BY day, id LIMIT 32
+    )
+    DELETE FROM nq_ai.reservations r USING expired WHERE r.id = expired.id;
+  END IF;
   INSERT INTO nq_ai.reservations (user_id, feature, day)
     VALUES (p_user_id, p_feature, p_date) RETURNING id INTO receipt;
   RETURN receipt::text;

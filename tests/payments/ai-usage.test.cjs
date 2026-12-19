@@ -46,7 +46,7 @@ async function count(date = day) {
 test('a falha da primeira consulta libera só sua vaga, uma única vez', async () => {
   const first = await reserve(), second = await reserve();
   assert.notEqual(first, second);
-  assert.equal(await reserve(), 'limit');
+  assert.equal(await reserve(), 'pending');
   assert.equal(await count(), 2);
   assert.equal(await refund(first, b), false);
   assert.equal(await refund(first, a, 'diagnosis'), false);
@@ -54,12 +54,60 @@ test('a falha da primeira consulta libera só sua vaga, uma única vez', async (
   assert.equal(await refund(first), true);
   assert.equal(await count(), 1);
   const next = await reserve();
-  assert.notEqual(next, 'limit');
+  assert.match(next, /^[a-f0-9-]{36}$/);
   assert.equal(await refund(first), false);
   assert.equal(await count(), 2);
   assert.equal(await refund(second), true);
   assert.equal(await refund(next), true);
   assert.equal(await count(), 0);
+});
+
+test('a última vaga fica temporária até o fim da janela ou a devolução', async () => {
+  const first = await reserve(1);
+  assert.match(first, /^[a-f0-9-]{36}$/);
+  assert.equal(await reserve(1), 'pending');
+  assert.equal(await count(), 1);
+  assert.equal(await refund(first), true);
+  const second = await reserve(1);
+  assert.match(second, /^[a-f0-9-]{36}$/);
+  assert.notEqual(second, first);
+  // Avançar a idade do recibo sem alterar o relógio nem esperar 30 segundos.
+  await db.query("UPDATE nq_ai.reservations SET issued_at=clock_timestamp()-interval '31 seconds' WHERE id=$1", [second]);
+  assert.equal(await reserve(1), 'limit');
+  assert.equal(await count(), 1);
+  assert.equal((await db.query('SELECT id FROM nq_ai.reservations')).rows.length, 1);
+});
+
+test('recibo recente de outra pessoa, recurso ou dia não torna provisória uma recusa', async () => {
+  await db.query("SELECT public.increment_ai_usage($1,'mentor',$2)", [a, day]);
+  await db.query("SELECT public.reserve_ai_usage($1,'mentor',$2,1)", [b, day]);
+  await db.query("SELECT public.reserve_ai_usage($1,'diagnosis',$2,1)", [a, day]);
+  await reserve(1, '2026-12-17');
+  assert.equal(await reserve(1), 'limit');
+  assert.equal(await count(), 1);
+});
+
+test('a limpeza por lote alcança contas inativas e preserva ontem e os totais históricos', async () => {
+  const old = '2026-12-16', yesterday = '2026-12-17';
+  for (const date of [old, yesterday]) {
+    await db.query("INSERT INTO public.ai_usage VALUES ($1,'diagnosis',$2,33)", [b, date]);
+    await db.query("INSERT INTO nq_ai.reservations (user_id, feature, day) SELECT $1,'diagnosis',$2 FROM generate_series(1,33)", [b, date]);
+  }
+  const remaining = async date => (await db.query(
+    "SELECT count(*)::int AS n FROM nq_ai.reservations WHERE user_id=$1 AND day=$2", [b, date])).rows[0].n;
+  await db.exec('SET ROLE service_role');
+  try {
+    await reserve();
+    assert.equal(await remaining(old), 1);
+    assert.equal((await db.query("SELECT has_table_privilege('nq_ai.reservations','UPDATE') AS allowed")).rows[0].allowed, false);
+    assert.equal(await remaining(yesterday), 33);
+    await reserve();
+    assert.equal(await remaining(old), 0);
+    assert.equal(await remaining(yesterday), 33);
+    assert.equal(await count(), 2);
+    assert.deepEqual((await db.query("SELECT count FROM public.ai_usage WHERE user_id=$1 ORDER BY date", [b])).rows,
+      [{ count: 33 }, { count: 33 }]);
+  } finally { await db.exec('RESET ROLE'); }
 });
 
 test('preserva a contagem antiga e recusas não gastam uma futura ampliação', async () => {
@@ -68,7 +116,7 @@ test('preserva a contagem antiga e recusas não gastam uma futura ampliação', 
   assert.equal(await reserve(1), 'limit');
   assert.equal(await reserve(1), 'limit');
   assert.equal(await count(), 1);
-  assert.notEqual(await reserve(2), 'limit');
+  assert.match(await reserve(2), /^[a-f0-9-]{36}$/);
   assert.equal(await count(), 2);
 });
 
@@ -111,11 +159,14 @@ test('duas conexões disputam uma vaga e duas devoluções do mesmo recibo', {
   await second.connect();
   try {
     const pair = await Promise.all([reserve(1), reserve(1, day, second)]);
-    assert.equal(pair.filter(id => id === 'limit').length, 1);
-    const receipt = pair.find(id => id !== 'limit');
+    assert.equal(pair.filter(id => id === 'pending').length, 1);
+    const receipt = pair.find(id => id !== 'pending');
+    assert.match(receipt, /^[a-f0-9-]{36}$/);
     assert.equal(await count(), 1);
     const results = await Promise.all([refund(receipt), refund(receipt, a, 'mentor', day, second)]);
     assert.deepEqual(results.sort(), [false, true]);
     assert.equal(await count(), 0);
+    assert.match(await reserve(1, day, second), /^[a-f0-9-]{36}$/);
+    assert.equal(await count(), 1);
   } finally { await second.end(); }
 });
