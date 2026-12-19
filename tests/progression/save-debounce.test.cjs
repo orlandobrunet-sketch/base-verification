@@ -124,6 +124,34 @@ for (const delay of [0, 499, 500, 799, 800]) {
   });
 }
 
+for (const delay of [0, 500, 799, 800]) {
+  test('a confirmed legacy save keeps its exact revision on exit at ' + delay + ' ms', () => {
+    const h = harness();
+    h.run('state.gold += 50; state.xp += 18;');
+    assert.equal(h.run('_doSaveGame()'), true);
+    const saved = h.values.get(h.key);
+    h.advanceTo(delay);
+    assert.equal(h.run('_flushPendingLocalSave()'), true);
+    h.advanceTo(2000);
+    assert.equal(h.values.get(h.key), saved);
+    assert.equal(h.values.get(h.legacyKey), saved);
+    assert.equal(h.commits().length, 1);
+    assert.equal(h.pending(), 0);
+  });
+}
+
+test('exit still persists a nested change made after an explicit commit', () => {
+  const h = harness();
+  h.run('state.score = 200;');
+  assert.equal(h.run('_doSaveGame()'), true);
+  const first = h.saved();
+  h.run('state.equipment.helmet.atk = 11;');
+  assert.equal(h.run('_flushPendingLocalSave()'), true);
+  assert.equal(h.saved().equipment.helmet.atk, 11);
+  assert.notEqual(h.saved().saveRevision, first.saveRevision);
+  assert.equal(h.commits().length, 2);
+});
+
 test('leaving preserves a pending retry when local storage is blocked', () => {
   const h = harness();
   h.run('state.gold += 50;');

@@ -1668,6 +1668,19 @@
           _scheduleCloudSync();return true;
         } catch(error) {return false;}
       }
+      // Um salvamento explícito pode ter confirmado a mesma jogada antes
+      // do temporizador ou da saída. Não crie um conflito entre abas apenas
+      // por alterar a data e a revisão de duas cópias já idênticas.
+      if (!state.classBenefits && !_normalJourneyStaging && currentRaw &&
+          currentRaw === _saveBaseline && owner === _saveOwner &&
+          currentRaw === localStorage.getItem(SAVE_KEY)) {
+        const {timestamp, saveRevision} = JSON.parse(currentRaw);
+        if (Number.isFinite(timestamp) && typeof saveRevision === 'string' && saveRevision &&
+            JSON.stringify({...saveData, timestamp, saveRevision}) === currentRaw) {
+          _scheduleCloudSync();
+          return true;
+        }
+      }
       const raw = JSON.stringify(saveData);
       if (state.classBenefits && currentRaw) {
         const durable = JSON.parse(currentRaw);
