@@ -915,8 +915,21 @@
       const ritualRecommendation = difficultyKeys.includes(_rec) ? _rec : '';
       const currentDifficulty = difficultyKeys.includes(state.difficulty) ? state.difficulty : 'normal';
       let selectedDiff = ritualRecommendation || currentDifficulty;
-      let hasSavedJourney = !fromWelcome || Boolean(state.gameStarted);
-      try { hasSavedJourney = hasSavedJourney || Boolean(localStorage.getItem('nefroquest-save')); } catch (e) {}
+      // A prévia do Átrio respeita o titular e dá precedência ao registro protegido.
+      // As jornadas antigas podem não registrar o número de vidas.
+      function updateJourneyWarning() {
+        let active = !fromWelcome;
+        if (fromWelcome) {
+          try {
+            const save = _previewNormalSave();
+            active = !!save?.character && !save.gameOver && (save.lives > 0 || save.lives === undefined);
+          } catch { /* Armazenamento indisponível. */ }
+        }
+        const warning = overlay.querySelector('#diffSelectorWarning');
+        warning.style.display = active ? '' : 'none';
+        overlay.querySelector('[role="dialog"]').setAttribute('aria-describedby',
+          active ? 'diffSelectorDesc diffSelectorWarning' : 'diffSelectorDesc');
+      }
 
       const defs = {
         easy: {
@@ -981,15 +994,14 @@
       window._closeDifficultySelector = closeDifficultySelector;
 
       function renderDiff() {
-        const describedBy = hasSavedJourney ? 'diffSelectorDesc diffSelectorWarning' : 'diffSelectorDesc';
         overlay.innerHTML = `
-          <div class="difficulty-modal nql-difficulty" role="dialog" aria-modal="true" aria-labelledby="diffSelectorTitle" aria-describedby="${describedBy}" tabindex="-1">
+          <div class="difficulty-modal nql-difficulty" role="dialog" aria-modal="true" aria-labelledby="diffSelectorTitle" tabindex="-1">
             <div class="nql-difficulty__content">
             <header class="difficulty-header nql-difficulty__header">
               <div class="nql-difficulty__route" aria-hidden="true"><span>CALIBRAÇÃO</span><span>RITMO CLÍNICO</span></div>
               <h2 class="difficulty-title" id="diffSelectorTitle">Calibre o ritmo da jornada.</h2>
               <p class="difficulty-subtitle" id="diffSelectorDesc">A dificuldade regula suas vidas e a mistura inicial de questões.</p>
-              ${hasSavedJourney ? '<p class="difficulty-warning" id="diffSelectorWarning"><strong>Jornada ativa:</strong> ao continuar, o progresso atual será substituído.</p>' : ''}
+              <p class="difficulty-warning" id="diffSelectorWarning" role="status"><strong>Jornada ativa:</strong> ao continuar, o progresso atual será substituído.</p>
             </header>
 
             <div class="nql-difficulty__body">
@@ -1101,6 +1113,8 @@
       }
 
       renderDiff();
+      updateJourneyWarning();
+      if (fromWelcome) overlay.addEventListener('nq:welcome-save', updateJourneyWarning);
       document.body.appendChild(overlay);
       updateDifficultyPreview(selectedDiff);
       overlay.querySelector('.difficulty-card[aria-checked="true"]')?.focus({ preventScroll: true });
