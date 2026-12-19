@@ -482,3 +482,26 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     expect(authResults.violations.filter((item) => ['serious', 'critical'].includes(item.impact || ''))).toEqual([]);
   });
 });
+
+test('o Portal exibe os guardiões sem baixar o chefe da arena oculta', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const images: string[] = [];
+  await page.route('**/*', route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== origin) return route.abort();
+    if (request.resourceType() === 'image') images.push(url.pathname);
+    return route.continue();
+  });
+  await page.goto(portalPath, { waitUntil: 'load' });
+  await expect(page.locator('#landingScreen')).toBeVisible();
+  await expect(page.locator('#nqBossArena')).toBeHidden();
+  const guardians = page.locator('#portalHeroes img');
+  await expect(guardians).toHaveCount(3);
+  for (const img of await guardians.all()) {
+    await expect(img).toBeVisible();
+    expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  }
+  const boss = await page.locator('#nqArenaBossImg').evaluate((el: HTMLImageElement) => new URL(el.src).pathname);
+  expect(images).not.toContain(boss);
+});

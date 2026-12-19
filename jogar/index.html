@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.21',
+          release: 'nefroquest@18.22',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -413,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.21'.split('@')[1],
+      app_version: 'nefroquest@18.22'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })(),
       debug_mode: ['localhost', '127.0.0.1'].includes(location.hostname),
@@ -1439,7 +1439,7 @@
           <div class="nq-arena-character nq-arena-player" data-slot="leader" aria-hidden="true"><img id="nqArenaPlayerImg" src="assets/classes-cinema/clerigo_renal/nivel_01.webp" width="768" height="768" alt=""></div>
           <div class="nq-arena-character" data-slot="ally-a" aria-hidden="true"><img id="nqArenaAllyAImg" src="assets/classes-cinema/maga_metabolica/nivel_01.webp" width="768" height="768" alt=""></div>
           <div class="nq-arena-character" data-slot="ally-b" aria-hidden="true"><img id="nqArenaAllyBImg" src="assets/classes-cinema/guerreiro_glomerular/nivel_01.webp" width="768" height="768" alt=""></div>
-          <div class="nq-arena-character nq-arena-antagonist" data-slot="boss" aria-hidden="true"><img id="nqArenaBossImg" src="landing/assets/nefromancer-cajado-renal.jpg" data-fallback-src="landing/assets/nefromancer-cajado-renal.jpg" width="1672" height="941" alt=""></div>
+          <div class="nq-arena-character nq-arena-antagonist" data-slot="boss" aria-hidden="true"><img id="nqArenaBossImg" loading="lazy" decoding="async" fetchpriority="low" src="landing/assets/nefromancer-cajado-renal.jpg" data-fallback-src="landing/assets/nefromancer-cajado-renal.jpg" width="1672" height="941" alt=""></div>
           <div class="nq-arena-effects" aria-hidden="true"></div>
         </div>
         <div class="nq-arena-caption">
