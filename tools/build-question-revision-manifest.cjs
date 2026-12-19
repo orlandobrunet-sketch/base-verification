@@ -47,9 +47,8 @@ function build(topics, references, release, replacements = {}) {
   assert(replacements && typeof replacements === 'object' && !Array.isArray(replacements));
   return { version: 1, release, current, ...(Object.keys(replacements).length ? {replacements: JSON.parse(JSON.stringify(replacements))} : {}) };
 }
-if (require.main === module) {
-  const release = process.argv[2];
-  assert(/^\d+\.\d+$/.test(release), 'Pass the technical release explicitly.');
+function generate(release) {
+  assert(/^\d+\.\d+$/.test(release), 'Pass the catalog release explicitly.');
   const topics = load('data/topics.js', 'topics');
   const references = load('data/refs.js', 'refsDB');
   const policyPath = path.join(ROOT, 'data/question-replacements.json');
@@ -62,14 +61,31 @@ if (require.main === module) {
     assert(presentation, author.qid + ':' + profile);
     assert.equal(presentation._answerPresentation.sourceRevision, manifest.current[author.qid].sourceRevisions[profile]);
   }
+  return manifest;
+}
+
+const prefix = '/* Generated from the authored bank and reference registry; never from browser saves. */\n'
+  + '(function(root){\n\'use strict\';\nconst manifest=';
+const suffix = ';\nif(typeof module===\'object\'&&module.exports)module.exports=manifest;\n'
+  + 'root.NQQuestionRevisionManifest=manifest;\n})(typeof globalThis!==\'undefined\'?globalThis:this);\n';
+const serialize = manifest => prefix + JSON.stringify(manifest) + suffix;
+
+// Never run the JavaScript wrapper from a Git snapshot.
+function parseGenerated(body) {
+  assert(body.startsWith(prefix) && body.endsWith(suffix), 'Invalid manifest wrapper.');
+  const manifest = JSON.parse(body.slice(prefix.length, -suffix.length));
+  assert(manifest?.version === 1 && serialize(manifest) === body, 'Invalid generated manifest.');
+  return manifest;
+}
+
+if (require.main === module) {
+  const manifest = generate(process.argv[2]);
+  const release = manifest.release, questions = Object.keys(manifest.current).length;
   const file = path.join(ROOT, 'data/question-revision-manifest.js');
-  const body = '/* Generated from the authored bank and reference registry; never from browser saves. */\n'
-    + '(function(root){\n\'use strict\';\nconst manifest=' + JSON.stringify(manifest) + ';\n'
-    + 'if(typeof module===\'object\'&&module.exports)module.exports=manifest;\n'
-    + 'root.NQQuestionRevisionManifest=manifest;\n})(typeof globalThis!==\'undefined\'?globalThis:this);\n';
+  const body = serialize(manifest);
   fs.writeFileSync(file, body);
-  console.log(JSON.stringify({ file: 'data/question-revision-manifest.js', release, questions: topics.length,
-    profiles: topics.length * 4, bytes: Buffer.byteLength(body), sha256: crypto.createHash('sha256').update(body).digest('hex'),
+  console.log(JSON.stringify({ file: 'data/question-revision-manifest.js', release, questions,
+    profiles: questions * 4, bytes: Buffer.byteLength(body), sha256: crypto.createHash('sha256').update(body).digest('hex'),
     allProfileDigestsMatchRealAnswerHelper: true }));
 }
-module.exports = { canonical, digest, sources, build, load };
+module.exports = { canonical, digest, sources, build, load, generate, serialize, parseGenerated };

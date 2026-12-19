@@ -5,72 +5,178 @@ import {tmpdir} from 'node:os';
 import {resolve, dirname, join, sep} from 'node:path';
 import {execFileSync} from 'node:child_process';
 
-test('a data-only release updates every real consumer and its loader without rebusting unchanged data', () => {
+const pathManifest = 'data/question-revision-manifest.js';
+const history = 'const history=[];\n';
+const topics = q => 'const topics=' + JSON.stringify([{qid: '11111111', q,
+  opts: ['A', 'B', 'C', 'D'], ans: 0, exp: 'Technical fixture', refs: ['ref_a']}]) + ';';
+const source = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+
+function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'nq-data-release-'));
-  const write = (file, body) => {mkdirSync(dirname(join(directory, file)), {recursive: true}); writeFileSync(join(directory, file), body);};
-  const read = file => readFileSync(join(directory, file), 'utf8');
-  const run = (command, args) => execFileSync(command, args, {cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
-  try {
-    write('scripts/bump-release.mjs', readFileSync(new URL('../../scripts/bump-release.mjs', import.meta.url), 'utf8'));
-    write('tools/build-question-revision-manifest.cjs', "require('fs').writeFileSync('data/question-revision-manifest.js','const manifest='+JSON.stringify({release:process.argv[2]})+';');");
-    write('version.json', '{"version":"1.0"}\n');
-    write('index.html', '<script>const release="nefroquest@1.0";</script>');
-    write('jogar/index.html', '<script src="js/game.js?v=1.0"></script><script src="js/utils.js?v=1.0"></script><script src="data/question-revision-manifest.js?release=1.0"></script>');
-    write('offline.html', ['data/topics.js', 'data/refs.js', 'data/articles.js', 'data/question-revision-manifest.js', 'data/question-revision-history.js']
-      .map(path => '<script src="/' + path + '?release=1.0"></script>').join(''));
-    write('js/game.js', 'const questionURL="data/topics.js?release=1.0";');
-    write('js/utils.js', 'const refsURL="data/refs.js?release=1.0", articleURL="data/articles.js?release=1.0";');
-    write('data/topics.js', 'const topics=["old technical token"];');
-    write('data/refs.js', 'const refs={};'); write('data/articles.js', 'const articles=[];');
-    const history = 'const history=[];\n';
-    write('data/question-revision-history.js', history);
-    write('.gitattributes', 'data/question-revision-history.js text eol=lf\n');
-    write('data/question-revision-manifest.js', 'const manifest={"release":"1.0"};');
-    write('sw.js', "// NefroQuest Service Worker — v1.0\nconst CACHE = 'nefroquest-v1.0';\nconst STATIC_ASSETS = [\n'/js/game.js','/js/utils.js','/data/topics.js','/data/refs.js','/data/articles.js','/data/question-revision-manifest.js'\n];\n// bump-release:asset-versions:início\nconst ASSET_VERSIONS = {};\n// bump-release:asset-versions:fim\n// bump-release:offline-integrity:início\nconst OFFLINE_FILES = [];\n// bump-release:offline-integrity:fim\n");
-    run('git', ['init', '--quiet']);run('git', ['config', 'user.email', 'technical-fixture@example.invalid']);run('git', ['config', 'user.name', 'Technical fixture']);run('git', ['add', '.']);run('git', ['commit', '--quiet', '-m', 'Fixture baseline']);
-    write('data/topics.js', 'const topics=["new technical token"];');
-    write('data/question-revision-manifest.js', 'const manifest={"release":"1.1"};');
-    run(process.execPath, ['scripts/bump-release.mjs', '1.1', '--base', 'HEAD']);
-    assert.match(read('js/game.js'), /data\/topics\.js\?release=1\.1/);
-    assert.match(read('offline.html'), /data\/topics\.js\?release=1\.1/);
-    assert.match(read('jogar/index.html'), /js\/game\.js\?v=1\.1/);
-    assert.match(read('jogar/index.html'), /data\/question-revision-manifest\.js\?release=1\.1/);
-    assert.match(read('js/utils.js'), /data\/refs\.js\?release=1\.0/);
-    assert.match(read('js/utils.js'), /data\/articles\.js\?release=1\.0/);
-    assert.match(read('jogar/index.html'), /js\/utils\.js\?v=1\.0/);
-    const workerBeforeSync = read('sw.js');
-    assert.match(workerBeforeSync, /'\/data\/topics\.js': '1\.1'/);
-    assert.match(workerBeforeSync, /'\/data\/refs\.js': '1\.0'/);
-    run(process.execPath, ['scripts/bump-release.mjs', '--sync', '--base', 'HEAD']);
-    assert.equal(read('sw.js'), workerBeforeSync, 'sync must preserve the generated data release map');
-    run(process.execPath, ['scripts/bump-release.mjs', '--check', '--base', 'HEAD']);
-    // Switching branches can leave CRLF in place even after Git adds eol=lf.
-    write('data/question-revision-history.js', history.replace(/\n/g, '\r\n'));
-    run(process.execPath, ['scripts/bump-release.mjs', '--sync', '--base', 'HEAD']);
-    assert.equal(read('sw.js'), workerBeforeSync, 'the seal must use the LF bytes published by Git');
-    write('data/question-revision-history.js', 'const history=["wrong but valid JavaScript"];');
-    assert.throws(() => run(process.execPath, ['scripts/bump-release.mjs', '--check', '--base', 'HEAD']),
-      'check must reject a stale integrity digest');
-    write('data/question-revision-history.js', history);
-    // A matching SW map must not hide an accidentally stale data URL.
-    write('js/game.js', read('js/game.js').replace('?release=1.1', '?release=1.0'));
-    write('offline.html', read('offline.html').replace('?release=1.1', '?release=1.0'));
-    run(process.execPath, ['scripts/bump-release.mjs', '--sync', '--base', 'HEAD']);
-    assert.throws(() => run(process.execPath, ['scripts/bump-release.mjs', '--check', '--base', 'HEAD']),
-      'check must reject changed data whose release URL still points to the baseline');
-    write('js/game.js', read('js/game.js').replace('?release=1.0', '?release=1.1'));
-    write('offline.html', read('offline.html').replace('?release=1.0', '?release=1.1'));
-    run(process.execPath, ['scripts/bump-release.mjs', '--sync', '--base', 'HEAD']);
-    run('git', ['add', '.']); run('git', ['commit', '--quiet', '-m', 'Reviewed1.1 fixture']);
-    // A technical release regenerates manifest metadata even without new data.
-    run(process.execPath, ['scripts/bump-release.mjs', '1.2', '--base', 'HEAD']);
-    assert.match(read('jogar/index.html'), /data\/question-revision-manifest\.js\?release=1\.2/);
-    assert.match(read('sw.js'), /'\/data\/question-revision-manifest\.js': '1\.2'/);
-    assert.match(read('js/game.js'), /data\/topics\.js\?release=1\.1/);
-    assert.match(read('jogar/index.html'), /js\/game\.js\?v=1\.1/);
-  } finally {
+  t.after(() => {
     const absolute = resolve(directory), temporary = resolve(tmpdir()) + sep;
     assert(absolute.startsWith(temporary) && absolute.split(sep).at(-1).startsWith('nq-data-release-'));
     rmSync(absolute, {recursive: true, force: true});
+  });
+  const write = (file, body) => {mkdirSync(dirname(join(directory, file)), {recursive: true}); writeFileSync(join(directory, file), body);};
+  const read = file => readFileSync(join(directory, file), 'utf8');
+  const run = (command, args) => execFileSync(command, args, {cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+  const commit = title => {run('git', ['add', '.']); run('git', ['commit', '--quiet', '-m', title]);};
+  const release = action => run(process.execPath, ['scripts/bump-release.mjs', action, '--base', 'HEAD']);
+  const manifest = () => JSON.parse(read(pathManifest).match(/^const manifest=(.*);$/m)[1]);
+  const seal = () => read('sw.js').match(/const OFFLINE_FILES = \[[\s\S]*?\n\];/)[0];
+  for (const file of ['scripts/bump-release.mjs', 'scripts/editorial-batch/manifest-release.mjs',
+    'tools/build-question-revision-manifest.cjs', 'js/answer-presentation.js']) write(file, source(file));
+  write('version.json', '{"version":"1.0","displayVersion":"2.0"}\n');
+  write('index.html', '<script>const release="nefroquest@1.0";</script>');
+  write('jogar/index.html', '<script src="js/game.js?v=1.0"></script><script src="js/utils.js?v=1.0"></script><script src="data/question-revision-manifest.js?release=1.0"></script>');
+  const urls = ['/js/answer-presentation.js?v=1.0', '/data/question-revision-manifest.js?release=1.0',
+    '/data/question-revision-history.js?release=1.0', '/js/question-revisions.js?v=1.0', '/data/topics.js?release=1.0'];
+  write('offline.html', urls.map(url => '<script src="' + url + '"></script>').join(''));
+  write('js/game.js', 'const questionURL="data/topics.js?release=1.0";');
+  write('js/utils.js', 'const refsURL="data/refs.js?release=1.0", articleURL="data/articles.js?release=1.0";');
+  write('js/question-revisions.js', 'const revisions={};');
+  write('data/topics.js', topics('Old technical token'));
+  write('data/refs.js', 'const refsDB={ref_a:{label:"Old fixture"}};');
+  write('data/articles.js', 'const articles=[];');
+  write('data/question-revision-history.js', history);
+  write('data/question-source-positions.js', 'exports.position=(_, index)=>index;');
+  write('.gitattributes', 'data/question-revision-history.js text eol=lf\ndata/question-revision-manifest.js text eol=lf\n');
+  run(process.execPath, ['tools/build-question-revision-manifest.cjs', '1.0']);
+  const paths = ['/js/game.js', '/js/utils.js', '/data/refs.js', '/data/articles.js', ...urls.map(url => url.split('?')[0])];
+  write('sw.js', [
+    '// NefroQuest Service Worker — v1.0', "const CACHE = 'nefroquest-v1.0';",
+    "const STATIC_ASSETS = ['" + paths.join("','") + "'];",
+    '// bump-release:asset-versions:início', "const ASSET_VERSIONS = { '/data/question-revision-manifest.js': '1.0' };",
+    '// bump-release:asset-versions:fim', '// bump-release:offline-integrity:início',
+    'const OFFLINE_FILES = [];', '// bump-release:offline-integrity:fim', '',
+  ].join('\n'));
+  run('git', ['init', '--quiet']);
+  run('git', ['config', 'user.email', 'technical-fixture@example.invalid']);
+  run('git', ['config', 'user.name', 'Technical fixture']);
+  commit('Fixture baseline');
+  release('--sync');
+  commit('Seal fixture');
+  return {write, read, release, commit, manifest, seal};
+}
+
+test('a data-only release updates every real consumer and its loader without rebusting unchanged data', t => {
+  const {write, read, release, manifest} = fixture(t);
+  write('data/topics.js', topics('New technical token'));
+  assert.throws(() => release('1.0'), /versão técnica precisa avançar/);
+  release('1.1');
+  assert.equal(manifest().release, '1.1');
+  assert.match(read('js/game.js'), /data\/topics\.js\?release=1\.1/);
+  assert.match(read('offline.html'), /data\/topics\.js\?release=1\.1/);
+  assert.match(read('jogar/index.html'), /js\/game\.js\?v=1\.1/);
+  assert.match(read('jogar/index.html'), /data\/question-revision-manifest\.js\?release=1\.1/);
+  assert.match(read('js/utils.js'), /data\/refs\.js\?release=1\.0/);
+  assert.match(read('js/utils.js'), /data\/articles\.js\?release=1\.0/);
+  assert.match(read('jogar/index.html'), /js\/utils\.js\?v=1\.0/);
+  const workerBeforeSync = read('sw.js');
+  assert.match(workerBeforeSync, /'\/data\/topics\.js': '1\.1'/);
+  assert.match(workerBeforeSync, /'\/data\/refs\.js': '1\.0'/);
+  release('--sync');
+  assert.equal(read('sw.js'), workerBeforeSync, 'sync must preserve the generated data release map');
+  release('--check');
+  // Switching branches can leave CRLF in place even after Git adds eol=lf.
+  write('data/question-revision-history.js', history.replace(/\n/g, '\r\n'));
+  release('--sync');
+  assert.equal(read('sw.js'), workerBeforeSync, 'the seal must use the LF bytes published by Git');
+  write('data/question-revision-history.js', 'const history=["wrong but valid JavaScript"];');
+  assert.throws(() => release('--check'),
+    'check must reject a stale integrity digest');
+  write('data/question-revision-history.js', history);
+  // A matching SW map must not hide an accidentally stale data URL.
+  write('js/game.js', read('js/game.js').replace('topics.js?release=1.1', 'topics.js?release=1.0'));
+  write('offline.html', read('offline.html').replace('topics.js?release=1.1', 'topics.js?release=1.0'));
+  release('--sync');
+  assert.throws(() => release('--check'),
+    'check must reject changed data whose release URL still points to the baseline');
+  write('js/game.js', read('js/game.js').replace('topics.js?release=1.0', 'topics.js?release=1.1'));
+  write('offline.html', read('offline.html').replace('topics.js?release=1.0', 'topics.js?release=1.1'));
+  release('--sync');
+  release('--check');
+});
+
+test('two interface releases keep the exact catalog bytes, both URLs and the sealed offline bundle', t => {
+  const {write, read, release, commit, seal} = fixture(t);
+  const original = read(pathManifest), offline = read('offline.html'), offlineSeal = seal();
+  for (const version of ['1.1', '1.2']) {
+    write('js/game.js', read('js/game.js') + '\n// UI ' + version);
+    release(version);
+    release('--check');
+    assert.deepEqual(JSON.parse(read('version.json')), {version, displayVersion: '2.0'});
+    assert(read('sw.js').includes("const CACHE = 'nefroquest-v" + version + "';"));
+    assert(read('jogar/index.html').includes('js/game.js?v=' + version));
+    assert.equal(read(pathManifest), original);
+    assert.match(read('jogar/index.html'), /data\/question-revision-manifest\.js\?release=1\.0/);
+    assert.match(read('sw.js'), /'\/data\/question-revision-manifest\.js': '1\.0'/);
+    assert.equal(read('offline.html'), offline);
+    assert.equal(seal(), offlineSeal);
+    commit('Interface ' + version);
   }
+  write(pathManifest, original.replace(/\n/g, '\r\n'));
+  release('--check');
+  // A valid JavaScript file and a fresh offline seal do not prove that the data matches the sources.
+  write(pathManifest, original.replace(/"recordRevision":"sha256:[0-9a-f]{64}"/, '"recordRevision":"sha256:' + '0'.repeat(64) + '"'));
+  release('--sync');
+  assert.throws(() => release('--check'), error => /Manifesto de questões divergente/.test(error.stdout));
+  assert.notEqual(read(pathManifest), original, 'check must never write');
+  // Even when a previous tool advanced every version consistently, a pure metadata change is stale.
+  write(pathManifest, original.replace('"release":"1.0"', '"release":"1.2"'));
+  for (const html of ['jogar/index.html', 'offline.html'])
+    write(html, read(html).replace(pathManifest + '?release=1.0', pathManifest + '?release=1.2'));
+  release('--sync');
+  assert.throws(() => release('--check'), /URL do manifesto divergente/);
+  release('1.3');
+  assert.equal(read(pathManifest), original);
+  assert.equal(read('offline.html'), offline);
+  assert.equal(seal(), offlineSeal);
+  release('--check');
+});
+
+test('changes limited to reference cards, source positions or replacement policy publish a new catalog', t => {
+  const {write, read, release, commit, manifest, seal} = fixture(t);
+  const record = () => manifest().current['11111111'];
+  const before = record();
+  for (const [version, file, text] of [
+    ['1.1', 'data/refs.js', 'const refsDB={ref_a:{label:"New fixture"}};'],
+    ['1.2', 'data/question-source-positions.js', 'exports.position=(_, index)=>index+25;'],
+    ['1.3', 'data/question-replacements.json', JSON.stringify({version: 1, replacements: {
+      '22222222': {qid: '11111111', recordRevision: 'sha256:' + '1'.repeat(64)},
+    }})],
+  ]) {
+    const last = record(), previousSeal = seal();
+    write(file, text);
+    release(version);
+    release('--check');
+    assert.equal(manifest().release, version);
+    assert.equal(record().authorRevision, before.authorRevision);
+    assert.equal(read('data/topics.js'), topics('Old technical token'));
+    for (const html of ['jogar/index.html', 'offline.html']) assert(read(html).includes(pathManifest + '?release=' + version));
+    assert.notEqual(seal(), previousSeal);
+    if (version === '1.1') {
+      assert.notEqual(record().recordRevision, last.recordRevision);
+      assert.deepEqual(record().sourceRevisions, last.sourceRevisions);
+      assert.match(read('js/utils.js'), /data\/refs\.js\?release=1\.1/);
+    } else if (version === '1.2') {
+      assert.equal(record().recordRevision, last.recordRevision);
+      assert.notEqual(record().sourceRevisions.main, last.sourceRevisions.main);
+    } else {
+      assert.deepEqual(record(), last);
+      assert.equal(manifest().replacements['22222222'].qid, '11111111');
+    }
+    commit('Change ' + file);
+  }
+});
+
+test('a matching local release cannot override a conflicting published manifest in the Git base', t => {
+  const {write, read, release, commit} = fixture(t);
+  const original = read(pathManifest);
+  write(pathManifest, original.replace('"release":"1.0"', '"release":"0.9"'));
+  commit('Inconsistent base');
+  write(pathManifest, original);
+  for (const command of ['--check', '1.1']) assert.throws(() => release(command), /Manifesto da base incompatível/);
+  assert.equal(JSON.parse(read('version.json')).version, '1.0');
 });

@@ -180,6 +180,8 @@ test('campaign real restore/render replays historical answers without writes, re
   assert.match(h.nodes.get('campaignQuestionRevisionNotice').innerHTML, /Avaliação registrada/);
   h.run('answer(state.current.a, null);'); assert.equal(h.context.beginCalls, 0); assert.equal(h.writes.length, 0);
   const saveCallback = h.run('saveGame'); assert.equal([...h.timers.values()].filter(timer => timer.callback === saveCallback).length, 0);
+  assert.equal(h.timers.has(h.run('_autoSaveTimer')), false);
+  assert.equal(h.timers.has(h.run('_saveTimer')), false);
 });
 test('pending campaign history blocks new answer until explicit current replacement, preserving ledger, forge and raw', () => {
   const f = technicalFixture(), h = harness(f), saved = h.prepare();
