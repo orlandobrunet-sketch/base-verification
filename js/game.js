@@ -1106,8 +1106,8 @@
         'NQQuestionRevisionHistory', 'questionRevisionCatalog'].some(key => typeof window[key] !== 'undefined');
     }
     function _questionRevisionVerifier() {
-      if (_publishedQuestionVerifier) return _publishedQuestionVerifier;
       if (!window.NQQuestionRevisions || !window.NQQuestionRevisionManifest || !window.NQQuestionRevisionHistory) return null;
+      if (_publishedQuestionVerifier) return _publishedQuestionVerifier;
       try {
         _publishedQuestionVerifier = window.NQQuestionRevisions.createVerifier({
           manifest:window.NQQuestionRevisionManifest, history:window.NQQuestionRevisionHistory});
@@ -3936,6 +3936,9 @@
         typeof revisions.createCatalogAsync === 'function'
           ? revisions.createCatalogAsync(options) : revisions.createCatalog(options)
       ).then(catalog => {
+        // O catálogo já validou o histórico completo. Compartilhe-o também com
+        // a importação da nuvem, inclusive se o login usou o verificador inicial.
+        _publishedQuestionVerifier = catalog;
         window.questionRevisionCatalog = catalog;
         window.nqMarkOnce?.('catalog-ready');
       }).finally(() => {

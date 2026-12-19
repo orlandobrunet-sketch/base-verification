@@ -298,3 +298,32 @@ test('campaign legacy snapshot behavior is retained only when all five revision 
   assert.equal(h.restore(saved.saved), true); assert.equal(h.snapshot(), before); assert.equal(h.writes.length, 0);
   assert.equal(h.revision().legacyRuntime, true);
 });
+
+test('cloud checks reuse the completed catalog and keep ambiguous saves isolated', () => {
+  const f = technicalFixture(), h = harness(f);
+  const { saved } = h.prepare();
+  h.run('_publishedQuestionVerifier = questionRevisionCatalog;');
+  h.context.cloudFixture = { save: saved };
+  assert.equal(h.run('_mergeCloudProgress(cloudFixture, {keepSave:true})'), true);
+  assert.equal(h.writes.length, 0);
+  const old = h.prepare({legacy:true}), before = h.snapshot();
+  h.context.cloudFixture = cloudPayload(old.saved);
+  assert.equal(h.run('_mergeCloudProgress(cloudFixture)'), false);
+  assert.equal(h.snapshot(), before);
+  assert.equal(h.writes.length, 0);
+  delete h.context.NQQuestionRevisionHistory;
+  h.context.cloudFixture = cloudPayload(saved);
+  assert.equal(h.run('_mergeCloudProgress(cloudFixture)'), false);
+  assert.equal(h.snapshot(), before);
+  assert.equal(h.writes.length, 0);
+});
+
+test('a cloud import before the catalog is ready still verifies published assets', () => {
+  const h = harness(technicalFixture());
+  const { saved } = h.prepare();
+  delete h.context.questionRevisionCatalog;
+  h.context.cloudFixture = { save: saved };
+  assert.equal(h.run('_mergeCloudProgress(cloudFixture, {keepSave:true})'), true);
+  assert.equal(h.run('typeof _publishedQuestionVerifier.inspectLegacy'), 'function');
+  assert.equal(h.writes.length, 0);
+});
