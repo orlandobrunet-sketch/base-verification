@@ -91,13 +91,9 @@ test('apenas o serviço acessa a reserva e a devolução', async () => {
     FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role') ORDER BY rolname`)).rows;
   assert.deepEqual(roles.map(r => [r.rolname, r.reserve, r.refund, r.receipts]),
     [['anon',false,false,false],['authenticated',false,false,false],['service_role',true,true,true]]);
-  // PGlite cria a role do zero. No PostgreSQL compartilhado outra bateria pode
-  // já ter definido a role sem BYPASSRLS. Não alterar roles de outras baterias.
-  if ((await db.query("SELECT rolbypassrls FROM pg_roles WHERE rolname='service_role'")).rows[0].rolbypassrls) {
-    await db.exec('SET ROLE service_role');
-    try { assert.equal(await refund(await reserve()), true); }
-    finally { await db.exec('RESET ROLE'); }
-  }
+  await db.exec('SET ROLE service_role');
+  try { assert.equal(await refund(await reserve()), true); }
+  finally { await db.exec('RESET ROLE'); }
 });
 
 test('excluir a conta também remove os comprovantes', async () => {
