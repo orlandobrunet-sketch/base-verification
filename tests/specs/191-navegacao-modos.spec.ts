@@ -55,7 +55,7 @@ async function abrirAtrioParaNavegacao(page: Page) {
   await page.locator('[data-portal-route="guest"]').click();
 }
 
-test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átrio e no chefe', async ({ page }) => {
+test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átrio e no chefe', { tag: '@webkit-rotas' }, async ({ page }) => {
   const voltar = await simularVoltar(page);
   await abrirAtrioParaNavegacao(page);
   const origem = page.locator('[data-atrium-route="modes"]');
@@ -95,7 +95,7 @@ test('Voltar do sistema devolve o foco e libera Modos ao trocar de tela no Átri
   expect(await historico()).toEqual(antes);
 });
 
-test('Início restaura as rotas após iniciar ou retomar a jornada sem CloseWatcher disponível', async ({ page }) => {
+test('Início restaura as rotas após iniciar ou retomar a jornada sem CloseWatcher disponível', { tag: '@webkit-rotas' }, async ({ page }) => {
   await abrirAtrioParaNavegacao(page);
   const origem = page.locator('[data-atrium-route="modes"]');
   const painel = page.locator('#atriumModesPanel');
@@ -335,7 +335,7 @@ for (const width of [1440, 1100, 844, 390, 320]) {
   }
 }
 
-test('fechar Modos de jogo devolve o foco ao botão mesmo quando o toque não o focou (Safari)', async ({ page }) => {
+test('fechar Modos de jogo devolve o foco ao botão mesmo quando o toque não o focou (Safari)', { tag: '@webkit-rotas' }, async ({ page }) => {
   await page.route('**/*', route => ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   await routeTechnicalQuestionBank(page, [{
     qid: 'focus-return', q: 'Pergunta para o foco?', opts: ['Um', 'Dois', 'Três', 'Quatro'],
