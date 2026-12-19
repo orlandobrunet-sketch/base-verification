@@ -81,6 +81,7 @@
   align-items: start;
   padding: .9rem clamp(1.2rem, 2.8vw, 2.5rem) 1.4rem;
 }
+#nqDashboard[data-nq-ui="lumen"] .nqs-observatory:has(.nqs-profile-fill) { padding-top: .4rem; }
 #nqDashboard[data-nq-ui="lumen"] .nqs-instrument { position: relative; min-width: 0; margin: 0; }
 #nqDashboard[data-nq-ui="lumen"] .nqs-instrument-heading { margin: .2rem auto -.2rem; text-align: center; max-width: 28rem; }
 #nqDashboard[data-nq-ui="lumen"] .nqs-instrument-heading h3 {
@@ -197,6 +198,10 @@
 #nqDashboard[data-nq-ui="lumen"] .nqs-chart-instruction { color: #c8b888; margin-top: .4rem; }
 
 #nqDashboard[data-nq-ui="lumen"] .nqs-detail-slot { min-width: 0; align-self: stretch; display: grid; align-items: center; padding: 1.2rem 0 0; }
+@container skill-atlas (width > 40rem) {
+  /* Centraliza os detalhes no radar, descontando a legenda sob o gráfico. */
+  #nqDashboard[data-nq-ui="lumen"] .nqs-observatory:has(.nqs-profile-fill) .nqs-detail-slot { padding: 0 0 2.25rem; }
+}
 #nqDashboard[data-nq-ui="lumen"] .nqs-detail {
   min-width: 0;
   padding: 0 0 0 clamp(1.25rem, 2vw, 2rem);
