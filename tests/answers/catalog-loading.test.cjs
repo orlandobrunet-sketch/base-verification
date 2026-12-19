@@ -13,6 +13,7 @@ function environment(api) {
   const context = vm.createContext({Promise, Error, topics: [author], refsDB: {}, questionBank: [{id: author.qid}],
     _studyCanonical: value => ({id: value.qid}), _requiresQuestionRevisionCatalog: () => true,
     window: {NQQuestionRevisions: api, NQQuestionRevisionManifest: {}, NQQuestionRevisionHistory: []}});
+  vm.runInContext('let _publishedQuestionVerifier = null;', context);
   vm.runInContext(source.slice(begin, end), context);
   return {context, start: () => context._initializeQuestionRevisionCatalog()};
 }
@@ -34,8 +35,10 @@ test('native initialization shares pending work and publishes nothing before all
   assert.deepEqual(Object.keys(calls[0].sources), ['main', 'exam', 'study', 'offline']);
   assert.equal(calls[0].sources.main, calls[0].sources.exam);
   assert.equal(env.context.window.questionRevisionCatalog, undefined);
+  assert.equal(vm.runInContext('_publishedQuestionVerifier', env.context), null);
   work.resolve(catalog); await Promise.all([first, second]);
   assert.equal(env.context.window.questionRevisionCatalog, catalog);
+  assert.equal(vm.runInContext('_publishedQuestionVerifier', env.context), catalog);
   assert.equal(env.start(), undefined); assert.equal(calls.length, 1);
 });
 
