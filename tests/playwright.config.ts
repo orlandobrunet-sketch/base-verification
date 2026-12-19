@@ -14,6 +14,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './specs',
+  // Apenas a etapa geral do CI divide arquivos inteiros por tempo medido.
+  testIgnore: process.env.NQ_GENERAL_SHARD === undefined ? []
+    : require('./ci-shards/plan.cjs').ignoreOtherShards(process.env.NQ_GENERAL_SHARD),
   fullyParallel: false,      // jogo tem estado global — evitar race conditions
   // Local também tem 1 retentativa, para o runner ROTULAR instabilidade em vez
   // de alguém decidir no olho se "dessa vez não conta". Um teste que passa na
