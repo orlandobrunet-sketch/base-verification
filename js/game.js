@@ -4053,6 +4053,10 @@
     // debounces saveGame() 500 ms after the last mutation, so rapid bursts
     // (Object.assign, level-up sequences) collapse into a single write.
     let _autoSaveTimer = null;
+    function _runProxyAutosave() {
+      _autoSaveTimer = null;
+      saveGame();
+    }
     let _progressSandboxMode = null;
     const _stateData = {
       level:1,xp:0,xpToNext:200,score:0,lives:3,maxLives:3,streak:0,gold:0,difficulty:"normal",legendaryAbilityUsed:{},
@@ -4090,10 +4094,7 @@
         _invalidateStatsCache();
         if (!_progressSandboxMode && !_normalJourneyStaging && !_pilotAnswerTransaction?.normal) {
           clearTimeout(_autoSaveTimer);
-          _autoSaveTimer = setTimeout(() => {
-            _autoSaveTimer = null;
-            saveGame();
-          }, 500);
+          _autoSaveTimer = setTimeout(_runProxyAutosave, 500);
         }
         return true;
       }
