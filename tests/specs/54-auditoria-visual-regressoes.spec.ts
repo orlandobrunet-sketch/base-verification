@@ -124,7 +124,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 400 }
       let requests = 0;
       await page.route('**/functions/v1/ai-mentor', route => {
         requests++;
-        return route.fulfill({ status, json: { reply: 'Resposta fictícia para teste de apresentação.' } });
+        return route.fulfill({ status, json: status === 429 ? { error: 'quota_exceeded' } : { reply: 'Resposta fictícia para teste de apresentação.' } });
       });
       await naQuestao(page, true);
       await page.evaluate(opts => {

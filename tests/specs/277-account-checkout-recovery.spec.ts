@@ -120,6 +120,23 @@ test('error persists, keeps the selected plan and retries once explicitly', asyn
   await clean(page, audit);
 });
 
+test('acesso vitalício já ativo permite conferir o plano sem nova cobrança', async ({ page }) => {
+  const audit = await fixture(page);
+  const previous = 'referencia-anterior';
+  await page.evaluate(value => sessionStorage.setItem('nq-payment-checkout', value), previous);
+  await begin(page);
+  await finish(page, 0, 409, { error: 'Esta conta já tem acesso vitalício.' });
+  const active = page.getByRole('dialog', { name: 'Acesso vitalício já ativo' });
+  await expect(active).toContainText('Nenhum novo pagamento foi iniciado');
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver meu plano' }).click();
+  await expect(page.locator('#planModal')).toBeVisible();
+  await expect(active).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).checkoutFixture.requests.length)).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-payment-checkout'))).toBe(previous);
+  await clean(page, audit);
+});
+
 test('an unusable redirect keeps the previous receipt and offers an explicit retry', async ({ page }) => {
   const audit = await fixture(page);
   const previous = JSON.stringify({ owner: ownerA, preferenceId: 'previous-fixture', plan: 'monthly', startedAt: 10 });
