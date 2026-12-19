@@ -3699,6 +3699,8 @@
       }
       _syncWelcomeFirstAccess();
       _renderLegacyTabRecovery();
+      // A nuvem pode restaurar a jornada depois de o seletor de dificuldade abrir.
+      document.getElementById('diffSelectorOverlay')?.dispatchEvent(new Event('nq:welcome-save'));
     }
 
     
