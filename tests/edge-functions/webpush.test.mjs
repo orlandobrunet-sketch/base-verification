@@ -87,11 +87,17 @@ test('o envio manda corpo cifrado, cabeçalhos do protocolo e trata 410', async 
   const { publicB64, privateB64 } = vapidKeys();
   const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: ua.getPublicKey().toString('base64'), auth_key: auth.toString('base64') };
   let seen;
-  const fakeFetch = async (url, init) => { seen = { url, init }; return new Response(null, { status: 201 }); };
+  let released = false;
+  const fakeFetch = async (url, init) => {
+    seen = { url, init };
+    return new Response(new ReadableStream({ cancel() { released = true; } }), { status: 201 });
+  };
   const result = await sendWebPush(sub, '{"title":"t","body":"b"}', { publicKey: publicB64, privateKey: privateB64, subject: 'https://nefroquest.com' }, fakeFetch);
   assert.deepEqual(result, { ok: true, status: 201, endpoint: sub.endpoint });
   assert.equal(seen.init.headers['Content-Encoding'], 'aes128gcm');
   assert.equal(seen.init.headers['TTL'], '86400');
+  assert.ok(seen.init.signal instanceof AbortSignal);
+  assert.equal(released, true);
   assert.equal(seen.init.redirect, 'manual', 'redirecionamento não pode levar o POST a outro host');
   assert.match(seen.init.headers['Authorization'], new RegExp(`^vapid t=[^.]+\\.[^.]+\\.[^.]+, k=${publicB64}$`));
   assert.equal(decrypt(seen.init.body, ua, auth), '{"title":"t","body":"b"}');
