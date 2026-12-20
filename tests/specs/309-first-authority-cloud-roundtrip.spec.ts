@@ -197,6 +197,98 @@ async function expectFreshThirdDevice(browser: Browser, account: SharedAccount, 
   expect(account.row.game_progress.ownerAuthority.state.save.journeyId).toBe(advanced.save.journeyId);
 }
 
+test('o Átrio sem jornada não pede histórico e uma leitura interrompida pode ser repetida sem duplicação', async ({ browser, isMobile }) => {
+  const account = new SharedAccount();
+  const { page, context, errors } = await device(browser, account, isMobile);
+  try {
+    await page.waitForFunction(() => (window as any).NQNormalProgress?.writable && (0, eval)('_cloudReadFlight === null'));
+    await page.clock.fastForward(2200);
+    await expect.poll(() => !!account.emptyResponse).toBe(true);
+    account.emptyResponse!();
+    await page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).NQNormalProgress?.writable && (0, eval)('_cloudReadFlight === null'));
+    await page.evaluate(() => (window as any)._loadTopicIndex());
+    expect(await page.evaluate(() => (window as any).NQQuestionRevisionHistory)).toBeUndefined();
+    const history = '**/data/question-revision-history.js*';
+    let requests = 0;
+    page.on('request', request => { if (request.url().includes('/data/question-revision-history.js')) requests++; });
+    await page.route(history, route => route.abort(), { times: 1 });
+    const result = await page.evaluate(async () => {
+      const w = window as any;
+      const first = await Promise.allSettled([w._loadTopics(), w._loadTopics()]);
+      const published = !!w.questionRevisionCatalog;
+      await Promise.all([w._loadTopics(), w._loadTopics()]);
+      return { first: first.map(r => r.status), published, ready: !!w.questionRevisionCatalog };
+    });
+    expect(result).toEqual({ first: ['rejected', 'rejected'], published: false, ready: true });
+    expect(requests).toBe(2);
+    expect((await envelope(page)).save).toBeNull();
+    expect(errors).toEqual([]);
+  } finally {
+    account.emptyResponse?.();
+    await context.close();
+  }
+});
+
+test('restaurar uma jornada após falha do histórico exige nova confirmação e preserva o progresso', async ({ browser, isMobile }) => {
+  const account = new SharedAccount();
+  const contexts: BrowserContext[] = [];
+  let releaseRead = () => {};
+  const readGate = new Promise<void>(resolve => { releaseRead = resolve; });
+  try {
+    const first = await device(browser, account, isMobile);
+    contexts.push(first.context);
+    await expect(first.page.locator('#cloudSyncStatus')).toContainText(/Salvo neste aparelho|Salvo na nuvem|Salvando na nuvem/);
+    await first.page.clock.fastForward(2200);
+    await expect.poll(() => !!account.emptyResponse).toBe(true);
+    account.emptyResponse!();
+    await first.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    await startNormalCharacter(first.page, 'nephros', 'easy');
+    await answerThroughUI(first.page);
+    await waitForScheduledSync(first.page);
+    await expect.poll(() => account.row.game_progress?.ownerAuthority.state.save?.correctTotal).toBe(1);
+    await first.page.goto('about:blank');
+    const before = copy(account.row);
+
+    const second = await device(browser, account, !isMobile, null, readGate);
+    contexts.push(second.context);
+    const { page } = second;
+    await page.waitForFunction(() => (0, eval)('_cloudReadFlight !== null'));
+    // O teclado não inicia a preparação antecipada de pointerdown. A leitura
+    // da nuvem, por si só, deve validar a pergunta antes de restaurá-la.
+    await page.route('**/data/question-revision-history.js*', route => route.abort(), { times: 1 });
+    await page.locator('#welcomeScreen [data-action="startNewFromWelcome"]').press('Enter');
+    const selected = page.locator('#diffSelectorOverlay [data-diff-key="hard"][role="radio"]');
+    const confirm = page.locator('#diffConfirmBtn');
+    await selected.click();
+    await expect(page.locator('#diffSelectorWarning')).toBeHidden();
+    await confirm.click();
+    await expect(confirm).toHaveAttribute('aria-busy', 'true');
+    releaseRead();
+    await expect(confirm).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#charSelectModal')).toBeHidden();
+    expect((await envelope(page)).save).toBeNull();
+    expect(account.row).toEqual(before);
+
+    await confirm.click();
+    await expect(page.locator('#diffSelectorWarning')).toBeVisible();
+    await expect(selected).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#welcomeScreen')).toHaveAttribute('inert', '');
+    await expect(page.locator('#charSelectModal')).toBeHidden();
+    expect((await envelope(page)).save).toEqual(before.game_progress.ownerAuthority.state.save);
+    await confirm.click();
+    await expect(page.locator('#charSelectModal')).toBeVisible();
+    expect(await page.evaluate(() => (window as any)._pendingDiff)).toBe('hard');
+    expect(account.row).toEqual(before);
+    expect([...first.errors, ...second.errors]).toEqual([]);
+  } finally {
+    releaseRead();
+    account.emptyResponse?.();
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});
+
 test('um baú obtido no primeiro aparelho e aberto sem rede no segundo volta consumido uma única vez', async ({ browser, isMobile }) => {
   test.setTimeout(60_000);
   const account = new SharedAccount();
