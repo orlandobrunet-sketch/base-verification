@@ -531,3 +531,119 @@ test('the offline ranking releases a stalled write after 10 s and only removes a
     assert.equal(timers.size,0);
   }
 });
+
+test('online visitor requests include the receipt even when the transport retries immediately', async () => {
+  const f=fixture();
+  const id='051bc07c-720e-4c88-9843-abbcde8d5935';
+  f.ctx.window.crypto = {randomUUID:()=>id};
+  await f.ctx.boardPush(80,2,'Visitante');
+  assert.equal(f.calls.length,1);
+  assert.equal(f.calls[0].payload.guest_entry_id,id);
+  assert.equal(f.calls[0].url,'https://fixture.invalid/rest/v1/leaderboard?on_conflict=guest_entry_id');
+  assert.equal(f.calls[0].options.headers.Prefer,'resolution=ignore-duplicates,return=minimal');
+  assert.equal(f.storage.getItem('nq-pending-leaderboard'),null);
+  for (const online of [true,false]) {
+    const account=fixture({user:{id:'a'},online});
+    account.ctx.window.crypto = {randomUUID:()=>id};
+    await account.ctx.boardPush(80,2,null);
+    account.ctx.navigator.onLine=true;
+    await account.ctx.syncPendingLeaderboard();
+    assert.equal(account.calls.length,1);
+    assert.equal(account.calls[0].payload.user_id,'a');
+    assert.ok(!('guest_entry_id' in account.calls[0].payload));
+    assert.equal(account.calls[0].url,'https://fixture.invalid/rest/v1/leaderboard');
+  }
+});
+
+test('a visitor retry after a lost acknowledgement uses one persisted entry id even after login', async () => {
+  const key = 'nq-pending-leaderboard';
+  const first = fixture({online:false});
+  const id = '9b7c9c2d-5106-45db-bcd2-3a23ac6545ee';
+  first.ctx.window.crypto = {randomUUID: () => id};
+  await first.ctx.boardPush(80,2,'Visitante',{domain:'normal',journeyId:'local-only'});
+  const pending = first.storage.getItem(key);
+  const saved = JSON.parse(pending)[0];
+  assert.equal(saved.guest_entry_id,id);
+  const rows = new Map();
+  const insert = ({url,headers,method,body}) => {
+    assert.equal(method,'POST');
+    assert.equal(url.pathname,'/rest/v1/leaderboard');
+    assert.equal(url.searchParams.get('on_conflict'),'guest_entry_id');
+    assert.equal(headers.Prefer,'resolution=ignore-duplicates,return=minimal');
+    assert.equal(headers.Authorization,'Bearer public-fixture');
+    assert.equal(body.guest_entry_id,id);
+    assert.equal(body.player_name,'Visitante');
+    for (const field of ['user_id','_nqJourney','origin','journeyId']) assert.ok(!(field in body));
+    if (!rows.has(body.guest_entry_id)) rows.set(body.guest_entry_id,body);
+    return rankingReply(201);
+  };
+  recordRankingRequests(first,call => { insert(call); throw new Error('ack lost'); });
+  first.ctx.navigator.onLine=true;
+  await first.ctx.syncPendingLeaderboard();
+  assert.equal(rows.size,1);
+  assert.equal(first.storage.getItem(key),pending);
+  const copies=[fixture(),fixture({user:{id:'another',user_metadata:{nickname:'Conta'}}})];
+  await Promise.all(copies.map(async tab=>{
+    tab.storage.setItem(key,pending);
+    recordRankingRequests(tab,insert);
+    await tab.ctx.syncPendingLeaderboard();
+    assert.equal(tab.calls.length,1);
+    assert.deepEqual(tab.calls[0].body,first.calls[0].body);
+    assert.equal(tab.storage.getItem(key),null);
+  }));
+  assert.equal(rows.size,1);
+});
+
+test('different offline entries keep different ids even if all public values match', async () => {
+  const key = 'nq-pending-leaderboard', f = fixture({online:false});
+  const ids=['051bc07c-720e-4c88-9843-abbcde8d5935','05081125-e2d1-46de-9a2a-05876d963298'];
+  let count=0;
+  f.ctx.window.crypto = {randomUUID:()=>ids[count++]};
+  f.ctx.Date = class extends Date {constructor(){super(1721000000000);}};
+  await f.ctx.boardPush(80,2,'Visitante');
+  await f.ctx.boardPush(80,2,'Visitante');
+  assert.equal(count,2);
+  const pending=JSON.parse(f.storage.getItem(key));
+  assert.deepEqual({...pending[0],guest_entry_id:ids[1]},pending[1]);
+  f.ctx.navigator.onLine=true;
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(f.calls.map(c=>c.payload.guest_entry_id),ids);
+  assert.equal(f.storage.getItem(key),null);
+});
+
+test('guest entries retain their id on rejection and never retry without it', async () => {
+  const key='nq-pending-leaderboard', id='e9099e69-b801-48df-abd9-174cb34bdcf3';
+  const score = {player_name:'Visitante', score:95, level:2};
+  for (const status of [400,409,429,503]) {
+    const f=fixture(), queued=JSON.stringify([{...score,guest_entry_id:id}]);
+    f.storage.setItem(key,queued);
+    recordRankingRequests(f,()=>rankingReply(status,{code:'23505'}));
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(f.calls.length,1);
+    assert.equal(f.calls[0].body.guest_entry_id,id);
+    assert.equal(f.storage.getItem(key),queued);
+  }
+  const f=fixture({user:{id:'a'}});
+  const invalid=[null,'',42,'not-a-uuid'].map(guest_entry_id=>({...score,guest_entry_id}));
+  f.storage.setItem(key,JSON.stringify([...invalid,score,{...score,user_id:'a',guest_entry_id:id}]));
+  await f.ctx.syncPendingLeaderboard();
+  assert.equal(f.calls.length,2);
+  for (const c of f.calls) {
+    assert.equal(c.url,'https://fixture.invalid/rest/v1/leaderboard');
+    assert.equal(c.options.headers.Prefer,'return=minimal');
+    assert.ok(!('guest_entry_id' in c.payload));
+  }
+  assert.deepEqual(f.calls[0].payload,score);
+  assert.equal(f.calls[1].payload.user_id,'a');
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),invalid);
+});
+
+test('the public leaderboard request excludes guest receipts from the local cache', async () => {
+  const f=fixture();
+  await f.ctx.boardFetch(true);
+  const fields=new URL(f.calls[0].url).searchParams.get('select').split(',');
+  assert.ok(!fields.includes('*') && !fields.includes('guest_entry_id'));
+  for (const field of ['player_name','user_id','character_name','score','level','chests_opened','played_at']) {
+    assert.ok(fields.includes(field));
+  }
+});
