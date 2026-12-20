@@ -83,53 +83,61 @@ const renalTrialTitles = {
     legacy: references.empa_kidney.label, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2204233' },
 };
 
-test('verified bibliography preserves discovery and searches, sorts, copies and opens the intended titles', async ({ page }) => {
-  const flow = {
-    key: '__art_30', work: 'work:flow', title: 'FLOW — Semaglutida na doença renal crônica em pessoas com diabetes tipo 2',
-    original: 'Effects of Semaglutide on Chronic Kidney Disease in Patients with Type 2 Diabetes',
-    legacy: 'FLOW Trial', url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2403347',
-  };
-  const titles = [...Object.values(renalTrialTitles), ...titlePilot, flow].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-  await seed(page, ['hypernatremia_yun_2023', 'empa_kidney'], [27, 10, 21, 22, 30], titles.map(item => item.key));
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
-      writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
-    } });
-  });
-  await library(page);
-  const before = await ledger(page);
-  const collectionCount = page.locator('#nqDashLibraryTab-all [data-library-count]');
-  const total = await collectionCount.textContent();
-  await page.getByRole('tab', { name: 'Favoritos', exact: false }).click();
-  await page.locator('#nqDashLibrarySort').selectOption('title');
-  const works = page.locator('[data-library-work]:visible');
-  await expect(works.locator('[data-library-entry]:visible h3')).toHaveText(titles.map(item => item.title));
-  const search = page.locator('#nqDashLibrarySearch');
-  const reader = page.locator('.bib-resumo-modal');
-  for (const item of titles) {
-    const work = page.locator(`[data-library-work="${item.work}"]`);
-    for (const query of [item.title, item.original, item.legacy]) {
-      await search.fill(query);
-      await expect(works).toHaveCount(1);
-      await expect(work).toBeVisible();
+const flow = {
+  key: '__art_30', work: 'work:flow', title: 'FLOW — Semaglutida na doença renal crônica em pessoas com diabetes tipo 2',
+  original: 'Effects of Semaglutide on Chronic Kidney Disease in Patients with Type 2 Diabetes',
+  legacy: 'FLOW Trial', url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2403347',
+};
+const verifiedTitles = [...Object.values(renalTrialTitles), ...titlePilot, flow].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+
+// A ordenação e os favoritos sempre usam o conjunto inteiro. Limite apenas o
+// número de ciclos de busca, cópia e leitura por contexto com rastreamento.
+const titlesPerTest = 3;
+for (let start = 0; start < verifiedTitles.length; start += titlesPerTest) {
+  const batch = verifiedTitles.slice(start, start + titlesPerTest);
+  const group = batch.map(item => item.key).join(', ');
+  test(`verified bibliography preserves discovery and searches, sorts, copies and opens the intended titles (${group})`, async ({ page }) => {
+    await seed(page, ['hypernatremia_yun_2023', 'empa_kidney'], [27, 10, 21, 22, 30], verifiedTitles.map(item => item.key));
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (text: string) => { (window as any).__catalogueCopiedTitle = text; },
+      } });
+    });
+    await library(page);
+    const before = await ledger(page);
+    const collectionCount = page.locator('#nqDashLibraryTab-all [data-library-count]');
+    const total = await collectionCount.textContent();
+    await page.getByRole('tab', { name: 'Favoritos', exact: false }).click();
+    await page.locator('#nqDashLibrarySort').selectOption('title');
+    const works = page.locator('[data-library-work]:visible');
+    await expect(works.locator('[data-library-entry]:visible h3')).toHaveText(verifiedTitles.map(item => item.title));
+    const search = page.locator('#nqDashLibrarySearch');
+    const reader = page.locator('.bib-resumo-modal');
+    for (const item of batch) {
+      const work = page.locator(`[data-library-work="${item.work}"]`);
+      for (const query of [item.title, item.original, item.legacy]) {
+        await search.fill(query);
+        await expect(works).toHaveCount(1);
+        await expect(work).toBeVisible();
+      }
+      await expect(work).toHaveAccessibleName(item.title);
+      const copy = work.locator('[data-copy-title]');
+      await expect(copy).toHaveAccessibleName('Copiar título');
+      await copy.click();
+      await expect(copy).toHaveText('Copiado');
+      expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(item.original);
+      await expect(work.getByRole('link', { name: /Abrir artigo/ })).toHaveAttribute('href', item.url);
+      await work.getByRole('button', { name: 'Ler resumo' }).click();
+      await expect(reader.getByRole('heading', { name: item.title })).toBeVisible();
+      await expect(reader.locator('cite[lang="en"]')).toHaveText(item.original);
+      if (item.key === 'hypernatremia_yun_2023') await expect(reader).toContainText('Yun G, Baek SH, Kim S');
+      await page.keyboard.press('Escape');
+      await expect(reader).toHaveCount(0);
     }
-    await expect(work).toHaveAccessibleName(item.title);
-    const copy = work.locator('[data-copy-title]');
-    await expect(copy).toHaveAccessibleName('Copiar título');
-    await copy.click();
-    await expect(copy).toHaveText('Copiado');
-    expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(item.original);
-    await expect(work.getByRole('link', { name: /Abrir artigo/ })).toHaveAttribute('href', item.url);
-    await work.getByRole('button', { name: 'Ler resumo' }).click();
-    await expect(reader.getByRole('heading', { name: item.title })).toBeVisible();
-    await expect(reader.locator('cite[lang="en"]')).toHaveText(item.original);
-    if (item.key === 'hypernatremia_yun_2023') await expect(reader).toContainText('Yun G, Baek SH, Kim S');
-    await page.keyboard.press('Escape');
-    await expect(reader).toHaveCount(0);
-  }
-  await expect(collectionCount).toHaveText(total!);
-  expect(await ledger(page)).toEqual(before);
-});
+    await expect(collectionCount).toHaveText(total!);
+    expect(await ledger(page)).toEqual(before);
+  });
+}
 
 test('FIDELIO legacy scroll finds and copies its original title with the source still locked', async ({ page }) => {
   const title = 'FIDELIO-DKD — Finerenona e desfechos renais no diabetes tipo 2';

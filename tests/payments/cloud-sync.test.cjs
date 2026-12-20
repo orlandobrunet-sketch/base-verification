@@ -2,7 +2,7 @@ const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
-const { PGlite } = require('@electric-sql/pglite');
+const { isolatedDatabase } = require('./isolated-database.cjs');
 
 const migration = resolve(__dirname, '../../supabase/migrations/20261111143230_protect_cloud_progress_version.sql');
 const connectionString = process.env.NQ_PAYMENTS_DATABASE_URL;
@@ -12,36 +12,8 @@ const saved = { save: { character: 'nephros', xp: 177, correctTotal: 5 } };
 let fixture;
 
 async function createFixture() {
-  let db, control, databaseName, testConnectionString;
-  async function close() {
-    if (db) await (db.close ? db.close() : db.end());
-    if (control) {
-      if (databaseName) await control.query('DROP DATABASE "' + databaseName + '"');
-      await control.end();
-    }
-  }
+  const { db, close, testConnectionString } = await isolatedDatabase();
   try {
-    if (connectionString) {
-      const target = new URL(connectionString);
-      if (!['localhost', '127.0.0.1'].includes(target.hostname) || target.pathname !== '/nq_payments_test') {
-        throw new Error('Cloud tests require the disposable local nq_payments_test instance');
-      }
-      const { Client } = require('pg');
-      control = new Client({ connectionString });
-      await control.connect();
-      const candidateName = 'nq_cloud_sync_' + process.pid + '_' + Date.now();
-      assert.match(candidateName, /^nq_cloud_sync_\d+_\d+$/);
-      await control.query('CREATE DATABASE "' + candidateName + '"');
-      databaseName = candidateName;
-      target.pathname = '/' + databaseName;
-      testConnectionString = target.href;
-      db = new Client({ connectionString: testConnectionString });
-      await db.connect();
-      db.exec = sql => db.query(sql);
-      db.close = () => db.end();
-    } else {
-      db = new PGlite();
-    }
     await db.exec(`
       DO $$ BEGIN
         IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
