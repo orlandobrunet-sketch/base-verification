@@ -488,18 +488,25 @@
     }
     function _canSyncLocalProgress(owner) {
       if (window._authLogoutPending || window.NQ_LEGACY_SAVE_PROMOTION === true) return false;
-      if (window.NQNormalProgress) {
-        if (!window.NQNormalProgress.writable) return false;
-        const e=window.NQNormalProgress.envelope();
-        return e.owner===owner && (!e.save || (!!_readQuestionSaveExtras(e.save) && (!e.save.classBenefits || _normalCharacterSaveValid(e.save,owner))));
+      try {
+        if (window.NQNormalProgress) {
+          if (!window.NQNormalProgress.writable) return false;
+          const e=window.NQNormalProgress.envelope();
+          return e.owner===owner && (!e.save || (!!_readQuestionSaveExtras(e.save) && (!e.save.classBenefits || _normalCharacterSaveValid(e.save,owner))));
+        }
+        const raw = localStorage.getItem(CANONICAL_SAVE_KEY);
+        if (raw === null) return true; // stats/study may exist without a journey
+        const record = _canonicalSaveRecord();
+        if (!record || typeof record !== 'object' || record.saveOwner !== owner || record.resetReason === 'logout') return false;
+        // Invalid ledgers stay local for recovery; never upload or replace them with a tombstone.
+        return !!_readQuestionSaveExtras(record) &&
+          (!(record.schemaVersion === 9 || record.classBenefits != null) || _normalCharacterSaveValid(record, owner));
+      } catch {
+        // Sem acesso ao registro local, não se pode inferir que a conta está vazia.
+        _cloudStatus('Sincronização pendente · confira o armazenamento do navegador');
+        _track('error_cloud_storage');
+        return false;
       }
-      const raw = localStorage.getItem(CANONICAL_SAVE_KEY);
-      if (raw === null) return true; // stats/study may exist without a journey
-      const record = _canonicalSaveRecord();
-      if (!record || typeof record !== 'object' || record.saveOwner !== owner || record.resetReason === 'logout') return false;
-      // Invalid ledgers stay local for recovery; never upload or replace them with a tombstone.
-      return !!_readQuestionSaveExtras(record) &&
-        (!(record.schemaVersion === 9 || record.classBenefits != null) || _normalCharacterSaveValid(record, owner));
     }
     function _writeSaveTombstone(reason, owner = _currentSaveOwner()) {
       const raw = JSON.stringify({schemaVersion:SAVE_SCHEMA_VERSION, saveOwner:owner,
@@ -1833,13 +1840,13 @@
       const owner = _currentSaveOwner();
       const generation = _authSessionEpoch;
       const current = () => owner === _currentSaveOwner() && generation === _authSessionEpoch;
-      const previous = window.NQNormalProgress;
-      if (previous) {
-        window.NQNormalProgress = null;
-        await previous.release();
-      }
-      if (!current()) return false;
       try {
+        const previous = window.NQNormalProgress;
+        if (previous) {
+          window.NQNormalProgress = null;
+          await previous.release();
+        }
+        if (!current()) return false;
         if (window.NQ_REQUIRES_QUESTION_REVISIONS && !Array.isArray(window.NQQuestionRevisionHistory)) {
           const preview = window.NQNormalAuthority.peek({storage:localStorage, owner});
           if ((preview.exists && !preview.unused) || _canonicalSaveRecord()?.character) {
@@ -2880,17 +2887,16 @@
       const binding = _cloudBinding();
       if (_cloudWriteFlight && _cloudBindingCurrent(_cloudWriteFlight.binding)) return _cloudWriteFlight.promise;
       const flight = { binding, promise: null };
+      // Quem chega durante a operação deve receber o mesmo resultado já tratado.
       _cloudWriteFlight = flight;
-      flight.promise = _pushCloudProgress(binding);
-      try {
-        return await flight.promise;
-      } catch(e) {
+      flight.promise = _pushCloudProgress(binding).catch(e => {
         if (_cloudBindingCurrent(binding)) _cloudStatus('Salvo neste aparelho · sincronização pendente');
         _track('error_cloud_sync', { msg: String(e) });
         return false;
-      } finally {
+      }).finally(() => {
         if (_cloudWriteFlight === flight) _cloudWriteFlight = null;
-      }
+      });
+      return flight.promise;
     }
 
     /* Fusão de estatísticas detalhadas entre dois aparelhos.
@@ -3274,6 +3280,7 @@
       }
       if (_cloudReadFlight && _cloudBindingCurrent(_cloudReadFlight.binding)) return _cloudReadFlight.promise;
       const flight = { binding, promise: null };
+      // Quem chega durante a operação deve receber o mesmo resultado já tratado.
       _cloudReadFlight = flight;
       _cloudStatus('Conferindo progresso…');
       flight.promise = (async () => {
@@ -3293,16 +3300,14 @@
         _cloudStatus(_cloudFingerprint(_buildCloudProgress()) === _cloudCheckpoint(binding.owner)?.payload
           ? 'Salvo na nuvem' : 'Salvo neste aparelho · sincronização pendente');
         return true;
-      })();
-      try {
-        return await flight.promise;
-      } catch(e) {
+      })().catch(e => {
         if (_cloudBindingCurrent(binding)) _cloudStatus('Salvo neste aparelho · sincronização pendente');
         _track('error_cloud_load', { msg: String(e) });
         return false;
-      } finally {
+      }).finally(() => {
         if (_cloudReadFlight === flight) _cloudReadFlight = null;
-      }
+      });
+      return flight.promise;
     }
 
     // Atualiza o bloco de estatísticas da welcome screen com dados atuais do localStorage.

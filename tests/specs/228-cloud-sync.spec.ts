@@ -464,3 +464,123 @@ test('escolher a jornada local permite repetir o envio após falha sem perder a 
     expect(backend.row.game_progress?.save).toMatchObject({ xp: local.xp, gold: local.gold, correctTotal: local.correctTotal });
   });
 });
+
+for (const [first, second] of [['load','load'], ['load','sync'], ['sync','load'], ['sync','sync']] as const) {
+  test(`falha compartilhada na mesma aba é tratada uma vez (${first} e ${second})`, async ({ browser, baseURL, isMobile }) => {
+    const initial = journey();
+    const backend = new SharedProfile(progress(initial));
+    const {page, context} = await openDevice(browser, baseURL!, backend, isMobile, initial);
+    try {
+      const next = journey({saveRevision:'shared-retry', timestamp:CLOCK + 2000, xp:173, correctTotal:5});
+      await replaceLocal(page, next);
+      const failWrite = first === 'sync' && second === 'sync';
+      const handle = backend.handle;
+      let reads = 0;
+      backend.failNextWrite = failWrite;
+      backend.handle = async query => {
+        if (query.operation === 'read' && query.columns.includes('game_progress')) {
+          reads++;
+          if (!failWrite && reads === 1) return {data:null, error:{code:'NETWORK'}};
+        }
+        return handle(query);
+      };
+      const result = await page.evaluate(async modes => {
+        const w = window as any;
+        const start = w.dataLayer.length;
+        const calls = modes.map(mode => mode === 'sync' ? w._syncProgressToCloud() : w._loadProgressFromCloud());
+        const settled = await Promise.allSettled(calls);
+        const errors = w.dataLayer.slice(start).filter((e:any) => e[0] === 'event' &&
+          ['error_cloud_load','error_cloud_sync'].includes(e[1])).map((e:any) => e[1]);
+        return {settled, errors};
+      }, [first, second]);
+      expect(result).toEqual({
+        settled: [{status:'fulfilled', value:false}, {status:'fulfilled', value:false}],
+        errors: [failWrite ? 'error_cloud_sync' : 'error_cloud_load'],
+      });
+      expect(reads).toBe(1);
+      expect(backend.writes).toHaveLength(failWrite ? 1 : 0);
+      expect(backend.row.game_progress_version).toBe(0);
+      expect(backend.row.game_progress?.save).toEqual(initial);
+      expect(await saved(page)).toEqual(next);
+      await expect(page.locator('#cloudSyncStatus')).toContainText('pendente');
+      await sync(page);
+      expect(backend.row.game_progress?.save).toEqual(next);
+      expect(backend.row.game_progress_version).toBe(1);
+      expect(backend.writes).toHaveLength(failWrite ? 2 : 1);
+      await expect(page.locator('#cloudSyncStatus')).toHaveText('Salvo na nuvem');
+    } finally { await context.close(); }
+  });
+}
+
+// A failed local read must never become an upload of empty progress.
+test('acesso ao progresso indisponível interrompe a sincronização antes da rede', async ({browser, baseURL, isMobile}) => {
+  const initial = journey();
+  const backend = new SharedProfile(progress(initial));
+  const { page, context } = await openDevice(browser, baseURL!, backend, isMobile, initial);
+  try {
+    let queries = 0;
+    const handle = backend.handle;
+    backend.handle = async query => { queries++; return handle(query); };
+    const result = await page.evaluate(async key => {
+      const w = window as any;
+      const get = Storage.prototype.getItem;
+      const outcomes: unknown[] = [];
+      try {
+        Storage.prototype.getItem = function(k: string) {
+          if (k === key) throw new DOMException('simulated', 'SecurityError');
+          return get.call(this, k);
+        };
+        const [attempt] = await Promise.allSettled([w._syncProgressToCloud()]);
+        outcomes.push(attempt.status === 'fulfilled' ? attempt.value : 'rejected');
+      } finally { Storage.prototype.getItem = get; }
+      const previous = w.NQNormalProgress;
+      const durable = w.NQ_DURABLE_PROGRESS;
+      try {
+        w.NQ_DURABLE_PROGRESS = true;
+        w.NQNormalProgress = {writable: false, release: async () => { throw new Error('simulated'); }};
+        const [attempt] = await Promise.allSettled([w._loadProgressFromCloud()]);
+        outcomes.push(attempt.status === 'fulfilled' ? attempt.value : 'rejected');
+      } finally {
+        w.NQNormalProgress = previous;
+        w.NQ_DURABLE_PROGRESS = durable;
+      }
+      return outcomes;
+    }, SAVE_KEY);
+    expect(result).toEqual([undefined, false]);
+    expect(queries).toBe(0);
+    expect(await saved(page)).toEqual(initial);
+    expect(backend.row.game_progress?.save).toEqual(initial);
+    await load(page);
+    expect(queries).toBe(1);
+  } finally { await context.close(); }
+});
+
+test('falha de leitura durante a resposta da nuvem preserva a jornada mais recente do aparelho', async ({browser, baseURL, isMobile}) => {
+  const initial = journey();
+  const backend = new SharedProfile(progress(initial));
+  const { page, context } = await openDevice(browser, baseURL!, backend, isMobile, initial);
+  try {
+    const next = journey({saveRevision:'indisponivel', timestamp:CLOCK + 2000, xp:173, correctTotal:5});
+    await replaceLocal(page, next);
+    const result = await page.evaluate(async key => {
+      const w = window as any;
+      const get = Storage.prototype.getItem;
+      try {
+        // The initial guard ran with working storage. Fail only after the request started.
+        const reading = w._loadProgressFromCloud();
+        Storage.prototype.getItem = function(k: string) {
+          if (k === key) throw new DOMException('simulated', 'SecurityError');
+          return get.call(this, k);
+        };
+        return await reading;
+      } finally { Storage.prototype.getItem = get; }
+    }, SAVE_KEY);
+    expect(await saved(page)).toEqual(next);
+    expect(result).toBe(false);
+    expect(backend.row.game_progress?.save).toEqual(initial);
+    expect(backend.writes).toHaveLength(0);
+    await sync(page);
+    expect(backend.row.game_progress?.save).toEqual(next);
+    expect(backend.writes).toHaveLength(1);
+  } finally { await context.close(); }
+});
