@@ -55,6 +55,21 @@ async function chegarAoResultado(page: Page, opcoes: { logado?: boolean; respost
 
 const cotaUsada = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('nq-diag-quota:' + encodeURIComponent((window as any).authUser.id)) || '{}').count ?? 0);
 
+test('o diagnóstico usa blocos legíveis sem duplicar as quebras do Oráculo', async ({ page }) => {
+  const diagnosis = '## Revisão\n\n\nPrimeiro parágrafo.\n\n- Primeiro item\n- **Segundo** item\n\nFim.';
+  const { card } = await chegarAoResultado(page, { respostas: [{ status: 200, corpo: { diagnosis } }] });
+  const body = card.locator('.ai-diagnosis-body');
+  await expect(body.locator('h3')).toHaveText('Revisão');
+  await expect(body.locator('p')).toHaveText(['Primeiro parágrafo.', 'Fim.']);
+  await expect(body.locator('li')).toHaveText(['Primeiro item', 'Segundo item']);
+  await expect(body.locator('li strong')).toHaveText('Segundo');
+  await expect(body.locator('br')).toHaveCount(0);
+  expect(await body.evaluate(el => {
+    const blocks = Array.from(el.children, child => child.getBoundingClientRect());
+    return Math.max(...blocks.slice(1).map((b, i) => b.top - blocks[i].bottom)) / parseFloat(getComputedStyle(el).fontSize);
+  })).toBeLessThanOrEqual(1);
+});
+
 test('sucesso mostra o diagnóstico e gasta um do limite diário', async ({ page }) => {
   const { pedidos, card } = await chegarAoResultado(page);
   await expect(card).toHaveAttribute('data-estado', 'pronto');

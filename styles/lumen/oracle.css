@@ -85,6 +85,29 @@
 .nq-oracle-view .mentor-msg { max-width: 94%; font-family: inherit; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .nq-oracle-view .mentor-msg-user { color: #e0e7ef; background: #182338; border-color: #7d9ac566; }
 .nq-oracle-view .mentor-msg-assistant { background: #191527; color: #e2dced; border-color: #9c7ac477; }
+/* O espaço entre blocos vem apenas da margem superior.
+   As quebras simples continuam dentro dos parágrafos. */
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > :is(h3, h4, ul, p) {
+  margin: 0;
+  padding: 0;
+}
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > :is(h3, h4) {
+  font: 600 1.04em/1.35 var(--nql-font-body, system-ui, sans-serif);
+  color: #d5c1f4;
+}
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > h4 {
+  font-size: 1em;
+  color: #eddbac;
+}
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > ul {
+  padding-inline-start: 1.2em;
+  list-style: disc outside;
+}
+:is(.mentor-msg-assistant, .ai-diagnosis-body) li + li { margin-top: .2em; }
+:is(.mentor-msg-assistant, .ai-diagnosis-body) li::marker { color: #c3a4e2; }
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > * + :is(p, ul) { margin-top: .5em; }
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > * + :is(h3, h4) { margin-top: .8em; }
+:is(.mentor-msg-assistant, .ai-diagnosis-body) > :is(h3, h4) + :is(p, ul) { margin-top: .25em; }
 .nq-oracle-view .mentor-quota-bar { flex: none; padding: 8px 20px; font-size: .8rem; line-height: 1.5; color: #b9c4d3; }
 .nq-oracle-view .mentor-input-row { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 20px 20px; border-top: 1px solid #75608f33; }
 .nq-oracle-view .mentor-input-row label, .nq-oracle-view .mentor-input-row small { grid-column: 1 / -1; color: #c8bfd9; font-size: .8rem; }
@@ -112,13 +135,26 @@
   .nq-oracle-chat-heading { padding: 16px; }
   .nq-oracle-chat-heading h2 { font-size: 1.15rem; }
   .nq-oracle-chat-heading p { display: none; }
-  .nq-oracle-view .mentor-chat { padding: 14px; }
+  .nq-oracle-view .mentor-chat { padding: 12px; }
+  .nq-oracle-view .mentor-msg-assistant { max-width: 100%; padding: 12px; line-height: 1.55; }
   .nq-oracle-view .mentor-input-row { padding: 12px 14px; gap: 8px; }
   .nq-oracle-view .mentor-quota-bar { padding: 6px 14px; }
   .nq-oracle-view .mentor-input-row small { display: none; }
   .nq-oracle-view .mentor-send-btn { padding-inline: 12px; }
 }
 @media (max-width: 380px) {
+  .nq-oracle-view .mentor-input-row { gap: 6px 8px; padding: 10px 12px; }
+  .nq-oracle-view .mentor-send-btn { padding-inline: 10px; }
+}
+@media (max-width: 760px) and (max-height: 680px) {
+  /* O título da página e o rótulo da conversa já identificam o Oráculo. */
+  .nq-oracle-view .nq-oracle-chat-heading { display: none; }
+  .nq-oracle-columns .mentor-panel { min-height: calc(14rem + 138px); }
+  .nq-oracle-view .mentor-chat { padding: 8px; }
+  .nq-oracle-view .mentor-textarea { min-height: 48px; padding: 8px 10px; }
+  .nq-oracle-view .mentor-quota-bar { padding-block: 4px; }
+}
+@media (max-width: 18rem) {
   .nq-oracle-view .mentor-input-row { grid-template-columns: minmax(0, 1fr); }
   .nq-oracle-view .mentor-send-btn { justify-self: end; }
 }

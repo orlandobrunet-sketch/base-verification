@@ -1559,23 +1559,41 @@
     }
 
     function _renderMentorMarkdown(text) {
-      // Escapa HTML primeiro para evitar XSS
-      let s = escapeHtml(text);
-      // Títulos: ### → h4, ## → h3, # → h3
-      s = s.replace(/^### (.+)$/gm, '<h4 style="color:var(--gold);margin:10px 0 4px;font-size:0.9rem;">$1</h4>');
-      s = s.replace(/^## (.+)$/gm, '<h3 style="color:var(--blue);margin:12px 0 5px;font-size:0.95rem;">$1</h3>');
-      s = s.replace(/^# (.+)$/gm, '<h3 style="color:var(--gold);margin:12px 0 5px;font-size:1rem;">$1</h3>');
-      // Negrito e itálico
-      s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
-      // Listas com -
-      s = s.replace(/^- (.+)$/gm, '<li style="margin:2px 0;">$1</li>');
-      s = s.replace(/(<li.*<\/li>\n?)+/g, '<ul style="margin:6px 0 6px 16px;padding:0;">$&</ul>');
-      // Quebras de linha
-      s = s.replace(/\n/g, '<br>');
-      // Limpar <br> após tags de bloco
-      s = s.replace(/<br>(<\/?(?:h[34]|ul|li))/g, '$1');
-      return s;
+      // O texto é sempre escapado. Só os blocos gerados aqui acrescentam HTML.
+      const inline = line => line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>');
+      const blocks = [];
+      let paragraph = [];
+      let items = [];
+      function flush() {
+        if (paragraph.length) blocks.push('<p>' + paragraph.join('<br>') + '</p>');
+        if (items.length) blocks.push('<ul>' + items.join('') + '</ul>');
+        paragraph = [];
+        items = [];
+      }
+      for (const raw of escapeHtml(text).split(/\r\n?|\n/)) {
+        const line = raw.trim();
+        if (!line) {
+          // Linhas vazias entre itens não dividem uma lista em várias.
+          if (paragraph.length) flush();
+          continue;
+        }
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const item = line.match(/^[-*]\s+(.+)$/);
+        if (heading) {
+          flush();
+          const tag = heading[1].length === 3 ? 'h4' : 'h3';
+          blocks.push('<' + tag + '>' + inline(heading[2]) + '</' + tag + '>');
+        } else if (item) {
+          if (paragraph.length) flush();
+          items.push('<li>' + inline(item[1]) + '</li>');
+        } else {
+          if (items.length) flush();
+          paragraph.push(inline(line));
+        }
+      }
+      flush();
+      return blocks.join('');
     }
 
     function _canAskMentor() {
@@ -2529,7 +2547,7 @@
           <div class="mentor-input-row">
             <label for="mentorInput">Sua dúvida sobre esta questão</label>
             <textarea id="mentorInput" class="mentor-textarea"
-              placeholder="O que você não entendeu? Qual foi o seu raciocínio?" rows="2"
+              placeholder="Qual foi seu raciocínio?" rows="2"
               maxlength="400" aria-describedby="oracleInputHint"></textarea>
             <button type="button" class="btn gold mentor-send-btn" data-action="_sendMentorMessage">Enviar</button>
             <small id="oracleInputHint">Enter envia · Shift + Enter cria uma nova linha</small>
