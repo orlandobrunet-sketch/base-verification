@@ -19,7 +19,7 @@ function webhook(options = {}) {
   const statuses = [...(options.statuses || ['approved'])];
   const context = vm.createContext({
     Request, Response, URL, TextEncoder, Date, crypto: webcrypto,
-    console: { log() {}, error: (...args) => options.errors?.push(args) },
+    console: { log: (...args) => options.logs?.push(args), error: (...args) => options.errors?.push(args) },
     Deno: { env: { get: () => 'test-only' }, serve: fn => { handler = fn; } },
     fetch: async url => {
       assert.equal(url, 'https://api.mercadopago.com/v1/payments/' + paymentId);
@@ -308,4 +308,35 @@ test('a delayed approval cannot reactivate a refund accepted by the webhook', as
   assert.equal((await profile(db)).is_premium, false);
   const marker = await db.query("SELECT payment_id FROM public.processed_payments WHERE payment_id='123:estorno'");
   assert.equal(marker.rows.length, 1);
+});
+
+test('logs de operação não mostram o número de pagamento em nenhuma fase', async () => {
+  const paymentId = '24000111223344';
+  const logs = [];
+  const errors = [];
+  const notify = webhook({ paymentId, logs, errors, statuses:['approved','approved','refunded'] });
+  for (const expected of ['activated','already_processed','revoked']) {
+    assert.equal((await notify(request({ paymentId }))).status, 200);
+    assert.deepEqual(JSON.parse(logs.at(-1)[0]), {event:'mp_webhook_processed', outcome:expected});
+  }
+  assert.equal(errors.length,0);
+  assert.equal(logs.filter(([line])=>JSON.parse(line).event==='mp_webhook_old_signature').length,3);
+  assert.doesNotMatch(JSON.stringify(logs), new RegExp(paymentId+'|'+user));
+});
+
+test('rejeições não ecoam dados externos da assinatura, do plano ou da RPC', async () => {
+  const paymentId = '24000111223344';
+  const logs = [], errors = [];
+  const data = {paymentId, logs, errors};
+  const req = request({paymentId});
+  req.headers.set('x-signature','ts=1,v1=abc');
+  assert.equal((await webhook(data)(req)).status,401);
+  assert.equal((await webhook({...data,reference:user+':externo'})(request({paymentId}))).status,200);
+  assert.equal((await webhook({...data,rpcError:{code:'externo',message:'externo'}})(request({paymentId}))).status,500);
+  assert.deepEqual(errors.map(([line])=>JSON.parse(line)),[
+    {event:'mp_webhook_rejected',reason:'signature_mismatch'},
+    {event:'mp_webhook_rejected',reason:'amount_or_plan_mismatch'},
+    {event:'mp_webhook_rpc_failed',code:'unknown'},
+  ]);
+  assert.doesNotMatch(JSON.stringify([logs,errors]),new RegExp(paymentId+'|externo|'+user));
 });
