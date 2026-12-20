@@ -372,6 +372,8 @@
 /* Estrutura editorial ---------------------------------------------------- */
 
 #nqDashboard[data-nq-ui="lumen"] .nqd-main {
+  /* Os avisos absolutos dos leitores de tela pertencem à área que rola. */
+  position: relative;
   min-width: 0;
   height: 100dvh;
   overflow-y: auto;
@@ -4434,6 +4436,8 @@
 #nqDashboard[data-nq-ui="lumen"] .nqd-next-action[data-action-kind="review"] { --nqd-next-surface: #252035; --nqd-next-border: #665579; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-next-action[data-action-kind="gap"] { --nqd-next-surface: #2b211d; --nqd-next-border: #815e48; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-next-action-copy strong { font: 500 1.25rem/1.25 var(--nql-font-display); overflow-wrap: anywhere; }
+/* O botão conserva a largura quando a fonte termina de chegar. */
+#nqDashboard[data-nq-ui="lumen"] .nqd-next-actions-list .nqd-primary-action { width: min(100%, 12rem); }
 #nqDashboard[data-nq-ui="lumen"] .nqd-next-actions-list .nqd-primary-action,
 #nqDashboard[data-nq-ui="lumen"] .nqd-next-actions-list .nqd-text-action { align-self: flex-start; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-metric-label { font: 400 .875rem/1.35 var(--nql-font-body); letter-spacing: 0; text-transform: none; }
