@@ -379,7 +379,8 @@ test('Campanha mantém foco e aviso durante envio, recusa repetição e permite 
     options: { body: { title: 'Campanha técnica', body: 'Mensagem técnica sem envio real', url: '/jogar/' } },
   }]);
   await page.evaluate(() => (window as any).__campaignReplies[0]({ data: null, error: new Error('Falha técnica simulada') }));
-  await expect(status).toContainText('Falha técnica simulada');
+  await expect(status).toContainText('Não foi possível confirmar o envio.');
+  await expect(status).not.toContainText('Falha técnica simulada');
   await expect(send).toHaveAttribute('aria-disabled', 'false');
   await expect(send).toHaveAttribute('aria-busy', 'false');
   await expect(send).toBeFocused();
@@ -390,6 +391,91 @@ test('Campanha mantém foco e aviso durante envio, recusa repetição e permite 
   await expect(status).toContainText('Enviado para 2 dispositivo(s).');
   await expect(send).toHaveAttribute('aria-busy', 'false');
   await expect(send).toBeFocused();
+});
+
+async function replyCampaignHttp(page: Page, body: unknown, status = 500) {
+  await page.evaluate(({ body, status }) => {
+    const w = window as any;
+    const context = new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+      status, headers: { 'Content-Type': 'application/json' },
+    });
+    w.__campaignResponse = context;
+    const error = Object.assign(new Error('Detalhe interno oculto'), { name: 'FunctionsHttpError', context });
+    w.__campaignReplies.at(-1)({ data: null, error, response: context });
+  }, { body, status });
+}
+
+for (const error of ['subscription_read_failed', 'unexpected_subscription_page']) {
+  test(`Campanha interrompida conserva recibo parcial sem repetir o envio (${error})`, async ({ page }) => {
+    await controlledCampaign(page);
+    const panel = await openCampaign(page);
+    await fillCampaign(page);
+    await panel.locator('#pushCampSend').press('Enter');
+    await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await replyCampaignHttp(page, {
+      error, sent: 97, failed: 3, stale_removed: 1, statuses: { 201: 97, 410: 1, 503: 2 },
+      detail: 'Detalhe interno oculto',
+    });
+    const reopened = await openCampaign(page);
+    const status = reopened.locator('#pushCampStatus');
+    await expect(status).toContainText('Campanha interrompida.');
+    await expect(status).toContainText('97 envios confirmados, 3 falhas e 1 inscrição expirada removida.');
+    await expect(status).toContainText('evitar duplicatas');
+    await expect(status).not.toContainText(/Detalhe interno|✅|201|410|503|subscription/);
+    await expect(reopened.locator('#pushCampSend')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(reopened.locator('#pushCampSend')).not.toHaveAttribute('aria-disabled', 'true');
+    expect(await page.evaluate(() => (window as any).__campaignResponse.bodyUsed)).toBe(false);
+    expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
+  });
+}
+
+test('Campanha distingue lista vazia, resposta incompleta e uma inscrição enviada antes da falha', async ({ page }) => {
+  await controlledCampaign(page);
+  const panel = await openCampaign(page);
+  await fillCampaign(page);
+  const send = panel.locator('#pushCampSend');
+  const status = panel.locator('#pushCampStatus');
+  await send.press('Enter');
+  await page.evaluate(() => (window as any).__campaignReplies[0]({ data: { sent: 0, failed: 0 }, error: null }));
+  await expect(status).toContainText('Enviado para 0 dispositivo(s).');
+  await send.press('Enter');
+  await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 'Detalhe interno oculto', failed: 1 }, error: null }));
+  await expect(status).toContainText('Não foi possível confirmar o envio.');
+  await expect(status).not.toContainText('Detalhe interno');
+  await send.press('Enter');
+  await replyCampaignHttp(page, { error: 'subscription_read_failed', sent: 1, failed: 1, stale_removed: 0 });
+  await expect(status).toContainText('1 envio confirmado, 1 falha e 0 inscrições expiradas removidas.');
+  await expect(send).toBeFocused();
+  await page.keyboard.press('Escape');
+  const reopened = await openCampaign(page);
+  await expect(reopened.locator('#pushCampStatus')).toContainText('Campanha interrompida.');
+  expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(3);
+});
+
+test('Campanha oculta erros internos e descarta recibos parciais inválidos', async ({ page }) => {
+  await controlledCampaign(page);
+  const panel = await openCampaign(page);
+  await fillCampaign(page);
+  const send = panel.locator('#pushCampSend');
+  const status = panel.locator('#pushCampStatus');
+  const base = { error: 'subscription_read_failed', sent: 97, failed: 3, stale_removed: 1 };
+  const cases = [
+    { status: 403, body: base },
+    { status: 500, body: 'Detalhe interno oculto' },
+    { status: 500, body: { ...base, error: 'Detalhe interno oculto' } },
+    ...[{ sent: -1 }, { sent: '97' }, { failed: 0.5 }, { failed: Number.MAX_SAFE_INTEGER + 1 },
+      { stale_removed: undefined }, { stale_removed: 4 }].map(fields => ({ status: 500, body: { ...base, ...fields } })),
+  ];
+  for (const [index, item] of cases.entries()) {
+    await send.press('Enter');
+    await expect(send).toHaveAttribute('aria-busy', 'true');
+    await replyCampaignHttp(page, item.body, item.status);
+    await expect(send).toHaveAttribute('aria-busy', 'false');
+    await expect(status).toHaveText('Não foi possível confirmar o envio. Verifique o resultado antes de tentar novamente.');
+    expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(index + 1);
+  }
 });
 
 test('Campanha reaberta na mesma identidade acompanha o envio pendente sem repetir a solicitação', async ({ page }) => {
