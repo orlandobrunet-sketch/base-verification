@@ -59,7 +59,7 @@ async function selected(page: Page, id: string) {
   await expect(page.locator('[data-nqs-component]')).toHaveAttribute('data-nqs-current', id);
 }
 
-test('perfil completo aproxima o radar e os detalhes do cabeçalho sem repetir a legenda', async ({ page }) => {
+test('perfil completo aproxima o radar e os detalhes do cabeçalho sem repetir a legenda', { tag: '@webkit-rotas' }, async ({ page }) => {
   const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
   const figure = page.locator('.nqs-instrument');
   await expect(figure).toHaveAccessibleName('Percentual de acertos por área');
@@ -76,7 +76,7 @@ test('perfil completo aproxima o radar e os detalhes do cabeçalho sem repetir a
   expect(gap).toBeLessThan(16);
 });
 
-test('a rolagem de Competências fica no conteúdo e mantém a navegação do Painel acessível', async ({ page }) => {
+test('a rolagem de Competências fica no conteúdo e mantém a navegação do Painel acessível', { tag: '@webkit-rotas' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
   await node(page, meta[1].id).click();
@@ -98,7 +98,7 @@ test('a rolagem de Competências fica no conteúdo e mantém a navegação do Pa
 });
 
 for (const action of ['End', 'Shift+Tab']) {
-  test(`Competências mantém o foco à vista com ${action} em tela estreita`, async ({ page }) => {
+  test(`Competências mantém o foco à vista com ${action} em tela estreita`, { tag: '@webkit-rotas' }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const meta = await openAtlas(page, Array.from({ length: 7 }, () => ({ correct: 7, wrong: 3 })));
     const panel = page.locator('#nqDashboard');
@@ -123,7 +123,7 @@ for (const action of ['End', 'Shift+Tab']) {
   });
 }
 
-test('selos, linhas e teclado selecionam a mesma área sem mudar resultados ou registros', async ({ page }) => {
+test('selos, linhas e teclado selecionam a mesma área sem mudar resultados ou registros', { tag: '@webkit-rotas' }, async ({ page }) => {
   const meta = await openAtlas(page), before = await progress(page);
   expect(meta.slice(0, 3).map((skill: any) => skill.accuracy)).toEqual([20, 60, 80]);
   await expect(card(page, meta[0].id).locator('.nqs-area-score')).toContainText('20%');

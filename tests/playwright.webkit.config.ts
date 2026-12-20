@@ -6,13 +6,6 @@ const baseURL = 'http://127.0.0.1:5517';
 
 export default defineConfig({
   testDir: './specs',
-  testMatch: [
-    '**/238-campaign-fast-next.spec.ts',
-    '**/269-guest-fixture-entry.spec.ts',
-    '**/317-study-last-answer-pause.spec.ts',
-    '**/334-atrio-rede.spec.ts',
-    '**/333-auth-email-links.spec.ts',
-  ],
   webServer: { command: 'node serve-local.mjs 5517', url: baseURL + '/version.json' },
   workers: 1,
   retries: 0,
@@ -20,9 +13,27 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'report/webkit' }]],
   outputDir: 'test-results/webkit',
-  projects: [{ name: 'webkit-mobile', use: { ...devices['iPhone 13'] } }],
+  projects: [
+    {
+      name: 'webkit-mobile',
+      testMatch: [
+        '**/238-campaign-fast-next.spec.ts',
+        '**/269-guest-fixture-entry.spec.ts',
+        '**/317-study-last-answer-pause.spec.ts',
+        '**/334-atrio-rede.spec.ts',
+        '**/333-auth-email-links.spec.ts',
+      ],
+    },
+    {
+      name: 'webkit-rotas',
+      testMatch: ['**/191-navegacao-modos.spec.ts', '**/246-skills-atlas.spec.ts'],
+      grep: /@webkit-rotas\b/,
+      timeout: 45_000,
+    },
+  ],
   use: {
     baseURL,
+    ...devices['iPhone 13'],
     browserName: 'webkit',
     serviceWorkers: 'block',
     screenshot: 'only-on-failure',
