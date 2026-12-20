@@ -388,7 +388,7 @@ test('Campanha mantém foco e aviso durante envio, recusa repetição e permite 
   await send.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__campaignCalls.length)).toBe(2);
   await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 2, failed: 0 }, error: null }));
-  await expect(status).toContainText('Enviado para 2 dispositivo(s).');
+  await expect(status).toContainText('Enviado para 2 dispositivos.');
   await expect(send).toHaveAttribute('aria-busy', 'false');
   await expect(send).toBeFocused();
 });
@@ -421,7 +421,7 @@ for (const error of ['subscription_read_failed', 'unexpected_subscription_page']
     const reopened = await openCampaign(page);
     const status = reopened.locator('#pushCampStatus');
     await expect(status).toContainText('Campanha interrompida.');
-    await expect(status).toContainText('97 envios confirmados, 3 falhas e 1 inscrição expirada removida.');
+    await expect(status).toContainText('97 envios confirmados e 3 falhas, incluindo 1 inscrição expirada removida.');
     await expect(status).toContainText('evitar duplicatas');
     await expect(status).not.toContainText(/Detalhe interno|✅|201|410|503|subscription/);
     await expect(reopened.locator('#pushCampSend')).not.toHaveAttribute('aria-busy', 'true');
@@ -431,6 +431,31 @@ for (const error of ['subscription_read_failed', 'unexpected_subscription_page']
   });
 }
 
+test('Campanha só celebra envios completos e diferencia ausência de inscritos, falha total e parcial', async ({ page }) => {
+  await controlledCampaign(page);
+  const panel = await openCampaign(page);
+  await fillCampaign(page);
+  const send = panel.locator('#pushCampSend');
+  const status = panel.locator('#pushCampStatus');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__campaignSounds = [];
+    w.playSound = (effect: string) => w.__campaignSounds.push(effect);
+  });
+  for (const [data, message] of [
+    [{ sent: 0, failed: 0 }, 'Nenhuma inscrição para receber a campanha.'],
+    [{ sent: 0, failed: 3, stale_removed: 2 }, 'Nenhum envio confirmado. 3 falhas, incluindo 2 inscrições expiradas removidas.'],
+    [{ sent: 1, failed: 1 }, '1 envio confirmado e 1 falha.'],
+    [{ sent: 1, failed: 0, stale_removed: 0 }, '✅ Enviado para 1 dispositivo.'],
+  ] as const) {
+    await send.press('Enter');
+    await page.evaluate(data => (window as any).__campaignReplies.at(-1)({ data, error: null }), data);
+    await expect(status).toHaveText(message);
+    const sounds = await page.evaluate(() => (window as any).__campaignSounds.filter((s: string) => s === 'chest'));
+    expect(sounds).toEqual(data.sent && !data.failed ? ['chest'] : []);
+  }
+});
+
 test('Campanha distingue lista vazia, resposta incompleta e uma inscrição enviada antes da falha', async ({ page }) => {
   await controlledCampaign(page);
   const panel = await openCampaign(page);
@@ -439,14 +464,14 @@ test('Campanha distingue lista vazia, resposta incompleta e uma inscrição envi
   const status = panel.locator('#pushCampStatus');
   await send.press('Enter');
   await page.evaluate(() => (window as any).__campaignReplies[0]({ data: { sent: 0, failed: 0 }, error: null }));
-  await expect(status).toContainText('Enviado para 0 dispositivo(s).');
+  await expect(status).toContainText('Nenhuma inscrição para receber a campanha.');
   await send.press('Enter');
   await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 'Detalhe interno oculto', failed: 1 }, error: null }));
   await expect(status).toContainText('Não foi possível confirmar o envio.');
   await expect(status).not.toContainText('Detalhe interno');
   await send.press('Enter');
   await replyCampaignHttp(page, { error: 'subscription_read_failed', sent: 1, failed: 1, stale_removed: 0 });
-  await expect(status).toContainText('1 envio confirmado, 1 falha e 0 inscrições expiradas removidas.');
+  await expect(status).toContainText('1 envio confirmado e 1 falha.');
   await expect(send).toBeFocused();
   await page.keyboard.press('Escape');
   const reopened = await openCampaign(page);
@@ -495,7 +520,7 @@ test('Campanha reaberta na mesma identidade acompanha o envio pendente sem repet
   await send.press('Enter');
   expect(await page.evaluate(() => (window as any).__campaignCalls.length)).toBe(1);
   await page.evaluate(() => (window as any).__campaignReplies[0]({ data: { sent: 3, failed: 0 }, error: null }));
-  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 3 dispositivo(s).');
+  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 3 dispositivos.');
   await expect(send).toHaveAttribute('aria-busy', 'false');
   await expect(send).toBeFocused();
 });
@@ -523,7 +548,7 @@ test('Campanha da identidade aposentada não anuncia nem libera o envio pendente
   await expect(panel.locator('#pushCampSend')).toHaveAttribute('aria-busy', 'true');
   await expect(panel.locator('#pushCampTitle')).toHaveValue('Campanha B');
   await page.evaluate(() => (window as any).__campaignReplies[1]({ data: { sent: 4, failed: 0 }, error: null }));
-  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 4 dispositivo(s).');
+  await expect(panel.locator('#pushCampStatus')).toContainText('Enviado para 4 dispositivos.');
   await expect(panel.locator('#pushCampStatus')).not.toContainText('99');
 });
 
@@ -542,7 +567,7 @@ for (const failed of [false, true]) test(`Campanha reaberta apresenta o último 
     await Promise.resolve();
   }, failed);
   const panel = await openCampaign(page);
-  await expect(panel.locator('#pushCampStatus')).toContainText(failed ? 'Não foi possível confirmar o envio.' : 'Enviado para 3 dispositivo(s).');
+  await expect(panel.locator('#pushCampStatus')).toContainText(failed ? 'Não foi possível confirmar o envio.' : 'Enviado para 3 dispositivos.');
   await expect(panel.locator('#pushCampTitle')).toHaveValue('');
   await expect(panel.locator('#pushCampBody')).toHaveValue('');
   await expect(panel.locator('#pushCampSend')).not.toHaveAttribute('aria-disabled', 'true');

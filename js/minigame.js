@@ -926,6 +926,12 @@
           } catch { /* Armazenamento indisponível. */ }
         }
         const warning = overlay.querySelector('#diffSelectorWarning');
+        // Com o seletor já aberto, o cabeçalho pode ter saído da área visível.
+        if (active && warning.style.display === 'none') {
+          overlay.querySelector('.nql-difficulty__footer').prepend(warning);
+        } else if (!active && warning.closest('footer')) {
+          overlay.querySelector('.nql-difficulty__header').append(warning);
+        }
         warning.style.display = active ? '' : 'none';
         overlay.querySelector('[role="dialog"]').setAttribute('aria-describedby',
           active ? 'diffSelectorDesc diffSelectorWarning' : 'diffSelectorDesc');
@@ -1081,7 +1087,7 @@
             </div>
 
             <footer class="nql-difficulty__footer">
-              <p>A escolha pode ser refeita ao iniciar uma nova jornada.</p>
+              <p class="nql-difficulty__note">A escolha pode ser refeita ao iniciar uma nova jornada.</p>
               <div class="nql-difficulty__actions">
                 <button type="button" class="difficulty-cancel" data-action="_closeDifficultySelector">Cancelar</button>
                 <button type="button" class="difficulty-confirm" id="diffConfirmBtn" data-action="_confirmDiff" data-arg="${fromWelcome ? 'true' : 'false'}" data-arg-type="boolean">
