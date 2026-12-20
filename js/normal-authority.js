@@ -133,7 +133,8 @@
       const unused=e.save===null && e.resetEpoch===0 && e.tombstone?.reason==='empty' &&
         !!e.source && !e.source.authoritySelections?.length && !e.source.legacySelection &&
         !e.source.transitionJournal?.length && !e.source.legacySourceArchives?.length;
-      return {exists:true,save:e.save===null?null:copy(e.save),unused};
+      if (unused) return {exists:true,save:null,unused:true};
+      return {exists:true,save:e.save===null?null:copy(e.save)};
     } catch(error) {return {exists:true,save:null};}
   }
   function retiredSourcesMatch({storage,owner}) {

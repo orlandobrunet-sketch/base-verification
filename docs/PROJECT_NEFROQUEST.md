@@ -174,9 +174,12 @@ Todas rodam no Supabase Edge (Deno/TypeScript). CORS habilitado para `nefroquest
 
 ### `send-push`
 - **Propósito:** Envia Web Push para usuário ou todos os assinantes
-- **Auth:** `Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>` — admin only, nunca exposto no cliente
+- O painel usa a sessão de administrador. A credencial de serviço fica restrita ao servidor.
 - **Input:** `{ userId?: string, title, body, url?, tag? }`
 - **Env vars:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+- A campanha lê até 100 inscrições por página em ordem de ID, com até 12 envios simultâneos. Uma página curta pode refletir um limite do servidor. A leitura termina na primeira página vazia.
+- Omitir `userId` seleciona a campanha geral. Um identificador em branco é inválido. Inscrições criadas após o início da campanha ficam fora da seleção.
+- Se uma página falhar, confira os totais parciais nos registros da chamada antes de considerar outra campanha. O processo não tem fila persistente nem deduplicação entre chamadas. Não repita automaticamente um disparo após erro ou interrupção.
 
 ---
 
