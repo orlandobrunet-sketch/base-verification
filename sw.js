@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.35
-const CACHE = 'nefroquest-v18.35';
+// NefroQuest Service Worker — v18.36
+const CACHE = 'nefroquest-v18.36';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.

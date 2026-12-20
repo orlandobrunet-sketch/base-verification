@@ -1,27 +1,25 @@
 import { test, expect } from '@playwright/test';
 
-/**
- * Os testes não contam como visitantes no Google Analytics.
- *
- * Medido em 28/09: com uma rodada da CI em andamento, o GA4 mostrava 825
- * usuários ativos em 30 minutos, concentrados nos datacenters do GitHub nos
- * EUA — contra 4 em Curitiba. Cada teste abria o jogo e o gtag enviava
- * page_view. O bloqueio fica em playwright.config.ts (host-resolver-rules);
- * este teste reprova se alguma batida chegar ao Google.
- */
-test('abrir o jogo e a landing não entrega nenhuma batida ao Google Analytics', async ({ page }) => {
-  const entregues: string[] = [];
-  page.on('requestfinished', r => {
-    if (/google-analytics\.com|googletagmanager\.com|analytics\.google\.com/.test(r.url())) entregues.push(r.url().slice(0, 80));
+// Detect even attempts. A DNS block alone can hide a regression in the HTML.
+test.use({ serviceWorkers: 'block' });
+test('a Home e o jogo locais não tentam carregar o Analytics', async ({ page, context }) => {
+  const attempts: string[] = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (/(^|\.)(google-analytics|googletagmanager)\.com$|^analytics\.google\.com$/.test(url.hostname))
+      attempts.push(url.hostname);
+    if (!['localhost','127.0.0.1','[::1]'].includes(url.hostname)) return route.abort();
+    return route.continue();
   });
-  for (const caminho of ['/', '/jogar/']) {
-    await page.goto(caminho, { waitUntil: 'load' });
-    await page.waitForTimeout(2500);
+  for (const path of ['/', '/jogar/']) {
+    await page.goto(path, { waitUntil: 'load' });
+    expect(await page.evaluate(() => {
+      const w = window as any;
+      w.gtag('event', 'teste_sem_ga');
+      return w.dataLayer.some((item: any) => item[1] === 'teste_sem_ga');
+    })).toBe(true);
+    expect(attempts, path).toEqual([]);
   }
-  expect(entregues, 'o navegador de teste falou com o Google Analytics').toEqual([]);
-  // O app continua funcionando sem o script do Google: gtag existe (definido
-  // no próprio HTML) e registrar um evento não lança erro.
-  expect(await page.evaluate(() => { (window as any)._track?.('teste_sem_ga'); return typeof (window as any).gtag; })).toBe('function');
 });
 
 /* A 15.37 trocou o ID do gtag pelo ID do fluxo da propriedade (G-903Y6240FZ)

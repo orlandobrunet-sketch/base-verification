@@ -15,6 +15,7 @@ for (const path of ['/', '/jogar/']) {
     expect(['127.0.0.1', 'localhost']).toContain(local.hostname);
     const version = (await (await request.get(new URL('/version.json', local).href)).json()).version;
     const errors: string[] = [];
+    const tagRequests: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await context.routeWebSocket('**/*', socket => socket.close());
     await context.route('**/*', async route => {
@@ -25,7 +26,10 @@ for (const path of ['/', '/jogar/']) {
       if (url.hostname === 'js-de.sentry-cdn.com') return script(`
         window.Sentry = { onLoad: cb => cb(), init: config => window.__monitor = config,
           captureException: (error, extra) => window.__captured = [error.message, extra] };`);
-      if (url.hostname === 'www.googletagmanager.com') return script('window.__gaLoaded = true;');
+      if (url.hostname === 'www.googletagmanager.com') {
+        tagRequests.push(url.pathname);
+        return script('window.__gaLoaded = true;');
+      }
       if (url.hostname === 'challenges.cloudflare.com') return script('window.nqTurnstileReady();');
       if (url.hostname === 'fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: '/* mock */' });
       if (url.origin !== preview || ['image','media','font'].includes(req.resourceType())) return route.abort();
@@ -55,7 +59,7 @@ for (const path of ['/', '/jogar/']) {
       const w = window as any;
       return [w.__monitor?.release, w.__monitor?.environment, w.__gaLoaded,
         w.dataLayer?.filter((e:any) => e[0] === 'config').length];
-    })).toEqual(['nefroquest@' + version, 'development', true, 1]);
+    })).toEqual(['nefroquest@' + version, 'development', undefined, 1]);
     const config = await page.evaluate(() => (window as any).dataLayer.find((e:any) => e[0] === 'config')[2]);
     expect(config.app_version).toBe(version);
     expect(config.page_location).toBe(preview + path);
@@ -100,7 +104,43 @@ for (const path of ['/', '/jogar/']) {
     } else {
       await expect(page.locator('h1').first()).toBeVisible();
     }
+    expect(tagRequests).toEqual([]);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => (window as any).__violations)).toEqual([]);
+  });
+}
+
+// Use a fresh browser context. Fulfill the document from disk and deny all
+// third parties, including the actual Google tag and Analytics endpoints.
+for (const path of ['/', '/jogar/']) {
+  test('a tag de produção só é pedida nas origens oficiais em ' + path, async ({ page, context }) => {
+    const { readFileSync } = require('node:fs');
+    const { resolve } = require('node:path');
+    const html = readFileSync(resolve(__dirname, '../..' + path + 'index.html'), 'utf8');
+    const requests: string[] = [];
+    await context.routeWebSocket('**/*', socket => socket.close());
+    await context.route('**/*', route => {
+      const req = route.request(), url = new URL(req.url());
+      if (req.isNavigationRequest() && req.resourceType() === 'document' && req.frame() === page.mainFrame())
+        return route.fulfill({ body: html, contentType: 'text/html',
+          headers: { 'content-security-policy': entryPolicy(html, path === '/jogar/') } });
+      if (url.hostname === 'www.googletagmanager.com') {
+        requests.push(url.pathname + url.search);
+        return route.fulfill({ body: 'window.__gaLoaded = true;', contentType: 'application/javascript' });
+      }
+      return route.abort();
+    });
+    for (const origin of ['https://nefroquest.com', 'https://www.nefroquest.com',
+      'https://nefroquest.com.invalid', 'https://nefroquest.com:9000', 'http://localhost:3000']) {
+      requests.length = 0;
+      await page.goto(origin + path + '?campanha=sentinela#teste', { waitUntil: 'load' });
+      const official = ['https://nefroquest.com', 'https://www.nefroquest.com'].includes(origin);
+      expect(requests, origin).toEqual(official ? ['/gtag/js?id=G-0TS171XV3K'] : []);
+      expect(await page.evaluate(() => {
+        const w = window as any;
+        return [!!w.__gaLoaded, w.dataLayer.filter((e:any) => e[0] === 'config')
+          .map((e:any) => [e[1], e[2].page_location])];
+      })).toEqual([official, [['G-0TS171XV3K', origin + path]]]);
+    }
   });
 }
