@@ -2,7 +2,7 @@
  * Supabase Edge Function: send-push
  *
  * Envia Web Push notifications para um usuário específico ou para todos
- * os assinantes. Requer autenticação com service role (admin only).
+ * os assinantes. Requer autenticação de administrador ou do serviço.
  *
  * Variáveis de ambiente necessárias:
  *   VAPID_PUBLIC_KEY   — chave pública VAPID (base64url)
@@ -17,6 +17,7 @@
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
+import { dispatchCampaign } from './campaign.ts';
 import { sendWebPush } from './webpush.ts';
 
 const ALLOWED_ORIGINS = [
@@ -126,56 +127,15 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'title and body are required' }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
   if (title.length > TITLE_MAX || msgBody.length > BODY_MAX || typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')
-      || typeof tag !== 'string' || tag.length > 64 || (userId !== undefined && typeof userId !== 'string')) {
+      || typeof tag !== 'string' || tag.length > 64 || (userId !== undefined && (typeof userId !== 'string' || !userId.trim()))) {
     return new Response(JSON.stringify({ error: 'invalid fields' }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } });
-  }
-
-  // Fetch target subscriptions
-  let query = supa.from('push_subscriptions').select('endpoint, p256dh, auth_key');
-  if (userId) query = query.eq('user_id', userId);
-  const { data: subs, error: dbErr } = await query;
-  if (dbErr) {
-    return new Response(JSON.stringify({ error: dbErr.message }), { status: 500, headers: { ...cors, 'Content-Type': 'application/json' } });
-  }
-  if (!subs || subs.length === 0) {
-    return new Response(JSON.stringify({ sent: 0, failed: 0 }), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
   const payload = JSON.stringify({ title, body: msgBody, url, tag, icon: '/landing/assets/favicon-192x192.png', badge: '/landing/assets/favicon-32x32.png' });
   const vapid = { publicKey: vapidPublic, privateKey: vapidPrivate, subject: vapidSubject };
-
-  const results = await Promise.allSettled(
-    subs.map(sub => sendWebPush(sub, payload, vapid))
-  );
-
-  let sent = 0, failed = 0;
-  const staleEndpoints: string[] = [];
-
-  for (const r of results) {
-    if (r.status === 'fulfilled' && r.value.ok) {
-      sent++;
-    } else {
-      failed++;
-      // 404/410 = subscription expired — clean up
-      const status = r.status === 'fulfilled' ? r.value.status : 0;
-      if (status === 404 || status === 410) {
-        const ep = r.status === 'fulfilled' ? r.value.endpoint : '';
-        if (ep) staleEndpoints.push(ep);
-      }
-    }
-  }
-
-  if (staleEndpoints.length > 0) {
-    await supa.from('push_subscriptions').delete().in('endpoint', staleEndpoints);
-  }
-
-  const statuses: Record<string, number> = {};
-  for (const r of results) {
-    const key = r.status === 'fulfilled' ? String(r.value.status) : 'erro';
-    statuses[key] = (statuses[key] ?? 0) + 1;
-  }
-  return new Response(JSON.stringify({ sent, failed, stale_removed: staleEndpoints.length, statuses }), {
-    status: 200,
+  const result = await dispatchCampaign(supa, userId, sub => sendWebPush(sub, payload, vapid));
+  return new Response(JSON.stringify(result), {
+    status: 'error' in result ? 500 : 200,
     headers: { ...cors, 'Content-Type': 'application/json' },
   });
 });

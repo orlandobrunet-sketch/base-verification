@@ -25,5 +25,19 @@ test('empty bootstrap before character selection initializes tombstone then star
 test('browser UMD exposes identical tested core without Node globals',()=>{const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ctx={};ctx.window=ctx;vm.createContext(ctx);for(const file of ['owner-authority.js','normal-authority.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),ctx);a.equal(typeof ctx.NQOwnerAuthority.createAuthority,'function');a.equal(typeof ctx.NQNormalAuthority.create,'function');});
 for(const tombstone of [null,{schemaVersion:7,saveOwner:'u',save:null,resetReason:'logout'},{schemaVersion:7,saveOwner:'u',save:null,resetReason:'reset'}])test('canonical tombstone migrates empty, never resurrects stale legacy save/collections: '+JSON.stringify(tombstone),async()=>{const f=fixture(),raw=JSON.stringify(tombstone);f.map.set('nefroquest-save-v7',raw);f.map.set('nefroquest-save',JSON.stringify({schemaVersion:7,saveOwner:'u',character:'old',score:999}));f.map.set('unlockedArticles','[1,2,3]');f.map.set('nefroquest_total_accumulated_knowledge','999');const n=f.make();await n.bootstrap();a.equal(n.loadSave(),null);a.deepEqual(n.envelope().collections,{articles:[],knowledge:0});a.deepEqual(n.chestReceipts(),[]);a.equal(n.envelope().source.saveRaw,raw);a.equal(f.map.get('nefroquest-save-v7'),raw);await n.release();const m=f.make();await m.bootstrap();a.equal(m.loadSave(),null);await m.release();});
 test('foreign-owner tombstone cannot bootstrap or adopt collections',async()=>{const f=fixture();f.map.set('nefroquest-save-v7',JSON.stringify({schemaVersion:7,saveOwner:'other',save:null,resetReason:'logout'}));const before=[...f.map];await a.rejects(f.make().bootstrap(),e=>e.code==='MIGRATION_REQUIRED');a.deepEqual([...f.map],before);});
+test('welcome preview only skips history for an untouched account',async()=>{
+  const f=fixture();
+  f.map.clear();
+  const n=f.make(), peek=require('../js/normal-authority.js').peek;
+  const preview=()=>peek({storage:{getItem:key=>f.map.get(key)??null},owner:'u'});
+  await n.bootstrap();
+  try {
+    a.deepEqual(preview(),{exists:true,save:null,unused:true});
+    n.startJourney({schemaVersion:7,saveOwner:'u',journeyId:'fresh',character:'nephros',score:0});
+    a.deepEqual(preview(),{exists:true,save:n.loadSave()});
+    n.reset();
+    a.deepEqual(preview(),{exists:true,save:null});
+  } finally { await n.release(); }
+});
 test('welcome preview discovers authority-only save without acquiring lease or writing mirrors',async()=>{const f=fixture();f.map.clear();const n=f.make();await n.bootstrap();n.startJourney({schemaVersion:7,saveOwner:'u',journeyId:'fresh',character:'nephros',score:0});await n.release();const before=[...f.map];const result=require('../js/normal-authority.js').peek({storage:{getItem:k=>f.map.get(k)??null},owner:'u'});a.equal(result.exists,true);a.equal(result.save.character,'nephros');a.deepEqual([...f.map],before);a.equal(f.map.has('nefroquest-save-v7'),false);});
 test('welcome preview respects authoritative tombstone and never adopts another owner',async()=>{const f=fixture(),n=f.make();await n.bootstrap();n.reset();const peek=require('../js/normal-authority.js').peek;a.deepEqual(peek({storage:{getItem:k=>f.map.get(k)??null},owner:'u'}),{exists:true,save:null});a.deepEqual(peek({storage:{getItem:k=>f.map.get(k)??null},owner:'other'}),{exists:false,save:null});await n.release();});
