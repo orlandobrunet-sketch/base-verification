@@ -128,6 +128,12 @@
       const e=JSON.parse(raw);
       if(!e || e.protocol!==1 || e.owner!==owner || !Number.isSafeInteger(e.resetEpoch) ||
         (e.save!==null && (!e.save || e.save.saveOwner!==owner || !e.save.character))) return {exists:true,save:null};
+      // Uma conta sem jornada pode abrir o Átrio sem montar o histórico.
+      // Em dúvida (migração, arquivo ou transição), preserve a validação integral.
+      const unused=e.save===null && e.resetEpoch===0 && e.tombstone?.reason==='empty' &&
+        !!e.source && !e.source.authoritySelections?.length && !e.source.legacySelection &&
+        !e.source.transitionJournal?.length && !e.source.legacySourceArchives?.length;
+      if (unused) return {exists:true,save:null,unused:true};
       return {exists:true,save:e.save===null?null:copy(e.save)};
     } catch(error) {return {exists:true,save:null};}
   }

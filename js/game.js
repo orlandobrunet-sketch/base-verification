@@ -538,6 +538,10 @@
       const generation=_authSessionEpoch;
       let instance=null;
       try {
+        if (window.NQ_REQUIRES_QUESTION_REVISIONS && !Array.isArray(window.NQQuestionRevisionHistory)) {
+          await _loadQuestionHistory();
+          if (generation !== _authSessionEpoch) return;
+        }
         instance=window.NQNormalAuthority.create(_normalAuthorityOptions(previous,()=>previous));
         await instance.bootstrap({archiveStaleLegacy:true});
         if (generation===_authSessionEpoch && instance.writable) instance.retireLegacySources();
@@ -1836,6 +1840,13 @@
       }
       if (!current()) return false;
       try {
+        if (window.NQ_REQUIRES_QUESTION_REVISIONS && !Array.isArray(window.NQQuestionRevisionHistory)) {
+          const preview = window.NQNormalAuthority.peek({storage:localStorage, owner});
+          if ((preview.exists && !preview.unused) || _canonicalSaveRecord()?.character) {
+            await _loadQuestionHistory();
+            if (!current()) return false;
+          }
+        }
         const instance = window.NQNormalAuthority.create(_normalAuthorityOptions(owner,_currentSaveOwner));
         await instance.bootstrap({archiveStaleLegacy: true});
         if (!current()) { await instance.release(); return false; }
@@ -2117,6 +2128,7 @@
     // ============ CLOUD SYNC (progresso na nuvem para usuários logados) ============
     let _cloudSyncTimer = null;
     let _cloudReadFlight = null;
+    let _pendingCloudHistory = null;
     let _cloudWriteFlight = null;
     let _cloudConflict = null;
     let _cloudConflictFocus = null;
@@ -2189,6 +2201,19 @@
           !Object.prototype.hasOwnProperty.call(characters, progress.save.character))) {
         throw new Error('Jornada remota inválida');
       }
+      if (window.NQ_REQUIRES_QUESTION_REVISIONS && !Array.isArray(window.NQQuestionRevisionHistory)) {
+        const remote = progress.ownerAuthority;
+        // Uma raiz vazia pode ser escrita e relida antes do primeiro jogo.
+        // Uma transição, mesmo entre duas raízes vazias, pode envolver questões.
+        const empty = remote?.state?.save === null && remote.state.resetEpoch === 0 &&
+          remote.state.tombstone?.reason === 'empty' && remote.transitionPath === undefined;
+        if (progress.save || (remote && !empty) || _canonicalSaveRecord()?.character) {
+          // A jornada já existe. Falha de rede no histórico não significa que a conta está vazia.
+          if (_cloudBindingCurrent(binding)) _pendingCloudHistory = binding;
+          await _loadQuestionHistory();
+        }
+      }
+      if (window.NQ_REQUIRES_QUESTION_REVISIONS && _cloudBindingCurrent(binding)) _pendingCloudHistory = null;
       return { version: data.game_progress_version, progress: { ...progress, save: progress.save ?? null } };
     }
     function _adoptFreshCloudProgress(binding, remote, authority) {
@@ -2532,6 +2557,7 @@
     function _showCloudProgressConflict() {
       const conflict = _cloudConflict;
       if (!conflict || !_cloudBindingCurrent(conflict.binding)) return;
+      window._closeDifficultySelector?.(false);
       _closeCloudProgressConflict(false);
       const dialog = document.createElement('div');
       dialog.id = 'cloudProgressConflict';
@@ -2721,6 +2747,7 @@
       // Deferment belongs to this live account/journey binding, not a future
       // session. Reset/logout must allow a fresh choice rather than hide its UI.
       _authorityCloudDeferred.clear();
+      _pendingCloudHistory = null;
       _cloudConflict = null;
       _closeCloudProgressConflict(false);
       _cloudStatus('Sincronização pendente');
@@ -3945,6 +3972,25 @@
 
     // ── Lazy loading do topics.js (1.4 MB) ─────────────────────────────────
     let _topicsPromise = null;
+    // O Portal abre sem o arquivo de revisões. O jogo e a validação de
+    // jornadas compartilham uma única leitura, com nova tentativa após falha.
+    let _historyPromise = null;
+    function _loadQuestionHistory() {
+      if (!_requiresQuestionRevisionCatalog() || Array.isArray(window.NQQuestionRevisionHistory)) return Promise.resolve();
+      if (_historyPromise) return _historyPromise;
+      const script = document.createElement('script');
+      script.src = 'data/question-revision-history.js?release=17.67';
+      _historyPromise = new Promise((resolve, reject) => {
+        const fail = () => {
+          script.remove();
+          reject(new Error('Histórico de questões indisponível. Tente novamente.'));
+        };
+        script.onload = () => Array.isArray(window.NQQuestionRevisionHistory) ? resolve() : fail();
+        script.onerror = fail;
+        document.head.appendChild(script);
+      }).finally(() => { _historyPromise = null; });
+      return _historyPromise;
+    }
     let _questionRevisionCatalogPromise = null;
     function _initializeQuestionRevisionCatalog() {
       if (window.questionRevisionCatalog) return;
@@ -3979,7 +4025,7 @@
     }
     function _loadTopics(options) {
       // Todos os caminhos de jogo aguardam a validação integral das questões.
-      return _loadTopicIndex().then(_initializeQuestionRevisionCatalog);
+      return Promise.all([_loadTopicIndex(), _loadQuestionHistory()]).then(_initializeQuestionRevisionCatalog);
     }
     function _loadTopicIndex() {
       // A primeira carta lê refsDB: o download ocioso pode ainda estar em
@@ -9910,16 +9956,55 @@
         }));
       }
     };
-    let _confirmDiffPending = false;
+    let _confirmDiffPending = null;
     window._confirmDiff = async function(fromWelcome) {
       const diff = window._pendingDiff;
-      if (!diff || _confirmDiffPending) return;
-      _confirmDiffPending = true;
+      const selector = document.getElementById('diffSelectorOverlay');
+      if (!diff || _confirmDiffPending?.selector === selector) return;
+      const pending = _confirmDiffPending = { selector };
+      const owner = _currentSaveOwner(), epoch = _authSessionEpoch;
+      const confirm = selector?.querySelector('#diffConfirmBtn');
+      const label = confirm?.firstElementChild;
+      const original = label?.textContent;
+      let timer, changed = false;
+      const invalidate = () => { changed = true; };
+      selector?.addEventListener('nq:difficulty-change', invalidate);
       try {
         if (!['easy','normal','hard','hardcore'].includes(diff)) return;
-        if (isCharacterPilot() && !leavePilotGame()) return;
-        if (!await _ensureNormalAuthority()) return;
-      } finally { _confirmDiffPending = false; }
+        if (isCharacterPilot()) {
+          if (!leavePilotGame()) return;
+          // A saída do piloto limpa a seleção junto com o estado da jornada.
+          if (selector?.isConnected) window._pendingDiff = diff;
+        }
+        const progress = _progressEpoch;
+        const current = () => epoch === _authSessionEpoch && owner === _currentSaveOwner() &&
+          progress === _progressEpoch && !changed && (!selector || selector.isConnected) && diff === window._pendingDiff;
+        if (!await _ensureNormalAuthority() || !current()) return;
+        if (owner && fromWelcome && selector && !_previewNormalSave()) {
+          const unresolved = () => _pendingCloudHistory && _cloudBindingCurrent(_pendingCloudHistory);
+          const read = _cloudReadFlight;
+          const loading = read && _cloudBindingCurrent(read.binding) ? read.promise :
+            unresolved() ? _loadProgressFromCloud() : null;
+          if (loading) {
+            confirm.setAttribute('aria-busy', 'true');
+            label.textContent = 'Conferindo…';
+            // Só se espera uma leitura em curso. Sem resposta, o jogo local
+            // segue disponível, exceto se a conta já informou uma jornada.
+            await Promise.race([loading.catch(() => {}), new Promise(resolve => { timer = setTimeout(resolve, 4000); })]);
+            if (!current() || _cloudConflict) return;
+            if (unresolved()) {
+              _toast('Há uma jornada na nuvem. Tente continuar novamente para conferi-la.', 'warning', 6000);
+              return;
+            }
+          }
+        }
+      } finally {
+        clearTimeout(timer);
+        selector?.removeEventListener('nq:difficulty-change', invalidate);
+        if (label) label.textContent = original;
+        confirm?.removeAttribute('aria-busy');
+        if (_confirmDiffPending === pending) _confirmDiffPending = null;
+      }
       if (typeof window._closeDifficultySelector === 'function') window._closeDifficultySelector(false);
       else document.getElementById('diffSelectorOverlay')?.remove();
       window._pendingDiff = diff;

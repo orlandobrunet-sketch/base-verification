@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.31',
+          release: 'nefroquest@18.32',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -413,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.31'.split('@')[1],
+      app_version: 'nefroquest@18.32'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })(),
       debug_mode: ['localhost', '127.0.0.1'].includes(location.hostname),
@@ -2095,7 +2095,7 @@
   <script defer src="data/competencies.js?release=17.28"></script>
 
   <script defer src="js/owner-authority.js?v=17.90"></script>
-  <script defer src="js/normal-authority.js?v=17.39"></script>
+  <script defer src="js/normal-authority.js?v=18.32"></script>
   <script defer src="js/cloud-authority.js?v=17.90"></script>
   <script defer src="js/legacy-cloud-decision.js?v=17.37"></script>
   <script defer src="js/auxiliary-progress.js?v=17.37"></script>
@@ -2123,7 +2123,6 @@
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=17.28"></script>
   <script defer src="data/question-revision-manifest.js?release=18.16"></script>
-  <script defer src="data/question-revision-history.js?release=17.67"></script>
   <script defer src="js/question-revisions.js?v=18.14"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=17.51"></script>
@@ -2131,10 +2130,10 @@
   <script defer src="js/audio.js?v=18.13"></script>
   <script defer src="js/leaderboard.js?v=18.05"></script>
   <script defer src="js/study-mode.js?v=18.27"></script>
-  <script defer src="js/game.js?v=18.30"></script>
+  <script defer src="js/game.js?v=18.32"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.13"></script>
+  <script defer src="js/auth.js?v=18.32"></script>
   <script defer src="js/portal.js?v=18.05"></script>
   <script defer src="js/atrium.js?v=17.94"></script>
   <script defer src="js/paywall.js?v=18.18"></script>
@@ -2149,7 +2148,7 @@
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
   <script defer src="js/admin.js?v=18.31"></script>
-  <script defer src="js/minigame.js?v=18.31"></script>
+  <script defer src="js/minigame.js?v=18.32"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-victory-epilogue.js?v=17.64"></script>
