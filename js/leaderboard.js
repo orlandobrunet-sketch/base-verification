@@ -132,9 +132,6 @@
     const _rankingWrites = new Map();
     async function _writeRanking(binding, method, path, payload, prefer) {
       const send = signal => _sendRanking(binding, method, path, payload, prefer, signal);
-      if (!binding.owner) return send();
-      const key = binding.owner + ':' + path.split('?')[0];
-      const pending = _rankingWrites.get(key);
       const write = async () => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 10000);
@@ -144,6 +141,10 @@
           })]);
         } finally { clearTimeout(timer); }
       };
+      // Uma requisição do visitante também pode ficar sem resposta e reter a fila offline.
+      if (!binding.owner) return write();
+      const key = binding.owner + ':' + path.split('?')[0];
+      const pending = _rankingWrites.get(key);
       const current = pending ? pending.then(write, write) : write();
       _rankingWrites.set(key, current);
       try { return await current; }

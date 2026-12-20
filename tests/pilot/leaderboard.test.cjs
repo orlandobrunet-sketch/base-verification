@@ -490,3 +490,44 @@ test('nickname sync signals partial failure and refuses stale, offline or guest 
   assert.equal(await f.ctx.profileStatsPush(),false);
   assert.equal(f.calls.length,2);
 });
+
+test('the offline ranking releases a stalled write after 10 s and only removes a confirmed score', async () => {
+  const key = 'nq-pending-leaderboard';
+  for (const user of [null, {id:'owner-a'}]) {
+    const f = fixture({user});
+    const queued = [{player_name:'Teste', score:220, level:3, ...(user ? {user_id:user.id} : {})}];
+    f.storage.setItem(key,JSON.stringify(queued));
+    const timers = new Map();
+    let timerId = 0;
+    f.ctx.setTimeout = (fn,ms) => { timers.set(++timerId,{fn,ms}); return timerId; };
+    f.ctx.clearTimeout = id => timers.delete(id);
+    const attempts = [];
+    f.ctx.fetch = async (_url,options) => {
+      attempts.push(options);
+      if (attempts.length === 1) return new Promise(() => {});
+      return {ok:true};
+    };
+
+    const first = f.ctx.syncPendingLeaderboard();
+    assert.equal(first,f.ctx.syncPendingLeaderboard());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(attempts.length,1);
+    assert.equal(timers.size,1);
+    const [timer] = timers.values();
+    assert.equal(timer.ms,10000);
+    timer.fn();
+    await first;
+    assert.equal(attempts[0].signal.aborted,true);
+    assert.equal(timers.size,0);
+    assert.deepEqual(JSON.parse(f.storage.getItem(key)),queued);
+    assert.equal(attempts.length,1);
+
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(attempts.length,2);
+    assert.equal(attempts[1].signal.aborted,false);
+    assert.equal(attempts[1].headers.Authorization,user ? 'Bearer session-owner-a' : 'Bearer public-fixture');
+    assert.equal(JSON.parse(attempts[1].body).user_id,user?.id);
+    assert.equal(f.storage.getItem(key),null);
+    assert.equal(timers.size,0);
+  }
+});
