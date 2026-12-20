@@ -42,6 +42,65 @@ async function campaign(page: Page) {
     scroll: window.scrollY,
   }));
 }
+test('a resposta do Oráculo separa os blocos sem empilhar quebras e mantém o histórico original', async ({ page }) => {
+  const reply = [
+    '', '## Síndrome de Gitelman', '', '', ' **Hidroclorotiazida** e a questão em discussão.',
+    'Outra linha.', '  ', '### Compare', '', '', '- Item *um*', '- Item dois', '', '- Item três',
+    '', '## Conclusão', '', 'Texto literal <img src=x> & 2 < 3.', '', '', 'Fim da resposta.', '',
+  ].join('\r\n');
+  const pedidos: any[] = [];
+  await page.route('**/functions/v1/ai-mentor', route => {
+    pedidos.push(route.request().postDataJSON());
+    return route.fulfill({ json: { reply: pedidos.length === 1 ? reply : 'Segunda resposta.' } });
+  });
+  await answer(page);
+  await open(page);
+  const input = page.locator('#mentorInput');
+  await input.fill('E a hidroclorotiazida?');
+  await input.press('Enter');
+  const resposta = page.locator('#mentorChat .mentor-msg-assistant').first();
+  await expect(resposta).toContainText('Fim da resposta.');
+  await expect(resposta.locator(':scope > br, img, ul > br, p:empty')).toHaveCount(0);
+  await expect(resposta.locator('p br')).toHaveCount(1);
+  await expect(resposta.locator('p strong')).toHaveText('Hidroclorotiazida');
+  await expect(resposta.locator('ul')).toHaveCount(1);
+  await expect(resposta.locator('li')).toHaveText(['Item um', 'Item dois', 'Item três']);
+  await expect(resposta.locator('li em')).toHaveText('um');
+  await expect(resposta.locator('p').nth(1)).toHaveText('Texto literal <img src=x> & 2 < 3.');
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await resposta.evaluate(el => {
+      const chat = el.parentElement!;
+      const blocks = Array.from(el.children, b => b.getBoundingClientRect());
+      const gaps = blocks.slice(1).map((b, i) => b.top - blocks[i].bottom);
+      const css = getComputedStyle(el);
+      const em = parseFloat(css.fontSize);
+      return {
+        em, leading: parseFloat(css.lineHeight) / em,
+        maxGap: Math.max(...gaps) / em, minGap: Math.min(...gaps) / em,
+        extra: chat.scrollWidth - chat.clientWidth, usable: chat.clientHeight,
+      };
+    });
+    expect(layout.em).toBeGreaterThanOrEqual(16);
+    expect(layout.leading).toBeGreaterThanOrEqual(1.5);
+    expect(layout.minGap).toBeGreaterThan(0);
+    expect(layout.maxGap).toBeLessThanOrEqual(1);
+    expect(layout.extra).toBeLessThanOrEqual(1);
+    expect(layout.usable).toBeGreaterThanOrEqual(180);
+    if (width === 320) {
+      await expect(page.locator('#oracleCase > summary')).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator('#oraclePage .mentor-send-btn')).toBeInViewport({ ratio: 0.99 });
+      expect(await input.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    }
+  }
+  await resposta.locator('p').last().scrollIntoViewIfNeeded();
+  await expect(resposta.locator('p').last()).toBeInViewport();
+  await input.fill('Mais uma dúvida');
+  await input.press('Enter');
+  await expect(page.locator('#mentorChat')).toContainText('Segunda resposta.');
+  expect(pedidos[1].history[1]).toEqual({ role: 'assistant', content: reply });
+});
+
 test('o campo e Enviar acompanham a altura útil e a volta por toque preserva o foco', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await answer(page);
