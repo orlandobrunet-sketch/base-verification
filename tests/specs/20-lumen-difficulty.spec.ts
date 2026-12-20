@@ -54,6 +54,8 @@ test.describe('Página 3A — Calibração da Jornada Lúmen', () => {
 
     const dialog = await openDifficulty(page);
     const overlay = page.locator('#diffSelectorOverlay');
+    await expect(dialog.locator('#diffSelectorWarning')).toBeHidden();
+    await expect(dialog).toHaveAttribute('aria-describedby', 'diffSelectorDesc');
     const group = dialog.getByRole('radiogroup', { name: 'Dificuldade da jornada' });
     const hard = group.locator('[data-diff-key="hard"]');
 
@@ -150,6 +152,72 @@ test.describe('Página 3A — Calibração da Jornada Lúmen', () => {
     expect(await page.evaluate(() => localStorage.getItem('nefroquest-save'))).toBe(savedJourney);
     expect(await page.locator('#welcomeScreen').evaluate((element) => (element as HTMLElement).inert)).toBe(false);
     await expect(page.locator('#welcomeScreen')).toHaveAttribute('aria-hidden', 'false');
+  });
+
+  test('avisa só sobre a jornada protegida do titular e acompanha a restauração sem perder a seleção', async ({ page }) => {
+    const owner = 'conta-ficticia';
+    const key = (id: string | null) => 'nefroquest-owner-authority-v1:' + encodeURIComponent(JSON.stringify(id));
+    const active = (id: string | null) => ({
+      protocol: 1, owner: id, resetEpoch: 0,
+      save: { schemaVersion: 9, saveOwner: id, character: 'nephros', difficulty: 'normal',
+        gameStarted: true, level: 1, lives: 5, correctTotal: 1, xp: 31 },
+    });
+    const account = JSON.stringify(active(owner));
+    await page.evaluate(({ k, account }) => {
+      (window as any).NQ_DURABLE_PROGRESS = true;
+      localStorage.setItem(k, account);
+    }, { k: key(owner), account });
+
+    // O visitante ainda não tem jornada. A da conta não deve gerar aviso.
+    const dialog = await openDifficulty(page);
+    const warning = dialog.locator('#diffSelectorWarning');
+    await expect(warning).toBeHidden();
+    await expect(dialog).toHaveAttribute('aria-describedby', 'diffSelectorDesc');
+    const hard = dialog.locator('.difficulty-card[data-diff-key="hard"]');
+    await hard.click();
+
+    // O Átrio pode receber o progresso depois de o seletor já estar aberto.
+    const guest = JSON.stringify(active(null));
+    await page.evaluate(({ k, guest }) => {
+      localStorage.setItem(k, guest);
+      (window as any).refreshWelcomeSave();
+    }, { k: key(null), guest });
+    await expect(warning).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-describedby', 'diffSelectorDesc diffSelectorWarning');
+    await expect(hard).toHaveAttribute('aria-checked', 'true');
+    await expect(hard).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#welcomeContinueBtn')).toBeVisible();
+    await openDifficulty(page);
+    await expect(warning).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    // Nem o visitante nem outra conta podem gerar aviso para uma conta vazia.
+    await page.evaluate(() => (0, eval)('authUser = { id: "conta-vazia" }'));
+    await openDifficulty(page);
+    await expect(warning).toBeHidden();
+    await page.keyboard.press('Escape');
+    await page.evaluate(id => (0, eval)('authUser = ' + JSON.stringify({ id })), owner);
+    await openDifficulty(page);
+    await expect(warning).toBeVisible();
+    await page.keyboard.press('Escape');
+    for (const [k, raw] of [[key(null), guest], [key(owner), account]]) {
+      expect(await page.evaluate(k => localStorage.getItem(k), k)).toBe(raw);
+    }
+  });
+
+  test('uma jornada encerrada não gera aviso mesmo com cópia antiga ainda presente', async ({ page }) => {
+    await page.evaluate(() => {
+      (window as any).NQ_DURABLE_PROGRESS = true;
+      const save = { character: 'nephros', gameStarted: true, lives: 3 };
+      localStorage.setItem('nefroquest-save', JSON.stringify({ ...save, schemaVersion: 6 }));
+      localStorage.setItem('nefroquest-owner-authority-v1:null', JSON.stringify({
+        protocol: 1, owner: null, resetEpoch: 0,
+        save: { ...save, schemaVersion: 9, saveOwner: null, lives: 0, gameOver: true },
+      }));
+    });
+    const dialog = await openDifficulty(page);
+    await expect(dialog.locator('#diffSelectorWarning')).toBeHidden();
+    await expect(dialog).toHaveAttribute('aria-describedby', 'diffSelectorDesc');
   });
 
   test('elimina o corte em desktop, mobile estreito e reflow de viewport curta', async ({ page }, testInfo) => {
