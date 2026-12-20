@@ -42,7 +42,7 @@ async function montar(funcao: string, opcoes: Opcoes = {}) {
     if (funcao === 'create-mp-preference' && url.includes('/rest/v1/profiles?')) {
       return json(opcoes.perfil === null ? [] : [opcoes.perfil ?? { is_premium: false, premium_plan: null, premium_expires_at: null }]);
     }
-    if (url.includes('/rest/v1/rpc/increment_ai_usage')) return json(1);
+    if (url.includes('/rest/v1/rpc/reserve_ai_usage')) return json('f0182140-d498-4f28-b699-f4236039b33a');
     if (url.includes('/rest/v1/rpc/consume_edge_rate_limit')) return json(opcoes.limite ?? true, opcoes.limiteStatus ?? 200);
     if (url.startsWith('https://api.anthropic.com')) return json({ content: [{ text: 'ok' }] });
     if (url.startsWith('https://api.web3forms.com')) return json({ success: true });
@@ -81,7 +81,7 @@ Deno.test('ai-mentor: correctOption longo ou de outro tipo é recusado sem gasta
       const r = await t.pedir({ ...PERGUNTA, correctOption });
       assertEquals(r.status, 400, `correctOption ${typeof correctOption}`);
     }
-    assertEquals(t.para('increment_ai_usage').length, 0);
+    assertEquals(t.para('reserve_ai_usage').length, 0);
     assertEquals(t.para('https://api.anthropic.com').length, 0);
     const ok = await t.pedir({ ...PERGUNTA, correctOption: 'C) Hipercalemia' });
     assertEquals(ok.status, 200);
@@ -115,7 +115,7 @@ for (const funcao of ['ai-mentor', 'ai-diagnosis']) {
       const corpo = funcao === 'ai-mentor' ? PERGUNTA : { axes: [{ name: 'DRC', correct: 3, wrong: 2 }], totalCorrect: 3, totalWrong: 2, accuracy: 60 };
       const r = await t.pedir(corpo);
       assertNotEquals(r.status, 200);
-      assertEquals(t.para('increment_ai_usage').length, 0);
+      assertEquals(t.para('reserve_ai_usage').length, 0);
       assertEquals(t.para('https://api.anthropic.com').length, 0);
     } finally { t.restaurar(); }
   });
