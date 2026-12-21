@@ -12,8 +12,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.106.0';
 
 // Log estruturado de tentativas inválidas — facilita auditoria/alertas no painel.
-function logInvalidAttempt(reason: string, ctx: Record<string, unknown> = {}): void {
-  console.error(JSON.stringify({ event: 'mp_webhook_rejected', reason, ...ctx }));
+function logInvalidAttempt(reason: string): void {
+  console.error(JSON.stringify({ event: 'mp_webhook_rejected', reason }));
 }
 
 // Comparação de strings em tempo constante — evita timing side-channel ao
@@ -81,7 +81,7 @@ async function verifySignature(req: Request, rawBody: string): Promise<boolean> 
     .join('');
 
   if (!timingSafeEqual(computed, v1)) {
-    logInvalidAttempt('signature_mismatch', { paymentId, ts });
+    logInvalidAttempt('signature_mismatch');
     return false;
   }
   // Idade da assinatura: só registra, não bloqueia. Reenviar uma notificação
@@ -90,7 +90,7 @@ async function verifySignature(req: Request, rawBody: string): Promise<boolean> 
   // do Mercado Pago. O registro mostra se isso acontece na prática.
   const tsMs = ts.length > 11 ? Number(ts) : Number(ts) * 1000;
   const ageMinutes = Math.round((Date.now() - tsMs) / 60_000);
-  if (Math.abs(ageMinutes) > 15) console.log(JSON.stringify({ event: 'mp_webhook_old_signature', paymentId, ageMinutes }));
+  if (Math.abs(ageMinutes) > 15) console.log(JSON.stringify({ event: 'mp_webhook_old_signature', ageMinutes }));
   return true;
 }
 
@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
     const expected = PLAN_AMOUNT[plan];
     if (payment.status === 'approved' && (typeof expected !== 'number' ||
         payment.currency_id !== 'BRL' || !Number.isFinite(amount) || amount < expected)) {
-      logInvalidAttempt('amount_or_plan_mismatch', { paymentId, plan });
+      logInvalidAttempt('amount_or_plan_mismatch');
       return new Response('ok', { status: 200 });
     }
 
@@ -160,10 +160,16 @@ Deno.serve(async (req) => {
         console.error(JSON.stringify({ event: 'mp_webhook_profile_missing', paymentRef }));
         return new Response('ok', { status: 200 });
       }
-      console.error(JSON.stringify({ event: 'mp_webhook_rpc_failed', code: error.code }));
+      const code = typeof error.code === 'string' && /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)
+        ? error.code : 'unknown';
+      console.error(JSON.stringify({ event: 'mp_webhook_rpc_failed', code }));
       return new Response('DB error', { status: 500 });
     }
-    console.log('Payment processed:', paymentId, data?.outcome);
+    // Identificar só o resultado operacional. A conciliação usa o registro da transação no banco.
+    const outcomes = ['activated', 'already_processed', 'already_refunded', 'refund_recorded',
+      'revoked', 'ignored', 'invalid_payment'];
+    const outcome = outcomes.includes(data?.outcome) ? data.outcome : 'unknown';
+    console.log(JSON.stringify({ event: 'mp_webhook_processed', outcome }));
     return new Response('ok', { status: 200 });
   } catch {
     console.error(JSON.stringify({ event: 'mp_webhook_failed' }));

@@ -120,7 +120,7 @@ test('earned chest survives fresh document reload and consumes exactly once',asy
  const id=prior.chestReceipts[0].id;
  await page.clock.resume();
  await page.reload({waitUntil:'load'});
- const guest=page.locator('[data-portal-route="guest"]');if(await guest.isVisible())await guest.click();
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  await expect(page.locator('#resumePilotBtn')).toBeVisible();
  await page.locator('#resumePilotBtn').click();
  await expect(page.locator('#mainApp')).toBeVisible();
@@ -131,7 +131,7 @@ test('earned chest survives fresh document reload and consumes exactly once',asy
  await expect.poll(()=>page.evaluate(id=>JSON.parse(localStorage.getItem('nefroquest-pilot-v1')!).chestReceipts.find((r:any)=>r.id===id).phase,id)).toBe('consumed');
  const consumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('nefroquest-pilot-v1')!));
  await page.reload({waitUntil:'load'});
- if(await guest.isVisible())await guest.click();
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  await page.locator('#resumePilotBtn').click();await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
  await expect(page.locator('#autoChestPopup')).toHaveCount(0);
  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('nefroquest-pilot-v1')!));
