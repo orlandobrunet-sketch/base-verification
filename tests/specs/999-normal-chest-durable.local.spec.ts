@@ -73,7 +73,7 @@ test('normal v7 earned chest survives fresh document reload and consumes once',a
  const id=prior.receipts[0].id;
  await page.clock.resume();
  await page.reload({waitUntil:'load'});
- const guest=page.locator('[data-portal-route="guest"]');if(await guest.isVisible())await guest.click();
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  await expect(page.locator('#welcomeContinueBtn')).toBeVisible();await page.locator('#welcomeContinueBtn').click();
  await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
  await expect(page.locator('#autoChestPopup')).toHaveCount(1);
@@ -81,7 +81,9 @@ test('normal v7 earned chest survives fresh document reload and consumes once',a
  if(await page.locator('#ecpKeep').isVisible())await page.locator('#ecpKeep').click();
  await expect.poll(()=>page.evaluate(({key,id})=>JSON.parse(localStorage.getItem(key)!).receipts.find((r:any)=>r.id===id).phase,{key,id})).toBe('consumed');
  const consumed=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
- await page.reload({waitUntil:'load'});if(await guest.isVisible())await guest.click();await page.locator('#welcomeContinueBtn').click();await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
+ await page.reload({waitUntil:'load'});
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
+ await page.locator('#welcomeContinueBtn').click();await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
  await expect(page.locator('#autoChestPopup')).toHaveCount(0);
  const after=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
  expect(after.save.score).toBe(consumed.save.score);expect(after.save.gold).toBe(consumed.save.gold);expect(after.collections).toEqual(consumed.collections);

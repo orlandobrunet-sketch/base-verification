@@ -73,7 +73,7 @@ test('normal v9 earned chest survives fresh document reload and consumes once',a
  const id=prior.receipts[0].id;
  await page.clock.resume();
  await page.reload({waitUntil:'load'});
- const guest=page.locator('[data-portal-route="guest"]');if(await guest.isVisible())await guest.click();
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  await expect(page.locator('#welcomeContinueBtn')).toBeVisible();await page.locator('#welcomeContinueBtn').click();
  await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
  await expect(page.locator('#autoChestPopup')).toHaveCount(1);
@@ -81,7 +81,9 @@ test('normal v9 earned chest survives fresh document reload and consumes once',a
  if(await page.locator('#ecpKeep').isVisible())await page.locator('#ecpKeep').click();
  await expect.poll(()=>page.evaluate(({key,id})=>JSON.parse(localStorage.getItem(key)!).receipts.find((r:any)=>r.id===id).phase,{key,id})).toBe('consumed');
  const consumed=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
- await page.reload({waitUntil:'load'});if(await guest.isVisible())await guest.click();await page.locator('#welcomeContinueBtn').click();await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
+ await page.reload({waitUntil:'load'});
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
+ await page.locator('#welcomeContinueBtn').click();await expect(page.locator('#mainApp')).toBeVisible();await page.clock.runFor(1500);
  await expect(page.locator('#autoChestPopup')).toHaveCount(0);
  const after=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
  expect(after.save.score).toBe(consumed.save.score);expect(after.save.gold).toBe(consumed.save.gold);expect(after.collections).toEqual(consumed.collections);
@@ -98,7 +100,8 @@ test('normal authority reset through Study dialog does not resurrect legacy afte
  await page.locator('[data-action="confirmResetProgress"]').focus();await page.keyboard.press('Enter');
  const cleared=await page.evaluate(()=>(window as any).NQNormalProgress.envelope());
  expect(cleared.resetEpoch).toBe(before.resetEpoch+1);expect(cleared.save).toBeNull();expect(cleared.collections).toEqual({articles:[],knowledge:0});expect(cleared.receipts).toEqual([]);
- await page.reload({waitUntil:'load'});const guest=page.locator('[data-portal-route="guest"]');if(await guest.isVisible())await guest.click();
+ await page.reload({waitUntil:'load'});
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  await expect(page.locator('#welcomeContinueBtn')).toBeHidden();
  await startNormalCharacter(page,'nephros','easy');
  const next=await page.evaluate(()=>(window as any).NQNormalProgress.envelope());expect(next.save.journeyId).not.toBe(before.save.journeyId);expect(next.save.score).toBe(0);
@@ -111,7 +114,10 @@ test('second real tab cannot acquire normal owner lease or overwrite first tab',
   await second.route('**/*',route=>new URL(route.request().url()).origin===origin&&route.request().method()==='GET'?route.continue():route.abort());
   await routeTechnicalQuestionBank(second,authors);
   await second.addInitScript(()=>{(window as any).NQ_DURABLE_PROGRESS=true;localStorage.setItem('pwa-dismissed','1');});
-  await second.goto('/jogar/',{waitUntil:'load'});const guest=second.locator('[data-portal-route="guest"]');if(await guest.isVisible())await guest.click();
+  await second.goto('/jogar/',{waitUntil:'load'});
+  // The first tab still owns the save, so the new tab must enter through the Portal.
+  await second.locator('[data-portal-route="guest"]').click();
+  await expect(second.locator('#welcomeScreen')).toBeVisible();
   await expect(second.locator('#welcomeContinueBtn')).toBeVisible();await second.locator('#welcomeContinueBtn').click();
   await expect(second.locator('#mainApp')).toBeHidden();
   await expect.poll(()=>second.evaluate(()=>(0,eval)('_continueGamePending'))).toBe(false);
