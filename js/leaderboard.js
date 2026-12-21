@@ -53,7 +53,7 @@
     async function _doBoardFetch() {
       const now = Date.now();
       try {
-        const res = await fetch(`${SUPA_URL}/rest/v1/leaderboard?select=*&order=score.desc,level.desc&limit=50`, {
+        const res = await fetch(`${SUPA_URL}/rest/v1/leaderboard?select=player_name,character_name,score,level,chests_opened,best_streak,played_at,user_id&order=score.desc,level.desc&limit=50`, {
           headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}` }
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -204,8 +204,11 @@
 
     async function _postPublicRanking(table, payload) {
       const binding = _rankingBinding(payload.user_id);
-      const prefer = table === 'profiles_stats' ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal';
-      const res = await _writeRanking(binding, 'POST', table, payload, prefer);
+      const receipt = !binding.owner && table === 'leaderboard' && payload.guest_entry_id;
+      const path = receipt ? 'leaderboard?on_conflict=guest_entry_id' : table;
+      const prefer = receipt ? 'resolution=ignore-duplicates,return=minimal'
+        : table === 'profiles_stats' ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal';
+      const res = await _writeRanking(binding, 'POST', path, payload, prefer);
       if (res.ok) return;
       // A chave primária é id. A restrição única de user_id é um índice parcial.
       if (binding.owner && table === 'leaderboard' && res.status === 409) {
@@ -299,6 +302,10 @@
         played_at: new Date().toISOString(),
         ...(userId ? { user_id: userId } : {})
       };
+
+      // O transporte pode repetir o POST mesmo online. Guarde o mesmo recibo
+      // na fila offline. Clientes antigos sem randomUUID mantêm o formato anterior.
+      if (!userId && window.crypto?.randomUUID) payload.guest_entry_id = window.crypto.randomUUID();
 
       if (!navigator.onLine) {
         try {
@@ -412,9 +419,14 @@
           if (queued && !_pilotLeaderboardBlocked(queued, queued._nqJourney, owner) &&
               !_pilotLeaderboardBlocked(queued, queued.origin, owner)) {
             const {player_name, character_name, score, level, chests_opened, best_streak, played_at} = queued;
+            const receipt = !owner && Object.prototype.hasOwnProperty.call(queued, 'guest_entry_id');
+            // Um recibo danificado não autoriza repetir a gravação como se fosse nova.
+            if (receipt && (typeof queued.guest_entry_id !== 'string' ||
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(queued.guest_entry_id))) continue;
             try {
               await _postPublicRanking('leaderboard', {
                 player_name, character_name, score, level, chests_opened, best_streak, played_at,
+                ...(receipt ? {guest_entry_id:queued.guest_entry_id} : {}),
                 ...(owner ? {user_id:owner} : {})
               });
             } catch (e) {

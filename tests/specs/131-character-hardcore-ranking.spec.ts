@@ -114,8 +114,11 @@ async function expectNormalRanking(page: Page, state: any, character: PilotClass
     player_name: 'Fixture técnica de ranking', character_name: characterNames[character],
     score: state.score, level: state.level,
   } });
+  expect(observed.writes[0].payload.guest_entry_id).toMatch(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  );
   expect(Object.keys(observed.writes[0].payload).sort()).toEqual([
-    'best_streak', 'character_name', 'chests_opened', 'level', 'played_at', 'player_name', 'score',
+    'best_streak', 'character_name', 'chests_opened', 'guest_entry_id', 'level', 'played_at', 'player_name', 'score',
   ]);
   expect(observed.queued).toBeNull();
 }
