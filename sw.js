@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.41
-const CACHE = 'nefroquest-v18.41';
+// NefroQuest Service Worker — v18.44
+const CACHE = 'nefroquest-v18.44';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -392,6 +392,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
+const GAME_HTML_SHA256 = '2d049050d7ef8c7e744ccd83a4285e13adbcc09f0e241b65bd79b80eefa73e7d';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
@@ -725,6 +726,34 @@ async function precacheMedia(cache, paths) {
   await Promise.all(Array.from({length: Math.min(6, paths.length)}, copyNext));
 }
 
+// A navegação da atualização foi atendida pelo worker anterior. Antes de
+// aposentar o cache dele, preserve apenas o HTML exato da release atual.
+async function preserveGamePage(cache) {
+  try {
+    const previous = await previousMediaCache();
+    const page = await previous?.match('/jogar/');
+    if (!page) return;
+    const keys = new Set((await cache.keys()).map(request => request.url));
+    if (STATIC_ASSETS.some(path => /\.(?:css|js)$/.test(path) && !keys.has(location.origin + path))) return;
+
+    const url = new URL('/jogar/', location.origin).href;
+    const valid = response => response?.url === url
+      && /^text\/html(?:;|$)/i.test(response.headers.get('content-type') || '')
+      && verifiedOfflineResponse(response, GAME_HTML_SHA256);
+    if (await valid(page)) {
+      await cache.put('/jogar/', page);
+      return;
+    }
+
+    // Nunca transfira consultas, redirecionamentos ou uma página de outra versão.
+    const fresh = await fetch('/jogar/', {
+      cache: 'no-store', credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(2500),
+    });
+    if (await valid(fresh)) await cache.put('/jogar/', fresh);
+  } catch (_) { /* O Estudo Offline continua disponível. */ }
+}
+
 let installOfflineReady;
 self.addEventListener('install', e => {
   installOfflineReady = (async () => {
@@ -760,6 +789,7 @@ self.addEventListener('activate', e => {
         cache.put(path.split('?')[0], current.entries[i + 1])));
     }
     if (cache) await canonicalizeVersionedAssetEntries(cache).catch(() => {});
+    if (current && cache) await preserveGamePage(cache);
     // Só aposente gerações antigas após confirmar a atual. Retenha até duas
     // anteriores para navegações que já receberam um documento anterior.
     if (current) {

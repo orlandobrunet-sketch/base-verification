@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createLocalServer } from '../helpers/local-static-server.cjs';
@@ -44,7 +45,9 @@ const test = base.extend<{ releaseServer: { url: string; publicar: (versaoNova: 
         publicar(versaoNova) {
           substituicoes.set(ALVO, `${MARCA_NOVA}\n${lerArquivo(ALVO)}`);
           substituicoes.set(HTML, lerArquivo(HTML).replace(/(js\/changelog\.js\?v=)[0-9.]+/, `$1${versaoNova}`));
+          const digest = createHash('sha256').update(substituicoes.get(HTML)!).digest('hex');
           substituicoes.set(SW, lerArquivo(SW)
+            .replace(/const GAME_HTML_SHA256 = '[0-9a-f]+';/, `const GAME_HTML_SHA256 = '${digest}';`)
             .replace(/const CACHE = 'nefroquest-v[0-9.]+';/, `const CACHE = 'nefroquest-v${versaoNova}';`)
             .replace(/('\/js\/changelog\.js': ')[0-9.]+/, `$1${versaoNova}`));
         },
@@ -105,6 +108,38 @@ test.describe('Upgrade de release não mistura versões', () => {
       depois,
       'o HTML novo pediu ?v=99.99 e recebeu o conteúdo antigo do cache — HTML novo com JS velho',
     ).toBe('v-nova');
+  });
+
+  test('ao trocar de versão, a primeira volta sem rede já usa o HTML novo', async ({ page, context, releaseServer }) => {
+    await page.goto(releaseServer.url, { waitUntil: 'load' });
+    await esperarServiceWorkerControlando(page);
+    await page.evaluate(() => localStorage.setItem('nq-swap-sentinel', 'preservado'));
+
+    releaseServer.publicar('99.99');
+    const resposta = await page.reload({ waitUntil: 'load' });
+    expect(resposta?.fromServiceWorker()).toBe(true);
+    const hash = createHash('sha256').update(await resposta!.body()).digest('hex');
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+    });
+    await expect.poll(() => page.evaluate(async () => {
+      const r = await navigator.serviceWorker.getRegistration();
+      if (!r || r.active !== navigator.serviceWorker.controller || r.active?.state !== 'activated'
+        || r.installing || r.waiting) return [];
+      return (await caches.keys()).filter(k => k.startsWith('nefroquest-v'));
+    }), { timeout: 20_000 }).toEqual(['nefroquest-v99.99']);
+
+    await context.setOffline(true);
+    try {
+      const offline = await page.reload({ waitUntil: 'load' });
+      expect(offline?.fromServiceWorker()).toBe(true);
+      expect(createHash('sha256').update(await offline!.body()).digest('hex')).toBe(hash);
+      expect(await page.evaluate(() => (window as any).__NQ_MARCA_DE_RELEASE__)).toBe('v-nova');
+      expect(await page.evaluate(() => localStorage.getItem('nq-swap-sentinel'))).toBe('preservado');
+    } finally {
+      await context.setOffline(false);
+    }
   });
 
   test('offline, a página abre com o conjunto precacheado', async ({ page, context, releaseServer }) => {

@@ -47,7 +47,7 @@ function worker({ failure, waitForWrite, httpCache, badNetwork } = {}) {
     handlers.get(type)({ ...details, waitUntil: promise => { completion = promise; } });
     return completion;
   };
-  return { stores, network, open, lifecycle, skipped: () => skipped };
+  return { stores, network, open, lifecycle, skipped: () => skipped, sandbox };
 }
 
 test('initial offline bundle reuses only verified versioned scripts, without requesting the HTML from HTTP cache', async () => {
@@ -157,3 +157,42 @@ for (const blocked of [/\/ready$/, /\/5$/]) {
     assert.equal([...fixture.stores.values()].some(cache => [...cache.keys()].some(k => k.endsWith('/ready'))), false);
   });
 }
+
+test('a release change carries over only verified game HTML with the local scripts and styles present', async () => {
+  const { sandbox } = worker();
+  const paths = vm.runInNewContext('STATIC_ASSETS', sandbox);
+  const url = origin + '/jogar/';
+  const html = read('jogar/index.html').toString().replace(/\r\n/g, '\n');
+  const page = (body = html, source = url, type = 'text/html') =>
+    Object.defineProperty(new Response(body, { headers: { 'content-type': type } }), 'url', { value: source });
+
+  async function swap(previous, fresh, missing) {
+    const requests = [], saved = [];
+    sandbox.caches.keys = async () => ['nefroquest-v1.00'];
+    sandbox.caches.open = async () => ({ match: async () => previous });
+    sandbox.fetch = async (path, options) => {
+      requests.push([path, options.credentials, options.redirect, options.referrerPolicy]);
+      if (!fresh) throw new Error('offline');
+      return fresh;
+    };
+    await sandbox.preserveGamePage({
+      keys: async () => paths.filter(p => p !== missing).map(p => ({ url: origin + p })),
+      put: async (path, res) => saved.push([path, res.url, await res.text() === html]),
+    });
+    return { requests, saved };
+  }
+
+  const saved = [['/jogar/', url, true]];
+  const requests = [['/jogar/', 'omit', 'error', 'no-referrer']];
+  assert.deepEqual(await swap(page()), { requests: [], saved });
+  assert.deepEqual(await swap(page('old'), page()), { requests, saved });
+  assert.deepEqual(await swap(page(html, url + '?id=example'), page()), { requests, saved });
+  assert.deepEqual(await swap(page('old'), page('truncated')), { requests, saved: [] });
+  assert.deepEqual(await swap(page('old'), page(html, url, 'text/plain')), { requests, saved: [] });
+  assert.deepEqual(await swap(page('old')), { requests, saved: [] });
+  assert.deepEqual(await swap(undefined, page()), { requests: [], saved: [] });
+  for (const missing of ['/js/leaderboard.js', '/style.css']) {
+    assert.ok(paths.includes(missing));
+    assert.deepEqual(await swap(page(), page(), missing), { requests: [], saved: [] });
+  }
+});
