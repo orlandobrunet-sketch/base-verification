@@ -60,6 +60,55 @@ function fixture(t) {
   return {write, read, release, commit, manifest, seal};
 }
 
+test('Home versions only changed CSS and JS with ?release=, independently of the game', t => {
+  const {write, read, commit, release, seal} = fixture(t);
+  const home = (css, js) => [
+    '<link rel="stylesheet" href="/landing/styles.css?release=' + css + '">',
+    '<link rel="preload" href="./landing/styles.css?release=' + css + '&amp;theme=dark" as="style">',
+    "<script src='/landing/script.js?release=" + js + "'></script>",
+    '<link rel="icon" href="/landing/assets/favicon-q.ico?v=0.8">',
+    '<script src="https://example.invalid/landing/script.js?release=0.5"></script>',
+  ].join('\n');
+  write('index.html', home('1.0', '0.9'));
+  write('landing/styles.css', 'body{}');
+  write('landing/script.js', 'const landing = 1;');
+  commit('Home baseline');
+  const app = read('jogar/index.html'), offline = seal();
+  release('--check');
+  for (const invalid of ['', '?v=1.0']) {
+    write('index.html', home('1.0', '0.9').replace('?release=1.0', invalid));
+    assert.throws(() => release('--check'), /A Home requer .*landing\/styles\.css/);
+  }
+  write('index.html', home('1.0', '0.9'));
+
+  write('landing/styles.css', 'body{color:red}');
+  assert.throws(() => release('--check'), /versão técnica precisa avançar/);
+  release('--sync');
+  assert.equal(read('index.html'), home('1.0', '0.9'));
+  release('1.1');
+  assert.equal(read('index.html'), home('1.1', '0.9'));
+  release('--check');
+  write('index.html', home('1.0', '0.9'));
+  assert.throws(() => release('--check'), error => error.stdout.includes('landing/styles.css'));
+  assert.equal(read('index.html'), home('1.0', '0.9'), '--check must not repair the file');
+  write('index.html', home('1.1', '1.1'));
+  assert.throws(() => release('--check'), error => error.stdout.includes('landing/script.js'));
+  write('index.html', home('1.1', '0.9'));
+  commit('Home CSS');
+
+  write('landing/script.js', 'const landing = 2;');
+  release('1.2');
+  assert.equal(read('index.html'), home('1.1', '1.2'));
+  release('--check');
+  write('index.html', home('1.1', '0.9'));
+  assert.throws(() => release('--check'), error => error.stdout.includes('landing/script.js'));
+  release('1.2');
+  release('--check');
+  assert.equal(read('jogar/index.html'), app);
+  assert.equal(seal(), offline);
+  assert.doesNotMatch(read('sw.js'), /\/landing\//);
+});
+
 test('a data-only release updates every real consumer and its loader without rebusting unchanged data', t => {
   const {write, read, release, manifest} = fixture(t);
   write('data/topics.js', topics('New technical token'));
