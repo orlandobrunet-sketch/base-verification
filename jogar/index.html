@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.40',
+          release: 'nefroquest@18.41',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -280,7 +280,7 @@
   <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
-  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.33">
+  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.41">
   <link rel="stylesheet" href="styles/lumen/skills.css?v=18.26">
   <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/forge.css?v=17.86">
@@ -412,7 +412,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.40'.split('@')[1],
+      app_version: 'nefroquest@18.41'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
