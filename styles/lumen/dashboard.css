@@ -3527,6 +3527,10 @@
     grid-template-areas: "identity impact actions" "reading reading reading";
     align-items: center;
   }
+  #nqDashboard[data-nq-ui="lumen"] .nqd-library-item:not(.is-expanded) {
+    grid-template-areas: "identity impact actions";
+    padding-block: 12px;
+  }
   #nqDashboard[data-nq-ui="lumen"] .nqd-library-actions { flex-direction: column; align-items: stretch; }
 }
 #nqDashboard[data-nq-ui="lumen"] .nqd-library-item > .nqd-library-detail { grid-area: reading; }
