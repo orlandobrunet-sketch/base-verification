@@ -10,7 +10,11 @@ test.beforeEach(async ({context}) => {
 
 async function openClarity(page: Page, options: {admin?: boolean; empty?: boolean; missingBank?: boolean} = {}) {
   await page.goto('/jogar/', {waitUntil: 'domcontentloaded'});
-  await page.evaluate(() => (window as any)._loadTopics());
+  await page.evaluate(async () => {
+    const w = window as any;
+    // Os tópicos carregam só as referências. A preparação também usa os artigos.
+    await Promise.all([w._loadTopics(), w.carregarDadosGrimorio()]);
+  });
   const meta = await page.evaluate(({save, options}) => {
     const w = window as any;
     const refs = (0, eval)('refsDB');
