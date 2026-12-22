@@ -106,8 +106,19 @@ function bustersDoApp(htmlTexto, leitor = ler) {
   return [...versions].map(([arquivo, versao]) => ({arquivo, versao}));
 }
 
+// A Home usa ?release= porque o SW antigo descartava ?v=. Essas URLs
+// ficam fora do mapa de pré-cache gerado a partir do HTML do jogo.
+const HOME_BUSTER = /(\s(?:href|src)\s*=\s*["'](?:\.?\/)?)(landing\/(?:styles\.css|script\.js))(?:\?release=(\d+\.\d+))?(?=["'?#&])/g;
+function bustersDaHome(leitor = ler) {
+  return [...leitor('index.html').matchAll(HOME_BUSTER)].map(([, , arquivo, versao]) => {
+    if (!versao && leitor === ler) throw new Error(`A Home requer ?release= na URL de ${arquivo}.`);
+    return {arquivo, versao};
+  });
+}
+
 const html = ler('jogar/index.html');
-const comBuster = bustersDoApp(html);
+const home = bustersDaHome();
+const comBuster = [...bustersDoApp(html), ...home];
 // Também corrija URLs avançadas indevidamente por um bump anterior.
 if (comBuster.some(a => a.arquivo === MANIFESTO && a.versao !== versaoCatalogo)) alterados.push(MANIFESTO);
 
@@ -136,7 +147,8 @@ if (apenasChecar && bustersAtrasados.length) {
 // base, mas o arquivo em si não. O usuário rebaixaria algo intocado.
 // Comparar com a base é o único critério sem falso positivo — repo limpo não
 // pode acusar nada.
-const busterBase = new Map(bustersDoApp(htmlBase, baseLer).map(a => [a.arquivo, a.versao]));
+const busterBase = new Map([...bustersDoApp(htmlBase, baseLer), ...bustersDaHome(baseLer)]
+  .map(a => [a.arquivo, a.versao]));
 
 const suspeitos = naoMudaram.filter(a => busterBase.has(a.arquivo) && busterBase.get(a.arquivo) !== a.versao);
 if (suspeitos.length) {
@@ -265,6 +277,10 @@ if (contraAtual === null || contraBase === null || contraAtual < 0 || contraBase
   process.exit(1);
 }
 
+if (!apenasMapa && contraBase === 0 && home.some(a => alterados.includes(a.arquivo))) {
+  console.error('O CSS ou script da Home mudou. A versão técnica precisa avançar para publicar a nova URL.');
+  process.exit(1);
+}
 if (catalogoMudou && contraBase === 0) {
   console.error('O conteúdo do manifesto mudou. A versão técnica precisa avançar para publicar a nova URL.');
   process.exit(1);
@@ -309,12 +325,17 @@ for (const p of ['index.html', 'jogar/index.html']) {
   let s = ler(p);
   s = s.replace(/nefroquest@\d+\.\d+/g, `nefroquest@${novaVersao}`);
   s = s.replace(/>v\d+\.\d+</g, `>v${metadadosVersao.displayVersion || novaVersao}<`);
+  if (p === 'index.html') {
+    s = s.replace(HOME_BUSTER, (match, prefix, asset) =>
+      alterados.includes(asset) ? `${prefix}${asset}?release=${novaVersao}` : match);
+  }
   escrever(p, s);
 }
 
 // 4) cache-buster SOMENTE dos arquivos que o diff acusa
 let jogar = ler('jogar/index.html');
 precisamBump.forEach(a => {
+  if (a.arquivo.startsWith('landing/')) return;
   const parameter = a.arquivo.startsWith('data/') ? 'release' : 'v';
   jogar = jogar.replace(new RegExp(`${a.arquivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?(?:v|release)=[0-9.]+`, 'g'), `${a.arquivo}?${parameter}=${versaoDoAsset(a.arquivo)}`);
 });
