@@ -647,3 +647,249 @@ test('the public leaderboard request excludes guest receipts from the local cach
     assert.ok(fields.includes(field));
   }
 });
+
+function rankingClock(f) {
+  const timers=new Map();
+  f.ctx.setTimeout=(fn,ms)=>{if(!ms)return setImmediate(fn);timers.set(fn,ms);return fn;};
+  f.ctx.clearTimeout=fn=>timers.delete(fn);
+  return {
+    expire(ms) {
+      assert.ok([...timers.values()].includes(ms),'deadline of '+ms+' ms is armed');
+      for(const [fn,delay] of [...timers]) if(delay===ms && timers.delete(fn))fn();
+    },
+    size:()=>timers.size
+  };
+}
+const nextTurn = () => new Promise(resolve=>setImmediate(resolve));
+
+test('a stalled ranking read releases the shared request and ignores a late response', async () => {
+  for(const kind of ['record','profile']) for(const stage of ['headers','body']) {
+    const f=fixture(), clock=rankingClock(f);
+    const load=kind==='record' ? ()=>f.ctx.boardFetch(true) : f.ctx.window._profileGlobalFetch;
+    const old=[{score:3}], fresh=[{score:12}];
+    let finish, signal;
+    const stalled=new Promise(resolve=>{finish=resolve;});
+    f.ctx.fetch=async (_url,options)=>{
+      signal=options.signal;
+      return stage==='headers' ? stalled : rankingReply(200,stalled);
+    };
+    const first=assert.rejects(load(),/Tempo esgotado/);
+    await nextTurn();
+    clock.expire(10000);
+    await first;
+    assert.equal(signal.aborted,true);
+    f.ctx.fetch=async()=>rankingReply(200,fresh);
+    assert.deepEqual(await load(),fresh);
+    finish(stage==='headers' ? rankingReply(200,old) : old);
+    await nextTurn();
+    f.ctx.fetch=async()=>{throw Error('offline');};
+    assert.deepEqual(await load(),fresh);
+    if(kind==='record')assert.deepEqual(JSON.parse(f.storage.getItem('nefroquest-leaderboard')).data,fresh);
+    assert.equal(clock.size(),0);
+  }
+});
+
+test('an interrupted duplicate or update body retains the queued record and releases the next write', async () => {
+  for(const stage of ['POST','PATCH']) {
+    const f=fixture({user:{id:'one'}}), clock=rankingClock(f);
+    const key='nq-pending-leaderboard', raw=JSON.stringify([{user_id:'one',score:42,level:3}]);
+    f.storage.setItem(key,raw);
+    let finish;
+    const stalled=new Promise(resolve=>{finish=resolve;});
+    recordRankingRequests(f,({method})=>method===stage
+      ? rankingReply(method==='POST'?409:200,stalled) : rankingReply(409,{code:'23505'}));
+    const first=f.ctx.syncPendingLeaderboard();
+    await nextTurn();
+    clock.expire(10000);
+    await first;
+    assert.equal(f.storage.getItem(key),raw);
+    recordRankingRequests(f,()=>rankingReply(201));
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(f.storage.getItem(key),null);
+    const count=f.calls.length;
+    finish(stage==='POST'?{code:'23505'}:[{user_id:'one'}]);
+    await nextTurn();
+    assert.equal(f.calls.length,count);
+    assert.equal(clock.size(),0);
+  }
+});
+
+test('a response from a previous game cannot finish or reopen a new game submission', async () => {
+  for(const status of [201,503]) {
+    const f=fixture();
+    let finish;
+    recordRankingRequests(f,()=>new Promise(resolve=>{finish=resolve;}));
+    const old=f.ctx.boardPush(50,2,'Teste');
+    await nextTurn();
+    f.ctx.window._boardPushedThisSession=false;
+    if(status===503) {
+      recordRankingRequests(f,()=>rankingReply(201));
+      await f.ctx.boardPush(80,2,'Teste');
+    }
+    finish(rankingReply(status));
+    await old;
+    assert.equal(f.ctx.window._boardPushedThisSession,status===503);
+  }
+});
+
+function coordinatedTabs() {
+  const a=fixture(), b=fixture({user:{id:'other'}});
+  b.ctx.localStorage=a.storage;
+  for (const f of [a,b]) f.ctx.setTimeout=(fn,ms)=>ms ? 1 : setImmediate(fn);
+  let queue=Promise.resolve();
+  const locks={request:(name,options,run)=>{
+    assert.equal(name,'nq-pending-leaderboard');
+    assert.equal(options.mode,'exclusive');
+    const ready=queue.then(()=>{options.signal.throwIfAborted();return run({name});});
+    queue=ready.catch(()=>{});
+    return ready;
+  }};
+  a.ctx.navigator.locks=b.ctx.navigator.locks=locks;
+  return {a,b,key:'nq-pending-leaderboard'};
+}
+
+test('two reconnecting tabs share one legacy replay, preserving identical games and other accounts', async () => {
+  const {a,b,key}=coordinatedTabs();
+  const guest={score:40,level:1}, mine={...guest,user_id:'other'}, foreign={...guest,user_id:'third'};
+  a.storage.setItem(key,JSON.stringify([guest,guest,mine,foreign]));
+  let finish;
+  recordRankingRequests(a,(_,i)=>i===1 ? new Promise(resolve=>{finish=resolve;}) : rankingReply(201));
+  const first=a.ctx.syncPendingLeaderboard();
+  await nextTurn(); await nextTurn();
+  const second=b.ctx.syncPendingLeaderboard();
+  await nextTurn();
+  assert.equal(b.calls.length,0);
+  finish(rankingReply(201));
+  await Promise.all([first,second]);
+  assert.equal(a.calls.length,2);
+  assert.equal(b.calls.length,1);
+  assert.equal(b.calls[0].payload.user_id,'other');
+  assert.deepEqual(JSON.parse(a.storage.getItem(key)),[foreign]);
+});
+
+test('a queued tab rechecks the active account, logout and lock deadline before sending', async () => {
+  for(const reason of ['switch','logout','timeout','offline']) {
+    const {a,b,key}=coordinatedTabs(),clock=rankingClock(b);
+    const guest={score:12,level:1}, account={score:44,level:2,user_id:'other'};
+    a.storage.setItem(key,JSON.stringify([guest,account]));
+    let finish;
+    recordRankingRequests(a,()=>new Promise(resolve=>{finish=resolve;}));
+    const first=a.ctx.syncPendingLeaderboard();
+    await nextTurn(); await nextTurn();
+    b.ctx._authSessionEpoch=5;
+    const second=b.ctx.syncPendingLeaderboard();
+    await nextTurn();
+    if(reason==='switch')b.ctx._authSessionEpoch++;
+    if(reason==='logout')a.storage.removeItem(key);
+    if(reason==='timeout')clock.expire(12000);
+    if(reason==='offline')b.ctx.navigator.onLine=false;
+    finish(rankingReply(201));
+    await Promise.all([first,second]);
+    assert.equal(b.calls.length,0);
+    assert.deepEqual(JSON.parse(a.storage.getItem(key)),reason==='logout'?null:[account]);
+    assert.equal(clock.size(),0);
+  }
+});
+
+test('an offline event after acceptance does not send a confirmed legacy entry again', async()=>{
+  const f=fixture(), key='nq-pending-leaderboard';
+  f.storage.setItem(key,JSON.stringify([{score:10,level:1},{score:20,level:2}]));
+  recordRankingRequests(f,()=>{f.ctx.navigator.onLine=false;return rankingReply(201);});
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[{score:20,level:2}]);
+  f.ctx.navigator.onLine=true;
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(f.calls.map(c=>c.body.score),[10,20]);
+  assert.equal(f.storage.getItem(key),null);
+});
+
+test('a new login during a pending lock receives its own sync without inheriting the old account', async()=>{
+  const f=fixture({user:{id:'a'}}), key='nq-pending-leaderboard';
+  const old={score:12,level:1,user_id:'a'};
+  f.storage.setItem(key,JSON.stringify([old,{score:44,level:2,user_id:'b'}]));
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  f.ctx.setTimeout=(fn,ms)=>ms ? 1 : setImmediate(fn);
+  f.ctx.navigator.locks={request:async (_key,_options,run)=>{await gate;return run({});}};
+  const first=f.ctx.syncPendingLeaderboard();
+  f.ctx.authUser={id:'b'};
+  const second=f.ctx.syncPendingLeaderboard();
+  assert.notEqual(first,second);
+  assert.equal(second,f.ctx.syncPendingLeaderboard());
+  release();
+  await Promise.all([first,second]);
+  assert.deepEqual(f.calls.map(c=>c.payload.user_id),['b']);
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[old]);
+});
+
+test('denied locks keep compatibility but an expired lock never falls back to an unlocked POST', async()=>{
+  for(const reason of ['NotSupportedError','SecurityError','AbortError']) {
+    const f=fixture(), key='nq-pending-leaderboard';
+    const raw=JSON.stringify([{score:15,level:1}]);
+    f.storage.setItem(key,raw);
+    f.ctx.navigator.locks={request:async()=>{throw Object.assign(Error('test'),{name:reason});}};
+    await f.ctx.syncPendingLeaderboard();
+    assert.equal(f.calls.length,reason==='AbortError'?0:1);
+    assert.equal(f.storage.getItem(key),reason==='AbortError'?raw:null);
+  }
+});
+
+test('a confirmed two-step score still completes its own game after the UI watchdog fires', async()=>{
+  const f=fixture({user:{id:'one'}});
+  const timers=new Set();
+  f.ctx.setTimeout=fn=>{timers.add(fn);return fn;};
+  f.ctx.clearTimeout=fn=>timers.delete(fn);
+  let finish;
+  recordRankingRequests(f,({method})=>method==='POST'?rankingReply(409,{code:'23505'}):new Promise(resolve=>{finish=resolve;}));
+  const pending=f.ctx.boardPush(42,3,'Teste');
+  const [watchdog]=timers;
+  await nextTurn();
+  assert.deepEqual(f.calls.map(c=>c.method),['POST','PATCH']);
+  watchdog();
+  finish(rankingReply(200,[{user_id:'one'}]));
+  await pending;
+  assert.equal(f.ctx.window._boardPushedThisSession,true);
+  assert.equal(timers.size,0);
+});
+
+test('a read started before a write cannot repopulate the cache or block a fresh request', async()=>{
+  for(const table of ['record','profile']) {
+    const f=fixture({user:{id:'a'}});
+    const load=table==='record'?()=>f.ctx.boardFetch(true):f.ctx.window._profileGlobalFetch;
+    let release;
+    const pending=new Promise(resolve=>{release=resolve;});
+    f.ctx.fetch=async()=>pending;
+    const first=load();
+    await nextTurn();
+    f.ctx.fetch=async()=>rankingReply(201);
+    if(table==='record')await f.ctx.boardPush(40,2,'Teste');
+    else assert.equal(await f.ctx.profileStatsPush(),true);
+    const fresh=[{score:40}];
+    let newRead=false;
+    f.ctx.fetch=async()=>{newRead=true;return rankingReply(200,fresh);};
+    const second=load();
+    await nextTurn();
+    assert.equal(newRead,true);
+    release(rankingReply(200,[{score:10}]));
+    await Promise.allSettled([first,second]);
+    f.ctx.fetch=async()=>{throw Error('offline');};
+    assert.deepEqual(await load(),fresh);
+    if(table==='record')assert.deepEqual(JSON.parse(f.storage.getItem('nefroquest-leaderboard')).data,fresh);
+  }
+});
+
+test('the initial online signal precedes auth.js and can only replay guest scores', async()=>{
+  const f=fixture(), key='nq-pending-leaderboard';
+  delete f.ctx.authUser;
+  await f.ctx.syncPendingLeaderboard();
+  const mine={score:42,level:2,user_id:'a'};
+  f.storage.setItem(key,JSON.stringify([mine,{score:12,level:1}]));
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(f.calls.map(c=>c.payload.score),[12]);
+  assert.deepEqual(JSON.parse(f.storage.getItem(key)),[mine]);
+  f.ctx.authUser={id:'a'};
+  f.ctx._authSessionEpoch=1;
+  await f.ctx.syncPendingLeaderboard();
+  assert.deepEqual(f.calls.map(c=>c.payload.score),[12,42]);
+  assert.equal(f.storage.getItem(key),null);
+});
