@@ -2,6 +2,8 @@
 // Loaded before game.js. Functions become global via hoisting.
 
     let _boardCache = null;
+    let _boardRevision = 0;
+    let _profileRevision = 0;
     let _boardCacheTime = 0;
     let _boardFetchPromise = null; // in-flight lock — evita race condition em fetches paralelos
     const BOARD_CACHE_TTL = 30000; // 30s
@@ -9,10 +11,12 @@
 
     let boardPushState = 'idle'; // 'idle' | 'in_flight' | 'done' | 'failed'
     let boardPushTimeout = null;
+    let boardPushRevision = 0;
 
     function transitionBoardPush(newState) {
       console.log(`[LeaderboardFSM] Push State: ${boardPushState} -> ${newState}`);
       boardPushState = newState;
+      const revision = boardPushRevision;
       if (boardPushTimeout) {
         clearTimeout(boardPushTimeout);
         boardPushTimeout = null;
@@ -21,7 +25,7 @@
       // Set a defensive timeout of 10 seconds for 'in_flight'
       if (newState === 'in_flight') {
         boardPushTimeout = setTimeout(() => {
-          if (boardPushState === 'in_flight') {
+          if (revision === boardPushRevision && boardPushState === 'in_flight') {
             console.warn("[LeaderboardFSM] Push request timed out. Resetting to failed.");
             transitionBoardPush('failed');
           }
@@ -32,6 +36,7 @@
     Object.defineProperty(window, '_boardPushedThisSession', {
       get: () => (boardPushState === 'in_flight' || boardPushState === 'done'),
       set: (val) => {
+        ++boardPushRevision;
         if (!val) {
           transitionBoardPush('idle');
         } else {
@@ -41,24 +46,65 @@
       configurable: true
     });
 
+    // O prazo inclui a leitura do corpo. Mesmo se o transporte ignorar o
+    // cancelamento, apenas a resposta que venceu a corrida pode alterar o cache.
+    async function _rankingDeadline(request) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const expired = new Promise((_, reject) => {
+          controller.signal.addEventListener('abort', () => reject(new Error('Tempo esgotado no Ranking')), {once:true});
+        });
+        return await Promise.race([request(controller.signal), expired]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function _readRanking(url) {
+      return _rankingDeadline(async signal => {
+        const res = await fetch(url, {
+          signal, headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}` }
+        });
+        if (!res.ok) throw _rankingHttpError(res.status);
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error('Resposta do Ranking inesperada');
+        return rows;
+      });
+    }
+
+    // Uma consulta iniciada antes de uma gravação ou troca de apelido não
+    // pode repor dados antigos nem segurar a próxima atualização.
+    function _invalidateBoardCache() {
+      ++_boardRevision;
+      _boardFetchPromise = null;
+      _boardCache = null;
+      try { localStorage.removeItem(BOARD_LOCAL_KEY); } catch {}
+    }
+
+    function _invalidateProfileCache() {
+      ++_profileRevision;
+      _profileCache = null;
+    }
+
     async function boardFetch(forceRefresh = false) {
       const now = Date.now();
       if (!forceRefresh && _boardCache && (now - _boardCacheTime) < BOARD_CACHE_TTL) return _boardCache;
       // Deduplica fetches concorrentes: retorna a mesma Promise se já está em voo
       if (_boardFetchPromise) return _boardFetchPromise;
-      _boardFetchPromise = _doBoardFetch().finally(() => { _boardFetchPromise = null; });
-      return _boardFetchPromise;
+      const current = _doBoardFetch(_boardRevision).finally(() => {
+        if (_boardFetchPromise === current) _boardFetchPromise = null;
+      });
+      _boardFetchPromise = current;
+      return current;
     }
 
-    async function _doBoardFetch() {
-      const now = Date.now();
+    async function _doBoardFetch(revision) {
       try {
-        const res = await fetch(`${SUPA_URL}/rest/v1/leaderboard?select=player_name,character_name,score,level,chests_opened,best_streak,played_at,user_id&order=score.desc,level.desc&limit=50`, {
-          headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}` }
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        const data = await _readRanking(`${SUPA_URL}/rest/v1/leaderboard?select=player_name,character_name,score,level,chests_opened,best_streak,played_at,user_id&order=score.desc,level.desc&limit=50`);
+        if (revision !== _boardRevision) return _boardCache || data;
         _boardCache = data;
+        const now = Date.now();
         _boardCacheTime = now;
         try { localStorage.setItem(BOARD_LOCAL_KEY, JSON.stringify({ data, ts: now })); } catch(e) {}
         return data;
@@ -131,16 +177,7 @@
     // restaurar o apelido antigo depois que o jogador já o removeu.
     const _rankingWrites = new Map();
     async function _writeRanking(binding, method, path, payload, prefer) {
-      const send = signal => _sendRanking(binding, method, path, payload, prefer, signal);
-      const write = async () => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 10000);
-        try {
-          return await Promise.race([send(controller.signal), new Promise((_, reject) => {
-            controller.signal.addEventListener('abort', () => reject(new Error('Tempo esgotado no Ranking')), {once:true});
-          })]);
-        } finally { clearTimeout(timer); }
-      };
+      const write = () => _rankingDeadline(signal => _sendRanking(binding, method, path, payload, prefer, signal));
       // Uma requisição do visitante também pode ficar sem resposta e reter a fila offline.
       if (!binding.owner) return write();
       const key = binding.owner + ':' + path.split('?')[0];
@@ -180,7 +217,14 @@
         body: JSON.stringify({...payload, player_name})
       });
       _requireRankingOwner(binding);
-      return res;
+      let rows, code;
+      if (res.ok && prefer === 'return=representation') {
+        rows = await res.json();
+      } else if (owner && method === 'POST' && path === 'leaderboard' && res.status === 409) {
+        try { code = (await res.json())?.code; } catch {}
+      }
+      _requireRankingOwner(binding);
+      return {ok:res.ok, status:res.status, rows, code};
     }
 
     async function _patchRankingRecord(binding, stats = null) {
@@ -194,7 +238,7 @@
       }
       const res = await _writeRanking(binding, 'PATCH', path, stats || {}, 'return=representation');
       if (!res.ok) throw _rankingHttpError(res.status);
-      const rows = await res.json();
+      const {rows} = res;
       _requireRankingOwner(binding);
       if (!Array.isArray(rows) || rows.length > 1 || (rows.length && rows[0]?.user_id !== binding.owner)) {
         throw new Error('Resposta do Ranking inesperada');
@@ -212,9 +256,7 @@
       if (res.ok) return;
       // A chave primária é id. A restrição única de user_id é um índice parcial.
       if (binding.owner && table === 'leaderboard' && res.status === 409) {
-        let code;
-        try { code = (await res.json())?.code; } catch {}
-        if (code === '23505') {
+        if (res.code === '23505') {
           const {score, level, character_name, chests_opened, best_streak, played_at} = payload;
           if (await _patchRankingRecord(binding, {score, level, character_name, chests_opened, best_streak, played_at})) return;
           // A partida anterior foi melhor ou empatou. Preservar todos os dados dela.
@@ -234,9 +276,8 @@
         const res = await _writeRanking(binding, 'PATCH', path, {}, 'return=minimal');
         if (!res.ok) throw _rankingHttpError(res.status);
       }));
-      _boardCache = null;
-      _profileCache = null;
-      try { localStorage.removeItem(BOARD_LOCAL_KEY); } catch {}
+      _invalidateBoardCache();
+      _invalidateProfileCache();
       const failed = updates.find(result => result.status === 'rejected');
       if (failed && typeof _reportError === 'function') _reportError(failed.reason, {action:'syncRankingNickname'});
       return !failed;
@@ -288,6 +329,8 @@
       if (typeof score !== 'number' || score < 0 || score > 9_999_999) return;
       if (typeof level !== 'number' || level < 1 || level > 999) return;
 
+      // O envio pertence à partida que o iniciou, mesmo que uma nova já esteja aberta.
+      const revision = ++boardPushRevision;
       transitionBoardPush('in_flight');
       const character = origin?.character ?? state.character;
       const charName = characters[character]?.name || 'Desconhecido';
@@ -309,14 +352,14 @@
 
       if (!navigator.onLine) {
         try {
-          const pending = JSON.parse(localStorage.getItem('nq-pending-leaderboard') || '[]');
+          const pending = JSON.parse(localStorage.getItem(PENDING_RANKING_KEY) || '[]');
           const capturedOrigin = origin || {domain:'normal'};
           const queueOrigin = state.classBenefits && !Object.prototype.hasOwnProperty.call(capturedOrigin, 'classBenefits')
             ? {...capturedOrigin, character:state.character, difficulty:state.difficulty, owner,
               journeyId:state.classBenefits.journeyId, classBenefits:state.classBenefits}
             : capturedOrigin;
           pending.push({...payload, _nqJourney: JSON.parse(JSON.stringify(queueOrigin))});
-          localStorage.setItem('nq-pending-leaderboard', JSON.stringify(pending));
+          localStorage.setItem(PENDING_RANKING_KEY, JSON.stringify(pending));
           transitionBoardPush('idle'); // permite tentar novamente online
         } catch(e) {
           transitionBoardPush('failed');
@@ -326,15 +369,15 @@
 
       try {
         await _postPublicRanking('leaderboard', payload);
-        _boardCache = null; // invalidar cache local
-        transitionBoardPush('done');
+        _invalidateBoardCache();
+        if (revision === boardPushRevision) transitionBoardPush('done');
       } catch(e) {
         if (typeof _reportError === 'function') {
           _reportError(e, { action: 'boardPush', score, level });
         } else {
           _track('error_leaderboard_push', {msg: String(e)});
         }
-        transitionBoardPush('failed'); // permitir retry em caso de erro de rede
+        if (revision === boardPushRevision) transitionBoardPush('failed');
       }
     }
 
@@ -367,7 +410,7 @@
       if (!navigator.onLine) return false;
       try {
         await _postPublicRanking('profiles_stats', payload);
-        _profileCache = null;
+        _invalidateProfileCache();
         return true;
       } catch (e) {
         if (typeof _reportError === 'function') _reportError(e, { action: 'profileStatsPush' });
@@ -377,12 +420,10 @@
     window.profileStatsPush = profileStatsPush;
 
     async function _doProfileFetch() {
+      const revision = ++_profileRevision;
       try {
-        const res = await fetch(`${SUPA_URL}/rest/v1/profiles_stats?select=*&order=total_correct.desc,best_level.desc&limit=50`, {
-          headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}` }
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        const data = await _readRanking(`${SUPA_URL}/rest/v1/profiles_stats?select=*&order=total_correct.desc,best_level.desc&limit=50`);
+        if (revision !== _profileRevision) return _profileCache || data;
         _profileCache = data;
         return data;
       } catch (e) {
@@ -394,24 +435,77 @@
     // Exposto para o dashboard reaproveitar o ranking de Perfil Global.
     window._profileGlobalFetch = _doProfileFetch;
 
+    const PENDING_RANKING_KEY = 'nq-pending-leaderboard';
     let _pendingRankingSync = null;
-    function syncPendingLeaderboard() {
-      if (!navigator.onLine) return Promise.resolve();
-      if (!_pendingRankingSync) {
-        _pendingRankingSync = _flushPendingLeaderboard().finally(() => { _pendingRankingSync = null; });
-      }
-      return _pendingRankingSync;
+
+    // game.js sinaliza a conexão antes que auth.js declare a sessão.
+    function _rankingSessionOwner() {
+      return typeof authUser === 'undefined' ? null : authUser?.id || null;
     }
 
-    async function _flushPendingLeaderboard() {
-      const key = 'nq-pending-leaderboard';
+    function _rankingSessionMatches(binding) {
+      return binding.owner === _rankingSessionOwner() &&
+        (binding.epoch === null || binding.epoch === _authSessionEpoch);
+    }
+
+    function syncPendingLeaderboard() {
+      if (!navigator.onLine || window._authLogoutPending) return Promise.resolve();
+      const previous = _pendingRankingSync;
+      if (previous && _rankingSessionMatches(previous.binding)) return previous.promise;
+      const binding = _rankingBinding(_rankingSessionOwner());
+      const start = () => _coordinateRankingSync(binding);
+      // Um login durante a sincronização precisa de um ciclo próprio, após o anterior.
+      const current = {binding, promise:null};
+      current.promise = (previous ? previous.promise.then(start, start) : start()).finally(() => {
+        if (_pendingRankingSync === current) _pendingRankingSync = null;
+      });
+      _pendingRankingSync = current;
+      return current.promise;
+    }
+
+    async function _coordinateRankingSync(binding) {
+      const stillCurrent = () => !window._authLogoutPending && _rankingSessionMatches(binding);
+      const flush = () => _flushPendingLeaderboard(stillCurrent);
+      let entered = false;
+      try {
+        if (!stillCurrent() || !navigator.onLine || !localStorage.getItem(PENDING_RANKING_KEY)) return;
+        if (!navigator.locks?.request) return await flush();
+        // A exclusão cobre o reenvio, nunca a gravação síncrona de uma partida.
+        // Aguardar a outra aba tem prazo independente do tempo de cada POST.
+        const waiting = new AbortController();
+        const timer = setTimeout(() => waiting.abort(), 12000);
+        try {
+          await navigator.locks.request(PENDING_RANKING_KEY, {mode:'exclusive', signal:waiting.signal}, async () => {
+            entered = true;
+            clearTimeout(timer);
+            if (waiting.signal.aborted) return;
+            // O Firefox pode propagar a alteração do localStorage só no fim
+            // da tarefa corrente. Ceder um turno antes de ler e antes de liberar.
+            await new Promise(resolve => setTimeout(resolve, 0));
+            await flush();
+            await new Promise(resolve => setTimeout(resolve, 0));
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch (e) {
+        if (!entered && (e?.name === 'SecurityError' || e?.name === 'NotSupportedError')) {
+          return flush();
+        }
+        if (e?.name !== 'AbortError' && typeof _reportError === 'function') _reportError(e, {action:'syncPendingLeaderboard'});
+      }
+    }
+
+    async function _flushPendingLeaderboard(stillCurrent) {
+      const key = PENDING_RANKING_KEY;
       const readQueue = () => JSON.parse(localStorage.getItem(key) || '[]');
       try {
         const pending = readQueue();
         if (!Array.isArray(pending)) return;
         for (const queued of pending) {
+          if (!stillCurrent() || !navigator.onLine) return;
           const owner = queued?.user_id || null;
-          if (owner && owner !== authUser?.id) continue;
+          if (owner && owner !== _rankingSessionOwner()) continue;
           const serialized = JSON.stringify(queued);
           const matches = entry => JSON.stringify(entry) === serialized;
           if (!readQueue().some(matches)) continue;
@@ -436,10 +530,11 @@
               if (typeof _reportError === 'function') _reportError(e, {action:'syncPendingLeaderboard'});
               continue;
             }
-            _boardCache = null;
+            _invalidateBoardCache();
           }
           // Só retirar o item confirmado ou inelegível. Um logout ou outra
           // partida pode ter alterado a fila enquanto o POST estava em curso.
+          // Uma queda de rede após o aceite não invalida a confirmação.
           const current = readQueue();
           const index = current.findIndex(matches);
           if (index < 0) continue;
