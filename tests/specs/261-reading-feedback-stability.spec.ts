@@ -207,7 +207,9 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       const next = page.locator('[data-action="nextStudyQuestion"]');
       if (motion === 'reduce') {
         await page.mouse.move(4, 4);
-        await next.scrollIntoViewIfNeeded();
+        // A última fração de pixel da tela pode ficar fora do hit test do Chromium.
+        // Centralizar mantém a sonda na borda do botão, mesmo com zoom ou texto longo.
+        await next.evaluate(button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
         const bounds = (await next.boundingBox())!;
         const edge = {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height - 0.5};
         await page.mouse.move(edge.x, edge.y);
