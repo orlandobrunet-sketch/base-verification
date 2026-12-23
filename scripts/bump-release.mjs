@@ -190,7 +190,8 @@ function mapaDesejado(htmlTexto, swTexto) {
       const hash = createHash('sha256').update(readFileSync(resolve(raiz, c.slice(1)))).digest('hex');
       return `  '${c}': '${hash}',`;
     });
-  return mapa + `\nconst MEDIA_SHA256 = {\n${midias.join('\n')}\n};`;
+  const jogo = createHash('sha256').update(normalizar(htmlTexto)).digest('hex');
+  return mapa + `\nconst MEDIA_SHA256 = {\n${midias.join('\n')}\n};\nconst GAME_HTML_SHA256 = '${jogo}';`;
 }
 
 /** Caminhos do STATIC_ASSETS do sw.js, sem a barra inicial. */
