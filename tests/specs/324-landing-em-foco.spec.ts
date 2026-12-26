@@ -41,7 +41,7 @@ for (const largura of [320, 375, 760]) {
     }
     // E continua acompanhando a capa do centro.
     await expect(ativo).not.toHaveText(textoInicial || '');
-    await expect(ativo).toHaveText('+23 diretrizes no acervo');
+    await expect(ativo).toHaveText('+25 diretrizes no acervo');
   });
 }
 

@@ -368,7 +368,7 @@ test.describe('Landing comercial', () => {
     expect(gap).toBeLessThanOrEqual(24);
   });
 
-  test('card +23 mantém separação entre metadado e título', async ({ page }) => {
+  test('card do índice mantém separação entre metadado e título', async ({ page }) => {
     const card = page.locator('.guideline-cover--more');
     await card.scrollIntoViewIfNeeded();
     const meta = await card.locator('.guideline-cover__meta').boundingBox();

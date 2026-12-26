@@ -48,10 +48,10 @@ test('verified titles add presentation metadata without replacing catalogue iden
     [['akiki_trial', '__art_57'], 'work:akiki_2016', 'AKIKI — Estratégias para iniciar terapia renal substitutiva na UTI', 'Initiation Strategies for Renal-Replacement Therapy in the Intensive Care Unit', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1603017'],
     [['elain_trial', '__art_185'], 'work:elain_2016', 'ELAIN — Início precoce ou tardio da terapia renal substitutiva na lesão renal aguda', 'Effect of Early vs Delayed Initiation of Renal Replacement Therapy on Mortality in Critically Ill Patients With Acute Kidney Injury: The ELAIN Randomized Clinical Trial', 'https://jamanetwork.com/journals/jama/fullarticle/2522434'],
     [['starrt_aki', '__art_58'], 'work:starrt_aki_2020', 'STARRT-AKI — Momento de iniciar terapia renal substitutiva na lesão renal aguda', 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury', 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741'],
-    [['kdigo_ckd_mbd_2017'], 'content:kdigo_ckd_mbd_2017', 'KDIGO 2017 — Atualização sobre distúrbios minerais e ósseos na doença renal crônica', 'KDIGO 2017 Clinical Practice Guideline Update for the Diagnosis, Evaluation, Prevention, and Treatment of Chronic Kidney Disease–Mineral and Bone Disorder (CKD-MBD)', 'https://kdigo.org/wp-content/uploads/2017/02/2017-KDIGO-CKD-MBD-GL-Update.pdf'],
-    [['kdigo_anemia_2026'], 'content:kdigo_anemia_2026', 'KDIGO 2026 — Manejo da anemia na doença renal crônica', 'KDIGO 2026 Clinical Practice Guideline for the Management of Anemia in Chronic Kidney Disease (CKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf'],
+    [['kdigo_ckd_mbd_2017'], 'work:res1005_kdigo_ckd_mbd_2017', 'KDIGO 2017 — Atualização sobre distúrbios minerais e ósseos na doença renal crônica', 'KDIGO 2017 Clinical Practice Guideline Update for the Diagnosis, Evaluation, Prevention, and Treatment of Chronic Kidney Disease–Mineral and Bone Disorder (CKD-MBD)', 'https://kdigo.org/wp-content/uploads/2017/02/2017-KDIGO-CKD-MBD-GL-Update.pdf'],
+    [['kdigo_anemia_2026'], 'work:res1005_kdigo_anemia_2026', 'KDIGO 2026 — Manejo da anemia na doença renal crônica', 'KDIGO 2026 Clinical Practice Guideline for the Management of Anemia in Chronic Kidney Disease (CKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf'],
     [['kdigo_igan_2025', 'kdigo_igan_igav_2025'], 'work:kdigo_igan_igav_2025', 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA', 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)', 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf'],
-    [['kdigo_adpkd_2025'], 'content:kdigo_adpkd_2025', 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante', 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf'],
+    [['kdigo_adpkd_2025'], 'work:a20_kdigo_adpkd_2025', 'KDIGO 2025 — Avaliação, manejo e tratamento da doença renal policística autossômica dominante', 'KDIGO 2025 Clinical Practice Guideline for the Evaluation, Management, and Treatment of Autosomal Dominant Polycystic Kidney Disease (ADPKD)', 'https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2025-ADPKD-Guideline.pdf'],
     [['kdigo_aki', '__art_20'], 'work:kdigo_aki_2012', 'KDIGO 2012 — Diretriz sobre lesão renal aguda', 'KDIGO Clinical Practice Guideline for Acute Kidney Injury', 'https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf'],
     [['preserve_study', '__art_56'], 'work:preserve_2018', 'PRESERVE — Desfechos após angiografia com bicarbonato de sódio e acetilcisteína', 'Outcomes after Angiography with Sodium Bicarbonate and Acetylcysteine', 'https://www.nejm.org/doi/full/10.1056/NEJMoa1710933'],
     [['membranous_pla2r', '__art_34'], 'work:beck_pla2r_2009', 'PLA₂R como antígeno-alvo na nefropatia membranosa idiopática', 'M-Type Phospholipase A2 Receptor as Target Antigen in Idiopathic Membranous Nephropathy', 'https://www.nejm.org/doi/full/10.1056/NEJMoa0810457'],
@@ -62,7 +62,7 @@ test('verified titles add presentation metadata without replacing catalogue iden
     ['__art_14', ['__art_14', '__art_22']],
     ['__art_15', ['__art_15', '__art_23']],
   ]);
-  assert.equal(collapsed.filter(item => item.displayTitle).length, 56);
+  assert.equal(collapsed.filter(item => item.displayTitle).length, 57);
   for (const [keys, work, display, original, publication] of titles) {
     for (const key of keys) {
       const item = collapsed.find(entry => entry.key === key);
@@ -122,15 +122,15 @@ test('localized bibliography applies only to the pinned variant and publication'
 });
 
 test('only the two declared pairs have identical complete non-title payloads; physical data stays stable', () => {
-  assert.equal(articles.length, 191);
-  for (const [a, b, expected] of [[14, 22, 'sha256:c04055f5f992e678fd5bc3585d0e952043ef69246bc71333deeeebf5617cb7b4'],
-    [15, 23, 'sha256:28a0c8cb00d73f725eac1609975e9e0e8567a27fd138ac3d528a37a1639192d7']]) {
+  assert.equal(articles.length, 463);
+  for (const [a, b, expected] of [[14, 22, 'sha256:9124553ec0ffc0931de7ed051cc4357cbf3cec3c0f12f287a5cb9f9cb29fcf1d'],
+    [15, 23, 'sha256:08c837f78b68ddbd5994688e6576b64bf5c54df2540cd0116b2c524d41f8251c']]) {
     assert.deepEqual(payload(articles[a]), payload(articles[b]));
     assert.equal(digest(payload(articles[a])), expected);
     assert.notEqual(articles[a].titulo, articles[b].titulo);
   }
   const before = JSON.stringify(articles);
-  assert.equal(catalog.articleCount(articles), 189);
+  assert.equal(catalog.articleCount(articles), 461);
   assert.equal(JSON.stringify(articles), before);
 });
 
@@ -140,7 +140,7 @@ test('either legacy index grants only its identical content and removes both cop
       assert.equal(catalog.articleUnlocked(a, articles, stored), true);
       assert.equal(catalog.articleUnlocked(b, articles, stored), true);
       const available = catalog.availableArticleIndices(articles, stored);
-      assert.equal(available.length, 188);
+      assert.equal(available.length, 460);
       assert.equal(available.includes(a) || available.includes(b), false);
       assert.equal(catalog.unlockedArticleCount(articles, stored), 1);
       assert.equal(catalog.articleUnlocked(a === 14 ? 15 : 14, articles, stored), false);
@@ -149,32 +149,32 @@ test('either legacy index grants only its identical content and removes both cop
   }
 });
 
-test('all logical works exhaust exactly 189 reward entries without fabricated indices or duplicate credits', () => {
+test('all logical works exhaust exactly 461 reward entries without fabricated indices or duplicate credits', () => {
   const stored = [], input = [];
   while (catalog.availableArticleIndices(articles, stored).length) {
     const next = catalog.availableArticleIndices(articles, stored)[0];
     assert.equal(stored.includes(next), false);
     stored.push(next); input.push(next);
   }
-  assert.equal(stored.length, 189);
+  assert.equal(stored.length, 461);
   assert.equal(stored.includes(22) || stored.includes(23), false);
   assert.deepEqual(stored, input);
-  assert.equal(catalog.unlockedArticleCount(articles, stored), 189);
-  assert.equal(catalog.unlockedArticleCount(articles, [...stored.slice(0, -1), 14, 22, 15, 23, null, false, '', -1, 191, '999999999999999999999']), 188);
+  assert.equal(catalog.unlockedArticleCount(articles, stored), 461);
+  assert.equal(catalog.unlockedArticleCount(articles, [...stored.slice(0, -1), 14, 22, 15, 23, null, false, '', -1, 463, '999999999999999999999']), 460);
 });
 
 test('alias fails closed after any non-title content edit or unavailable source record', () => {
   const changed = copy(articles); changed[22].conclusao += ' changed';
-  assert.equal(catalog.articleCount(changed), 190);
+  assert.equal(catalog.articleCount(changed), 462);
   assert.equal(catalog.articleUnlocked(14, changed, [22]), false);
   assert.equal(catalog.availableArticleIndices(changed, [22]).includes(14), true);
   assert.equal(catalog.articleCount(articles.slice(0, 20)), 20);
 });
 
 test('untrusted storage values never count as index zero, a valid article, or a second discovery', () => {
-  const values = [null, false, true, '', ' ', -1, 0.5, NaN, Infinity, {}, [], 191, '1e2', '0x0', '999999999999999999999'];
+  const values = [null, false, true, '', ' ', -1, 0.5, NaN, Infinity, {}, [], 463, '1e2', '0x0', '999999999999999999999'];
   assert.equal(catalog.unlockedArticleCount(articles, values), 0);
-  assert.equal(catalog.unlockedArticleCount(articles, { length: 191 }), 0);
+  assert.equal(catalog.unlockedArticleCount(articles, { length: 463 }), 0);
   assert.equal(catalog.unlockedArticleCount(articles, ['0', 0, ' 0 ']), 1);
 });
 
@@ -223,10 +223,10 @@ test('one work retains distinct clinical payloads, locks and favorites independe
 test('verified work map groups the current catalog while preserving every nonidentical variant and access state', () => {
   const raw = contents(), before = JSON.stringify(raw);
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
-  assert.equal(raw.length, 598);
-  assert.equal(collapsed.length, 596);
-  assert.equal(catalog.works.length, 40);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 552);
+  assert.equal(raw.length, 1094);
+  assert.equal(collapsed.length, 1092);
+  assert.equal(catalog.works.length, 313);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 773);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -263,7 +263,7 @@ test('grouped publications keep distinct summaries, locks and favorites on each 
     ['work:aurora_rosuvastatin_2009', ['aurora_study', '__art_168']],
     ['work:illuminate_a_2021', ['lumasiran_trial', '__art_54']],
     ['work:achanti_szerlip_2023', ['acid_base_achanti_2023', 'achanti_szerlip_acidbase_2023']],
-    ['work:kdigo_igan_igav_2025', ['kdigo_igan_2025', 'kdigo_igan_igav_2025']],
+    ['work:kdigo_igan_igav_2025', ['kdigo_igan_2025', 'kdigo_igan_igav_2025', '__art_326']],
     ['work:kdigo_aki_2012', ['kdigo_aki', '__art_20']],
     ['work:preserve_2018', ['preserve_study', '__art_56']],
     ['work:beck_pla2r_2009', ['membranous_pla2r', '__art_34']],
@@ -277,10 +277,10 @@ test('grouped publications keep distinct summaries, locks and favorites on each 
     assert.deepEqual(group.variants.map(item => item.key), ids);
     assert.deepEqual(group.variants.map(item => item.aliases), ids.map(id => [id]));
     assert.deepEqual(group.variants.map(item => [item.unlocked, item.discovered, item.favorite]),
-      [[true, true, false], [false, false, true]]);
+      ids.map((_, i) => [i === 0, i === 0, i === 1]));
     assert.deepEqual(group.variants.map(item => item.summary), original.map(item => item.summary));
     assert.notEqual(original[0].summary, original[1].summary);
-    assert.deepEqual([...catalog.toggleFavorite(ids[1], ids, articles)], [ids[0]]);
+    assert.deepEqual([...catalog.toggleFavorite(ids[1], ids, articles)], ids.filter((_, i) => i !== 1));
   }
   const aurora1 = contents().find(item => item.key === 'aurora_voclosporina');
   assert.equal(catalog.workKey(aurora1), 'work:aurora1_2021');
@@ -328,7 +328,7 @@ test('future publication metadata edits cannot silently keep an old work binding
   assert.equal(catalog.workKey({ ...beck, url: refs.rituxvas_study.url }), 'content:membranous_pla2r');
 });
 
-test('collection achievement uses 189 distinct scrolls, rejects duplicate storage credit, and does not write progress', () => {
+test('collection achievement uses 461 distinct scrolls, rejects duplicate storage credit, and does not write progress', () => {
   const values = new Map(), writes = [];
   const storage = { getItem: key => values.get(key) || null, setItem: (key, value) => writes.push([key, value]) };
   const context = vm.createContext({ window: { NQLibraryCatalog: catalog, questionBank: [{ r: ['dapa'] }] },
@@ -339,7 +339,7 @@ test('collection achievement uses 189 distinct scrolls, rejects duplicate storag
   const all = catalog.availableArticleIndices(articles, []);
   values.set('unlockedArticles', JSON.stringify(all.map(index => index === 14 ? 22 : index === 15 ? 23 : index)));
   assert.equal(context.progress().complete, true);
-  assert.equal(context.progress().target, 190);
+  assert.equal(context.progress().target, 462);
   values.set('unlockedArticles', JSON.stringify([...all.slice(0, -1), 14, 22, 15, 23]));
   assert.equal(context.progress().complete, false);
   assert.deepEqual(writes, []);

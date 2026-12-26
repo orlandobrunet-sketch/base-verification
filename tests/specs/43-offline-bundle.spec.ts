@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
+import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -65,7 +66,7 @@ async function withSite(initial: Bundle, run: (site: {
   requests: string[],
   publish: (next: Bundle, fail: string, stale?: Buffer) => void,
   fix: () => void,
-}) => Promise<void>, cleanUrls = false, cacheScripts = false) {
+}) => Promise<void>, cleanUrls = false, cacheScripts: boolean | 'history-miss' = false) {
   let current = initial;
   let fault = '';
   let staleBytes: Buffer | undefined;
@@ -83,7 +84,17 @@ async function withSite(initial: Bundle, run: (site: {
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(scripts.join(''));
     }
     if (cacheScripts && url !== '/offline.html' && current.files.has(url)) {
-      return response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=600' }).end(current.files.get(url));
+      // As on the public host, compress before the browser decides whether to cache a script.
+      // The integrity check is still calculated over the complete, decoded file.
+      const body = current.files.get(url)!;
+      const miss = cacheScripts === 'history-miss' && pathOf(url) === '/data/question-revision-history.js';
+      const gzip = !miss && /\bgzip\b/.test(request.headers['accept-encoding'] || '');
+      return response.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': miss ? 'no-store' : 'max-age=600',
+        'Vary': 'Accept-Encoding',
+        ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
+      }).end(gzip ? gzipSync(body) : body);
     }
     const file = cleanUrls && url === '/offline' ? '/offline.html' : url;
     const bytes = url === fault ? staleBytes : current.files.get(file);
@@ -133,6 +144,25 @@ test('the first offline install does not transfer the same verified scripts twic
     await page.goto(site.url);
     await expect(choices(page)).toHaveCount(4);
   }, false, true);
+});
+
+test('a missing history cache entry refetches only the history before going offline', async ({ page, context }) => {
+  const initial = bundle();
+  await withSite(initial, async site => {
+    const scripts = [...initial.files.keys()].slice(1);
+    const history = scripts.find(url => pathOf(url) === '/data/question-revision-history.js');
+    expect(history).toBeDefined();
+    const counts = () => scripts.map(src => site.requests.filter(url => url === src).length);
+    await page.goto(new URL('/start', site.url).href);
+    expect(counts()).toEqual(scripts.map(() => 1));
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
+    await controller(page);
+    expect(await ready(page, initial.id)).toBe(true);
+    expect(counts()).toEqual(scripts.map(src => src === history ? 2 : 1));
+    await context.setOffline(true);
+    await page.goto(site.url);
+    await expect(choices(page)).toHaveCount(4);
+  }, false, 'history-miss');
 });
 
 test('a direct visitor can answer offline and reconnect without duplicating credit', async ({ page, context }) => {

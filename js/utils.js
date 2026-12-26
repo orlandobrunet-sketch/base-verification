@@ -793,6 +793,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
   </div>
   ${authors ? `<div class="bib-card-authors">${escapeHtml(authors)}</div>` : ''}
   ${metaParts.length ? `<div class="bib-card-meta">${metaParts.map(p => `<span>${p}</span>`).join('')}</div>` : ''}
+  ${(catalogue?.relatedSources?.(it) || []).map(link => `<div class="bib-card-meta"><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a></div>`).join('')}
   ${it.impacto ? `<div class="bib-card-impacto">${escapeHtml(it.impacto)}</div>` : ''}
   <div class="bib-card-actions">
     <button class="bib-resumo-btn" data-action="openBibResumo" data-pass-this="1" data-item-idx="${itemIdx}">📝 Resumo rápido</button>
@@ -1198,15 +1199,15 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
         return tarefa;
       };
       // Consumers needing only bibliography share its existing script promise.
-      if (options?.refsOnly) return um('data/refs.js?release=17.67', () => typeof refsDB === 'object' && refsDB !== null);
+      if (options?.refsOnly) return um('data/refs.js?release=18.51', () => typeof refsDB === 'object' && refsDB !== null);
       const catalogueScript = document.querySelector('script[src*="js/library-catalog.js"]');
       const catalogueSource = catalogueScript?.getAttribute('src');
       _promessaGrimorio = Promise.all([
         window.NQLibraryCatalog ? Promise.resolve() : catalogueSource
           ? um(catalogueSource, () => !!window.NQLibraryCatalog)
           : Promise.reject(new Error('O módulo da biblioteca está indisponível.')),
-        um('data/refs.js?release=17.67', () => typeof refsDB === 'object' && refsDB !== null),
-        um('data/articles.js?release=17.28', () => typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles)),
+        um('data/refs.js?release=18.51', () => typeof refsDB === 'object' && refsDB !== null),
+        um('data/articles.js?release=18.51', () => typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles)),
       ]).catch(error => {
         // O arquivo que terminou continua disponível; só a falha é repetida.
         _promessaGrimorio = null;

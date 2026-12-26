@@ -171,6 +171,50 @@
   }
 
   /* Biblioteca Cinética: o acervo responde à posição do leitor, sem autoplay. */
+  var guidelineIndex = document.getElementById('guideline-index');
+  if (guidelineIndex) {
+    var guidelineSearch = guidelineIndex.querySelector('input[type="search"]');
+    var guidelineBody = guidelineIndex.querySelector('.guideline-index__body');
+    var guidelineGroups = guidelineIndex.querySelectorAll('[data-guideline-group]');
+
+    function guidelineWords(text) {
+      return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function filterGuidelines() {
+      var terms = guidelineWords(guidelineSearch.value.trim()).split(/\s+/);
+      var found = false;
+      guidelineGroups.forEach(function (group) {
+        var heading = group.querySelector('h4').textContent;
+        var matches = 0;
+        group.querySelectorAll('[data-guideline-ref]').forEach(function (row) {
+          var label = guidelineWords(heading + ' ' + row.querySelector('[data-guideline-source]').textContent);
+          row.hidden = !terms.every(function (term) { return label.includes(term); });
+          if (!row.hidden) matches++;
+        });
+        group.hidden = matches === 0;
+        if (matches) found = true;
+      });
+      guidelineIndex.querySelector('[data-guideline-empty]').hidden = found;
+      guidelineBody.scrollTop = 0;
+    }
+
+    guidelineSearch.addEventListener('input', filterGuidelines);
+    document.querySelectorAll('[data-guideline-index]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        guidelineSearch.value = '';
+        guidelineIndex.showModal();
+        filterGuidelines();
+      });
+    });
+    guidelineIndex.addEventListener('click', function (event) {
+      if (event.target !== guidelineIndex) return;
+      var bounds = guidelineIndex.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) guidelineIndex.close();
+    });
+  }
+
   var guidelineFlow = document.querySelector('[data-guideline-flow]');
   if (guidelineFlow) {
     var guidelineTrack = guidelineFlow.querySelector('[data-guideline-track]');
@@ -454,11 +498,13 @@
   function countUp(element) {
     var target = parseInt(element.getAttribute('data-count'), 10);
     var suffix = element.getAttribute('data-suffix') || '';
+    // O inventário traz o total exato. Com +, exibir apenas os milhares completos.
+    if (suffix === '+' && target >= 1000) target = Math.floor(target / 1000) * 1000;
     var duration = 1100;
     var start = null;
 
     function format(value) {
-      return value >= 1000 ? value.toLocaleString('pt-BR') : String(value);
+      return value < 1000 ? String(value) : value.toLocaleString('pt-BR');
     }
 
     function step(timestamp) {
