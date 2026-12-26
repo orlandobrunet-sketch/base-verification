@@ -9,7 +9,7 @@ const read = name => readFileSync(new URL(name, root), 'utf8');
 const previous = read('tests/service-worker/fixtures/sw-17.27.js').replace(/\r\n/g, '\n');
 const origin = 'https://nefroquest.com';
 const releaseDataNames = ['topics', 'refs', 'articles', 'question-revision-manifest',
-  'question-revision-history', 'question-source-positions'];
+  'question-revision-history', 'question-source-positions', 'rapid-quiz'];
 class BrowserRequest extends Request {
   constructor(value, options) { super(typeof value === 'string' ? new URL(value, origin) : value, options); }
 }
@@ -98,7 +98,8 @@ async function nativeDataURLs() {
     const versions = new Set(scripts.filter(url => url.pathname === pathname).map(url => url.href));
     assert.equal(versions.size, 1, 'Missing or inconsistent data consumer URL: ' + pathname);
     const url = new URL([...versions][0]);
-    assert.match(url.searchParams.get('release') || '', /^\d+\.\d+$/, pathname);
+    const parameter = name === 'rapid-quiz' ? 'rev' : 'release';
+    assert.match(url.searchParams.get(parameter) || '', /^\d+\.\d+$/, pathname);
     return url;
   });
 }
@@ -144,4 +145,27 @@ test('precache asks for the same release URLs as data consumers', async () => {
   for (const url of await nativeDataURLs()) {
     assert(current.network.includes(url.href), url.href);
   }
+});
+
+test('o Julgamento Rápido ignora a cópia da 18.44 antes de o novo worker assumir', async () => {
+  const published = read('tests/service-worker/fixtures/sw-18.44.js').replace(/\r\n/g, '\n');
+  assert.equal(createHash('sha256').update(published).digest('hex'), 'f94310fbc1b686423f84b6dfb748ec8830e18801939940778002abfb8c6e02ef');
+  const path = '/data/rapid-quiz.js';
+  const [url] = scriptURLs(read('jogar/index.html')).map(src => new URL(src, origin))
+    .filter(asset => asset.pathname === path);
+  const old = worker(published);
+  old.seed(path, 'rapid 18.44');
+  // Um parâmetro já conhecido é descartado pelo worker publicado.
+  assert.equal(await old.request(path + '?release=18.51'), 'rapid 18.44');
+  assert.equal(await old.request(url.href), 'current ' + url.href);
+  assert.deepEqual(old.network, [url.href]);
+  const current = worker(read('sw.js'));
+  await current.install();
+  await current.activate();
+  current.network.length = 0;
+  assert.equal(await current.request(url.href), 'current ' + url.href);
+  assert.equal(await current.request(path), 'current ' + url.href);
+  assert.deepEqual(current.network, []);
+  assert.equal(await current.request(path + '?rev=999.0'), 'current ' + origin + path + '?rev=999.0');
+  assert.deepEqual(current.network, [origin + path + '?rev=999.0']);
 });

@@ -88,7 +88,7 @@ if (catalogoMudou) alterados.push(MANIFESTO);
 // `style.css` entra explicitamente: é o maior CSS do projeto (520 KB) e ficava
 // fora do padrão `styles/lumen/`, então a ferramenta nunca subia o buster dele
 // — quem já tinha o arquivo em cache continuava com a versão velha.
-const BUSTER = /((?:js|data)\/[a-z0-9-]+\.js|styles\/lumen\/[a-z0-9-]+\.css|style\.css)\?(?:v|release)=([0-9.]+)/g;
+const BUSTER = /((?:js|data)\/[a-z0-9-]+\.js|styles\/lumen\/[a-z0-9-]+\.css|style\.css)\?(?:v|release|rev)=([0-9.]+)/g;
 const DATA_BUSTER = /(data\/[a-z0-9-]+\.js)\?release=([0-9.]+)/g;
 const DATA_CONSUMERS = ['js/game.js', 'js/utils.js', 'offline.html'];
 const consumerBuster = file => new RegExp((file === 'offline.html' ? BUSTER : DATA_BUSTER).source, 'g');
@@ -99,6 +99,9 @@ function bustersDoApp(htmlTexto, leitor = ler) {
   }
   const versions = new Map();
   for (const match of entries) {
+    if ((match[1] === 'data/rapid-quiz.js') !== match[0].includes('?rev=')) {
+      throw new Error('Parâmetro de versão incompatível com o cache de ' + match[1]);
+    }
     if (versions.has(match[1]) && versions.get(match[1]) !== match[2])
       throw new Error(`Versões de dados divergentes entre consumidores: ${match[1]}`);
     versions.set(match[1], match[2]);
@@ -281,6 +284,10 @@ if (!apenasMapa && contraBase === 0 && home.some(a => alterados.includes(a.arqui
   console.error('O CSS ou script da Home mudou. A versão técnica precisa avançar para publicar a nova URL.');
   process.exit(1);
 }
+if (!apenasMapa && contraBase === 0 && alterados.includes('data/rapid-quiz.js')) {
+  console.error('O Julgamento Rápido mudou. A versão técnica precisa avançar para publicar a nova URL.');
+  process.exit(1);
+}
 if (catalogoMudou && contraBase === 0) {
   console.error('O conteúdo do manifesto mudou. A versão técnica precisa avançar para publicar a nova URL.');
   process.exit(1);
@@ -336,8 +343,11 @@ for (const p of ['index.html', 'jogar/index.html']) {
 let jogar = ler('jogar/index.html');
 precisamBump.forEach(a => {
   if (a.arquivo.startsWith('landing/')) return;
-  const parameter = a.arquivo.startsWith('data/') ? 'release' : 'v';
-  jogar = jogar.replace(new RegExp(`${a.arquivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?(?:v|release)=[0-9.]+`, 'g'), `${a.arquivo}?${parameter}=${versaoDoAsset(a.arquivo)}`);
+  // A primeira atualização do Julgamento sob o SW 18.44 requer uma
+  // chave que a versão anterior não reduz à URL sem parâmetros.
+  const parameter = a.arquivo === 'data/rapid-quiz.js' ? 'rev'
+    : a.arquivo.startsWith('data/') ? 'release' : 'v';
+  jogar = jogar.replace(new RegExp(`${a.arquivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?(?:v|release|rev)=[0-9.]+`, 'g'), `${a.arquivo}?${parameter}=${versaoDoAsset(a.arquivo)}`);
 });
 escrever('jogar/index.html', jogar);
 

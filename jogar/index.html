@@ -127,7 +127,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://nefroquest.com">
   <meta property="og:title" content="NefroQuest 2.0 — Domine a Nefrologia">
-  <meta property="og:description" content="Aprenda nefrologia jogando um RPG épico. 722 questões de múltipla escolha, Julgamento Rápido, personagens únicos e ranking global.">
+  <meta property="og:description" content="Aprenda nefrologia jogando um RPG épico. 1.000+ questões de múltipla escolha, Julgamento Rápido, personagens únicos e ranking global.">
   <meta property="og:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
   <meta property="og:image:width" content="192">
   <meta property="og:image:height" content="192">
@@ -135,7 +135,7 @@
   <meta property="og:site_name" content="NefroQuest">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NefroQuest 2.0">
-  <meta name="twitter:description" content="Aprenda nefrologia jogando um RPG épico. 722 questões de múltipla escolha.">
+  <meta name="twitter:description" content="Aprenda nefrologia jogando um RPG épico. 1.000+ questões de múltipla escolha.">
   <meta name="twitter:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.44',
+          release: 'nefroquest@18.51',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -412,7 +412,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.44'.split('@')[1],
+      app_version: 'nefroquest@18.51'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -2096,7 +2096,7 @@
   <script defer crossorigin="anonymous"
           src="assets/vendor/supabase-js-2.106.2/supabase.js"
           integrity="sha384-m/8UHFJHeU6nrCKP2hBnAseuvAKUmLF+8e5bWos5CJL023vuxX7kiVL5t8yjsJhV"></script>
-  <script defer src="data/rapid-quiz.js"></script>
+  <script defer src="data/rapid-quiz.js?rev=18.51"></script>
   <script defer src="data/competencies.js?release=17.28"></script>
 
   <script defer src="js/owner-authority.js?v=17.90"></script>
@@ -2126,16 +2126,16 @@
     })();
   </script>
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
-  <script defer src="data/question-source-positions.js?release=17.28"></script>
-  <script defer src="data/question-revision-manifest.js?release=18.16"></script>
+  <script defer src="data/question-source-positions.js?release=18.51"></script>
+  <script defer src="data/question-revision-manifest.js?release=18.51"></script>
   <script defer src="js/question-revisions.js?v=18.14"></script>
   <script defer src="js/progression.js?v=16.84"></script>
-  <script defer src="js/library-catalog.js?v=17.51"></script>
-  <script defer src="js/utils.js?v=18.13"></script>
+  <script defer src="js/library-catalog.js?v=18.51"></script>
+  <script defer src="js/utils.js?v=18.51"></script>
   <script defer src="js/audio.js?v=18.13"></script>
   <script defer src="js/leaderboard.js?v=18.40"></script>
   <script defer src="js/study-mode.js?v=18.34"></script>
-  <script defer src="js/game.js?v=18.37"></script>
+  <script defer src="js/game.js?v=18.51"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
@@ -2173,7 +2173,7 @@
   <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=18.33"></script>
-  <script defer src="js/dashboard.js?v=18.33"></script>
+  <script defer src="js/dashboard.js?v=18.51"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

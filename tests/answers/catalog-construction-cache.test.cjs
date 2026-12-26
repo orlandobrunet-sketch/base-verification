@@ -198,9 +198,37 @@ test('async and sync published catalogs retain every current and historical valu
     assert.deepEqual(actual.inspectLegacy(archived.qid, options), expected.inspectLegacy(archived.qid, options), archived.qid + ':' + profile);
     historicalProfiles++;
   }
-  assert.equal(authors.length, 722); assert.equal(currentProfiles, 2888);
-  assert.equal(history.length, 513); assert.equal(historicalProfiles, 2052);
-  assert.equal(Object.keys(references).length, 407);
+  assert.equal(authors.length, 1035); assert.equal(currentProfiles, 4140);
+  assert.equal(history.length, 731); assert.equal(historicalProfiles, 2924);
+  // Freeze the existing cohorts and the exact pre-studies identities changed by the studies batch.
+  assert.equal(builder.digest(history.slice(0, 513)), 'sha256:94ca1d13e80d5912382633018f9e78befa2e0ff6b0c489f0d67df4dc7f048fdb');
+  const studies = history.slice(513);
+  assert.equal(builder.digest(studies.map(({qid, recordRevision, sourceRevisions}) =>
+    ({qid, recordRevision, sourceRevisions}))), 'sha256:570d222b5c13618d7c09de814dfd27fc8530ab6f53ce77a4b1a94a5d8cfce023');
+  assert.equal(studies.filter(row => row.release === '18.16').length, 218);
+  assert.equal(studies.length, 218);
+  assert.equal(new Set(studies.map(row => row.qid)).size, 218);
+  const changedAuthors = [];
+  for (const row of studies) {
+    const current = manifest.current[row.qid];
+    assert.notEqual(current.recordRevision, row.recordRevision);
+    if (current.authorRevision !== row.authorRevision) changedAuthors.push(row.qid);
+    for (const profile of ['main', 'exam', 'study', 'offline']) {
+      const binding = {version: 1, qid: row.qid, profile, recordRevision: row.recordRevision};
+      assert.deepEqual(row.bindings[profile], binding);
+      assert.equal(builder.digest(row.sources[profile]), row.sourceRevisions[profile]);
+      const checked = actual.inspect(row.sources[profile], {profile, binding});
+      assert.equal(checked.status, 'known');
+      assert.equal(checked.value.historical, true);
+      assert.deepEqual(checked.value.policy, {material: true, pending: 'update-required', answered: 'historical'});
+      assert.deepEqual(checked.value.references, row.references);
+      assert.equal(actual.inspectLegacy(row.qid, {profile}).status, 'ambiguous');
+      if (row.sourceRevisions[profile] === current.sourceRevisions[profile])
+        assert.equal(actual.inspect(row.sources[profile], {profile}).status, 'ambiguous');
+    }
+  }
+  assert.deepEqual(changedAuthors.sort(), ['2777c29d', '69e7d3e2', '98ef1092']);
+  assert.equal(Object.keys(references).length, 631);
   assert.deepEqual(history.filter(archived => archived.release === '17.25').map(archived => archived.qid).sort(),
     ['b35be598', 'e0853fac', 'ebea50d5']);
 });

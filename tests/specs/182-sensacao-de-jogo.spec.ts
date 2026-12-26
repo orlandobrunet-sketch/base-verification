@@ -152,5 +152,8 @@ test('a página inicial separa questões de desafios', async ({ page }) => {
   await expect(prova).toContainText('Questões comentadas');
   await expect(prova).toContainText('múltipla escolha');
   await expect(prova).toContainText('350 afirmações de verdadeiro ou falso no Julgamento Rápido');
-  await expect(prova.locator('[data-count]')).toHaveAttribute('data-count', '722');
+  await expect(prova.locator('[data-count]')).toHaveAttribute('data-count', '1035');
+  await expect(prova.locator('[data-count]')).toHaveAttribute('data-suffix', '+');
+  await prova.scrollIntoViewIfNeeded();
+  await expect(prova.locator('[data-count]')).toHaveText('1.000+');
 });

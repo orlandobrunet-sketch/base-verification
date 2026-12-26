@@ -276,7 +276,7 @@ async function fault(page: Page, key: string, mode: string) {
   }, { key, mode });
 }
 
-test('actual full 722 catalog loads all four current runtime profiles from the published manifest', async ({ page }, info) => {
+test('actual full 1035 catalog loads all four current runtime profiles from the published manifest', async ({ page }, info) => {
   const scripts = await page.locator('script[src*="question-revision-manifest.js"]').evaluateAll(
     nodes => nodes.map(node => new URL((node as HTMLScriptElement).src).searchParams.get('release'))
   );
@@ -292,8 +292,8 @@ test('actual full 722 catalog loads all four current runtime profiles from the p
         return current && w.questionRevisionCatalog.inspect(w.NQAnswers.present(current.source), { profile, binding: current.binding }).status === 'known';
       })) };
   });
-  expect(report).toMatchObject({ count: 722, manifestCount: 722, release: expectedRelease, all: true });
-  await info.attach('actual-722-catalog', { contentType: 'application/json', body: JSON.stringify(report) });
+  expect(report).toMatchObject({ count: 1035, manifestCount: 1035, release: expectedRelease, all: true });
+  await info.attach('actual-1035-catalog', { contentType: 'application/json', body: JSON.stringify(report) });
 });
 
 test('actual published archive retains every prior cohort alongside the eight 17.24 and three 17.25 versions', async ({ page }, info) => {
@@ -364,10 +364,236 @@ test('actual published archive retains every prior cohort alongside the eight 17
     'f4de7965', 'f7107bc3', 'f7fd9e8a', 'faac594e', 'fe70507d', 'ff676013',
   ];
   const hematuriaReferenceIds = ['hematuria_dismorfismo_rath_1992'];
+  const extendedReferenceIds = [
+    "aap_hbp_children_2017",
+    "acc_aha_primary_prevention_2026",
+    "achieve_dialysis_2025",
+    "acr_lupus_rastreio_2024",
+    "acr_pan_2021",
+    "acr_vf_takayasu_2021",
+    "ada_ckd_2027",
+    "ada_idosos_2026",
+    "ada_older_adults_2027",
+    "adqi_crs5_mehta_2013",
+    "ags_beers_2023",
+    "aha_apneia_has_2021",
+    "aha_coronary_screening_tx_2022",
+    "aha_revascularizacao_renal_2022",
+    "aha_special_resuscitation_2025",
+    "ahmed_inulina_gestacao_2009",
+    "al_adra_solid_organ_malignancy_2021",
+    "alasfar_rejection_2023",
+    "alba_acth_2022",
+    "albuquerque_prioridade_acesso_2025",
+    "alchemist_hd_2025",
+    "alchi_mpgn_2010",
+    "alicic_agents_2022",
+    "altalib_bk_2025",
+    "amplify_agnelli_2013",
+    "anderson_pres_imaging_2020",
+    "anrikefon_hd_2025",
+    "appear_c3g_2025",
+    "ardekani_pres_lupus_2025",
+    "ashby_hemodialise_2019",
+    "ast_aspergilose_2019",
+    "aua_microhematuria_2025",
+    "bamias_diarreia_enxerto_2010",
+    "banff_kidney_reference_2024_3",
+    "bardin_amyloid_hd_1987",
+    "barreto_ain_2020",
+    "baveno_vii_2022",
+    "baxhtn_2025",
+    "beland_endothelial_hla_2023",
+    "bellorin_osso_drc_2022",
+    "bhaskaran_virtual_crossmatch_2022",
+    "bhogal_ascite_2013",
+    "bigpak2_2025",
+    "bilezikian_phpt_2022",
+    "bokenkamp_proteinuria_2020",
+    "borin_upjo_2017",
+    "bornstein_primary_adrenal_2016",
+    "br_lei_9434_1997",
+    "brglez_pla2r_2025",
+    "brocklebank_dgke_2020",
+    "brodsky_anticoagulant_nephropathy_2018",
+    "browne_alport_retransplant_2004",
+    "bsh_eritrocitose_2019",
+    "capelli_fabry_enxerto_2020",
+    "cdc_calor_medicamentos_2025",
+    "cdc_psgn_2025",
+    "cdc_vvc_2021",
+    "cfm_me_2173_2017",
+    "chapel_hill_2012",
+    "chen_carambola_2001",
+    "cho_tma_transplant_2023",
+    "choate_urologic_tx_2019",
+    "cis_a_rein_2026",
+    "clark_chagas_immunocompromised_2024",
+    "copelan_transplant_injuries_2015",
+    "cornecle_gall_propkd_2016",
+    "cua_lesoes_cisticas_2023",
+    "davison_dor_drc_2019",
+    "dhhs_hiv_transplantation_2024",
+    "dilullo_crs_2017",
+    "dollfus_bardet_biedl_2024",
+    "eau_luts_femininos_2026",
+    "eau_male_luts_2026",
+    "eau_neuro_urology_2026",
+    "eau_paediatric_daytime_2026",
+    "eau_paediatric_urology_2026",
+    "eau_urolithiasis_2026",
+    "eau_urological_infections_2026",
+    "eau_urological_trauma_2026",
+    "eau_utuc_2026",
+    "ehra_noac_2021",
+    "endotext_bariatrica_2025",
+    "erknet_bartter_2021",
+    "erknet_hipoplasia_displasia_2022",
+    "esc_insuficiencia_cardiaca_2021",
+    "ese_endocrine_glucocorticoid_adrenal_2024",
+    "ese_incid_adrenal_2023",
+    "euvrard_tumorapa_2012",
+    "extrip_tricyclic_2014",
+    "find_ckd_2026",
+    "fischer_screening_transplant_2009",
+    "franco_cmv_pcr_transplante_2017",
+    "frias_gdh_pqq_2010",
+    "fricker_cistatina_tireoide_2003",
+    "frimat_cortical_necrosis_2016",
+    "fukumoto_ateroembolia_2003",
+    "furian_sensitized_2024",
+    "genereviews_bardet_biedl_2023",
+    "ghoshal_dialise_cerebro_2021",
+    "gorayeb_pregnancy_dialysis_2024",
+    "gubbi_poliuria_2025",
+    "gupta_aki_cancer_2022",
+    "halinski_estruvita_2022",
+    "hamada_atazanavir_stones_2012",
+    "han_columbia_fsgs_2016",
+    "hdf_incremental_2025",
+    "hoogendijk_sirolimus_scc_2013",
+    "hope_ecd_2025",
+    "idsa_candidiase_2016",
+    "imagine_clazakizumab_2026",
+    "isot_crossmatch_2026",
+    "karkhanis_pleura_2012",
+    "kashtan_alport_2021",
+    "kasl_ascite_2026",
+    "katalinic_crossmatch_2025",
+    "kdigo_anemia_diagnosis_2012",
+    "kdigo_nephrotic_children_2025",
+    "kdigo_transplant_candidate_2020",
+    "kdoqi_nutrition_2020",
+    "kim_tras_2021",
+    "klein_sulfonilureia_2016",
+    "kobayashi_ivig_kidney_2022",
+    "kovesdy_pew_2013",
+    "kudose_podocitopatias_covid_2021",
+    "leaf_hiperfosfatemia_2013",
+    "lee_na_k_ascite_2021",
+    "liberate_d_2026",
+    "lin_lcpt_2025",
+    "liu_calor_2020",
+    "lok_kdoqi_update_2022",
+    "lourdusamy_heyde_2021",
+    "maideen_raas_2022",
+    "mallik_dkd_2022",
+    "mandt_apixabana_renal_2024",
+    "mann_semaglutide_pool_2026",
+    "marini_trombocitopenia_imune_2022",
+    "martens_wolf_iron_phosphate_2023",
+    "mattoo_compatibilidade_2024",
+    "may_biopsias_covid_2021",
+    "meaney_mpa_cni_2019",
+    "meena_glomerular_gestacao_2024",
+    "mehr_xgp_2026",
+    "mercuri2_2026",
+    "milani_urinalysis_2023",
+    "miller_responsividade_2016",
+    "mirrakhimov_lise_2015",
+    "moledina_cxcl9_2023",
+    "moreland_nitrito_2025",
+    "morelle_peritoneal_membrane_2024",
+    "moroni_membranosa_secundaria_2020",
+    "ms_hiv_adultos_modulo_1_2024",
+    "ms_pcdt_insuficiencia_adrenal_2020",
+    "msd_deplecao_volume_2024",
+    "msd_hus_2026",
+    "muriithi_eosinofiluria_2013",
+    "nice_cg97_luts_2010",
+    "nieuwenhuijs_reperfusao_2020",
+    "novak_iga_glycans_2008",
+    "optpress_2025",
+    "origin3_final_2026",
+    "ozkok_ateroembolia_2019",
+    "palich_dolutegravir_cistatina_2018",
+    "parat_2021",
+    "park_hipercalciuria_2005",
+    "pasquel_crises_hiperglicemicas_2020",
+    "perazella_juncos_osmotic_2022",
+    "perazella_nefropatias_cristalinas_2021",
+    "perez_mannitol_2002",
+    "phosphare_ibd_2023",
+    "portales_dialysis_amyloidosis_2020",
+    "prevencao_prevent_khan_2024",
+    "push_stones_2026",
+    "ramanathan_imagem_congenita_2016",
+    "ravani_estenose_acesso_2016",
+    "roberts_immunosuppression_2021",
+    "roumeliotis_pd_2020",
+    "routsi_desmame_2019",
+    "rule_envelhecimento_2010",
+    "saha_secondary_igan_2018",
+    "sande_opioides_2017",
+    "sandes_freitas_urgency_2019",
+    "sbacv_acesso_hd_2023",
+    "sbn_ahus_consenso_2025",
+    "sbn_encaminhamento_tx_2025",
+    "sbn_hipertensao_dialise_2025",
+    "sbn_nefrolitiase_2025",
+    "sbpt_sono_2022",
+    "schafer_absorcao_calcio_bypass_2015",
+    "seliger_drpad_2026",
+    "sevastos_pseudohyperkalemia_2008",
+    "shahbaz_crcl_2024",
+    "shen_bosniak_iif_2023",
+    "sherchan_emphysematous_pyelo_2024",
+    "siu_allorecognition_2018",
+    "smartc_egfr_uacr_2026",
+    "south_grimm_crossmatch_2016",
+    "spellerberg_strep_2022",
+    "srlf_gfrup_trs_2025",
+    "stravitz_falencia_hepatica_2023",
+    "terzi_ventilacao_2022",
+    "thomas_renal_parenchymal_imaging_2022",
+    "tideman_warfarin_2015",
+    "tieu_betabloqueadores_hd_2018",
+    "timper_copeptina_2015",
+    "tsuzuki_tumores_dialise_2018",
+    "uffing_iga_recurrence_2021",
+    "ukka_vascular_access_2025",
+    "vaglio_fibrose_retroperitoneal_2016",
+    "valiant_c3g_2025",
+    "vallee_fosforo_2021",
+    "vanderzwan_costimulation_2020",
+    "vhl_genereviews_2025",
+    "villa_gpa_2025",
+    "von_drygalski_vancomicina_plaquetas_2007",
+    "wang_delayed_cni_2012",
+    "white_dzuro_complications_2025",
+    "whitley_transplante_carcinoma_2026",
+    "witteveen_osso_faminto_2013",
+    "witting_oxalato_2021",
+    "woodrow_dp_2017",
+    "yasawardene_carambola_2021",
+    "yu_ain_2025",
+    "zhang_dsa_2018",
+    "zuckerman_hipocitraturia_2009",
+  ];
   const legacyReferenceIds = report.referenceIds.filter((id: string) =>
     !chamberReferenceIds.includes(id) && !continuationReferenceIds.includes(id) && !latestReferenceIds.includes(id) && !editorial1728ReferenceIds.includes(id) &&
-    !hematuriaReferenceIds.includes(id));
-  expect(report.archiveCount).toBe(513);
+    !hematuriaReferenceIds.includes(id) && !extendedReferenceIds.includes(id));
+  expect(report.archiveCount).toBe(731);
   expect(report.originalCount).toBe(16);
   expect(report.additionCount).toBe(110);
   expect(report.continuationCount).toBe(43);
@@ -383,8 +609,9 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(report.additionDigest).toBe('sha256:64a0ffb3ff1571071826a052c4953e465a263d52d446297f1f725f6ceb0ea705');
   expect(chamberReferenceIds).toHaveLength(14);
   expect(continuationReferenceIds).toHaveLength(4);
-  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length + hematuriaReferenceIds.length);
-  expect(report.referenceCount).toBe(407);
+  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length + hematuriaReferenceIds.length + extendedReferenceIds.length);
+  expect(report.referenceIds.filter((id: string) => extendedReferenceIds.includes(id))).toEqual(extendedReferenceIds);
+  expect(report.referenceCount).toBe(631);
   expect(report.referenceIds.filter((id: string) => hematuriaReferenceIds.includes(id))).toEqual(hematuriaReferenceIds);
   expect(report.referenceIds.filter((id: string) => latestReferenceIds.includes(id))).toEqual(latestReferenceIds);
   expect(report.referenceIds.filter((id: string) => continuationReferenceIds.includes(id))).toEqual(continuationReferenceIds);
@@ -404,7 +631,13 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(createHash('sha256').update(JSON.stringify(publishedLegacyIds)).digest('hex'))
     .toBe('c35ba55bca3cec0ca1c51f2efffaee27ad86e8eaae1fa894030a38035ef99e56');
   expect(report.originalQids).toEqual([...priorQids, ...addedQids, ...referenceOnlyQids].sort());
-  expect(report.rows).toHaveLength(2052);
+  expect(report.rows).toHaveLength(2924);
+  const studiesRows = report.rows.filter((row: any) => row.release === '18.16');
+  expect(studiesRows).toHaveLength(872);
+  expect(new Set(studiesRows.map((row: any) => row.qid)).size).toBe(218);
+  for (const row of studiesRows) expect(row).toMatchObject({status: 'known', historical: true,
+    sourceExact: true, authorExact: true, cardsExact: true, bindingExact: true, currentSeparate: true,
+    legacyStatus: 'ambiguous', policy: {material: true, pending: 'update-required', answered: 'historical'}});
   const hematuriaRows = report.rows.filter((row: any) => row.qid === '6ca50d2d');
   expect(hematuriaRows.map((row: any) => row.profile).sort()).toEqual(['exam', 'main', 'offline', 'study']);
   for (const row of hematuriaRows) expect(row).toMatchObject({status: 'known', historical: true, release: '17.55',

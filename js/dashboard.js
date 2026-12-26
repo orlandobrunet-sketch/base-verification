@@ -1704,6 +1704,7 @@
           <button type="button" class="nqd-action" data-action="_dashToggleArticle" data-pass-this="1" data-library-read-key="${_escape(item.key)}" aria-haspopup="dialog"><span>Ler resumo</span>${_svg('arrow')}</button>
           <button type="button" class="nqd-action" data-action="_dashCopyTitle" data-pass-this="1" data-copy-title="${_escape(copyTitle)}"${item.originalTitle ? ' title="Copiar título original da publicação"' : ''}>Copiar título</button>
           <a class="nqd-action" href="${_escape(publicationUrl || `https://scholar.google.com/scholar?q=${encodeURIComponent(copyTitle)}`)}" target="_blank" rel="noopener noreferrer" title="${publicationUrl ? 'Abrir publicação em nova aba' : 'Buscar o título no Google Scholar'}">${publicationUrl ? 'Abrir artigo' : 'Buscar artigo'} ↗</a>
+          ${(window.NQLibraryCatalog?.relatedSources?.(item) || []).map(link => `<a class="nqd-action" href="${_escape(link.url)}" target="_blank" rel="noopener noreferrer">${_escape(link.label)} ↗</a>`).join('')}
         </div>
       </article>
     `;

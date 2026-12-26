@@ -89,3 +89,28 @@ test('no tamanho normal, o painel de números segue em duas colunas no celular',
   expect(b.y).toBe(a.y);
   expect(b.x).toBeGreaterThan(a.x);
 });
+
+test('o número de questões e o sinal de mais permanecem na mesma linha', async ({ page }) => {
+  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
+  await page.goto('/', { waitUntil: 'load' });
+  const numero = page.locator('.proof-item').first().locator('[data-count]');
+  await expect(numero).toHaveText('1.000+');
+  for (const width of [320, 375, 390, 640, 900, 1024]) {
+    await page.setViewportSize({ width, height: 780 });
+    for (const tamanho of [100, 125, 150, 200]) {
+      await page.evaluate(async percentual => {
+        document.documentElement.style.fontSize = percentual + '%';
+        await document.fonts.ready;
+      }, tamanho);
+      // No WebKit a coluna e a unidade cqi podem atualizar em quadros diferentes.
+      await expect.poll(() => numero.evaluate(el => {
+        const texto = document.createRange();
+        texto.selectNodeContents(el);
+        const linhas = [...texto.getClientRects()];
+        const coluna = el.parentElement!.getBoundingClientRect();
+        return linhas.length === 1 && linhas[0].right <= coluna.right + 1 &&
+          linhas[0].left >= 0 && linhas[0].right <= document.documentElement.clientWidth + 1;
+      }), { message: width + 'px a ' + tamanho + '%', timeout: 2000 }).toBe(true);
+    }
+  }
+});
