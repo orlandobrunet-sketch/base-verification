@@ -127,6 +127,28 @@ test.describe('Classificador de competências', () => {
     expect(dist.noFallback / dist.totalCat).toBeLessThan(0.5);
   });
 
+  test('o refinamento preserva temas específicos e dá só um destino a cada resposta genérica', async ({ page }) => {
+    await carregar(page);
+    const results = await page.evaluate(() => {
+      const w = window as any;
+      const match = (text: string, cat: string) => w._nqMatchComps(w._nqNorm(text), cat);
+      return {
+        lista: match('Avaliação de doador vivo e lista de espera', 'transplante'),
+        rejeicao: match('Rejeição aguda em receptor de doador vivo', 'transplante'),
+        peritoneal: match('Diálise peritoneal após hemodiafiltração', 'dialise'),
+        urina: match('Sangue na fita', 'nefrologia_geral'),
+        suspensa: match('Avaliação sem doador vivo', 'transplante'),
+        outra: match('Hipotensão e choque séptico', 'dialise'),
+      };
+    });
+    expect(results.lista).toEqual(['tx_doacao']);
+    expect(results.rejeicao).toEqual(['tx_rejeicao']);
+    expect(results.peritoneal).toEqual(['di_dp']);
+    expect(results.urina).toEqual(['ng_urina']);
+    expect(results.suspensa).toEqual(['tx_imunossupressao']);
+    expect(results.outra).not.toContain('uti_choque');
+  });
+
   /* NQ-10, conserto A: pedaço de palavra e negação.
    * O casamento era `text.includes(kw)`: 'rave ' (estudo RAVE) casava dentro de
    * "grave" e marcava nefrite lúpica como vasculite; 'dose na drc' casava

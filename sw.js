@@ -259,7 +259,7 @@ const ASSET_VERSIONS = {
   '/data/question-revision-history.js': '18.51',
   '/js/question-revisions.js': '18.14',
   '/data/rapid-quiz.js': '18.51',
-  '/data/competencies.js': '17.28',
+  '/data/competencies.js': '18.51',
   '/style.css': '18.20',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
@@ -393,7 +393,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'afef9d347a86bafb2911b8a2081e23b261540969a288a7bf3fd21845cdbab062';
+const GAME_HTML_SHA256 = '133c7f86cc0d8119caf5ef17c9cf51e5a360347fd23ce0dffa3b8b4fdf472d35';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
