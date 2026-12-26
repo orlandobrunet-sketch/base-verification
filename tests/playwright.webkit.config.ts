@@ -26,7 +26,11 @@ export default defineConfig({
     },
     {
       name: 'webkit-rotas',
-      testMatch: ['**/191-navegacao-modos.spec.ts', '**/246-skills-atlas.spec.ts'],
+      testMatch: [
+        '**/136-question-revisions.spec.ts',
+        '**/191-navegacao-modos.spec.ts',
+        '**/246-skills-atlas.spec.ts',
+      ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,
     },

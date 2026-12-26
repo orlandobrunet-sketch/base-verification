@@ -66,6 +66,20 @@ test.describe('Landing: evidências, ícones e transição do método', () => {
     }
   });
 
+  test('cada capa tem o nome visível e anuncia a abertura de uma nova aba', async ({ page }) => {
+    const links = page.locator('a[data-guideline-cover]');
+    await expect(links).toHaveCount(15);
+    for (const link of await links.all()) {
+      const name = (await link.innerText()).trim().replace(/\s+/g, ' ');
+      expect(name).toBeTruthy();
+      await expect(link).toHaveAccessibleName(name, { ignoreCase: true });
+      await expect(link).toHaveAccessibleDescription(/.+ \(abre em nova aba\)$/);
+    }
+    const report = await new AxeBuilder({ page }).include('#diretrizes')
+      .withRules(['label-content-name-mismatch']).analyze();
+    expect(report.violations.map(v => v.nodes.map(node => node.target))).toEqual([]);
+  });
+
   test('faz uma transição contínua com respiro para o título e preserva o carrossel', async ({ page }) => {
     const accessibility = await new AxeBuilder({ page }).include('#diretrizes').withRules(['aria-allowed-role']).analyze();
     expect(accessibility.violations.map(item => ({ rule: item.id, targets: item.nodes.map(node => node.target) }))).toEqual([]);
@@ -83,8 +97,8 @@ test.describe('Landing: evidências, ícones e transição do método', () => {
         titleGap: h.getBoundingClientRect().top - m.getBoundingClientRect().top,
         padding: parseFloat(getComputedStyle(m).paddingTop) };
     });
-    expect(geometry.gap).toBeGreaterThanOrEqual(0);
-    expect(geometry.gap).toBeLessThanOrEqual(1);
+    // O Firefox arredonda os limites fracionários ao calcular o tamanho do intervalo.
+    expect(geometry.gap).toBeCloseTo(geometry.borders, 3);
     expect(geometry.borders).toBe(1);
     expect(geometry.padding).toBeGreaterThanOrEqual(40);
     expect(geometry.padding).toBeLessThanOrEqual(56);

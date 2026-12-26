@@ -12,7 +12,10 @@ const blockedRequests = new WeakMap<Page, { method: string; origin: string; path
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' }, deviceScaleFactor: 1 });
 test.setTimeout(90000);
 test.beforeEach(async ({ page, context }, info) => {
-  await page.setViewportSize(info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+  // O perfil WebKit também emula um telefone, mesmo quando tem outro nome.
+  const mobile = !!info.project.use.isMobile;
+  const viewport = mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  await page.setViewportSize(viewport);
   const errors: string[] = []; runtimeErrors.set(page, errors); page.on('pageerror', error => errors.push(error.message));
   const blocked: { method: string; origin: string; path: string }[] = []; blockedRequests.set(page, blocked);
   await context.routeWebSocket('**/*', socket => socket.close());
@@ -44,7 +47,10 @@ test.afterEach(async ({ page }, info) => {
 async function guest(page: Page) {
   await page.waitForFunction(() => typeof (window as any).playAsGuest === 'function');
   const control = page.locator('#landingScreen [data-action="playAsGuest"]:visible').first();
-  if (await control.isVisible()) await control.click();
+  // Na recarga a sessão de visitante abre o Átrio sozinha. O botão do portal
+  // pode aparecer por apenas um quadro e sumir antes do clique.
+  const returning = await page.evaluate(() => localStorage.getItem('nq_guest_mode') === '1');
+  if (!returning) await control.click();
   await expect(page.locator('#welcomeScreen')).toBeVisible();
   if (await page.locator('#identityOverlay').isVisible())
     await page.locator('[data-action="_pickIdentity"][data-arg="combat"]').click();
@@ -162,7 +168,16 @@ async function reloadCampaign(page: Page) {
   await test.info().attach('campaign-reload-diagnostics', { contentType: 'application/json', body: JSON.stringify(diagnostics) });
   await expect(page.locator('#nqSaveRecovery')).toBeHidden({ timeout: 1000 });
   await guest(page);
-  await page.locator('#welcomeScreen [data-action="continueGame"]').click();
+  const resume = page.locator('#welcomeScreen [data-action="continueGame"]');
+  const started = Date.now();
+  await resume.click();
+  // O catálogo é carregado durante a retomada. Aguarde o fim da ação ou a
+  // troca de tela, sem tomar o estado intermediário por uma falha de leitura.
+  await page.locator('#welcomeContinueBtn[aria-busy="true"]').waitFor({ state: 'hidden', timeout: 12_000 });
+  await test.info().attach('campanha-retomada', {
+    contentType: 'application/json',
+    body: JSON.stringify({ elapsedMs: Date.now() - started, viewport: page.viewportSize() }),
+  });
   await expect(page.locator('#mainApp')).toBeVisible();
   await page.waitForFunction(() => (0, eval)('state.gameStarted && !!state.current && !_loadingNextQuestion'));
 }
@@ -717,7 +732,7 @@ test('actual published archive retains every prior cohort alongside the eight 17
   await info.attach('actual-original-16-added-110-and-continuation-43-archive-bindings', { contentType: 'application/json', body: JSON.stringify(report) });
 });
 
-test('actual campaign archive preserves old answer, explanation, changed card and wrong-answer review without writes', async ({ page }, info) => {
+test('actual campaign archive preserves old answer, explanation, changed card and wrong-answer review without writes', { tag: '@webkit-rotas' }, async ({ page }, info) => {
   const seeded = await seedCampaign(page, true, true), before = await bytes(page, CAMPAIGN), state = await observed(page);
   expect(state.current).toEqual(seeded.bundle.oldQuestions.main); expect(state.answered).toBe(true);
   expect(state.characterLastAnswer.correct).toBe(false);
@@ -756,7 +771,7 @@ test('actual campaign pending archive requires confirmation, preserves original 
 });
 
 for (const profile of ['exam', 'study', 'offline'] as const) {
-  test(`actual ${profile} archive keeps the old answer and explanation through consultation and reload without writes`, async ({ page }, info) => {
+  test(`actual ${profile} archive keeps the old answer and explanation through consultation and reload without writes`, { tag: '@webkit-rotas' }, async ({ page }, info) => {
     const seeded = await seedAuxiliary(page, profile, true, true), before = await bytes(page, seeded.key);
     const feedback = profile === 'exam' ? '#examResultado .nq-exam-erros' : profile === 'study' ? '#studyFeedback' : '.nq-off-feedback';
     if (profile === 'exam') {

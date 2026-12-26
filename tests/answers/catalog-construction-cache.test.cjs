@@ -36,6 +36,19 @@ test('published digest remains SHA-256 of exact canonical JSON across Unicode an
   assert.equal(revisions.digest(values[6], injected), digest(values[6]));
 });
 
+test('catalog and answers retain exact identifiers across multibyte, padding and block boundaries', () => {
+  // Para cada comprimento, a entrada percorre blocos completos e um trecho
+  // de tamanho variável. Compare também uma entrada curta após uma longa.
+  for (const size of [4096, ...Array.from({length: 128}, (_, i) => i), 1]) {
+    const q = {id: 'test', q: 'Ação 🧭', o: ['a','b','c','d'], a: 2, e: 'x'.repeat(size)};
+    const expected = digest(q);
+    assert.equal(revisions.digest(q), expected);
+    const shown = answers.present(q, {preserveOrder: true});
+    assert.equal(shown._answerPresentation.sourceRevision, expected);
+    assert.deepEqual(answers.restore(shown, q), shown);
+  }
+});
+
 test('previous successful hashes never allow malformed JSON, accessors or mutation through validation', () => {
   const getter = {}; Object.defineProperty(getter, 'a', {enumerable: true, get() { throw Error('Accessor must not execute.'); }});
   const cyclic = {}; cyclic.self = cyclic;
