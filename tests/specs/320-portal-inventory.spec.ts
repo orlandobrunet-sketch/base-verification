@@ -78,6 +78,30 @@ test('o índice conta publicações únicas e liga cada capa a uma fonte do acer
   await expect(open).toBeFocused();
 });
 
+test('o índice devolve o foco à capa de origem e reabre com a busca limpa', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const open = page.locator('[data-guideline-index]').first();
+  const cover = page.locator('.guideline-cover--more');
+  const index = page.locator('#guideline-index');
+  const search = index.getByRole('searchbox');
+  await open.click();
+  await search.fill('xxinexistente');
+  await index.getByRole('button', { name: 'Fechar' }).click();
+  await expect(open).toBeFocused();
+  const first = page.locator('[data-guideline-cover]').first();
+  await first.focus();
+  await first.press('End');
+  await expect(cover).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(index).toBeVisible();
+  await expect(search).toHaveValue('');
+  await expect(index.locator('[data-guideline-empty]')).toBeHidden();
+  await index.getByRole('button', { name: 'Fechar' }).click();
+  await expect(index).not.toBeVisible();
+  await expect(cover).toBeFocused();
+});
+
 test('descrições de compartilhamento do jogo não somam os formatos', async ({ page }) => {
   await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });

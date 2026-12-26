@@ -202,6 +202,9 @@
     guidelineSearch.addEventListener('input', filterGuidelines);
     document.querySelectorAll('[data-guideline-index]').forEach(function (button) {
       button.addEventListener('click', function () {
+        // O WebKit pode abrir o diálogo por toque sem focar o botão.
+        // Guarde a origem no próprio fluxo de foco antes de showModal().
+        button.focus({ preventScroll: true });
         guidelineSearch.value = '';
         guidelineIndex.showModal();
         filterGuidelines();
