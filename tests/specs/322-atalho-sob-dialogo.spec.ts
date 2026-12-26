@@ -13,7 +13,9 @@ async function preparar(page: Page) {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   // Ouro zerado: um acerto não cruza o marco de 100 e não abre o aviso
   // "Como usar seu ouro" (outro diálogo modal) por cima da questão.
-  await injectGameState(page, { gold: 0 });
+  // A sessão inicial pode chegar após a questão. Entrar como visitante impede que o Portal volte sobre os atalhos.
+  await injectGameState(page, { gold: 0 }, { asGuest: true });
+  await expect(page.locator('#landingScreen')).toBeHidden();
 }
 const estado = (page: Page) => page.evaluate(() => (0, eval)('({answered: state.answered, idx: state.idx, lives: state.lives})'));
 
