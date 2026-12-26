@@ -5,8 +5,8 @@
   "expected_question_delta": 313,
   "refs_policy": "declared",
   "external_review": {
-    "greptile": "required",
-    "fallback_reviewer": null
+    "greptile": "unavailable",
+    "fallback_reviewer": "/root/revisao_independente_1851 — revisão técnica independente. Procedimento em docs/editorial/external-review/PR1120-REVISAO-INDEPENDENTE-20261226.md"
   },
   "allowed_files": [
     "data/articles.js",
@@ -16,6 +16,7 @@
     "data/rapid-quiz.js",
     "data/refs.js",
     "data/topics.js",
+    "docs/editorial/external-review/PR1120-REVISAO-INDEPENDENTE-20261226.md",
     "docs/editorial/review-batches/RESIDENCIA-ESTUDOS-2026-12.json",
     "index.html",
     "jogar/index.html",
