@@ -15,6 +15,26 @@ async function guest(page: Page, study = false) {
   await page.locator('[data-portal-route=guest]').click();
   await page.locator(study ? '#directStudy' : '#atriumMain').waitFor();
 }
+test('o link Só estudo da Home seleciona o modo uma vez e a troca no Átrio continua disponível @webkit-rotas', async ({page,baseURL}) => {
+  await page.goto('/');
+  const direct = page.getByRole('link', { name: 'Só estudo', exact:true });
+  await expect(direct).toHaveAttribute('href', 'https://nefroquest.com/jogar/?modo=estudo');
+  // Executar o destino na cópia local, sem acessar o serviço publicado.
+  const href = new URL((await direct.getAttribute('href'))!);
+  await page.goto(new URL(href.pathname + href.search + '&origem=teste',baseURL).href);
+  const mode = page.getByRole('button', { name:'Só estudo', exact:true });
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(page).toHaveURL(/\/jogar\/\?origem=teste$/);
+  await page.locator('[data-portal-route=guest]').click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await page.getByRole('button', {name:'Mudar para Jornada'}).click();
+  await expect(mode).toHaveAttribute('aria-pressed','false');
+  await page.reload();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await mode.click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+});
+
 test('a escolha persiste sem eliminar a Jornada e o painel direto contém só o estudo', async ({ page }) => {
   await guest(page, true);
   await expect(page.locator('#atriumMain')).toBeHidden();

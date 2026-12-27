@@ -83,7 +83,7 @@ test('a fresh user has no scheduled review and can still enter the twenty-questi
   expect(await progress(page)).toEqual(before);
 });
 
-test('future-only schedules and an expired session stay preserved across every zero-review entry', async ({page}) => {
+test('future-only schedules and an older session stay preserved across every zero-review entry', async ({page}) => {
   await seedSchedules(page, 'future');
   const expired = await page.evaluate(key => {
     const w = window as any, qid = w.questionBank[0].id;
@@ -98,7 +98,8 @@ test('future-only schedules and an expired session stay preserved across every z
   await openHub(page);
   await expect(reviewCard(page)).toContainText('Nenhuma revisão agendada para agora');
   await expect(reviewCard(page).getByRole('button', {name: 'Revisar agora', exact: true})).toBeDisabled();
-  await expect(page.locator('.nq-study-resume')).toContainText('O prazo desta sessão terminou');
+  await expect(page.locator('.nq-study-resume')).toContainText('Sessão em andamento');
+  await expect(page.locator('.nq-study-resume').getByRole('button', {name: 'Retomar estudo'})).toBeVisible();
   // The selected/all entry points remain public legacy routes. The hub and
   // dashboard routes are exercised by native clicks in the following cases.
   for (const action of ['startSRStudyMode', 'startSRReviewAll', 'startSRStudyAllMode', 'startScheduledSRStudyMode']) {
@@ -281,8 +282,9 @@ test('a entrada desktop concentra o aviso, três escolhas e o total de revisão 
     const w = window as any, qid = w.questionBank[0].id;
     const current = w.questionRevisionCatalog.current(qid, 'study');
     const question = w.NQAnswers.present(current.source, {preserveOrder: true});
-    localStorage.setItem(key, JSON.stringify({questions: [qid], index: 0, correct: 2, wrong: 1, axisStats: {},
-      savedAt: Date.now() - 25 * 3600000, presentationVersion: 1,
+    // Uma sessão encerrada mantém o aviso. A idade, por si só, permite retomar.
+    localStorage.setItem(key, JSON.stringify({questions: [qid], index: 1, correct: 1, wrong: 0, axisStats: {},
+      savedAt: Date.now(), presentationVersion: 1,
       presentations: [{id: qid, question, answer: null, revisionBinding: current.binding}]}));
   }, STUDY);
   const before = await progress(page);
@@ -318,7 +320,7 @@ const rawStudy = (page: Page) => page.evaluate(key => localStorage.getItem(key),
 const replaceChoice = (page: Page) => page.locator('[data-study-resume-choice]');
 
 for (const route of ['Estudo livre', 'Revisão no Estudo', 'Revisão no Painel'] as const) {
-  test(route + ' protege a sessão expirada antes de gravar uma fila nova', async ({page}) => {
+  test(route + ' protege a sessão antiga antes de gravar uma fila nova', async ({page}) => {
     const {due} = await seedSchedules(page, 'mixed');
     const expired = await page.evaluate(key => {
       const w = window as any, qid = w.questionBank[0].id;
@@ -331,11 +333,13 @@ for (const route of ['Estudo livre', 'Revisão no Estudo', 'Revisão no Painel']
     const before = await progress(page);
     const open = async () => {
       if (route === 'Revisão no Painel') {
-        await page.locator('#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]').click();
+        await page.locator('#nqdPane-overview [data-action="_dashContinueStudy"]').waitFor({state: 'visible'});
+        await page.locator('#nqdPane-overview [data-overview-section="review"] [data-action="_dashStartSRStudy"]').click();
       } else {
         await page.locator(route === 'Estudo livre' ? '[data-action="startFreeStudyMode"]' : '[data-action="startSRStudyAllMode"]').click();
       }
-      await expect(replaceChoice(page)).toContainText('ultrapassou o prazo de 24 horas');
+      await expect(replaceChoice(page)).toContainText('Você pode retomar a sessão anterior.');
+      await expect(replaceChoice(page).getByRole('button', {name: 'Retomar estudo'})).toBeVisible();
       await expect(page.locator('#studyModePage')).toHaveCount(0);
       expect(await rawStudy(page)).toBe(expired);
     };

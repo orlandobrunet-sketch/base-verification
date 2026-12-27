@@ -3,6 +3,52 @@ const {test}=require('node:test'),a=require('node:assert/strict');
 const {createAuthority}=require('../isolated-authority/owner-authority.cjs');
 const decisionAPI=require('../js/authority-cloud-decision.js'),auxiliary=require('../js/auxiliary-progress.js');
 const decisions={...decisionAPI,choose:(a,b,c,d,o={project:auxiliary.project})=>decisionAPI.choose(a,b,c,d,o)};
+function loadChoiceHelpers(ctx,source) {
+ const from=source.indexOf('    function _activeJourneyPreference(');
+ const to=source.indexOf('    function _reconcileCloudProgress(',from);
+ a.ok(from>0 && to>from);
+ require('node:vm').runInContext(source.slice(from,to),ctx);
+}
+
+test('a escolha vale só para a conta, jornada e nuvem confirmadas, sem gravar uma cópia de progresso',()=>{
+ const source=require('node:fs').readFileSync(require.resolve('../js/game.js'),'utf8');
+ const map=new Map();
+ const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const ctx={NQQuestionRevisions:require('../js/question-revisions.js'),localStorage:storage,_authorityCloudDeferred:new Map()};
+ ctx.window=ctx;require('node:vm').createContext(ctx);loadChoiceHelpers(ctx,source);
+ const conflict={binding:{owner:'user-a'},authorityToken:{version:3,remote:{owner:'user-a'},
+  local:{owner:'user-a',resetEpoch:2,save:{character:'nephros',journeyId:'j1',difficulty:'easy',xp:104}}},
+  remote:{version:3,progress:{save:{xp:63}}}};
+ a.equal(ctx._hasChosenLocalJourney(conflict),false);
+ ctx._keepLocalJourney(conflict);
+ a.equal(map.size,1);a.match([...map.values()][0],/^sha256:[a-f0-9]{64}$/);
+ ctx._authorityCloudDeferred.clear();
+ const advanced=structuredClone(conflict);advanced.authorityToken.local.save.xp+=30;
+ a.equal(ctx._hasChosenLocalJourney(advanced),true);
+ for(const change of [
+  c=>{c.binding.owner='user-b';},
+  c=>{c.authorityToken.local.resetEpoch++;},
+  c=>{c.authorityToken.local.save.journeyId='j2';},
+  c=>{delete c.authorityToken.local.save.journeyId;},
+  c=>{c.authorityToken.local.save=null;},
+  c=>{c.authorityToken.remote.owner='user-b';},
+  c=>{c.remote.progress.save.xp=65;},
+  c=>{c.remote.version++;c.authorityToken.version++;},
+ ]) {
+  ctx._keepLocalJourney(conflict);
+  const altered=structuredClone(conflict);change(altered);
+  a.equal(ctx._hasChosenLocalJourney(altered),false);
+ }
+ ctx._forgetLocalJourney('user-a');
+ a.equal(map.size,0);
+ const blocked=()=>{throw Error('quota');};
+ ctx.localStorage={getItem:blocked,setItem:blocked,removeItem:blocked};
+ ctx._keepLocalJourney(conflict);
+ a.equal(ctx._hasChosenLocalJourney(conflict),true);
+ ctx._authorityCloudDeferred.clear();
+ a.equal(ctx._hasChosenLocalJourney(conflict),false);
+});
+
 async function fixture(){
  const map=new Map();let owner='u',quota=false,failAux=false;
  const authority=createAuthority({storage:{getItem:k=>map.get(k)??null,setItem(k,v){if(failAux&&k==='nefroquest-stats')throw Error('aux write refused');if(quota)throw Error('quota');map.set(k,v);},removeItem(k){if(quota)throw Error('quota');map.delete(k);}},locks:{request:async(k,o,fn)=>fn({})},owner:'u',currentOwner:()=>owner,validateSave:s=>s.saveOwner==='u'&&!!s.journeyId});
@@ -39,7 +85,7 @@ test('host remote adoption never calls cloud writer or legacy stat merger and co
    _cloudBindingCurrent:()=>true,_readCloudProgress:async()=>f.remote,_stopLocalJourney(){stopped++;ctx._progressEpoch++;},
    _rememberCloudProgress(){remembered++;},_reloadJourneyCollections(){},_invalidateStatsCache(){},refreshWelcomeSave(){},_closeCloudProgressConflict(){closed++;dialog.isConnected=false;},_cloudStatus(text){status.textContent=text;},
    _mergeCloudProgress(){throw Error('must not merge stats');},_commitCloudProgress(){throw Error('must not write cloud');},_canSyncLocalProgress(){throw Error('must not ask to sync local');}};
-  ctx.window=ctx;vm.createContext(ctx);
+  ctx.window=ctx;vm.createContext(ctx);loadChoiceHelpers(ctx,source);
   vm.runInContext(source.slice(source.indexOf('    async function _resolveCloudProgressConflict('),source.indexOf('    window._resetCloudSync =')),ctx);
   await ctx._resolveCloudProgressConflict(conflict,false,dialog);
   a.equal(stopped,1);a.equal(remembered,1);a.equal(closed,1);a.match(status.textContent,/estatísticas conferidas/);
@@ -78,7 +124,7 @@ async function choiceHost(f){
   _showCloudProgressConflict(){counts.shown++;},_cloudStatus(){},_stopLocalJourney(){counts.stopped++;ctx._progressEpoch++;},
   _rememberCloudProgress(){},_reloadJourneyCollections(){},_invalidateStatsCache(){},refreshWelcomeSave(){},_closeCloudProgressConflict(){},
   _mergeCloudProgress(){throw Error('must not merge');},_commitCloudProgress(){throw Error('must not write');}};
- ctx.window=ctx;vm.createContext(ctx);
+ ctx.window=ctx;vm.createContext(ctx);loadChoiceHelpers(ctx,source);
  vm.runInContext(source.slice(source.indexOf('    async function _reopenAuthorityCloudChoice('),source.indexOf('    function _showCloudProgressConflict()')),ctx);
  vm.runInContext(source.slice(source.indexOf('    async function _resolveCloudProgressConflict('),source.indexOf('    window._resetCloudSync =')),ctx);
  const dialog=()=>({isConnected:true,querySelector:()=>({textContent:''}),querySelectorAll:()=>[{disabled:false},{disabled:false}]});
@@ -134,7 +180,7 @@ test('real host multi-epoch divergence opens a fresh choice using local-only arc
    getNormalGameStats:()=>({gamesPlayed:4}),_isSaveTombstone:()=>true,_currentSaveOwner:()=> 'u',
    _cloudBindingCurrent:()=>true,_cloudCheckpoint:()=>({version:f.remote.version,authorityBase:cloud.fingerprint(f.remote.progress.ownerAuthority.state)}),
    _mergeCloudProgress:()=>false,_showCloudProgressConflict(){shown++;},_cloudStatus(){}};
-  ctx.window=ctx;vm.createContext(ctx);
+  ctx.window=ctx;vm.createContext(ctx);loadChoiceHelpers(ctx,source);
   const hardcoreStart=source.indexOf('    const _hardcoreCorrect =');
   const hardcoreEnd=source.indexOf('    function _persistHardcoreBest(',hardcoreStart);
   a.ok(hardcoreStart>=0 && hardcoreEnd>hardcoreStart,'the actual Hardcore record helpers must be loaded');
@@ -207,12 +253,12 @@ test('archive dialog lists and previews without mutation; only explicit confirma
    replaceChildren(){this.children=[];}remove(){this.isConnected=false;nodes.delete(this.id);}
   }
   let stopped=0,reads=0,focusReleased=0;
-  const ctx={console,_archiveDialogFocus:null,NQNormalProgress:{authority:f.authority,get writable(){return f.authority.writable;}},NQAuthorityCloudDecision:decisions,NQAuxiliaryProgress:auxiliary,
+  const ctx={console,_authorityCloudDeferred:new Map(),_archiveDialogFocus:null,NQNormalProgress:{authority:f.authority,get writable(){return f.authority.writable;}},NQAuthorityCloudDecision:decisions,NQAuxiliaryProgress:auxiliary,
    _authSessionEpoch:1,_progressEpoch:1,_currentSaveOwner:()=> 'u',isCharacterPilot:()=>false,
    _cloudBinding:()=>({owner:'u',authEpoch:1,progressEpoch:1}),_cloudBindingCurrent:()=>true,document:{getElementById:id=>nodes.get(id),createElement:()=>new Element(),body:new Element()},manageDialogFocus:()=>()=>{focusReleased++;},
    _buildCloudProgress:()=>f.remote.progress,_stopLocalJourney(){stopped++;},_invalidateStatsCache(){},_reloadJourneyCollections(){},refreshWelcomeSave(){},_cloudStatus(){},
    _loadProgressFromCloud(){reads++;a.equal(f.authority.load().source.cloudSyncHold.reason,'restored-archive');return Promise.resolve(false);}};
-  ctx.window=ctx;vm.createContext(ctx);
+  ctx.window=ctx;vm.createContext(ctx);loadChoiceHelpers(ctx,source);
   vm.runInContext(source.slice(source.indexOf('    function _closeArchivedAuthorityBranches('),source.indexOf('    function _offerDeferredAuthorityChoice(')),ctx);
   ctx._showArchivedAuthorityBranches();const dialog=nodes.get('authorityArchiveDialog');a.ok(dialog);
   a.deepEqual([...f.map],before);dialog.querySelector('[data-archive-list]').children[0].onclick();a.deepEqual([...f.map],before);

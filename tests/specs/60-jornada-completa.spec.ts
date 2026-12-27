@@ -156,7 +156,7 @@ test.describe('A jornada completa, do portal à retomada', () => {
     await expect(ajuda).not.toHaveAttribute('open', '');
     await expect(pergunta).toBeFocused();
 
-    const comecar = page.getByRole('link', { name: 'Começar grátis', exact: true }).first();
+    const comecar = page.getByRole('link', { name: 'Começar agora', exact: true }).first();
     await expect(comecar).toHaveAttribute('href', portalPublico);
     await comecar.click();
     await expect(page).toHaveURL(portalDoTeste);

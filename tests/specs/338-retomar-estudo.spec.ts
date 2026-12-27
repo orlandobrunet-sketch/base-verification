@@ -93,8 +93,30 @@ test('trocar de modo durante a espera cancela a retomada e mantém a sessão', a
   expect(await saved(page)).toBe(before);
 });
 
-test('uma sessão expirada, inválida ou encerrada não toma o lugar de Estudo direcionado', async ({page}) => {
-  const old = {questions: ['stored'], index: 0, savedAt: Date.now() - 25 * 3600000};
+test('depois de 30 dias retoma a última correção sem duplicar estatísticas @webkit-rotas', async ({page}) => {
+  await pause(page, true);
+  const original = await page.evaluate(() => {
+    const key = 'nefroquest-study-state';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.savedAt = Date.now() - 30 * 86400000;
+    const raw = JSON.stringify(state);
+    localStorage.setItem(key, raw);
+    return raw;
+  });
+  const history = await stats(page);
+  await page.reload({waitUntil: 'domcontentloaded'});
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(resume(page)).toContainText('Ver última correção');
+  expect(await saved(page)).toBe(original);
+  await resume(page).click();
+  await expect(page.locator('#studyFeedback')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver Resultados' })).toBeVisible();
+  expect(await stats(page)).toBe(history);
+  expect(await saved(page)).toBe(original);
+});
+
+test('uma sessão futura, inválida ou encerrada não toma o lugar de Estudo direcionado', async ({page}) => {
+  const old = {questions: ['stored'], index: 0, savedAt: Date.now() + 25 * 3600000};
   for (const raw of ['{', JSON.stringify(old), JSON.stringify({...old, savedAt: Date.now(), index: 1}),
     JSON.stringify({...old, savedAt: Date.now(), presentationVersion: 1, presentations: []})]) {
     await page.locator('#directStudy [data-nq-experience=journey]').click();

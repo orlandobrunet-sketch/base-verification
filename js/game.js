@@ -2243,6 +2243,50 @@
       binding.adoptedFreshCloud = true;
       return true;
     }
+    // Uma preferência de interface nunca autoriza uma gravação. A conta, a
+    // jornada e a cópia remota precisam ser as mesmas da escolha confirmada.
+    function _activeJourneyPreference(conflict) {
+      const owner=conflict.binding.owner;
+      const local=conflict.authorityToken.local;
+      const save=local.save;
+      const id=save?.journeyId || save?.classBenefits?.journeyId;
+      if (!owner || local.owner!==owner || !save?.character || !Number.isSafeInteger(local.resetEpoch) ||
+          typeof id!=='string' || !id || (save.classBenefits?.journeyId && save.classBenefits.journeyId!==id) ||
+          conflict.authorityToken.remote.owner!==owner || conflict.remote.version!==conflict.authorityToken.version) return null;
+      try {
+        const digest=window.NQQuestionRevisions.digest;
+        return {
+          key:'nefroquest-active-journey-v1:'+owner,
+          value:digest([owner,local.resetEpoch,id,save.character,save.difficulty ?? null,conflict.remote])
+        };
+      } catch { return null; }
+    }
+    function _keepLocalJourney(conflict) {
+      const preference=_activeJourneyPreference(conflict);
+      if (!preference) return;
+      _authorityCloudDeferred.set(conflict.binding.owner,preference.value);
+      try { localStorage.setItem(preference.key,preference.value); }
+      catch { /* Sem espaço, a escolha só dura nesta aba. */ }
+    }
+    function _forgetLocalJourney(owner) {
+      _authorityCloudDeferred.delete(owner);
+      try { localStorage.removeItem('nefroquest-active-journey-v1:'+owner); }
+      catch { /* O salvamento e o arquivo são independentes desta preferência. */ }
+    }
+    function _hasChosenLocalJourney(conflict) {
+      const owner=conflict.binding.owner;
+      const preference=_activeJourneyPreference(conflict);
+      if (!preference) return false;
+      let previous=_authorityCloudDeferred.get(owner);
+      try { previous=localStorage.getItem(preference.key) || previous; }
+      catch { /* Usa a preferência da aba se o armazenamento estiver bloqueado. */ }
+      if (previous!==preference.value) {
+        if (previous) _forgetLocalJourney(owner);
+        return false;
+      }
+      _authorityCloudDeferred.set(owner,previous);
+      return true;
+    }
     function _reconcileCloudProgress(binding, remote, preferLocal = false) {
       if (!_cloudBindingCurrent(binding)) return false;
       if ((_saveTimer || _autoSaveTimer) && state.gameStarted) {
@@ -2291,9 +2335,8 @@
             try {
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
               _cloudConflict={binding,remote,authorityToken:token};
-              const remoteKey=window.NQCloudAuthority.fingerprint(remote);
-              if (_authorityCloudDeferred.get(binding.owner)!==remoteKey) _showCloudProgressConflict();
-              else _offerDeferredAuthorityChoice();
+              if (_hasChosenLocalJourney(_cloudConflict)) _offerDeferredAuthorityChoice();
+              else _showCloudProgressConflict();
             } catch(error){_cloudStatus('Conflito requer revisão · os dois progressos foram preservados');}
           }
           if (!remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQLegacyCloudDecision) {
@@ -2490,6 +2533,7 @@
               confirm.disabled=true;
               try {
                 window.NQAuthorityCloudDecision.restore(normal.authority,token,{project:window.NQAuxiliaryProgress?.project});
+                _forgetLocalJourney(binding.owner);
                 close();_stopLocalJourney();_invalidateStatsCache();_reloadJourneyCollections();refreshWelcomeSave();
                 _cloudStatus('Arquivo restaurado neste aparelho · escolha como continuar antes de sincronizar');
                 // Fetch only. The restored-archive hold forces an explicit choice;
@@ -2533,7 +2577,7 @@
       }
       document.body.appendChild(dialog);_archiveDialogFocus=manageDialogFocus(dialog,close);
     }
-    function _offerDeferredAuthorityChoice(message='Salvo neste aparelho · sincronização pausada por sua escolha') {
+    function _offerDeferredAuthorityChoice(message='Jornada ativa neste aparelho · sincronização pausada') {
       _cloudStatus(message);
       const status=document.getElementById('cloudSyncStatus');
       if (!status || !_cloudConflict?.authorityToken) return;
@@ -2621,7 +2665,7 @@
       showCopy('remote', conflict.authorityToken ? conflict.authorityToken.remote.save : conflict.remote.progress.save);
       if (conflict.authorityToken) {
         dialog.querySelector('p').textContent=conflict.authorityToken.warning;
-        dialog.querySelector('[data-cloud-choice="local"]').textContent='Continuar sem sincronizar';
+        dialog.querySelector('[data-cloud-choice="local"]').textContent='Manter neste aparelho';
       }
       if (conflict.legacyToken) dialog.querySelector('p').textContent=conflict.legacyToken.warning+' '+conflict.legacyToken.remote.knowledgePolicy;
       for (const button of dialog.querySelectorAll('[data-cloud-choice]')) {
@@ -2653,7 +2697,7 @@
           return;
         }
         const remote = await _readCloudProgress(conflict.binding);
-        if (!_cloudBindingCurrent(conflict.binding)) return;
+        if (!_cloudBindingCurrent(conflict.binding) || _cloudConflict !== conflict) return;
         if (conflict.authorityToken) {
           if (window.NQ_OWNER_CLOUD_GUARD_VERIFIED!==true) throw Error('CLOUD_GUARD_REQUIRED');
           const authority=window.NQNormalProgress.authority;
@@ -2661,10 +2705,10 @@
           // rewards are replayed and no cloud update or collection union occurs.
           window.NQAuthorityCloudDecision.choose(authority,conflict.authorityToken,preferLocal?'local':'remote',remote,{project:window.NQAuxiliaryProgress?.project});
           if (preferLocal) {
-            _authorityCloudDeferred.set(conflict.binding.owner,window.NQCloudAuthority.fingerprint(remote));
+            _keepLocalJourney(conflict);
             _closeCloudProgressConflict();_offerDeferredAuthorityChoice();return;
           }
-          _authorityCloudDeferred.delete(conflict.binding.owner);
+          _forgetLocalJourney(conflict.binding.owner);
           _stopLocalJourney();conflict.binding.progressEpoch=_progressEpoch;
           _rememberCloudProgress(conflict.binding.owner,remote,{confirmedRead:true});_reloadJourneyCollections();refreshWelcomeSave();
           _cloudConflict=null;_closeCloudProgressConflict(false);
@@ -2751,8 +2795,8 @@
     }
     window._resetCloudSync = function () {
       _closeArchivedAuthorityBranches(false);
-      // Deferment belongs to this live account/journey binding, not a future
-      // session. Reset/logout must allow a fresh choice rather than hide its UI.
+      // O token da decisão nunca atravessa sessões. Só uma nova leitura
+      // autenticada das duas cópias pode revalidar a preferência local.
       _authorityCloudDeferred.clear();
       _pendingCloudHistory = null;
       _cloudConflict = null;

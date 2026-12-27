@@ -944,7 +944,7 @@
         <div><h1>Estudo e Revisão</h1></div>
           </header>
           ${canResume ? '<section class="nq-study-resume"><div><h2>Sessão em andamento</h2><p>Continue de onde parou.</p></div><button class="btn gold" data-action="resumeSavedStudyMode">Retomar estudo</button></section>' : ''}
-          ${saved?.revisionHold ? `<section class="nq-study-resume nq-study-resume-note" role="status"><div><h2>Sessão salva preservada</h2><p>${saved.revisionHold === 'expired' ? 'O prazo desta sessão terminou.' : 'Esta sessão foi marcada como concluída.'} Suas respostas e dados salvos permanecem intactos.</p></div></section>` : ''}
+          ${saved?.revisionHold ? `<section class="nq-study-resume nq-study-resume-note" role="status"><div><h2>Sessão salva preservada</h2><p>Esta sessão foi marcada como concluída. Suas respostas e dados salvos permanecem intactos.</p></div></section>` : ''}
           <div class="nq-study-choices">
             <section>${themeIcon}<div><h2>Por tema</h2><p>Escolha os eixos e pratique até 20 questões dos assuntos selecionados.</p></div><button class="btn gold" data-action="showAxesSelector">Selecionar Temas</button></section>
             <section>${freeIcon}<div><h2>Estudo livre</h2><p>Uma sessão com 20 questões de todos os temas, sem configuração.</p></div><button class="btn sec" data-action="startFreeStudyMode">Iniciar estudo livre</button></section>
@@ -1060,7 +1060,6 @@
 
     // Estado do modo de estudo
     const STUDY_SAVE_KEY = 'nefroquest-study-state';
-    const STUDY_TTL_MS   = 24 * 60 * 60 * 1000; // 24h
 
     // O banco permanece autoral. A sessão guarda a apresentação que a pessoa
     // viu, para que pausar ou recarregar não troque a alternativa escolhida.
@@ -1171,13 +1170,10 @@
         if (!s || typeof s !== 'object' || Array.isArray(s) || !Array.isArray(s.questions)) return null;
         const questions = s.questions.filter(id => typeof id === 'string' || typeof id === 'number');
         const savedAt = Number(s.savedAt);
-        if (!questions.length || !Number.isFinite(savedAt) || savedAt <= 0) return null;
-        const expired = Date.now() - savedAt > STUDY_TTL_MS;
+        // O estudo é livre. A compatibilidade das questões e o vínculo da conta
+        // determinam se a sessão pode ser retomada, sem prazo de validade.
+        if (!questions.length || !Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now()) return null;
         const requiresRevisions = _studyRequiresQuestionRevisions();
-        if (expired && !requiresRevisions) {
-          if (inspectedRaw === undefined) _studyProgressStorage().removeItem(STUDY_SAVE_KEY);
-          return null;
-        }
 
         const rawIndex = Number(s.index);
         const index = Number.isFinite(rawIndex)
@@ -1202,7 +1198,7 @@
           wrong: Math.max(0, Math.trunc(Number(s.wrong) || 0)),
           axisStats,
           savedAt,
-          ...(requiresRevisions ? {revisionHold: expired ? 'expired' : index >= questions.length ? 'complete' : null} : {})
+          ...(requiresRevisions ? {revisionHold: index >= questions.length ? 'complete' : null} : {})
         };
         return includeRaw ? {state, raw} : state;
       } catch(e) { return null; }
@@ -1231,19 +1227,16 @@
         const raw = storage.getItem(STUDY_SAVE_KEY);
         const saved = _loadStudyState(false, raw);
         if (!saved || saved.revisionHold || saved.index >= saved.questions.length) return null;
-        const expiresAt = saved.savedAt + STUDY_TTL_MS;
-        const expiresIn = expiresAt - Date.now();
-        if (expiresIn < 0 || expiresIn > STUDY_TTL_MS) return null;
         const { questions, presentations, presentationVersion, index } = saved;
         if (presentationVersion !== undefined && (presentationVersion !== 1 ||
             !Array.isArray(presentations) || presentations.length !== questions.length ||
             presentations.some((entry, i) => !entry?.question || entry.id !== questions[i]))) return null;
         return {
-          position: index + 1, total: questions.length, expiresIn,
+          position: index + 1, total: questions.length,
           final: index === questions.length - 1 && !!presentations?.[index]?.answer,
           current() {
             try {
-              return _studyBindingCurrent(binding) && Date.now() <= expiresAt && storage.getItem(STUDY_SAVE_KEY) === raw;
+              return _studyBindingCurrent(binding) && storage.getItem(STUDY_SAVE_KEY) === raw;
             } catch { return false; }
           }
         };
@@ -1258,8 +1251,7 @@
       const saved = loaded?.state;
       if (!saved) return false;
       if (saved.revisionHold) {
-        _toast(saved.revisionHold === 'expired' ? 'O prazo da sessão terminou. O estudo salvo foi preservado; inicie uma nova sessão para continuar.'
-          : 'A sessão foi marcada como concluída. O estudo salvo foi preservado.', 'info');
+        _toast('A sessão foi marcada como concluída. O estudo salvo foi preservado.', 'info');
         return false;
       }
       if (saved.presentationVersion !== undefined && saved.presentationVersion !== 1) return false;
@@ -1807,7 +1799,6 @@
       notice.dataset.studyResumeChoice = '';
       notice._studyReturnFocus = originalFocus;
       const reason = raw === null ? 'A outra aba removeu a sessão salva.'
-        : saved?.revisionHold === 'expired' ? 'Esta sessão ultrapassou o prazo de 24 horas para retomada.'
         : saved?.revisionHold === 'complete' ? 'Esta sessão está marcada como concluída.'
         : 'Não foi possível verificar se esta sessão pode ser retomada.';
       const count = intent.questions.length;

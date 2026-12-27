@@ -53,7 +53,7 @@ async function practiceArea(page: Page, category: string) {
   await group.locator('[data-action="_dashTrainCategories"]').click();
 }
 
-for (const held of ['expired', 'complete'] as const) {
+for (const held of ['invalid-date', 'complete'] as const) {
   test(`Mapa explica sessão ${held}, preserva ao voltar e inicia novo estudo somente após confirmar`, async ({ page }, info) => {
     await openMap(page);
     await practiceArea(page, 'acido_base');
@@ -62,7 +62,7 @@ for (const held of ['expired', 'complete'] as const) {
     // question is migrated or reinterpreted to make it resumable.
     const originalRaw = await page.evaluate(({ held, key }) => {
       const saved = JSON.parse(localStorage.getItem(key)!);
-      if (held === 'expired') saved.savedAt = Date.now() - 25 * 60 * 60 * 1000;
+      if (held === 'invalid-date') saved.savedAt = 0;
       else saved.index = saved.questions.length;
       const raw = JSON.stringify(saved); localStorage.setItem(key, raw); return raw;
     }, { held, key: STUDY });
@@ -84,8 +84,8 @@ for (const held of ['expired', 'complete'] as const) {
       .toBeLessThan((await notice.boundingBox())!.y);
     expect(await notice.evaluate(el => getComputedStyle(el).fontFamily)).toContain('Source Sans 3');
     expect(await notice.locator('p').first().evaluate(el => getComputedStyle(el).fontFamily)).toContain('Source Sans 3');
-    await expect(notice).toContainText(held === 'expired'
-      ? 'Esta sessão ultrapassou o prazo de 24 horas para retomada.'
+    await expect(notice).toContainText(held === 'invalid-date'
+      ? 'Não foi possível verificar se esta sessão pode ser retomada.'
       : 'Esta sessão está marcada como concluída.');
     await expect(notice).toContainText('você substitui somente a sessão salva');
     await expect(notice).toContainText('Voltar mantém a sessão salva como está.');

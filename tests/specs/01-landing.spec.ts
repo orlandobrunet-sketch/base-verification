@@ -13,6 +13,50 @@ test.describe('Imagens da Home', { tag: '@webkit-rotas' }, () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
+  test('Explorar amplia a cena, aceita teclado e volta à Home sem perder a etapa', async ({ page }) => {
+    await page.goto('/');
+    const link = page.getByRole('link', { name: 'Explorar o néfron' });
+    const modal = page.getByRole('dialog', { name: 'Explorar o néfron' });
+    await link.click();
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/#experiencia$/);
+    await expect(modal.getByRole('heading', { name: 'Glomérulo' })).toBeVisible();
+    await modal.getByRole('button', {name: /Avançar para/}).click();
+    await expect(modal.getByRole('heading', { name: 'Túbulo proximal' })).toBeVisible();
+    await modal.getByRole('tab', { name: 'Proximal' }).press('ArrowRight');
+    await expect(modal.getByRole('heading', { name: 'Alça de Henle' })).toBeVisible();
+    await modal.getByRole('tab', { name: 'Coletor' }).click();
+    await expect(modal.getByRole('heading', {name: 'Ducto coletor'})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await expect(page).not.toHaveURL(/#experiencia$/);
+    await expect(link).toBeFocused();
+    await expect(page.getByRole('tab', {name:'Conquista'})).toHaveAttribute('aria-selected', 'true');
+    await link.click();
+    await page.goBack();
+    await expect(modal).toBeHidden();
+    await page.goForward();
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', {name: 'Voltar à Home'}).click();
+    await expect(modal).toBeHidden();
+    await expect(page).not.toHaveURL(/#experiencia$/);
+    await expect(page.locator('.hero-lab')).toHaveCount(1);
+  });
+
+  test('o endereço do néfron abre a vista ampliada e permite voltar sem sair do site', async ({page}) => {
+    await page.goto('/#experiencia');
+    const modal = page.getByRole('dialog', {name: 'Explorar o néfron'});
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', {name:'Voltar à Home'}).click();
+    await expect(page).not.toHaveURL(/#experiencia$/);
+    await expect(page.locator('.hero-shell > #experiencia')).toBeVisible();
+    await expect(page.locator('#nav a[href="#classes"]')).toHaveText('Modo Jogo');
+    await expect(page.getByRole('link', { name: 'Começar agora', exact:true })).toHaveCount(3);
+    const copy = page.locator('#metodo .section-copy > p').first();
+    await expect(copy.locator('br')).toHaveCount(1);
+    expect(await copy.innerText()).toContain('estudo.\nA experiência de jogo acompanha o progresso.');
+  });
+
   test('a abertura só baixa a arte visível e uma entrega atrasada não substitui a cena escolhida', async ({ page }) => {
     const requests: string[] = [];
     const errors: string[] = [];
@@ -86,7 +130,7 @@ test.describe('Landing comercial', () => {
   test('exibe a proposta principal e conduz ao jogo', async ({ page }) => {
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('#hero-title')).toBeVisible({ timeout: 8_000 });
-    await expect(page.getByRole('link', { name: 'Começar grátis' }).first())
+    await expect(page.getByRole('link', { name: 'Começar agora' }).first())
       .toHaveAttribute('href', 'https://nefroquest.com/jogar/');
     await expect(page.locator('#welcomeScreen')).toHaveCount(0);
   });
@@ -160,9 +204,13 @@ test.describe('Landing comercial', () => {
     for (const [i, name] of ['Túbulo proximal', 'Alça de Henle', 'Ducto coletor', 'Glomérulo'].entries()) {
       await expect.poll(state).toBe('running');
       await scene.locator('[aria-selected=true] .bar').evaluate(el => el.getAnimations()[0].finish());
-      await expect(scene.getByRole('tabpanel')).toContainText(name);
-      await expect(scene.locator('.film.on')).toHaveAttribute('data-film', String((i + 1) % 4));
-      await expect(scene.locator('.shard.lit')).toHaveCount(1 + (i + 1) % 4);
+      // Read all three indicators in one frame. WebKit under load can otherwise
+      // advance naturally in between three independent browser round trips.
+      await expect.poll(() => scene.evaluate((el, name) => ({
+        panel: el.querySelector('[role=tabpanel]:not([aria-hidden=true])')?.textContent?.includes(name),
+        film: el.querySelector('.film.on')?.getAttribute('data-film'),
+        shards: el.querySelectorAll('.shard.lit').length
+      }), name)).toEqual({panel: true, film: String((i + 1) % 4), shards: 1 + (i + 1) % 4});
     }
   });
 

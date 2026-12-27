@@ -231,6 +231,79 @@ test('o Átrio sem jornada não pede histórico e uma leitura interrompida pode 
   }
 });
 
+test('uma escolha local continua após recarregar e a nuvem alterada pede nova decisão', async ({browser, isMobile}) => {
+  const account = new SharedAccount();
+  const contexts: BrowserContext[] = [];
+  try {
+    const cloud = await device(browser, account, !isMobile);
+    contexts.push(cloud.context);
+    await expect(cloud.page.locator('#cloudSyncStatus')).toContainText(/Salvo neste aparelho|Salvo na nuvem|Salvando na nuvem/);
+    await cloud.page.clock.fastForward(2200);
+    await expect.poll(() => !!account.emptyResponse).toBe(true);
+    account.emptyResponse!();
+    await cloud.page.waitForFunction(() => (0, eval)('_cloudWriteFlight === null'));
+    await startNormalCharacter(cloud.page, 'nephros', 'easy');
+    await answerThroughUI(cloud.page);
+    await waitForScheduledSync(cloud.page);
+    await expect.poll(() => account.row.game_progress?.ownerAuthority.state.save?.correctTotal).toBe(1);
+    await cloud.page.goto('about:blank');
+    const before = copy(account.row);
+    const writes = account.writes.length;
+    const local = await device(browser, account, isMobile, {
+      save: {
+        schemaVersion: 7, saveOwner: OWNER, journeyId: 'local-309',
+        character: 'nephros', difficulty: 'easy', level: 1, xp: 104, xpToNext: 200,
+        correctTotal: 3, score: 265, gold: 143, lives: 4, maxLives: 5,
+        gameStarted: true, gameOver: false, answered: false, classBenefits: null,
+        currentQuestionId: bank[0].qid, queueIds: bank.map(question => question.qid), idx: 1,
+        recentIds: [bank[0].qid], chestsOpened: 0, timestamp: CLOCK - 1000,
+      },
+      articles: [3], knowledge: 5,
+    });
+    contexts.push(local.context);
+    const {page} = local;
+    const dialog = page.locator('#cloudProgressConflict');
+    const status = page.locator('#cloudSyncStatus');
+    const keep = dialog.getByRole('button', {name: 'Manter neste aparelho'});
+    await expect(dialog).toBeVisible();
+    const original = await envelope(page);
+    await expect(dialog.locator('#cloudLocalSave')).toContainText('104 XP');
+    await keep.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(status).toContainText('sincronização pausada');
+    const key = 'nefroquest-active-journey-v1:' + OWNER;
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toMatch(/^sha256:[a-f0-9]{64}$/);
+    await page.reload({waitUntil: 'load'});
+    await expect(page.locator('#welcomeScreen')).toBeVisible();
+    const review = status.getByRole('button', {name: 'Rever escolha'});
+    await expect(review).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    expect(await envelope(page)).toEqual(original);
+    expect(account.row).toEqual(before);
+    await review.click();
+    await expect(keep).toBeVisible();
+    await keep.click();
+    await expect(dialog).toHaveCount(0);
+    account.row.game_progress_version++;
+    await page.reload({waitUntil: 'load'});
+    await expect(dialog).toBeVisible();
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+    expect(await envelope(page)).toEqual(original);
+    await dialog.locator('[data-cloud-choice=remote]').click();
+    await expect(dialog).toHaveCount(0);
+    const adopted = await envelope(page);
+    expect(adopted.save).toEqual(before.game_progress.ownerAuthority.state.save);
+    expect(adopted.source.authoritySelections).toHaveLength(1);
+    expect(JSON.stringify(adopted.source.authoritySelections)).toContain('local-309');
+    expect(account.writes).toHaveLength(writes);
+    expect(account.row.game_progress).toEqual(before.game_progress);
+    expect(local.errors).toEqual([]);
+  } finally {
+    account.emptyResponse?.();
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});
+
 test('restaurar uma jornada após falha do histórico exige nova confirmação e preserva o progresso', async ({ browser, isMobile }) => {
   const account = new SharedAccount();
   const contexts: BrowserContext[] = [];
