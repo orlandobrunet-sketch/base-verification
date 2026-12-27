@@ -1,6 +1,5 @@
 // Native Guest routes and local progress; no product/controller, RNG or clock replacement.
-import { grantChamberFixture } from '../helpers/chamber';
-import { answerCouncil } from '../helpers/chamber';
+import { answerCouncil, chamberAccount, grantChamberFixture } from '../helpers/chamber';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'no-preference'}});
@@ -16,7 +15,6 @@ async function contextHash(page){
 }
 async function frames(page){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
 async function openHub(page){
- await grantChamberFixture(page);
  await page.locator('[data-atrium-route="modes"]').click();
  await page.locator('[data-mode-route="balance"]:visible').click();
  const fonts=await page.evaluate(async()=>{
@@ -97,12 +95,14 @@ test.beforeEach(async({page,context,baseURL})=>{
  await context.routeWebSocket('**/*',socket=>{audit.sockets++;socket.close();});
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.locator('[data-portal-route="guest"]').click();await expect(page.locator('#welcomeScreen')).toBeVisible();
  expect(await page.evaluate(()=>window.authUser)).toBeNull();
+ // A permissão pertence ao perfil de teste, mesmo quando a etapa só existe no desktop.
+ await grantChamberFixture(page);
 });
 test.afterEach(async({page},info)=>{
  const audit=auditByPage.get(page);await info.attach('native-guards',{contentType:'application/json',body:JSON.stringify(audit)});
  expect(audit.nonGET).toEqual([]);expect(audit.responses).toEqual([]);expect(audit.sockets).toBe(0);expect(audit.errors).toEqual([]);
  expect(audit.externalScriptResponses).toBe(0);
- expect(await page.evaluate(()=>window.authUser)).toMatchObject({ id: 'chamber-fixture', app_metadata: { chamber_all_cases: true } });
+ expect(await page.evaluate(()=>window.authUser)).toMatchObject(chamberAccount);
 });
 test('scene identity, source and opaque eight-value context survive answer, next act and viewport changes',async({page},info)=>{
  await openHub(page);await openCollectionCase(page,'aldric');
