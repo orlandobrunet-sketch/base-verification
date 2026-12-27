@@ -33,6 +33,7 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
 test('uma capa lateral permanece sob o ponteiro até o clique e as setas movem a estante', async ({ page }) => {
   await page.setViewportSize({width: 1380, height: 830});
   const shelf = page.locator('[data-guideline-flow]');
+  await expect(shelf).toHaveCSS('transform','none');
   await shelf.scrollIntoViewIfNeeded();
   await expect(shelf).toHaveCSS('transform','none');
   await expect(page.locator('.guideline-step').first()).toBeVisible();

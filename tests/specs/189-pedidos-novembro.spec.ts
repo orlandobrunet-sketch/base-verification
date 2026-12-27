@@ -125,7 +125,8 @@ for (const width of [320, 1440]) test(`modos entra no painel do Átrio, volta e 
   const panel = page.locator('#atriumModesPanel');
   await expect(panel).toBeVisible();
   await expect(page.locator('#gameModesOverlay')).not.toHaveClass(/show/);
-  await expect(panel.locator('[data-mode-route="study"]')).toBeFocused();
+  await expect(panel.locator('[data-mode-route="directed"]')).toBeFocused();
+  await expect(panel.locator('[data-mode-route="study"]')).toBeVisible();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();

@@ -1,3 +1,4 @@
+import { chamberAccount } from '../helpers/chamber';
 import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
@@ -20,7 +21,7 @@ async function abrir(page: Page, largura = 1280) {
   await page.setViewportSize({ width: largura, height: 800 });
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page, {}, { asGuest: true });
+  await injectGameState(page, {}, { authUser: chamberAccount });
   await page.waitForLoadState('load');
   await page.evaluate(() => localStorage.removeItem('nq-acidbase-progress'));
   await page.locator(ORIGEM).first().focus();

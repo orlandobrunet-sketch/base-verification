@@ -18,6 +18,7 @@ function fixture(files, { realPilot = false } = {}) {
     removeItem: key => { if (writeFailure) throw new Error('synthetic persistence failure'); map.delete(key); },
   });
   const normalStore = storage(normal), pilotStore = storage(pilot);
+  const events = new EventTarget();
   const ctx = {
     console, Date, Math, JSON, Set, Map, Object, Number, String, Array, Promise, AbortController,
     localStorage: normalStore,
@@ -35,7 +36,10 @@ function fixture(files, { realPilot = false } = {}) {
     requestAnimationFrame: fn => { timers.push(fn); return timers.length; },
     navigator: { locks: { request(name, options, callback) { return callback({ name }); } } },
     crypto: { randomUUID: () => 'synthetic-real-pilot' },
-    authUser: null, addEventListener() {},
+    authUser: null, Event,
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
     HTMLElement: class {}, Element: class {},
     scrollTo() {}, getComputedStyle() { return {}; },
     playSound() {}, _toast() {}, _track() {}, isPremium() { return false; },
@@ -174,6 +178,26 @@ test('a delayed topic load for an old pilot cannot start an exam in a new domain
   assert.equal(loadCalls, 1);
   assert.equal(f.run('_examState'), null);
   assert.equal(f.normal.size, 0); assert.equal(f.pilot.size, 0);
+});
+
+test('chamber follows the account grant and study choice independently of pilot progress', () => {
+  const f = fixture(['minigame-acidbase.js']);
+  const states = [];
+  f.ctx.addEventListener('nq-chamber-access', () => states.push(f.ctx.canEnterChamber()));
+  const owner = { id: 'synthetic', app_metadata: { chamber_all_cases: true } };
+  const visitor = { id: 'other', app_metadata: {} };
+  f.activate();
+  assert.equal(f.ctx.canEnterChamber(), false);
+  f.ctx.authUser = owner;
+  f.ctx._refreshChamberAccess(null, owner);
+  f.ctx.NQExperience = { study: true };
+  f.ctx.dispatchEvent(new Event('nq-experience-change'));
+  f.ctx.NQExperience.study = false;
+  f.ctx.dispatchEvent(new Event('nq-experience-change'));
+  f.ctx.authUser = visitor;
+  f.ctx._refreshChamberAccess(owner, visitor);
+  assert.deepEqual(states, [true, false, true, false]);
+  assert.equal(f.ctx.cloudCalls, 0);
 });
 
 test('acid-base completion is local to pilot and rejects stale or failed persistence', () => {

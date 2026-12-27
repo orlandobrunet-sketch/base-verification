@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.53',
+          release: 'nefroquest@18.54',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,11 +277,11 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=17.94">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.54">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
-  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.41">
-  <link rel="stylesheet" href="styles/lumen/skills.css?v=18.26">
+  <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.54">
+  <link rel="stylesheet" href="styles/lumen/skills.css?v=18.54">
   <link rel="stylesheet" href="styles/lumen/charselect.css?v=17.85">
   <link rel="stylesheet" href="styles/lumen/forge.css?v=17.86">
   <link rel="stylesheet" href="styles/lumen/header.css?v=17.96">
@@ -297,7 +297,7 @@
   <link rel="stylesheet" href="styles/lumen/cinemamotion.css?v=16.42">
   <link rel="stylesheet" href="styles/lumen/bossfinishing.css?v=17.17">
   <link rel="stylesheet" href="styles/lumen/ritual.css?v=17.24">
-  <link rel="stylesheet" href="styles/lumen/ranking.css?v=17.87">
+  <link rel="stylesheet" href="styles/lumen/ranking.css?v=18.54">
   <link rel="stylesheet" href="styles/lumen/achievements.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/oracle.css?v=18.34">
   <link rel="stylesheet" href="styles/lumen/chamber-desktop.css?v=17.69">
@@ -412,7 +412,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.53'.split('@')[1],
+      app_version: 'nefroquest@18.54'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -465,7 +465,7 @@
   <div id="authStartup" class="nql-auth-startup" data-nq-ui="lumen" role="status" aria-live="polite" aria-atomic="true">
     <span class="nql-auth-startup__mark" aria-hidden="true"></span>
     <strong>NefroQuest</strong>
-    <span>Preparando sua jornada…</span>
+    <span>Preparando o NefroQuest…</span>
   </div>
   <div id="landingScreen" data-nq-ui="lumen" data-lumen-state="reasoning">
     <section class="nql-portal" aria-labelledby="portalTitle">
@@ -485,7 +485,11 @@
       <div class="nql-portal__main" id="portalMain" role="main" tabindex="-1">
         <section class="nql-portal__story" aria-labelledby="portalTitle">
           <h1 id="portalTitle"><span>Os rins</span><em>precisam de você.</em></h1>
-          <p class="nql-portal__lede">Escolha seu guardião e resolva casos clínicos até enfrentar o Arqui-Nefromante.</p>
+          <p class="nql-portal__lede" id="nqExperienceDescription">A Jornada é a experiência completa, com questões, desafios e recompensas.</p>
+          <div class="nq-experience" role="group" aria-label="Como você quer estudar?" aria-describedby="nqExperienceDescription">
+            <button type="button" data-nq-experience="journey" aria-pressed="true">Jornada</button>
+            <button type="button" data-nq-experience="study" aria-pressed="false">Só estudo</button>
+          </div>
           <ul id="portalHeroes" class="nql-portal__heroes" aria-label="Heróis da jornada">
             <li data-guardian="glomerulus"><img src="assets/classes-cinema/guerreiro_glomerular/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Glomerulus</strong><small>Guerreiro Glomerular</small></li>
             <li data-guardian="aquaria"><img src="assets/classes-cinema/maga_metabolica/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dra. Aquaria</strong><small>Maga Metabólica</small></li>
@@ -503,7 +507,7 @@
         <section class="nql-portal__entry" aria-labelledby="portalEntryTitle" data-route="email">
           <div class="nql-portal__entry-head">
             <div>
-              <h2 id="portalEntryTitle">Retome sua jornada</h2>
+              <h2 id="portalEntryTitle">Acesse sua conta</h2>
             </div>
             <svg class="nql-portal__compass" viewBox="0 0 80 80" aria-hidden="true">
               <circle cx="40" cy="40" r="35" stroke-dasharray="1 3.58"/>
@@ -967,11 +971,26 @@
         </div>
       </header>
 
+      <main class="nq-study-desk" id="directStudy" tabindex="-1" hidden>
+        <header>
+          <h1>Só estudo</h1>
+          <button class="nq-experience-link" type="button" data-nq-experience="journey">Mudar para Jornada</button>
+        </header>
+        <button class="nq-study-primary" type="button" data-action="openDirectedStudy">
+          <strong>Estudo direcionado</strong><span>Escolha uma área e responda até 20 questões.</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <nav aria-label="Meu estudo">
+          <button type="button" data-action="openDashboard"><strong>Visão geral</strong><span>Retomar sessões, revisar e acompanhar o histórico</span></button>
+          <button type="button" data-action="openDashboard" data-args='[{"tab":"skills"}]'><strong>Competências</strong><span>Acertos por área e temas para praticar</span></button>
+          <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'><strong>Biblioteca</strong><span>Resumos, referências e favoritos</span></button>
+        </nav>
+      </main>
       <div class="nql-atrium__main" id="atriumMain" role="main" tabindex="-1">
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
           <p class="nql-atrium__eyebrow">Átrio da jornada · seu ponto de retorno</p>
           <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
-          <p class="nql-atrium__lede">Cada decisão clínica alimenta um percurso contínuo de prática, revisão e domínio.</p>
+          <p class="nql-atrium__lede"><button class="nq-experience-link" type="button" data-nq-experience="study">Estudar sem o jogo</button></p>
 
           <div class="nql-atrium__resume-shell">
             <article id="welcomeSavedInfo" class="welcome-saved-info nql-atrium__saved" style="display:none;" aria-labelledby="wsSavedChar">
@@ -1074,7 +1093,7 @@
         </section>
 
         <aside class="nql-atrium__routes" aria-labelledby="atriumRoutesTitle">
-          <div class="nql-atrium__routes-head"><p>Rotas disponíveis</p><h2 id="atriumRoutesTitle"><span>Escolha seu</span> <span>próximo movimento</span></h2></div>
+          <div class="nql-atrium__routes-head"><h2 id="atriumRoutesTitle"><span>Onde</span> <span>continuar?</span></h2></div>
           <div class="nql-atrium__route-status" aria-live="polite"><span aria-hidden="true"></span><p id="atriumRouteStatus">Explore uma rota sem perder o fio da sua jornada.</p></div>
           <div class="nql-atrium__route-list">
             <button type="button" class="nql-atrium__route" data-atrium-route="modes" data-action="openGameModesPopup"><span class="nql-atrium__route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10a3 3 0 0 1 2.9 2.3l1.5 7a2.5 2.5 0 0 1-4.3 2.2L15 16H9l-2.1 2.5a2.5 2.5 0 0 1-4.3-2.2l1.5-7A3 3 0 0 1 7 7Z"/><path d="M7 10v4m-2-2h4"/><circle cx="16" cy="10.5" r=".7"/><circle cx="18" cy="13" r=".7"/></svg></span><span><strong>Modos de jogo</strong><small>Treinos, provas e desafios</small></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M14 7l5 5-5 5"/></svg></button>
@@ -1094,7 +1113,7 @@
               </div>
             </div>
             <div class="nql-showcase__viewport" aria-live="off">
-              <article class="nql-showcase__slide is-current" data-showcase-slide="balance" role="group" aria-roledescription="slide" aria-label="1 de 5: Câmara do Equilíbrio">
+              <article class="nql-showcase__slide" hidden data-showcase-slide="balance" role="group" aria-roledescription="slide" aria-label="1 de 5: Câmara do Equilíbrio">
                 <img class="nql-showcase__art" src="assets/scenes/chamber-balance-still.webp" alt="" loading="lazy" decoding="async">
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">Ácido-base · 20 casos</p>
@@ -1130,22 +1149,22 @@
                   <button type="button" class="nql-showcase__cta" data-action="startWeakPointStudy">Treinar meu ponto fraco</button>
                 </div>
               </article>
-              <article class="nql-showcase__slide" data-showcase-slide="study" role="group" aria-roledescription="slide" aria-label="5 de 5: Modo de Estudo" hidden>
+              <article class="nql-showcase__slide" data-showcase-slide="study" role="group" aria-roledescription="slide" aria-label="5 de 5: Estudo direcionado" hidden>
                 <img class="nql-showcase__art nql-showcase__art--right" src="assets/images/grimoire-banner-1711.webp" alt="" loading="lazy" decoding="async">
                 <div class="nql-showcase__copy">
                   <p class="nql-showcase__kicker">No seu ritmo</p>
-                  <h3>Modo de Estudo</h3>
+                  <h3>Estudo direcionado</h3>
                   <p>Estude por tema com explicações e referências.</p>
-                  <button type="button" class="nql-showcase__cta" data-action="showTopicSelector">Escolher tema</button>
+                  <button type="button" class="nql-showcase__cta" data-action="openDirectedStudy">Escolher tema</button>
                 </div>
               </article>
             </div>
             <div class="nql-showcase__dots" role="group" aria-label="Escolher modo em destaque">
-              <button type="button" data-showcase-go="0" aria-label="Câmara do Equilíbrio" aria-current="true"></button>
+              <button type="button" data-showcase-go="0" aria-label="Câmara do Equilíbrio" hidden></button>
               <button type="button" data-showcase-go="1" aria-label="Julgamento Rápido"></button>
               <button type="button" data-showcase-go="2" aria-label="Prova Simulada"></button>
               <button type="button" data-showcase-go="3" aria-label="Ponto Fraco"></button>
-              <button type="button" data-showcase-go="4" aria-label="Modo de Estudo"></button>
+              <button type="button" data-showcase-go="4" aria-label="Estudo direcionado"></button>
             </div>
           </section>
         </aside>
@@ -1718,19 +1737,21 @@
           <h3 class="board-title">Ranking Global</h3>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="#f0c040" stroke="#f0c040" stroke-width="1"/></svg>
         </div>
-        <p class="board-subtitle">Os maiores nefrologistas do reino</p>
       </div>
-      <div class="board-tabs">
-        <button type="button" class="board-tab-btn active" data-action="_setBoardMode" data-arg="record">Recorde</button>
-        <button type="button" class="board-tab-btn" data-action="_setBoardMode" data-arg="global">Perfil Global</button>
+      <button class="board-tools-toggle" id="boardToolsToggle" type="button" aria-expanded="false" aria-controls="boardTools">Filtros<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 6 5 5 5-5"/></svg></button>
+      <div id="boardTools" hidden>
+        <div class="board-tabs">
+          <button type="button" class="board-tab-btn active" data-action="_setBoardMode" data-arg="record">Recorde</button>
+          <button type="button" class="board-tab-btn" data-action="_setBoardMode" data-arg="global">Perfil Global</button>
+        </div>
+        <div class="board-filters">
+          <input id="boardSearch" type="text" placeholder="Buscar jogador ou personagem..." aria-label="Buscar jogador ou personagem no ranking" class="board-search-input" autocomplete="off">
+          <button type="button" id="boardMyPos" class="btn ghost" title="Ir para minha posição">Minha posição</button>
+        </div>
       </div>
       <div id="boardLoading" class="board-loading hidden">
         <div class="board-spinner"></div>
-        <span>Consultando os pergaminhos do reino...</span>
-      </div>
-      <div class="board-filters">
-        <input id="boardSearch" type="text" placeholder="Buscar jogador ou personagem..." aria-label="Buscar jogador ou personagem no ranking" class="board-search-input" autocomplete="off">
-        <button type="button" id="boardMyPos" class="btn ghost" title="Ir para minha posição">Minha posição</button>
+        <span>Carregando ranking…</span>
       </div>
       <div class="board-table-wrap">
         <table class="board-table">
@@ -1992,9 +2013,14 @@
         </button>
       </header>
       <div class="nqmodes-routes">
-        <button type="button" class="nqmodes-route" data-mode-route="study" data-action-seq="closeGameModesPopup,showTopicSelector">
+        <button type="button" class="nqmodes-route" data-mode-route="directed" data-action-seq="closeGameModesPopup,openDirectedStudy">
           <span class="nqmodes-route__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2V3Zm20 0h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7V3Z"/></svg></span>
-          <span class="nqmodes-route__copy"><strong>Modo de Estudo</strong><small>Escolha um tema e estude no seu ritmo</small></span>
+              <span class="nqmodes-route__copy"><strong>Estudo direcionado</strong><small>Até 20 questões por área ou combine temas</small></span>
+          <svg class="nqmodes-route__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="nqmodes-route" data-mode-route="study" data-action-seq="closeGameModesPopup,showTopicSelector">
+          <span class="nqmodes-route__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 2 6M3 6v6h6M12 7v5l3 2"/></svg></span>
+          <span class="nqmodes-route__copy"><strong>Estudo e revisão</strong><small>Retome uma sessão, revise ou pratique livremente</small></span>
           <svg class="nqmodes-route__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </button>
         <button type="button" class="nqmodes-route" data-mode-route="weak" data-action-seq="closeGameModesPopup,startWeakPointStudy">
@@ -2012,7 +2038,7 @@
           <span class="nqmodes-route__copy"><strong>Julgamento Rápido</strong><small>Sequência veloz de V ou F — bata seu recorde</small></span>
           <svg class="nqmodes-route__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </button>
-        <button type="button" class="nqmodes-route" data-mode-route="balance" data-action-seq="closeGameModesPopup,showAcidBaseMinigame">
+        <button type="button" class="nqmodes-route" data-mode-route="balance" hidden data-action-seq="closeGameModesPopup,showAcidBaseMinigame">
           <span class="nqmodes-route__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18m-4 0h8M5 7h14M5 7l-3 7h6L5 7Zm14 0-3 7h6l-3-7Z"/></svg></span>
           <span class="nqmodes-route__copy"><strong>Câmara do Equilíbrio</strong><small>Domine ácido-base em 20 casos clínicos · sem cronômetro</small></span>
           <svg class="nqmodes-route__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -2132,15 +2158,15 @@
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=18.51"></script>
   <script defer src="js/utils.js?v=18.52"></script>
-  <script defer src="js/audio.js?v=18.13"></script>
-  <script defer src="js/leaderboard.js?v=18.40"></script>
-  <script defer src="js/study-mode.js?v=18.34"></script>
-  <script defer src="js/game.js?v=18.52"></script>
+  <script defer src="js/audio.js?v=18.54"></script>
+  <script defer src="js/leaderboard.js?v=18.54"></script>
+  <script defer src="js/study-mode.js?v=18.54"></script>
+  <script defer src="js/game.js?v=18.54"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
   <script defer src="js/portal.js?v=18.05"></script>
-  <script defer src="js/atrium.js?v=17.94"></script>
+  <script defer src="js/atrium.js?v=18.54"></script>
   <script defer src="js/paywall.js?v=18.18"></script>
   <script defer src="js/account.js?v=18.18"></script>
   <script defer src="js/boss.js?v=18.08"></script>
@@ -2164,7 +2190,7 @@
   <script defer src="js/chamber-clinical-review.js?v=17.64"></script>
   <script defer src="js/chamber-instruments.js?v=17.64"></script>
   <script defer src="js/chamber-flashcards.js?v=17.64"></script>
-  <script defer src="js/minigame-acidbase.js?v=17.96"></script>
+  <script defer src="js/minigame-acidbase.js?v=18.54"></script>
   <script defer src="js/cinema-entry-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-entry-seen.js?v=16.28"></script>
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
@@ -2172,8 +2198,8 @@
   <script defer src="js/achievements.js?v=17.34"></script>
   <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
-  <script defer src="js/dashboard-skills.js?v=18.33"></script>
-  <script defer src="js/dashboard.js?v=18.52"></script>
+  <script defer src="js/dashboard-skills.js?v=18.54"></script>
+  <script defer src="js/dashboard.js?v=18.54"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

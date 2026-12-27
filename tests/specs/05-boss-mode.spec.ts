@@ -1,13 +1,20 @@
 import { bossPresentation } from '../helpers/cinema';
 import { test, expect } from '@playwright/test';
-import { injectBossState, waitForGame, enterGame } from '../helpers/game';
+import { injectBossState } from '../helpers/game';
+
+test.use({ serviceWorkers: 'block' });
 
 test.describe('Boss mode (Fase Final)', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/jogar/');
-    await page.locator('[data-portal-route="guest"]').click();
-    await injectBossState(page);
-    await waitForGame(page);
+  test.beforeEach(async ({ page, context, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    expect(['localhost', '127.0.0.1']).toContain(new URL(origin).hostname);
+    await context.route('**/*', route => route.request().method() === 'GET'
+      && new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.routeWebSocket('**/*', socket => socket.close());
+    // Prepare o save antes de abrir o app. A entrada de visitante e o banco
+    // publicado continuam reais, sem um segundo carregamento do jogo.
+    await page.goto('/version.json');
+    await injectBossState(page, { asGuest: true, navigateToApp: true });
   });
 
   test('painel do boss exibe HP e imagem sem controle manual dos efeitos', async ({ page }) => {

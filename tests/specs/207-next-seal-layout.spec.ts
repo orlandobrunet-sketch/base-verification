@@ -10,6 +10,7 @@ for (const correct of [18, 19, 39, 59, 79, 99, 100]) test(`next seal preserves f
     localStorage.setItem('nefroquest-save', JSON.stringify({ ...save, correctTotal: correct }));
     w.closeDashboard(); return w.openDashboard({ tab: 'overview' });
   }, correct);
+  await page.locator('#nqdPane-overview details:has(.nqd-stage) > summary').click();
   const before = await visualProgress(page), phrase = page.locator('.nqd-stage-next');
   const names = ['Vórtice do Néfron', 'Sábio do Microscópio', 'Guardião das Águas', 'Árbitro dos Rins', 'Ascendido do NefroQuest'];
   const index = Math.floor(correct / 20), remaining = (index + 1) * 20 - correct;
@@ -48,6 +49,7 @@ test('long player name keeps comfortable space and complete text beside the seal
     w.authUser = { user_metadata: { full_name: name } };
     w.closeDashboard(); return w.openDashboard({ tab: 'overview' });
   }, name);
+  await page.locator('#nqdPane-overview details:has(.nqd-stage) > summary').click();
   const before = await visualProgress(page);
   for (const [width, font] of [[1440, 16], [1280, 16], [1024, 16], [390, 16], [320, 32], [1440, 32]]) {
     await page.setViewportSize({ width, height: 1000 });

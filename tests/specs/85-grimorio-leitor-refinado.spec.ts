@@ -79,13 +79,15 @@ test('volta à mesma posição com busca, ordenação e filtros após ler e reab
   expect(await read.evaluate(element => element.getBoundingClientRect().top)).toBeCloseTo(before.y, 0);
 });
 
-test('raridades mantêm comandos acessíveis em 320px e texto a 200%', async ({ page }) => {
-  await openLibrary(page);
-  await page.setViewportSize({ width: 320, height: 700 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
-  for (const rarity of ['comum', 'raro', 'épico', 'lendário']) {
+// Cada raridade abre seu leitor no mesmo limite de tempo dos demais cenários do CI.
+for (const rarity of ['comum', 'raro', 'épico', 'lendário']) {
+  test(`leitura de nível ${rarity} mantém comandos acessíveis em 320px e texto a 200%`, async ({ page }) => {
+    await openLibrary(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
     await page.locator('[data-library-rarity-filter="' + rarity + '"]').click();
-    const card = page.locator('[data-library-item]:visible').first();
+    const card = page.locator(`[data-library-item][data-library-rarity="${rarity}"]:not([hidden])`).first();
+    await expect(card).toBeVisible();
     const read = card.getByRole('button', { name: 'Ler resumo', exact: true });
     const favorite = card.locator('.nqd-favorite');
     await favorite.scrollIntoViewIfNeeded();
@@ -101,8 +103,8 @@ test('raridades mantêm comandos acessíveis em 320px e texto a 200%', async ({ 
     await page.keyboard.press('Escape');
     await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
     await expect(read).toBeFocused();
-  }
-});
+  });
+}
 
 test('fonte longa mantém comandos acessíveis em 320px e texto a 200%', async ({ page }) => {
   await openLibrary(page);

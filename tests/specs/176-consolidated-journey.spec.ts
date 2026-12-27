@@ -1,3 +1,4 @@
+import { chamberAccount } from '../helpers/chamber';
 import{test,expect}from'@playwright/test';import{enterGame}from'../helpers/game';
 import { answerCouncil } from '../helpers/chamber';
 import{advanceToFilm}from'../helpers/cinema';
@@ -7,9 +8,31 @@ test.use({serviceWorkers:'block',contextOptions: { reducedMotion:'no-preference'
 test('combined normal entry, Chamber, boss, epilogue and continuation',async({page})=>{
  test.setTimeout(100000);test.skip(!await page.evaluate(()=>matchMedia('(min-width:961px) and (pointer:fine)').matches),'Consolidated desktop composition');
  await page.setViewportSize({width:1280,height:800});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
+ // Simula uma única conta autorizada desde o início, também após recarregar.
+ await page.route('**/*', route => {
+   const url = new URL(route.request().url());
+   if (url.pathname.includes('/assets/vendor/supabase-js')) return route.abort();
+   return url.hostname === 'localhost' && route.request().method() === 'GET' ? route.continue() : route.abort();
+ });
+ await page.routeWebSocket('**/*', socket => socket.close());
+ await page.addInitScript(account => {
+   const user = { ...account, email: 'journey@example.test', user_metadata: { nickname: 'Jornada' } };
+   const offline = async () => ({ data: null, error: { message: 'offline' } });
+   const query: any = {
+     select: () => query, eq: () => query, order: () => query, limit: () => query,
+     insert: () => query, update: () => query, upsert: () => query,
+     single: offline, maybeSingle: offline, then: (ok: any, fail: any) => offline().then(ok, fail),
+   };
+   (window as any).supabase = { createClient: () => ({
+     from: () => query, rpc: offline,
+     auth: { getSession: async () => ({ data: { session: { user } }, error: null }),
+       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+   }) };
+ }, chamberAccount);
+ const expectOwner = () => expect.poll(() => page.evaluate(() => (window as any).authUser?.id)).toBe(chamberAccount.id);
  const dir=path.resolve(__dirname,'../test-results/visual-screens');mkdirSync(dir,{recursive:true});
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof(window as any)._confirmDiff==='function');
+ await expectOwner();
  await page.evaluate(()=>{document.getElementById('landingScreen')?.classList.add('hidden');return(0,eval)('_pendingDiff="normal";_confirmDiff(false)');});
  await page.locator('#charSelectModal [data-arg="nephros"]').click();await page.locator('#charSelectModal [data-action="startCharacterPreview"]').click();
  const cinema=page.locator('#nqEntryCinema[open]');await expect(cinema.locator('.nq-movie-prologue')).toBeVisible();await page.screenshot({path:path.join(dir,'character-cards.png')});
@@ -43,7 +66,7 @@ test('combined normal entry, Chamber, boss, epilogue and continuation',async({pa
  const geometry=await victory.evaluate(d=>{const img=d.querySelector('.nq-victory-cinema__aperture')!,caption=d.querySelector('.nq-epilogue-reading')!,a=img.getBoundingClientRect(),b=caption.getBoundingClientRect();return{ratio:a.width/a.height,inside:b.top>=a.top&&b.bottom<=a.bottom+1,overflow:d.scrollHeight>d.clientHeight};});expect(geometry.ratio).toBeCloseTo(16/9,2);expect(geometry.inside).toBe(true);expect(geometry.overflow).toBe(false);await page.screenshot({path:path.join(dir,'victory-epilogue.png')});
  await victory.locator('.nq-victory-cinema__skip').click();const results=page.locator('#victoryModal');await expect(results).toBeVisible();await expect(results.locator('.nqvictory-awarded img')).toBeVisible();await page.screenshot({path:path.join(dir,'victory-results.png')});
  const earned=await page.evaluate(()=>JSON.stringify({score:(window as any).state.score,gold:(window as any).state.gold,correct:(window as any).state.correctTotal,ach:localStorage.getItem('nefroquest-achievements')}));
- await results.getByRole('button',{name:'Continuar jogando',exact:true}).click();await expect(results).toHaveCount(0);await page.reload();await enterGame(page);
+ await results.getByRole('button',{name:'Continuar jogando',exact:true}).click();await expect(results).toHaveCount(0);await page.reload();await expectOwner();await enterGame(page);
  expect(await page.evaluate(()=>JSON.stringify({score:(window as any).state.score,gold:(window as any).state.gold,correct:(window as any).state.correctTotal,ach:localStorage.getItem('nefroquest-achievements')}))).toBe(earned);expect(await page.evaluate(()=>localStorage.getItem('nq-acidbase-progress'))).toBe(completed);
  expect(errors).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

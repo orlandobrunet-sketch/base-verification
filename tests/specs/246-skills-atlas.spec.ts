@@ -211,6 +211,11 @@ test('estudar um tema fecha o Painel e abre somente a categoria escolhida', asyn
   expect(selection.questions.length).toBeGreaterThan(0);
   expect(selection.questions.every((value: string) => value === category.cat)).toBe(true);
   expect(await progress(page)).toEqual(before);
+  await page.locator('#studyModePage [data-action="exitStudyMode"]').first().click();
+  await selected(page, area.id);
+  await page.locator('#nqDashboard [data-action="closeDashboard"]:visible').first().click();
+  await page.evaluate(() => (window as any).openDashboard({ tab: 'skills' }));
+  await selected(page, meta[0].id);
 });
 
 for (const width of [320, 390]) {

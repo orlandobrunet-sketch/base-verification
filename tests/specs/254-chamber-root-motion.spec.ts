@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import {test, expect} from '@playwright/test';
 import {openChamberCase} from '../helpers/chamber';
 
@@ -26,6 +27,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
         await expect(page.locator('#welcomeScreen')).toBeVisible();
         expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
         await page.locator('[data-atrium-route="modes"]').click();
+        await grantChamberFixture(page);
         await page.locator('[data-mode-route="balance"]:visible').click();
         const heading = page.getByRole('heading', {name: 'Câmara do Equilíbrio', exact: true});
         // Media is unavailable in this test; wait for the native fallback to

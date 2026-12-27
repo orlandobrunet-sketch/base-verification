@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { routeTechnicalQuestionBank, technicalQuestionBundle } from '../helpers/technical-question-bank';
 
@@ -295,6 +296,7 @@ test('offline conserva apresentação e resposta após reload sem duplicar hist�
 
 test('Câmara liga as 51 MC a identidade original e revisão; num e cartas permanecem intactos', async ({ page }) => {
   await boot(page, true);
+  await grantChamberFixture(page);
   const result = await page.evaluate(() => {
     const w = window as any;
     w.showAcidBaseMinigame();

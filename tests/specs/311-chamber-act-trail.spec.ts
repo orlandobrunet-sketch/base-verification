@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect } from '@playwright/test';
 import type { Server } from 'node:http';
 import { openChamberCase } from '../helpers/chamber';
@@ -34,6 +35,7 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   await expect(page.locator('#acidBaseOverlay')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Câmara do Equilíbrio', exact: true })).toBeFocused();

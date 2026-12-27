@@ -80,6 +80,7 @@ test.describe('Grimório vazio', () => {
       /começa vazio/i,
       /acenderá esta estante/i,
       /aguarda a primeira descoberta/i,
+      /Comece pelas questões para liberar as fontes citadas/i,
     ].filter((r) => r.test(texto));
 
     expect(
@@ -115,10 +116,11 @@ test.describe('Grimório vazio', () => {
     // Consultar seus títulos/regras não concede a leitura nem altera o save.
     await expect(painel.locator('#nqDashLibraryDiscovery')).toHaveValue('all');
     const locked = painel.locator('[data-library-entry]:visible');
-    await expect(locked).toHaveCount(catalogue.articles + catalogue.sources);
+    await expect(locked).toHaveCount(totalWorks);
+    await expect(painel.locator('[data-library-entry]')).toHaveCount(catalogue.articles + catalogue.sources);
     await expect(locked.first().locator('h3')).toBeVisible();
     await expect(painel.locator('[data-library-entry][data-library-kind="scroll"]:visible').first().locator('.nqd-library-unlock-hint')).toContainText('baú');
-    await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(catalogue.articles + catalogue.sources);
+    await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(totalWorks);
     await expect(locked.locator('button:enabled, .nqd-library-impact')).toHaveCount(0);
     await expect(summary.locator('strong')).toHaveText(`0/${totalWorks}`);
     expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), keys)).toEqual(before);

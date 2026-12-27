@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'no-preference' } });
@@ -6,6 +7,7 @@ async function open(page: Page) {
   await page.route('**/*', route => route.request().method() === 'GET' && new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-portal-route="guest"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="balance"]:visible').click();
   await page.evaluate(() => document.fonts.ready);

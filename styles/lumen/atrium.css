@@ -2165,3 +2165,98 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
     animation: nqma-sweep .8s ease-out both;
   }
 }
+
+/* A escolha acompanha o dispositivo, sem trocar a conta ou a jornada. */
+#landingScreen .nq-experience {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid #374655;
+}
+#landingScreen .nq-experience button,
+#welcomeScreen .nq-experience-link {
+  font: 600 1rem/1.35 var(--nql-font-body);
+  color: #a7dae1;
+  min-height: 44px;
+  padding: .5rem 0;
+  cursor: pointer;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#landingScreen .nq-experience button { padding-inline: .85rem; border-bottom: 2px solid transparent; color: #c7cfdb; }
+#landingScreen .nq-experience [aria-pressed="true"] { color: #ecd894; border-color: currentColor; }
+#landingScreen .nq-experience button:hover, #welcomeScreen .nq-experience-link:hover { color: #fff1cf; }
+#welcomeScreen .nq-experience-link { text-decoration: underline; text-underline-offset: .3em; text-decoration-color: #5a8294; }
+#landingScreen .nq-experience button:focus-visible,
+#welcomeScreen :is(.nq-experience-link, .nq-study-desk button):focus-visible {
+  outline: 2px solid #f4d585;
+  outline-offset: 3px;
+}
+#directStudy[hidden], #atriumMain[hidden], [data-mode-route="balance"][hidden],
+#welcomeScreen [data-showcase-go][hidden],
+html[data-experience="study"] #landingScreen :is(.nql-portal__evolution, #portalHeroes),
+html[data-experience="study"] #welcomeScreen :is(.nql-atrium__edition, .nq-audio-controls),
+html[data-experience="study"] .nql-atrium__footer > span:first-child { display: none !important; }
+html[data-experience="study"] #welcomeScreen[data-nq-ui="lumen"] {
+  background: radial-gradient(ellipse at 76% 4%, rgba(80,155,174,.13), transparent 64%), #090f19 !important;
+}
+html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-experience="study"] #welcomeScreen .nql-atrium::after { content: none; }
+#welcomeScreen .nq-study-desk {
+  width: min(54rem, 100% - 2.5rem);
+  margin: auto;
+  padding: clamp(1.6rem, 6vh, 5rem) 0;
+  font-family: var(--nql-font-body);
+  color: #f3edd9;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#welcomeScreen .nq-study-desk header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .4rem 1rem;
+  margin-bottom: clamp(1.4rem, 4vh, 3rem);
+}
+#welcomeScreen .nq-study-desk h1 { font: 500 clamp(2.25rem, 5vw, 4rem)/1.06 var(--nql-font-display); letter-spacing: -.035em; color: inherit; }
+#welcomeScreen .nq-study-desk :is(nav button, .nq-study-primary) {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: .35rem 1.5rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #2b3b4b;
+  border-radius: 0;
+  padding: 1.5rem 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  font: 400 1.05rem/1.5 var(--nql-font-body);
+  transition: color .2s ease;
+}
+#welcomeScreen .nq-study-desk nav button:is(:hover, :focus-visible) { color: #a7dae1; }
+#welcomeScreen .nq-study-desk strong { font: 500 clamp(1.25rem, 2vw, 1.65rem)/1.2 var(--nql-font-display); color: inherit; }
+#welcomeScreen .nq-study-desk nav span { color: #bac8d6; }
+#welcomeScreen .nq-study-desk button.nq-study-primary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  margin: 0 0 1rem;
+  background: #acdae0;
+  color: #0a222e;
+  border-radius: .45rem;
+}
+#welcomeScreen .nq-study-desk .nq-study-primary:is(:hover, :focus-visible) { background: #c8eaeb; }
+#welcomeScreen .nq-study-primary strong { font-size: clamp(1.55rem, 3vw, 2.2rem); }
+#welcomeScreen .nq-study-primary svg { grid-column: 2; grid-row: 1 / 3; stroke: currentColor; stroke-width: 1.45; fill: none; width: 1.8rem; }
+@media (max-width: 42rem) {
+  #welcomeScreen #directStudy nav button { grid-template-columns: minmax(0, 1fr); padding: 1.05rem 0; }
+  #welcomeScreen .nq-study-desk button.nq-study-primary { column-gap: .4rem; }
+  #welcomeScreen .nq-study-primary span { grid-column: 1 / -1; }
+  #welcomeScreen .nq-study-primary svg { grid-row: 1; width: 1.25rem; }
+  #landingScreen .nq-experience button { padding-inline: .55rem; }
+}

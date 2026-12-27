@@ -36,8 +36,10 @@ test.beforeEach(async ({page, context}) => {
 test('Modos no Átrio mantém a seta ao lado do texto em telas estreitas', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await page.locator('[data-atrium-route="modes"]').click();
-  const buttons = page.locator('#atriumModesPanel .nqmodes-route');
-  await expect(buttons.first()).toBeVisible();
+  const panel = page.locator('#atriumModesPanel');
+  const buttons = panel.locator('.nqmodes-route:visible');
+  await expect(buttons).toHaveCount(5);
+  await expect(panel.locator('[data-mode-route="balance"]')).toBeHidden();
   for (const width of [390, 320]) {
     await page.setViewportSize({width, height: 844});
     const misplaced = await buttons.evaluateAll(items => items.filter(item => {
@@ -154,6 +156,9 @@ test('Saved journey has modest external breathing room without enlarging card or
    await page.evaluate(()=>document.fonts.ready);
    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    expect(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe(`${font}px`);
+   // Aguarda o novo tamanho também na margem em rem antes de medir os blocos.
+   await expect.poll(() => page.locator('#welcomeStats').evaluate(el =>
+     parseFloat(getComputedStyle(el).marginTop))).toBeGreaterThanOrEqual(font===32?40:18);
   const layout=await page.locator('#welcomeScreen').evaluate(root=>{
    const main=root.querySelector('.nql-atrium__main')!,journey=root.querySelector('.nql-atrium__journey')!;
    const card=root.querySelector('.nql-atrium__resume-shell')!,metrics=root.querySelector('.nql-mastery-rail')!;

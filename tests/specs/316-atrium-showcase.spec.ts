@@ -13,6 +13,10 @@ async function enter(page: Page, saved = false) {
     await page.locator('[data-portal-route="guest"]').click();
   }
   await expect(page.locator('#welcomeScreen')).toBeVisible();
+  // O percurso de cinco destaques pertence à conta com acesso à expansão.
+  await page.evaluate(() => {
+    (window as any).authUser = { id: 'showcase-fixture', app_metadata: { chamber_all_cases: true } };
+  });
 }
 
 test('as cinco rotas e cada banner cabem na janela com uma jornada salva', async ({page}) => {
@@ -53,7 +57,7 @@ test('a vitrine apresenta os cinco modos abaixo das rotas e navega por botões e
   await expect(current.locator('h3')).toHaveText('Julgamento Rápido');
   await showcase.getByRole('button', { name: 'Modo anterior' }).click();
   await showcase.getByRole('button', { name: 'Modo anterior' }).click();
-  await expect(current.locator('h3')).toHaveText('Modo de Estudo');
+  await expect(current.locator('h3')).toHaveText('Estudo direcionado');
   await showcase.getByRole('button', { name: 'Prova Simulada', exact: true }).click();
   await expect(showcase.getByRole('button', { name: 'Prova Simulada', exact: true })).toHaveAttribute('aria-current', 'true');
   await expect(current.locator('h3')).toHaveText('Prova Simulada');
@@ -121,7 +125,7 @@ test('a vitrine volta a alternar após escolher uma indicação ou retomar sem t
   await expect(title).toHaveText('Ponto Fraco');
   await showcase.getByRole('button', { name: 'Retomar a apresentação dos modos' }).click();
   await page.clock.fastForward(7100);
-  await expect(title).toHaveText('Modo de Estudo');
+  await expect(title).toHaveText('Estudo direcionado');
   await title.hover();
   await page.clock.fastForward(7100);
   await expect(title).toHaveText('Câmara do Equilíbrio');

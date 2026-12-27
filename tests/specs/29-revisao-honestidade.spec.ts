@@ -118,7 +118,7 @@ test.describe('Semântica que o axe não enxerga', () => {
 test.describe('Mapa sem amostra: exploração sem filtro de desempenho', () => {
   test('com histórico amplo mas sem mapa granular, permite buscar temas e explica o histórico', async ({ page }) => {
     await abrirCentral(page); // fixture não grava nefroquest-comp-stats
-    await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
 
     await expect(page.locator('#nqDashMapSearch')).toBeVisible();
     await expect(page.locator('#nqDashMapFilter')).toHaveCount(0);

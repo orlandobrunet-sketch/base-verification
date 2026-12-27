@@ -51,10 +51,10 @@ type CommandCenterOptions = {
 const DASHBOARD_TABS = [
   { id: 'overview', name: 'Visão geral' },
   { id: 'skills', name: 'Competências' },
-  { id: 'mapa', name: 'Mapa clínico' },
   { id: 'achievements', name: 'Conquistas' },
   { id: 'library', name: 'Grimório' },
   { id: 'ranking', name: 'Ranking' },
+  { id: 'mapa', name: 'Estudo direcionado' },
 ] as const;
 
 async function gotoGame(page: Page) {
@@ -291,7 +291,7 @@ test.describe('Central de Comando do aprendizado', () => {
     await expect(page.getByRole('navigation', { name: 'Áreas do Painel' })).toBeVisible();
 
     const tabs = dashboard.locator('[data-dash-tab]');
-    await expect(tabs).toHaveCount(6);
+    await expect(tabs).toHaveCount(5);
     await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
     const primary = dashboard.locator('[data-nqd-primary="true"]:visible');
     await expect(primary).toHaveCount(1);
@@ -310,7 +310,7 @@ test.describe('Central de Comando do aprendizado', () => {
 
     const dashboard = page.locator('#nqDashboard');
     await expect(dashboard.locator('[data-action-kind="gap"]')).toHaveCount(0);
-    await expect(dashboard.locator('[data-action-kind="review"]')).toContainText('1 revisão agendada vencida');
+    await expect(dashboard.locator('[data-action-kind="review"]')).toContainText('1 questão para revisar');
     await expect(dashboard).not.toContainText('Tendência');
     await expect(dashboard).not.toContainText('conquista recente');
   });
@@ -331,7 +331,7 @@ test.describe('Central de Comando do aprendizado', () => {
   });
 
   test('abre a recomendação exata de menor desempenho em vez de selecionar todos os temas', async ({ page }) => {
-    await openCommandCenter(page);
+    await openCommandCenter(page, { rawStorage: { "nefroquest-sr-data": "{}" } });
     const cta = page.locator('#nqDashboard .nqd-next-actions').getByRole('button', { name: 'Estudar esta área', exact: true });
     await expect(cta).toBeVisible();
     await cta.click();
@@ -394,10 +394,12 @@ test.describe('Central de Comando do aprendizado', () => {
 
     const dashboard = page.locator('#nqDashboard[data-dashboard-state="ready"]');
     await expect(dashboard).toBeVisible();
-    for (const tabName of ['Mapa clínico', 'Conquistas', 'Grimório']) {
+    for (const tabName of ['Conquistas', 'Grimório']) {
       await page.getByRole('tab', { name: tabName, exact: true }).click();
       await expect(page.getByRole('tabpanel', { name: tabName })).toBeVisible();
     }
+  await page.evaluate(() => (window as any).openDirectedStudy());
+    await expect(page.locator('#nqdPane-mapa')).toBeVisible();
     await expect(dashboard.locator('.nqd-error')).toHaveCount(0);
 
     const trackingDidNotThrow = await page.evaluate(() => {
@@ -591,9 +593,9 @@ test.describe('Central de Comando do aprendizado', () => {
       await expect(target).toBeFocused();
     };
 
-    await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
     await expectTabReachable(page.locator('#nqDashboard details[data-map-group]:visible > summary').first());
-
+    await page.evaluate(() => { const w = window as any; w.closeDashboard(); return w.openDashboard(); });
     await page.getByRole('tab', { name: 'Conquistas', exact: true }).click();
     const pane = page.getByRole('tabpanel', { name: 'Conquistas', exact: true });
     await expect(pane.locator('details, summary, .nqd-achievement-detail')).toHaveCount(0);
@@ -742,7 +744,6 @@ test.describe('Central de Comando do aprendizado', () => {
     const expected = [
       ['Visão geral', 'Visão geral'],
       ['Competências', 'Competências'],
-      ['Mapa clínico', 'Mapa clínico'],
       ['Conquistas', 'Conquistas'],
       ['Grimório', 'Grimório'],
       ['Ranking', 'Ranking da Ordem'],
@@ -753,10 +754,10 @@ test.describe('Central de Comando do aprendizado', () => {
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     }
 
-    await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
-    await expect(page.getByRole('tabpanel', { name: 'Mapa clínico' })).not.toContainText('Bloqueada');
-    await expect(page.getByRole('tabpanel', { name: 'Mapa clínico' })).toContainText('As respostas por tema aparecem conforme você pratica.');
-    const newMap = page.getByRole('tabpanel', { name: 'Mapa clínico' });
+  await page.evaluate(() => (window as any).openDirectedStudy());
+    await expect(page.locator('#nqdPane-mapa')).not.toContainText('Bloqueada');
+    await expect(page.locator('#nqdDirectedTitle')).toHaveText('Estudo direcionado');
+    const newMap = page.locator('#nqdPane-mapa');
     await expect(newMap.locator('#nqDashMapSearch')).toBeVisible();
     await expect(newMap.locator('#nqDashMapFilter')).toHaveCount(0);
     await expect(newMap.locator('[data-map-group][open]')).toHaveCount(0);
@@ -778,9 +779,9 @@ test.describe('Central de Comando do aprendizado', () => {
         ab_atr: { c: 1, t: 1 },
       },
     });
-    await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
     await waitForDashboardTabTerminal(page, 'mapa');
-    const map = page.getByRole('tabpanel', { name: 'Mapa clínico' });
+    const map = page.locator('#nqdPane-mapa');
     const groups = map.locator('details[data-map-group]');
     expect(await groups.count()).toBeGreaterThan(1);
     await expect(groups.first()).not.toHaveAttribute('open', '');
@@ -1050,8 +1051,8 @@ test.describe('Central de Comando do aprendizado', () => {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       await openCommandCenter(page);
-      await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
-      const map = page.getByRole('tabpanel', { name: 'Mapa clínico' });
+  await page.evaluate(() => (window as any).openDirectedStudy());
+      const map = page.locator('#nqdPane-mapa');
       await map.locator('details[data-map-group]').first().locator('summary').click();
       const metrics = await map.evaluate(element => ({
         scrollWidth: element.scrollWidth,
@@ -1077,7 +1078,8 @@ test.describe('Central de Comando do aprendizado', () => {
     expect(primaryReachable, 'a ação em Agora fica alcançável após Seu ritmo, sem ser obstruída').toBe(true);
 
     for (const tabInfo of DASHBOARD_TABS) {
-      await page.locator(`[data-dash-tab="${tabInfo.id}"]`).click();
+      if (tabInfo.id === 'mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+      else await page.locator(`[data-dash-tab="${tabInfo.id}"]`).click();
       const metrics = await page.evaluate(tabId => {
         const root = document.getElementById('nqDashboard')!;
         const pane = root.querySelector<HTMLElement>(`[data-dash-pane="${tabId}"]`)!;
@@ -1202,7 +1204,8 @@ test.describe('Central de Comando do aprendizado', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openCommandCenter(page);
     for (const tabInfo of DASHBOARD_TABS) {
-      await page.locator(`[data-dash-tab="${tabInfo.id}"]`).click();
+      if (tabInfo.id === 'mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+      else await page.locator(`[data-dash-tab="${tabInfo.id}"]`).click();
       const infinite = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#nqDashboard, #nqDashboard *')]
         .filter(element => {
           const style = getComputedStyle(element);
@@ -1220,9 +1223,14 @@ test.describe('Central de Comando do aprendizado', () => {
     test.setTimeout(120_000);
     await openCommandCenter(page);
     for (const tabInfo of DASHBOARD_TABS) {
-      const tab = page.getByRole('tab', { name: tabInfo.name, exact: true });
-      await tab.click();
-      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      if (tabInfo.id === 'mapa') {
+        await page.evaluate(() => (window as any).openDirectedStudy());
+        await expect(page.locator('#nqdPane-mapa')).toBeVisible();
+      } else {
+        const tab = page.getByRole('tab', { name: tabInfo.name, exact: true });
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+      }
       await waitForDashboardTabTerminal(page, tabInfo.id);
 
       const results = await new AxeBuilder({ page }).include('#nqDashboard').analyze();

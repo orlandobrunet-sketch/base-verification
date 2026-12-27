@@ -30,6 +30,11 @@ async function abrir(page: Page, viewport: { width: number; height: number }, ta
   await page.waitForFunction(() => typeof (window as any).openDashboard === 'function');
   await page.evaluate(aba => (window as any).openDashboard({ tab: aba }), tab);
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready', { timeout: 15_000 });
+  if (tab === 'overview') {
+    const journey = page.locator('#nqdPane-overview details:has(.nqd-stage)');
+    await expect(journey).not.toHaveAttribute('open', '');
+    await journey.locator('summary').click();
+  }
 }
 
 test('a trilha mostra os cinco selos, o conquistado e o próximo', async ({ page }) => {
@@ -134,7 +139,7 @@ test('próximo selo no canto direito superior e selos maiores', async ({ page })
   expect(selo.width).toBeGreaterThanOrEqual(80);
 });
 
-test('competências não sugere tema: isso fica no Mapa clínico', async ({ page }) => {
+test('competências não sugere tema: isso fica no Estudo direcionado', async ({ page }) => {
   await abrir(page, { width: 1280, height: 800 }, 'skills');
   await expect(page.locator('#nqdPane-skills')).not.toContainText('Tema para praticar');
   await expect(page.locator('#nqdPane-skills [data-action="_dashGoAxisWeakness"]')).toHaveCount(0);

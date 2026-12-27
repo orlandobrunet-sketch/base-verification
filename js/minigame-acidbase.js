@@ -11,7 +11,7 @@
     return localStorage;
   }
   function _abCurrent(overlay) {
-    return overlay && overlay.isConnected && (!window.NQPilot || window.NQPilot.matchesBinding(overlay._abBinding));
+    return window.canEnterChamber() && overlay && overlay.isConnected && (!window.NQPilot || window.NQPilot.matchesBinding(overlay._abBinding));
   }
   // Logs de verificação só em debug (não poluir o console em produção).
   // Ative no DevTools com: window.NQ_ACIDBASE_DEBUG = true
@@ -2094,12 +2094,10 @@
   function _abFullAccess(user) {
     return !!user?.id && user.app_metadata?.chamber_all_cases === true;
   }
-  // A permissão da Câmara libera a entrada, sem registrar conclusão.
-  function _isPlayable(meta, completed){
-    if (typeof meta.build !== 'function') return false;
-    if (_abFullAccess(window.authUser)) return true;
-    const idx = CASES.indexOf(meta);
-    return idx === 0 || completed.has(meta.id) || (idx > 0 && completed.has(CASES[idx - 1].id));
+  // A autorização vem da conta. A campanha salva não é uma permissão.
+  window.canEnterChamber = () => _abFullAccess(window.authUser) && !window.NQExperience?.study;
+  function _isPlayable(meta) {
+    return window.canEnterChamber() && typeof meta.build === 'function';
   }
 
   // ── Página ─────────────────────────────────────────────────────────────
@@ -2260,6 +2258,7 @@
   }
 
   function showAcidBaseMinigame(){
+    if (!window.canEnterChamber()) return;
     const progress = _loadProgress();
     const completed = new Set(progress.completed || []);
     // Display derives from the catalog; it never grants access or writes progress.
@@ -3297,21 +3296,18 @@
 
   // ── Expor entry point ──────────────────────────────────────────────────
   window.showAcidBaseMinigame = showAcidBaseMinigame;
-  window._refreshChamberAccess = function(previous, user) {
+  function refreshChamberAccess(previous, user) {
+    const allowed = window.canEnterChamber();
+    document.querySelectorAll('[data-mode-route="balance"]').forEach(button => { button.hidden = !allowed; });
+    window.dispatchEvent(new Event('nq-chamber-access'));
     const overlay = document.getElementById(AB_OVERLAY_ID);
-    if (!overlay) return;
-    if (previous?.id !== user?.id) {
-      _abFechar(overlay, { restoreFocus: false });
-      return;
-    }
-    if (_abFullAccess(previous) === _abFullAccess(user) || !_abCurrent(overlay)) return;
-    if (overlay.dataset.abTela === 'hub') {
-      showAcidBaseMinigame();
-      return;
-    }
-    const meta = CASES.find(c => c.id === overlay.dataset.abCaseId);
-    if (meta && !_isPlayable(meta, new Set(_loadProgress(overlay._abBinding).completed || []))) showAcidBaseMinigame();
-  };
+    if (overlay && (!allowed || previous?.id !== user?.id)) _abFechar(overlay, { restoreFocus: false });
+  }
+  window._refreshChamberAccess = refreshChamberAccess;
+  if (typeof document !== 'undefined' && window.addEventListener) {
+    window.addEventListener('nq-experience-change', () => refreshChamberAccess(window.authUser, window.authUser));
+    refreshChamberAccess(window.authUser, window.authUser);
+  }
   window.NQPilot?.onContextChange(() => {
     const overlay = document.getElementById(AB_OVERLAY_ID);
     if (overlay) _abFechar(overlay, { restoreFocus: false });

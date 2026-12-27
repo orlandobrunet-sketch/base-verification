@@ -57,7 +57,8 @@ const visualProgress = (page: Page) => page.evaluate(() => ['nefroquest-save', '
   'nefroquest-comp-stats', 'unlockedArticles', 'nq-unlocked-refs'].map(key => localStorage.getItem(key)));
 async function open(page: Page, context: BrowserContext, baseURL: string, tab = 'skills') {
   await openDashboardFixture(page, context, baseURL);
-  await page.locator(`[data-dash-tab="${tab}"]`).click();
+  if (tab === 'mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+  else await page.locator(`[data-dash-tab="${tab}"]`).click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
 }
 const bytes = (page: Page) => page.evaluate(() => Object.fromEntries([
@@ -127,7 +128,7 @@ test('reduced motion, native tab hiding and teardown leave no selection fade', a
   await page.emulateMedia({reducedMotion: 'no-preference'});
   const hidden = await component.evaluate(element => new Promise<boolean>(resolve => {
     element.querySelector<HTMLButtonElement>('[data-nqs-card][aria-pressed="false"]')!.click();
-    document.querySelector<HTMLButtonElement>('[data-dash-tab="mapa"]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-dash-tab="overview"]')!.click();
     queueMicrotask(() => resolve(element.querySelector('.nqs-detail.is-selecting') === null));
   }));
   expect(hidden).toBe(true);

@@ -1,5 +1,5 @@
 // Native Guest routes and local progress; no product/controller, RNG or clock replacement.
-import { answerCouncil } from '../helpers/chamber';
+import { answerCouncil, chamberAccount, grantChamberFixture } from '../helpers/chamber';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'no-preference'}});
@@ -95,12 +95,14 @@ test.beforeEach(async({page,context,baseURL})=>{
  await context.routeWebSocket('**/*',socket=>{audit.sockets++;socket.close();});
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.locator('[data-portal-route="guest"]').click();await expect(page.locator('#welcomeScreen')).toBeVisible();
  expect(await page.evaluate(()=>window.authUser)).toBeNull();
+ // A permissão pertence ao perfil de teste, mesmo quando a etapa só existe no desktop.
+ await grantChamberFixture(page);
 });
 test.afterEach(async({page},info)=>{
  const audit=auditByPage.get(page);await info.attach('native-guards',{contentType:'application/json',body:JSON.stringify(audit)});
  expect(audit.nonGET).toEqual([]);expect(audit.responses).toEqual([]);expect(audit.sockets).toBe(0);expect(audit.errors).toEqual([]);
  expect(audit.externalScriptResponses).toBe(0);
- expect(await page.evaluate(()=>window.authUser)).toBeNull();
+ expect(await page.evaluate(()=>window.authUser)).toMatchObject(chamberAccount);
 });
 test('scene identity, source and opaque eight-value context survive answer, next act and viewport changes',async({page},info)=>{
  await openHub(page);await openCollectionCase(page,'aldric');
@@ -116,7 +118,7 @@ test('scene identity, source and opaque eight-value context survive answer, next
 });
 const previous=['aldric','mara','theron','vance','kael','vorgath','selene','edrin'];
 async function returningFixture(page){
- // Existing local Guest progress schema; no account, premium or authoring mutation.
+ // O progresso fica neste perfil de teste. O acesso aos casos continua separado.
  await page.evaluate(completed=>localStorage.setItem('nq-acidbase-progress',JSON.stringify({completed})),previous);
  await openHub(page);
 }
@@ -177,7 +179,7 @@ async function completeWithoutInterpreting(page){
  }
  await expect(page.locator('.ab-summary-view')).toBeVisible();
 }
-test('result return records a new completion and unlock while preserving the originating collection and page',async({page})=>{
+test('result return records a completion with all cases accessible while preserving the originating collection and page',async({page})=>{
  await returningFixture(page);
  expect(JSON.parse((await saved(page))[0]).completed).not.toContain('liora');
  const memory=await openCollectionCase(page,'liora');
@@ -188,5 +190,5 @@ test('result return records a new completion and unlock while preserving the ori
  await expect(page.locator('[data-ab-case="liora"]')).toHaveClass(/ab-case-done/);
  await expect(page.locator('.ab-hub-progress strong')).toHaveText('9');
  await expect(page.locator('[data-ab-case="borius"]')).toBeEnabled();
- await expect(page.locator('[data-ab-case="isolde"]')).toHaveCount(0);
+ await expect(page.locator('[data-ab-case="isolde"]')).toBeEnabled();
 });

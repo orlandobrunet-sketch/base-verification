@@ -1,9 +1,16 @@
 import { expect, type Page } from '@playwright/test';
 
-/** The signed-out callback can restore a manually hidden Portal after page load.
- * Use the player's actual path. Only the list of earlier cases is a fixture. */
+/** Conta simulada local com a permissão da Câmara, sem sessão de rede. */
+export const chamberAccount = { id: 'chamber-fixture', app_metadata: { chamber_all_cases: true } };
+
+export async function grantChamberFixture(page: Page) {
+  await page.evaluate(user => { (window as any).authUser = user; }, chamberAccount);
+}
+
+/** O perfil é local e a conta de teste só é aplicada depois da entrada. */
 export async function enterGuestChamber(page: Page, completed?: string[]) {
   await page.locator('[data-portal-route="guest"]').click();
+  await grantChamberFixture(page);
   if (completed) {
     await page.evaluate(ids => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ids })), completed);
   }

@@ -79,7 +79,7 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
 
   test('carrega a página real e preserva os contratos funcionais', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Seu domínio deixa rastros.' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Escolha seu próximo movimento' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Onde continuar?' })).toBeVisible();
     for (const selector of ['#atriumTitle', '#atriumRoutesTitle']) {
       const lines = await page.locator(selector).evaluate((heading) =>
         Array.from(heading.children).map((line) => ({
@@ -309,7 +309,7 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
     const desktopRhythm = await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo(0, 0);
-      const ledeElement = document.querySelector('.nql-atrium__lede') as HTMLElement;
+      const ledeElement = document.querySelector('.nql-atrium__lede button') as HTMLElement;
       const shellElement = document.querySelector('.nql-atrium__resume-shell') as HTMLElement;
       const routesElement = document.querySelector('.nql-atrium__routes') as HTMLElement;
       const range = document.createRange();

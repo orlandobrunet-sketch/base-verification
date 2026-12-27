@@ -7,11 +7,15 @@
   const DASH_TABS = [
     { id: 'overview', label: 'Visão geral' },
     { id: 'skills', label: 'Competências' },
-    { id: 'mapa', label: 'Mapa clínico' },
     { id: 'achievements', label: 'Conquistas' },
     { id: 'library', label: 'Grimório' },
     { id: 'ranking', label: 'Ranking' },
   ];
+
+  const directStudy = () => window.NQExperience?.study === true;
+  function visibleTabs() {
+    return directStudy() ? DASH_TABS.filter(tab => ['overview', 'skills', 'library'].includes(tab.id)) : DASH_TABS;
+  }
 
   const CHARACTER_META = {
     nephros: {
@@ -79,11 +83,8 @@
   let _activeTab = 'overview';
   let _librarySuggestionHome = null;
   let _dashboardData = null;
-  let _dashLbMode = 'record';
-  let _lbFullData = [];
   let _rankingLoaded = false;
   let _rankingRequestId = 0;
-  let _rankingSearchTimer = null;
   let _libraryCache = null;
   let _libraryReadingContext = null;
   const _libraryCopyResetTimers = new WeakMap();
@@ -546,18 +547,18 @@
       });
     }
 
-    if (data.overdueReviews > 0) {
+    if (!actions.length && data.overdueReviews > 0) {
       actions.push({
         kind: 'review',
-        kicker: 'Memória ativa',
-        title: `${data.overdueReviews} ${data.overdueReviews === 1 ? 'revisão agendada vencida' : 'revisões agendadas vencidas'}`,
-        detail: (() => { const minutes = _estimativaDeMinutos(data.stats, data.overdueReviews); return minutes ? `Cards já programados pelo seu histórico · cerca de ${minutes} min, no seu ritmo.` : 'Cards já programados pelo seu histórico.'; })(),
+        kicker: 'Revisão',
+        title: `${data.overdueReviews} ${data.overdueReviews === 1 ? 'questão para revisar' : 'questões para revisar'}`,
+        detail: (() => { const minutes = _estimativaDeMinutos(data.stats, data.overdueReviews); return minutes ? `Cerca de ${minutes} min no seu ritmo.` : ''; })(),
         action: '_dashStartSRStudy',
         actionLabel: 'Revisar agora',
       });
     }
 
-    if (data.axisWeakness) {
+    if (!actions.length && data.axisWeakness) {
       const needsAttention = data.axisWeakness.accuracy < 70;
       actions.push({
         kind: 'gap',
@@ -569,27 +570,15 @@
       });
     }
 
-    actions.push({
-      kind: 'journey',
-      kicker: data.save ? 'Jornada ativa' : 'Comece por aqui',
-      title: data.save ? 'Voltar à sua jornada' : 'Escolher guardião e iniciar',
-      detail: data.save ? 'Retorne ao ponto em que parou.' : 'Defina seu personagem e o modo de desafio.',
-      action: data.save ? '_dashResumeJourney' : '_dashStartJourney',
-      actionLabel: data.save ? 'Retomar jornada' : 'Começar jornada',
+    if (!actions.length) actions.push({
+      kind: 'practice',
+      kicker: 'Estudo direcionado',
+      title: 'Por onde quer começar?',
+      detail: 'Até 20 questões por área.',
+      action: 'openDirectedStudy',
+      actionLabel: 'Escolher área',
     });
-
-    if (actions.length < 3 && data.totalQuestions > 0) {
-      actions.push({
-        kind: 'practice',
-        kicker: 'Explorar',
-        title: 'Estudo livre',
-        detail: 'Escolha as áreas que quer estudar.',
-        action: '_dashExploreSkills',
-        actionLabel: 'Escolher áreas',
-      });
-    }
-
-    return actions.slice(0, 3).map((action, index) => ({ ...action, primary: index === 0 }));
+    return actions.map(action => ({ ...action, primary: true }));
   }
 
   function _collectData(topicsLoadError) {
@@ -668,7 +657,7 @@
   }
 
   function _navMarkup() {
-    return DASH_TABS.map((tab, index) => `
+    return visibleTabs().map((tab, index) => `
       <button type="button"
         class="nqd-nav-item nq-dash-tab${index === 0 ? ' is-active active' : ''}"
         id="nqdTab-${tab.id}"
@@ -678,22 +667,27 @@
         tabindex="${index === 0 ? '0' : '-1'}"
         data-dash-tab="${tab.id}">
         <span class="nqd-nav-icon">${_svg(tab.id)}</span>
-        <span class="nqd-nav-label">${tab.label}</span>
+        <span class="nqd-nav-label">${tab.id === 'library' && directStudy() ? 'Biblioteca' : tab.label}</span>
       </button>
     `).join('');
   }
 
   function _shellMarkup(bodyMarkup, state) {
     const mobileNav = window.matchMedia && window.matchMedia('(max-width: 61.25rem)').matches;
-    const profile = state === 'ready' && _dashboardData
-      ? (_dashboardData.save
-        ? `<div class="nqd-profile">
-            <span class="nqd-profile-copy"><strong class="nqd-profile-name">${_escape(_playerName())}</strong><small class="nqd-profile-level">${_escape(_plainUserTitle(_dashboardData.totalCorrect))}</small></span>
-          </div>`
-        : `<div class="nqd-profile is-new">
-            <span class="nqd-profile-copy"><strong class="nqd-profile-name">Novo jogador</strong><small class="nqd-profile-level">Escolha seu guardião</small></span>
-          </div>`)
+    const profile = state === 'ready' && !directStudy() && _dashboardData?.save
+      ? `<div class="nqd-profile">
+          <span class="nqd-profile-copy"><strong class="nqd-profile-name">${_escape(_playerName())}</strong><small class="nqd-profile-level">${_escape(_plainUserTitle(_dashboardData.totalCorrect))}</small></span>
+        </div>`
       : '';
+    if (_activeTab === 'mapa') {
+      return `<div class="nqd-shell nqd-directed">
+        <main class="nqd-main"><div class="nqd-content">
+          <button type="button" class="nqd-back" data-action="closeDashboard">${_svg('back')}<span>${_returnLabel}</span></button>
+          ${window.NQPilot?.active ? '<p role="status">Piloto · progresso local</p>' : ''}
+          ${bodyMarkup}
+        </div></main>
+      </div>`;
+    }
     return `
       <div class="nqd-shell">
         <aside class="nqd-rail">
@@ -733,7 +727,6 @@
       study: '<path d="M7 9c5-2 9-1 13 2v19c-4-3-8-4-13-2zm13 2c4-3 8-4 13-2v19c-5-2-9-1-13 2V11Z"/><path d="M11 14h5m-5 5h5m8-5h5m-5 5h5"/>',
       review: '<path d="M10 11a14 14 0 1 1-3 14M5 11h7v7"/><path d="M20 12v9l6 3"/>',
       gap: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><path d="m20 20 12-12m-2-3 5 0 0 5"/>',
-      journey: '<path d="m20 5 5 10 10 5-10 5-5 10-5-10-10-5 10-5Z"/><path d="m25 15-10 10 3-7Z"/>',
     };
     return actions.map(item => `
       <article class="nqd-next-action${item.primary ? ' is-primary' : ''}" data-action-kind="${_escape(item.kind)}">
@@ -741,7 +734,7 @@
         <div class="nqd-next-action-copy">
           <small>${_escape(item.kicker)}</small>
           <strong>${_escape(item.title)}</strong>
-          <p>${_escape(item.detail)}</p>
+            ${item.detail ? `<p>${_escape(item.detail)}</p>` : ''}
         </div>
         ${item.action ? `<button type="button" class="${item.primary ? 'nqd-primary-action' : 'nqd-text-action'}" data-action="${item.action}"${item.primary ? ' data-nqd-primary="true"' : ''}><span>${_escape(item.actionLabel)}</span>${_svg('arrow')}</button>` : ''}
       </article>
@@ -768,45 +761,20 @@
   function _memoryMarkup(memory, stats, reviewPromoted = false) {
     const DIA_LABEL = ['hoje', 'amanhã', 'em 2 dias', 'em 3 dias', 'em 4 dias', 'em 5 dias', 'em 6 dias'];
 
-    /* Sem histórico: a seção existe, mas sem número algum.
-     *
-     * Antes ela sumia por inteiro — e quem abria a Central pela primeira vez
-     * não descobria que revisão existe. Mostrar zeros seria pior: leria como
-     * dívida antes de haver o que dever. O meio-termo honesto é dizer o que
-     * falta para haver memória a relatar, e oferecer a porta de entrada. */
-    if (!memory || !memory.seen) {
-      return `
-      <section class="nqd-section nqd-memory-section" data-overview-section="review" aria-labelledby="nqdMemoryTitle">
-        <header class="nqd-section-header"><div>
-          <h2 class="nqd-section-title" id="nqdMemoryTitle">Estudo e revisão</h2>
-          <p>A revisão começa depois das primeiras respostas — é ela que traz de volta o que você acertou, no momento em que a lembrança começa a cair.</p>
-        </div></header>
-        <div class="nqd-study-actions">
-          <button type="button" class="nqd-study-primary" data-action-seq="closeDashboard,showAxesSelector">
-            <strong>Escolher uma área e estudar</strong>
-            <small>Você escolhe as áreas; a revisão se forma a partir das respostas.</small>
-          </button>
-        </div>
-      </section>`;
-    }
+    if (!memory?.seen) return `
+      <details class="nqd-overview-explanation nqd-memory-section" data-overview-section="review">
+        <summary>Quando começo a revisar?</summary>
+        <p>Depois das primeiras respostas, você verá aqui as próximas revisões.</p>
+      </details>`;
 
     const naSemana = memory.horizon.reduce((soma, dia) => soma + dia.count, 0);
     const pico = Math.max(1, ...memory.horizon.map(dia => dia.count));
     const vencidas = _number(memory.overdue, 0);
     const minutos = _estimativaDeMinutos(stats, vencidas);
 
-    /* Ação principal: estudar por eixo. Decisão do proprietário.
-     *
-     * A revisão vencida fica ao lado, e não escondida: repetição espaçada só
-     * funciona se a revisão acontecer perto do vencimento. Ela some quando não
-     * há nada vencido, em vez de virar um botão que avisa "nada pendente" —
-     * botão que não faz nada ensina a ignorar botões. */
     const acoes = `
         <div class="nqd-study-actions">
-          <button type="button" class="nqd-study-primary" data-action-seq="closeDashboard,showAxesSelector">
-            <strong>Escolher uma área e estudar</strong>
-            <small>Você escolhe uma ou mais áreas para a sessão.</small>
-          </button>
+          <button type="button" class="nqd-text-action nqd-study-primary" data-action="_dashExploreSkills">Combinar áreas${_svg('arrow')}</button>
           ${vencidas > 0 && !reviewPromoted ? `
           <button type="button" class="nqd-study-secondary" data-action="_dashStartSRStudy">
             <strong>Revisar ${_formatNumber(vencidas)} ${vencidas === 1 ? 'vencida' : 'vencidas'}</strong>
@@ -817,10 +785,8 @@
     return `
       <section class="nqd-section nqd-memory-section" data-overview-section="review" aria-labelledby="nqdMemoryTitle">
         <header class="nqd-section-header"><div>
-          <h2 class="nqd-section-title" id="nqdMemoryTitle">Estudo e revisão</h2>
-          <p>Veja o que revisar agora e o que está agendado para os próximos dias.</p>
+          <h2 class="nqd-section-title" id="nqdMemoryTitle">Agenda de revisão</h2>
         </div></header>
-
         ${acoes}
         <div class="nqd-summary-strip" style="--columns:2">
           <div class="nqd-metric">
@@ -976,22 +942,22 @@
     const reviewPromoted = data.actions.some(action => action.kind === 'review');
     return `
       <section class="nqd-pane nq-dash-pane active" id="nqdPane-overview" role="tabpanel" aria-labelledby="nqdTab-overview" data-dash-pane="overview">
-        <h1 class="nqd-sr-only">Visão geral</h1>
-        ${_stageMarkup(data)}
+        <h1 class="nqd-title-lg">Visão geral</h1>
+        ${data.save && !directStudy() ? `<details class="nqd-overview-explanation"><summary>Minha jornada</summary>${_stageMarkup(data)}</details>` : ''}
         ${data.topicsLoadError ? '<div class="nqd-notice" role="status">Alguns dados não carregaram. Exibindo seu progresso salvo.</div>' : ''}
         <div class="nqd-overview-flow">
-          <section class="nqd-next-actions" data-overview-section="now" aria-label="Próximos passos">
+          <section class="nqd-next-actions" data-overview-section="now" aria-label="Próximo passo">
             <div class="nqd-next-actions-list">${_actionsMarkup(data.actions)}</div>
           </section>
             <section class="nqd-learning-pulse" data-overview-section="pace">
-              <header class="nqd-section-header"><div><h2 class="nqd-section-title">Seu ritmo</h2><p>Respostas e acertos nos últimos sete dias.</p></div></header>
+            <header class="nqd-section-header"><h2 class="nqd-section-title">Últimos sete dias</h2></header>
               ${data.stats.totalQuestions > 0 ? `
                 <div class="nqd-pace-summary">${_pulseSummaryMarkup(data)}${_weekPulseMarkup(data.weekActivity)}</div>
                 <details class="nqd-overview-explanation"><summary>Ver comparação e histórico</summary>
                   ${data.evolution || ''}
                   ${data.strength ? `<p class="nqd-strength"><span>Melhor desempenho observado</span><strong>${_escape(data.strength.label)}</strong><small>${Math.round(data.strength.accuracy)}% · ${data.strength.totalAnswered} respostas</small></p>` : ''}
                 </details>
-              ` : '<p class="nqd-empty-learning">Os indicadores aparecem depois das primeiras respostas. Até lá, comece pelos cartões acima.</p>'}
+            ` : '<p class="nqd-empty-learning">Seus acertos e revisões aparecem aqui depois da primeira sessão.</p>'}
             </section>
           ${_memoryMarkup(data.memory, data.stats, reviewPromoted)}
         </div>
@@ -1035,10 +1001,10 @@
       <p class="nqd-error-note">A reflexão é opcional: estes registros não representam todos os seus erros.</p>${incomplete ? '<p class="nqd-error-note">Alguns valores não puderam ser exibidos.</p>' : ''}`;
   }
 
-  function _tabSkills(data) {
+  function _tabSkills(data, skillId) {
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-skills" role="tabpanel" aria-labelledby="nqdTab-skills" data-dash-pane="skills" hidden>
-        ${window.NQDashboardSkills.render(data.coreSkills)}
+        ${window.NQDashboardSkills.render(data.coreSkills, skillId)}
         <section class="nqd-section nqd-error-patterns"><header class="nqd-section-header"><div><h2 class="nqd-section-title">Como você erra</h2></div></header>${_errorPatternsMarkup()}</section>
       </section>
     `;
@@ -1108,8 +1074,7 @@
     const attentionCount = competencies.filter(comp => _mapStatus(stats[comp.id]).key === 'attention').length;
     const recommendationStat = recommendation && stats[recommendation.weakest.id];
     const mapAction = recommendation ? `
-      <aside class="nqd-map-suggestion" aria-label="Sugestão de estudo"><div><strong>Uma área para retomar: ${_escape(recommendation.label)}</strong><p>Em ${_escape(recommendation.weakest.label)}, ${recommendationStat.c} ${recommendationStat.c === 1 ? 'acerto' : 'acertos'} em ${recommendationStat.t} ${recommendationStat.t === 1 ? 'resposta' : 'respostas'}.</p>${_mapStudyPreview(recommendation.cat)}</div><button type="button" class="nqd-action" data-action="_dashTrainCategories" data-arg="${_escape(recommendation.cat)}">Estudar ${_escape(recommendation.label)} ${_svg('arrow')}</button><small>Abre questões de toda a área, não apenas do tema citado.</small></aside>` : `
-      <p class="nqd-map-intro-note">As respostas por tema aparecem conforme você pratica. Escolha uma área abaixo para começar.</p>`;
+      <aside class="nqd-map-suggestion" aria-label="Sugestão de estudo"><div><strong>Uma área para retomar: ${_escape(recommendation.label)}</strong><p>Em ${_escape(recommendation.weakest.label)}, ${recommendationStat.c} ${recommendationStat.c === 1 ? 'acerto' : 'acertos'} em ${recommendationStat.t} ${recommendationStat.t === 1 ? 'resposta' : 'respostas'}.</p>${_mapStudyPreview(recommendation.cat)}</div><button type="button" class="nqd-action" data-action="_dashTrainCategories" data-arg="${_escape(recommendation.cat)}">Estudar ${_escape(recommendation.label)} ${_svg('arrow')}</button><small>Abre questões de toda a área, não apenas do tema citado.</small></aside>` : '';
 
     const content = groupEntries.length ? groupEntries.map((group, groupIndex) => {
       const searchable = [group.label, ...group.ordered.map(comp => comp.label)].join(' ').toLocaleLowerCase('pt-BR');
@@ -1140,13 +1105,15 @@
     const moreGroups = content.slice(6).join('');
 
     return `
-      <section class="nqd-pane nq-dash-pane" id="nqdPane-mapa" role="tabpanel" aria-labelledby="nqdTab-mapa" data-dash-pane="mapa" hidden>
-        <div class="nqd-section-header"><div><h1 class="nqd-title-lg">Mapa clínico</h1><p class="nqd-section-copy">Escolha uma área e estude em uma sessão de até 20 questões. Suas respostas por tema ajudam a decidir o que estudar depois.</p></div></div>
+      <section class="nqd-pane nq-dash-pane" id="nqdPane-mapa" aria-labelledby="nqdDirectedTitle" data-dash-pane="mapa" hidden>
+        <header class="nqd-section-header">
+          <h1 class="nqd-title-lg" id="nqdDirectedTitle" tabindex="-1">Estudo direcionado</h1>
+          <button class="nqd-text-action" type="button" data-action="_dashExploreSkills">Combinar áreas${_svg('arrow')}</button>
+        </header>
         ${mapAction}
         ${!mappedResponses && _dashboardData && _dashboardData.totalQuestions > 0 ? `
         <p class="nqd-map-history-note" role="status">Seu histórico anterior continua em <strong>Competências</strong>. O detalhamento por tema começa nas novas respostas.</p>` : ''}
         <section class="nqd-map-browse" aria-label="Explorar temas">
-        <div class="nqd-map-browse-title"><h2>Áreas para estudar</h2></div>
         <div class="nqd-map-toolbar">
           <label class="nqd-map-search"><span>Buscar área ou tema</span><input id="nqDashMapSearch" type="search" placeholder="Ex.: diálise, gasometria, DRC" autocomplete="off"></label>
           ${mappedResponses ? `
@@ -1400,7 +1367,7 @@
 
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-achievements" role="tabpanel" aria-labelledby="nqdTab-achievements" data-dash-pane="achievements" hidden>
-        <div class="nqd-section-header"><div><span class="nqd-eyebrow nqd-eyebrow--reward">Sua galeria de troféus</span><h1 class="nqd-title-lg">Conquistas</h1><p class="nqd-section-copy">Cada selo, uma etapa da sua história. Cada conquista, um marco que fica com você.</p></div></div>
+        <div class="nqd-section-header"><h1 class="nqd-title-lg">Conquistas</h1></div>
 
         <section class="nqd-achievement-spotlight${nextBadge ? '' : ' is-complete'}" data-acquired="${!nextBadge || !!featuredOwned}" aria-labelledby="nqdAchievementSpotlightTitle">
           <button type="button" class="nqd-achievement-spotlight-art" data-action="_dashAchievementDetail" data-pass-this="1" data-badge-preview="${featuredBadge.id}" aria-label="${_escape(featuredBadge.name)} — ampliar próximo selo"><picture><source type="image/webp" srcset="assets/badges/badge${featuredBadge.id}-384.webp 384w, assets/badges/badge${featuredBadge.id}.webp 512w" sizes="88px"><img src="${featuredBadge.image}" srcset="${featuredBadge.image} 384w, assets/badges/badge${featuredBadge.id}.png 512w" sizes="88px" alt="" decoding="async" width="512" height="512"></picture></button>
@@ -1409,7 +1376,6 @@
             <h2 id="nqdAchievementSpotlightTitle">${_escape(featuredBadge.name)}</h2>
             <p>${nextBadge ? `Faltam <strong>${_formatNumber(remaining)} acertos</strong> nesta jornada para ${featuredOwned ? 'reconquistar' : 'revelar'} este selo.` : 'Os cinco selos da jornada foram conquistados.'}</p>
             ${_meterMarkup(featuredValue, featuredBadge.required, `Progresso para ${featuredBadge.name}`, true)}
-            <small>${_formatNumber(featuredValue)} de ${featuredBadge.required} acertos</small>
           </div>
           <button type="button" class="nqd-primary-action" data-action="${data.save ? '_dashResumeJourney' : '_dashStartJourney'}" data-nqd-primary="true">${data.save ? 'Continuar jornada' : 'Começar jornada'}${_svg('arrow')}</button>
         </section>
@@ -1649,6 +1615,23 @@
     return '';
   }
 
+  // Conservar o título bibliográfico na busca, na cópia e na leitura.
+  function _libraryListTitle(text) {
+    const chapter = /^(\d{1,2})\.\s+(?=.+Standards of Care in Diabetes)/i.exec(text);
+    if (chapter) return { name: text.slice(chapter[0].length).replace(/:\s*Standards of Care in Diabetes.*$/i, ''), note: 'ADA · Cap. ' + chapter[1] };
+    if (/^2026 ACC\/AHA\/.+ Guideline on the Primary Prevention of Cardiovascular Disease:/i.test(text))
+      return { name: 'Prevenção primária de doenças cardiovasculares', note: 'ACC/AHA' };
+    const title = text.length > 105 ? text.split(/: (?:A Report|A Scientific Statement|An Official|Executive Summary)\b/i)[0] : text;
+    return { name: title, note: '' };
+  }
+
+  function _libraryTitleMarkup(text, attrs) {
+    const { name } = _libraryListTitle(text);
+    const heading = `<h3${attrs}>${_escape(name)}</h3>`;
+    if (name === text && text.length <= 105) return heading;
+    return heading + `<details class="nqd-library-full-title"><summary>Título completo</summary><p>${_escape(text)}</p></details>`;
+  }
+
   function _libraryCards(items) {
     if (!window.NQLibraryCatalog) return '<p role="status">Biblioteca indisponível neste momento.</p>';
     const cards = items.map((item, index) => {
@@ -1657,18 +1640,20 @@
       const copyTitle = item.originalTitle || item.title;
       const publicationUrl = item.publicationUrl || item.url;
       const authors = item.authors || item.bibliographicAuthors;
-      const rarityLabel = _libraryRarityLabel(item.rarity);
+      const rarityLabel = directStudy() ? '' : _libraryRarityLabel(item.rarity);
+      const kindLabel = directStudy() && item.kind === 'scroll' ? 'Artigo' : item.kindLabel;
+      const listTitle = _libraryListTitle(displayTitle);
       const themes = Array.isArray(item.themes) ? item.themes : [];
       const theme = themes.join(' · ');
       const stateLabel = item.badge || item.type || item.kindLabel;
       const meta = [
-        item.source,
+        listTitle.note, item.source,
         item.year ? String(item.year) : '',
       ].filter(Boolean);
       const accentStyle = item.badgeColor ? ` style="--library-accent:${item.badgeColor}"` : '';
       const guideline = item.badge === 'GUIDELINE' || /kdigo/i.test(`${item.title} ${item.source}`);
       const searchableText = [
-        item.title,
+        listTitle.name, item.title,
         item.displayTitle,
         item.originalTitle,
         ...(item.aliasTitles || []),
@@ -1685,14 +1670,14 @@
       if (!item.unlocked) return `
         <article class="nqd-library-locked-item" data-library-entry data-library-retired="${item.retired ? 'true' : 'false'}" data-library-historical-owned="${item.historicalOwned ? 'true' : 'false'}" data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="false" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}" hidden>
           <div class="nqd-library-locked-mark" aria-hidden="true">${_svg('lock')}</div>
-          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `A descobrir · ${_escape(item.kindLabel)}`}</small><h3>${_escape(displayTitle)}</h3>${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(item.unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
+          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `${directStudy() ? 'Bloqueado' : 'A descobrir'} · ${_escape(kindLabel)}`}</small>${_libraryTitleMarkup(displayTitle, '')}${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(directStudy() && item.kind === 'scroll' ? 'Disponível como recompensa na Jornada.' : item.unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
         </article>`;
       return `
       <article class="nqd-library-item" data-library-entry data-library-item data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="${item.discovered ? 'true' : 'false'}" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}"${accentStyle}>
         <div class="nqd-library-main" data-library-guideline="${guideline}">
           <div>
-            <div class="nqd-library-kicker"><span class="nqd-library-insignia" aria-hidden="true">${_svg(item.kind === 'scroll' ? 'library' : 'publication')}</span><span class="nqd-state">${_escape(stateLabel)}</span><span class="nqd-library-provenance">${_escape(item.kindLabel)}</span>${rarityLabel ? `<span class="nqd-library-rarity">${_escape(rarityLabel)}</span>` : ''}</div>
-            <h3 class="nqd-library-title" id="${titleId}">${_escape(displayTitle)}</h3>
+            <div class="nqd-library-kicker"><span class="nqd-library-insignia" aria-hidden="true">${_svg(item.kind === 'scroll' ? 'library' : 'publication')}</span><span class="nqd-state">${_escape(stateLabel)}</span><span class="nqd-library-provenance">${_escape(kindLabel)}</span>${rarityLabel ? `<span class="nqd-library-rarity">${_escape(rarityLabel)}</span>` : ''}</div>
+              ${_libraryTitleMarkup(displayTitle, ` class="nqd-library-title" id="${titleId}"`)}
             ${authors ? `<p class="nqd-library-authors">${_escape(authors)}</p>` : ''}
             ${meta.length ? `<p class="nqd-library-publication">${_escape(meta.join(' · '))}</p>` : ''}
             ${theme ? `<p class="nqd-library-theme">${_escape(theme)}</p>` : ''}
@@ -1716,7 +1701,9 @@
       const title = _escape(first.displayTitle || first.title);
       return `
       <section class="nqd-library-work${work.variants.length > 1 ? ' has-variants' : ''}" data-library-work="${_escape(work.key)}" data-library-title="${title}" data-library-year="${_escape(first.year)}" data-library-type="${_escape(first.type)}" aria-label="${title}">
-        ${work.variants.length > 1 ? `<p class="nqd-library-work-heading">Mesma publicação · ${work.variants.length} conteúdos<span> Cada resumo mantém seu próprio acesso.</span></p>` : ''}
+          ${work.variants.length > 1 ? `<div class="nqd-library-work-heading" role="group" aria-label="Leituras da publicação">
+            ${work.variants.map((item, i) => `<button type="button" data-variant="${i}" aria-pressed="false">${_escape(item.kind === 'scroll' ? 'Artigo' : item.kindLabel)}${work.variants.filter(v => v.kind === item.kind).length > 1 ? ' ' + (i + 1) : ''}</button>`).join('')}
+          </div>` : ''}
         <div class="nqd-library-work-variants">${work.variants.map(item => html.get(item.key)).join('')}</div>
       </section>`;
     }).join('');
@@ -1734,35 +1721,35 @@
       <section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden>
         <header class="nqd-grimoire-header">
           <div class="nqd-grimoire-intro">
-            <div class="nqd-grimoire-heading"><p class="nqd-grimoire-subtitle">Biblioteca Clínica</p><h1 class="nqd-title-lg">Grimório</h1></div>
-            <p class="nqd-grimoire-rule">Descubra artigos ao acertar questões ou abrir baús.</p>
+            <div class="nqd-grimoire-heading"><h1 class="nqd-title-lg">${directStudy() ? 'Biblioteca' : 'Grimório'}</h1></div>
+            ${directStudy() ? '' : '<p class="nqd-grimoire-rule">Descubra artigos ao acertar questões ou abrir baús.</p>'}
             <div class="nqd-grimoire-progress">
-              <p class="nqd-section-copy nqd-library-summary"><span>Obras com conteúdo descoberto:</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
+              <p class="nqd-section-copy nqd-library-summary"><span>${directStudy() ? 'Obras disponíveis' : 'Obras com conteúdo descoberto:'}</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
               <meter class="nqd-grimoire-meter" min="0" max="${Math.max(1, library.totalWorks)}" value="${totalUnlocked}" aria-hidden="true"></meter>
             </div>
           </div>
           <div class="nqd-grimoire-art-region" aria-hidden="true"><img class="nqd-grimoire-art" src="/assets/images/grimoire-banner-1711.webp" width="2172" height="724" alt="" aria-hidden="true" decoding="async"></div>
         </header>
         <div class="nqd-library-controls"><div class="nqd-library-toolbar">
-          <div class="nqd-library-navigation"><div class="nqd-library-tabs" role="tablist" aria-label="Coleções do Grimório">
+          <div class="nqd-library-navigation"><div class="nqd-library-tabs" role="tablist" aria-label="Coleções">
             <button type="button" role="tab" id="nqDashLibraryTab-all" aria-selected="true" aria-controls="nqDashLibraryCollection" tabindex="0" data-library-collection="all"><span>Todos</span><strong data-library-count>${library.totalWorks}</strong></button>
             <button type="button" role="tab" id="nqDashLibraryTab-favorites" aria-selected="false" aria-controls="nqDashLibraryCollection" tabindex="-1" data-library-collection="favorites"><span>Favoritos</span><strong data-library-count>${favoriteCount}</strong></button>
           </div><button type="button" class="nqd-library-filter-toggle" data-library-filter-toggle aria-expanded="false" aria-controls="nqDashLibraryFilters" aria-describedby="nqDashLibraryFiltersStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg><span>Filtros</span></button><span id="nqDashLibraryFiltersStatus" class="nqd-sr-only">Nenhum filtro aplicado.</span></div>
           <div class="nqd-library-search-panel">
-            <label class="nqd-library-query"><span class="nqd-sr-only">Buscar no Grimório</span><span class="nqd-search">${_svg('search')}<input id="nqDashLibrarySearch" type="search" placeholder="Buscar título, autor, tema ou ano" autocomplete="off"></span></label>
+            <label class="nqd-library-query"><span class="nqd-sr-only">${directStudy() ? 'Buscar na biblioteca' : 'Buscar no Grimório'}</span><span class="nqd-search">${_svg('search')}<input id="nqDashLibrarySearch" type="search" placeholder="Buscar título, autor, tema ou ano" autocomplete="off"></span></label>
             <label class="nqd-library-sort"><span class="nqd-sr-only">Ordenar</span><select id="nqDashLibrarySort">
               <option value="recent" selected>Mais recentes</option><option value="oldest">Mais antigos</option><option value="title">Título A-Z</option><option value="type">Tipo</option>
             </select></label>
           </div></div>
           <section class="nqd-library-explore" id="nqDashLibraryFilters" aria-labelledby="nqDashExploreTitle" data-library-explore hidden>
-            <div class="nqd-library-explore-heading"><h2 id="nqDashExploreTitle" class="nqd-sr-only">Filtros do Grimório</h2><p id="nqDashExploreHint">Selecione um tema ou uma raridade; uma escolha substitui a outra.</p></div>
+              <div class="nqd-library-explore-heading"><h2 id="nqDashExploreTitle" class="nqd-sr-only">Filtros de leitura</h2><p id="nqDashExploreHint">${directStudy() ? 'Selecione um tema.' : 'Selecione um tema ou uma raridade.'}</p></div>
             <div class="nqd-library-explore-controls">
               <label class="nqd-library-discovery"><span>Descoberta</span><select id="nqDashLibraryDiscovery"><option value="all" selected>Todos</option><option value="unlocked">Liberados</option><option value="locked">Bloqueados</option></select></label>
               <label class="nqd-library-filter"><span>Temas</span><select id="nqDashLibraryFilter" aria-describedby="nqDashExploreHint">
                 <option value="all">Todos</option>
                 <optgroup label="Temas">${themes.map(theme => `<option value="theme:${_escape(theme)}">${_escape(theme)}</option>`).join('')}</optgroup>
               </select></label>
-              <fieldset class="nqd-library-rarities" aria-describedby="nqDashExploreHint"><legend>Raridade</legend><div>
+              <fieldset ${directStudy() ? 'hidden' : ''} class="nqd-library-rarities" aria-describedby="nqDashExploreHint"><legend>Raridade</legend><div>
                 ${rarities.map(rarity => `<button type="button" data-library-rarity-filter="${_escape(rarity)}" aria-pressed="false">${_escape(_libraryRarityLabel(rarity))}</button>`).join('')}
               </div></fieldset>
             </div>
@@ -1771,7 +1758,7 @@
         <div class="nqd-library-collection" id="nqDashLibraryCollection" role="tabpanel" aria-labelledby="nqDashLibraryTab-all">
           <p class="nqd-library-collection-status" id="nqDashLibraryCollectionCount" aria-live="polite"></p>
           <p class="nqd-sr-only" role="status" data-library-copy-status></p>
-          ${!totalUnlocked && !library.adminView ? `<div class="nqd-empty" data-library-empty><strong>Seu Grimório aguarda a primeira descoberta.</strong><p>Uma resposta correta libera as fontes citadas. Baús também podem trazer novos artigos. Os itens bloqueados mostram como descobri-los.</p><button type="button" class="nqd-text-action" data-action="${_dashboardData && _dashboardData.save ? '_dashResumeJourney' : '_dashStartJourney'}"><span>${_dashboardData && _dashboardData.save ? 'Continuar jornada' : 'Começar jornada'}</span>${_svg('arrow')}</button></div>` : ''}
+          ${!totalUnlocked && !library.adminView ? `<div class="nqd-empty" data-library-empty><strong>Comece pelas questões para liberar as fontes citadas.</strong><button type="button" class="nqd-text-action" data-action="openDirectedStudy">Escolher área${_svg('arrow')}</button></div>` : ''}
           <div class="nqd-library-list" id="nqDashLibraryList">${_libraryCards(sortedItems)}</div>
           <div class="nqd-empty nqd-library-no-results" id="nqDashLibraryNoResults" hidden><strong>Nada encontrado nesta coleção.</strong><p>Tente outro termo, limpe o filtro ou escolha uma coleção diferente.</p></div>
         </div>
@@ -1789,18 +1776,11 @@
     const bestScore = Math.max(0, _number(gameStats && gameStats.bestScore, 0));
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-ranking" role="tabpanel" aria-labelledby="nqdTab-ranking" data-dash-pane="ranking" hidden>
-        <div class="nqd-section-header"><div><h1 class="nqd-title-lg">Ranking da Ordem</h1><p class="nqd-section-copy">Compare seu resultado com os 50 maiores registros disponíveis.</p></div></div>
+        <div class="nqd-section-header"><h1 class="nqd-title-lg">Ranking da Ordem</h1></div>
         <div class="nqd-ranking-personal">
           <span class="nqd-eyebrow">${data.pilot ? 'Seu registro normal · piloto fora do ranking' : 'Seu registro local'}</span>${bestScore > 0
             ? `<strong>${_formatNumber(bestScore)}</strong><small>melhor pontuação de partida</small><span>${_formatNumber(normalCorrect)} acertos acumulados</span>`
             : `<strong>${_formatNumber(normalCorrect)}</strong><small>acertos acumulados</small><span>nenhuma partida pontuada ainda</span>`}
-        </div>
-        <div class="nqd-ranking-controls">
-          <div class="nqd-segmented" role="group" aria-label="Modo do ranking">
-            <button type="button" class="nq-dash-lb-tab${_dashLbMode === 'record' ? ' is-active active' : ''}" data-action="_dashSetLbMode" data-arg="record" aria-pressed="${_dashLbMode === 'record'}">Melhor partida</button>
-            <button type="button" class="nq-dash-lb-tab${_dashLbMode === 'global' ? ' is-active active' : ''}" data-action="_dashSetLbMode" data-arg="global" aria-pressed="${_dashLbMode === 'global'}">Total de acertos</button>
-          </div>
-          <label class="nqd-search">${_svg('search')}<span class="nqd-sr-only">Buscar jogador</span><input id="nqDashLbSearch" type="search" placeholder="Buscar jogador" autocomplete="off"></label>
         </div>
         <div class="nqd-ranking-wrap nqd-ranking-table-wrap" id="nqDashLbWrap"><div class="nqd-ranking-state">O ranking será carregado ao abrir esta área.</div></div>
         <div data-hardcore-honor-roll></div>
@@ -1808,14 +1788,14 @@
     `;
   }
 
-  function _readyMarkup(data) {
+  function _readyMarkup(data, skillId) {
+    if (_activeTab === 'mapa') return _shellMarkup(_tabMapa(), 'ready');
     const panes = [
       _tabOverview(data),
-      _tabSkills(data),
-      _tabMapa(),
-      _tabAchievements(data),
+      _tabSkills(data, skillId),
+      directStudy() ? '' : _tabAchievements(data),
       _tabLibrary(),
-      _tabRanking(data),
+      directStudy() ? '' : _tabRanking(data),
     ].join('');
     return _shellMarkup(panes, 'ready');
   }
@@ -1868,10 +1848,11 @@
 
   function _switchTab(tabId, moveFocus) {
     const root = document.getElementById('nqDashboard');
-    if (!root || !DASH_TABS.some(tab => tab.id === tabId)) return;
+    if (!root || !root.querySelector(`[data-dash-pane="${tabId}"]`)) return;
     // Sair da aba cancela a intenção de estudar, mesmo que a pessoa volte
     // antes de o catálogo terminar de carregar. O carregamento é compartilhado.
     if (_activeTab !== tabId) {
+      root.querySelector('.nqd-main')?.scrollTo(0, 0);
       root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
       root._finishReviewLoad?.();
     }
@@ -2043,11 +2024,11 @@
   }
 
   function _libraryReaderIdentity() {
-    return JSON.stringify([window.authUser?.id || null, !!(typeof window.isAdminUser === 'function' && window.isAdminUser())]);
+    return JSON.stringify([directStudy(), window.authUser?.id || null, !!(typeof window.isAdminUser === 'function' && window.isAdminUser())]);
   }
 
   function _rememberLibraryReading(root) {
-    if (root?.dataset.dashboardState !== 'ready') return;
+    if (!root?.querySelector('#nqDashLibraryList') || root.dataset.dashboardState !== 'ready') return;
     if (root.dataset.libraryReader !== _libraryReaderIdentity()) {
       _libraryReadingContext = null;
       return;
@@ -2080,8 +2061,9 @@
   }
 
   function _wireDashboard(root) {
-    _wireTrophyShowcase(root);
-    window.mountHardcoreHonorRoll?.(root.querySelector('[data-hardcore-honor-roll]'));
+    if (root.querySelector('#nqdPane-achievements')) _wireTrophyShowcase(root);
+    const honors = root.querySelector('[data-hardcore-honor-roll]');
+    if (honors) window.mountHardcoreHonorRoll?.(honors);
     const suggestion = document.querySelector('#bibliotecaModal .bib-suggest-section');
     const suggestionHost = root.querySelector('[data-library-suggestion]');
     if (suggestion && suggestionHost) {
@@ -2188,6 +2170,15 @@
       if (grimoireArt.complete && !grimoireArt.naturalWidth) hideFailedArt();
     }
 
+    root.querySelector('#nqDashLibraryList')?.addEventListener('click', event => {
+      const choice = event.target.closest('[data-variant]');
+      if (!choice) return;
+      const work = choice.closest('[data-library-work]');
+      work.dataset.variant = choice.dataset.variant;
+      const entries = [...work.querySelectorAll('[data-library-entry]')];
+      const eligible = entries.filter(item => item.dataset.matchesView === 'true');
+      _selectLibraryVariant(work, entries, eligible);
+    });
     const libraryTabs = [...root.querySelectorAll('[data-library-collection]')];
     libraryTabs.forEach((button, index) => {
       button.addEventListener('click', () => _setLibraryCollection(root, button));
@@ -2369,6 +2360,26 @@
     button.innerHTML = `<span>${blocked ? 'Resumo bloqueado' : 'Ler resumo'}</span>${_svg(blocked ? 'lock' : 'arrow')}`;
   }
 
+  function _selectLibraryVariant(work, entries, eligible) {
+    const picker = work.querySelector('.nqd-library-work-heading');
+    if (!picker) return;
+    const requested = entries[Number(work.dataset.variant)];
+    const chosen = eligible.includes(requested) ? requested
+      : eligible.find(item => item.dataset.libraryFavorite === 'true' && item.querySelector('[data-library-read-key]:enabled'))
+        || eligible.find(item => item.querySelector('[data-library-read-key]:enabled')) || eligible[0];
+    if (picker.hidden !== (eligible.length < 2)) picker.hidden = eligible.length < 2;
+    picker.querySelectorAll('button').forEach((button, i) => {
+      const entry = entries[i];
+      const visible = eligible.includes(entry);
+      const active = entry === chosen;
+      if (entry.hidden === active) entry.hidden = !active;
+      if (button.hidden === visible) button.hidden = !visible;
+      if (button.getAttribute('aria-pressed') !== String(active)) button.setAttribute('aria-pressed', String(active));
+      const locked = String(!!entry.querySelector('[data-library-read-key]:disabled'));
+      if (button.dataset.locked !== locked) button.dataset.locked = locked;
+    });
+  }
+
   function _applyLibraryView(root) {
     if (!root) return;
     window.clearTimeout(root._nqdQueryTimer);
@@ -2429,36 +2440,42 @@
       const read = item.querySelector('[data-library-read-key]');
       if (read) _syncLibraryReadAction(read, _libraryReadBlocked(models.get(read.dataset.libraryReadKey), root));
       const hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
-      if (item.hidden !== hidden) item.hidden = hidden;
+      if (workElements.length) {
+        if (item.dataset.matchesView !== String(!hidden)) item.dataset.matchesView = String(!hidden);
+      } else if (item.hidden !== hidden) item.hidden = hidden;
       if (!item.hidden && !workElements.length) {
         if (item.dataset.libraryRetired === 'true') historicalVisible += 1;
         else visible += 1;
       }
     });
-    workElements.forEach(work => {
-      const variants = [...work.querySelectorAll('[data-library-entry]')];
-      const selected = variants.filter(item => !item.hidden);
-      const hidden = selected.length === 0;
-      if (work.hidden !== hidden) work.hidden = hidden;
-      const representative = [...selected].sort(compare)[0] || variants[0];
-      if (representative) ['libraryTitle', 'libraryYear', 'libraryType'].forEach(key => {
-        const value = representative.dataset[key] || '';
-        if (work.dataset[key] !== value) work.dataset[key] = value;
+    // No WebKit, alternar a visibilidade de centenas de leituras conectadas
+    // recalcula o catálogo a cada obra. Recoloque os mesmos nós de uma só vez.
+    // Não desmonte o elemento que tem o foco, por exemplo ao favoritar.
+    const anchor = list.contains(document.activeElement) ? null : document.createComment('library');
+    if (anchor) list.replaceWith(anchor);
+    try {
+      workElements.forEach(work => {
+        const variants = [...work.querySelectorAll('[data-library-entry]')];
+        const selected = variants.filter(item => item.dataset.matchesView === 'true');
+        if (variants.length === 1 && variants[0].hidden === !!selected.length) variants[0].hidden = !selected.length;
+        const hidden = selected.length === 0;
+        if (work.hidden !== hidden) work.hidden = hidden;
+        const representative = [...selected].sort(compare)[0] || variants[0];
+        if (representative) ['libraryTitle', 'libraryYear', 'libraryType'].forEach(key => {
+          const value = representative.dataset[key] || '';
+          if (work.dataset[key] !== value) work.dataset[key] = value;
+        });
+        if (variants.length > 1) _selectLibraryVariant(work, variants, selected);
+        if (!work.hidden) {
+          if (selected.every(item => item.dataset.libraryRetired === 'true')) historicalVisible += 1;
+          else visible += 1;
+        }
       });
-      const heading = work.querySelector('.nqd-library-work-heading');
-      if (heading) {
-        const label = selected.length === variants.length
-          ? `Mesma publicação · ${variants.length} conteúdos`
-          : `${selected.length} de ${variants.length} conteúdos nesta seleção`;
-        if (heading.firstChild.textContent !== label) heading.firstChild.textContent = label;
-      }
-      if (!work.hidden) {
-        if (selected.every(item => item.dataset.libraryRetired === 'true')) historicalVisible += 1;
-        else visible += 1;
-      }
-    });
-    const orderedItems = [...sortable].sort(compare);
-    if (orderedItems.some((item, index) => item !== sortable[index])) orderedItems.forEach(item => list.appendChild(item));
+      const orderedItems = [...sortable].sort(compare);
+      if (orderedItems.some((item, index) => item !== sortable[index])) orderedItems.forEach(item => list.appendChild(item));
+    } finally {
+      anchor?.replaceWith(list);
+    }
 
     const labels = { all: ['obra', 'obras'], favorites: ['obra favorita', 'obras favoritas'] };
     const status = root.querySelector('#nqDashLibraryCollectionCount');
@@ -2472,8 +2489,14 @@
     if (noResults) noResults.hidden = visible + historicalVisible > 0 || !!(empty && !empty.hidden);
   }
 
+  function openDirectedStudy() {
+    if (document.getElementById('nqDashboard')) closeDashboard({ restoreFocus: false });
+    return openDashboard({ tab: 'mapa' });
+  }
+
   async function openDashboard(options) {
-    const requestedTab = options && DASH_TABS.some(tab => tab.id === options.tab) ? options.tab : 'overview';
+    const directed = options?.tab === 'mapa';
+    const requestedTab = directed || visibleTabs().some(tab => tab.id === options?.tab) ? options.tab : 'overview';
     _injectStyles();
     if (typeof window.playSound === 'function') window.playSound('click');
     const previous = document.getElementById('nqDashboard');
@@ -2490,14 +2513,12 @@
       const element = document.getElementById(id);
       return element && element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden';
     };
-    _returnLabel = visible('welcomeScreen') ? 'Voltar ao Átrio'
+    _returnLabel = directStudy() ? 'Voltar ao estudo' : visible('welcomeScreen') ? 'Voltar ao Átrio'
       : visible('question') ? 'Voltar à questão' : 'Voltar ao jogo';
     document.querySelectorAll('.profile-popup.open').forEach(popup => popup.classList.remove('open'));
     _activeTab = requestedTab;
     _rankingLoaded = false;
     _libraryCache = null;
-    window.clearTimeout(_rankingSearchTimer);
-    _rankingSearchTimer = null;
 
     const root = document.createElement('section');
     root.id = 'nqDashboard';
@@ -2507,7 +2528,7 @@
     root.dataset.progressDomain = window.NQPilot?.active ? 'pilot' : 'normal';
     root.dataset.libraryReader = _libraryReaderIdentity();
     if (_libraryReadingContext?.owner !== root.dataset.libraryReader) _libraryReadingContext = null;
-    root.setAttribute('aria-label', 'Painel do aprendizado');
+    root.setAttribute('aria-label', directed ? 'Estudo direcionado' : 'Painel do aprendizado');
     root.innerHTML = _loadingMarkup();
     document.body.appendChild(root);
     root.addEventListener('keydown', _handleDashboardKeydown);
@@ -2520,10 +2541,9 @@
     let topicsLoadError = false;
     let dadosGrimorioCarregados = false;
     try {
-      // Todas as abas usam o índice e o acervo. Só as ações de estudo e
-      // revisão precisam aguardar a validação completa em _ensureTopics().
+      // A seleção por área só precisa do índice. O acervo pode ficar offline.
       const load = typeof window._loadTopicIndex === 'function' ? window._loadTopicIndex : window._loadTopics;
-      const library = Promise.resolve().then(() => window.carregarDadosGrimorio?.())
+      const library = directed ? Promise.resolve() : Promise.resolve().then(() => window.carregarDadosGrimorio?.())
         .then(() => { dadosGrimorioCarregados = true; });
       const topicsReady = Promise.resolve().then(() => {
         if (current() && typeof load === 'function') return load();
@@ -2534,14 +2554,14 @@
       await Promise.all([library, topicsReady]);
       if (!current()) { abandonStale(); return; }
       _dashboardData = _collectData(topicsLoadError);
-      root.innerHTML = _readyMarkup(_dashboardData);
+      root.innerHTML = _readyMarkup(_dashboardData, requestedTab === 'skills' ? options?.skillId : undefined);
       root.dataset.dashboardState = 'ready';
       _wireDashboard(root);
-      root._nqsSkillsCleanup = window.NQDashboardSkills.mount(root);
+      if (!directed) root._nqsSkillsCleanup = window.NQDashboardSkills.mount(root);
       _switchTab(_activeTab, false);
       window.requestAnimationFrame(() => {
         if (!current()) return;
-        const firstTab = root.querySelector('[role="tab"][aria-selected="true"]');
+        const firstTab = root.querySelector('#nqdDirectedTitle') || root.querySelector('[role="tab"][aria-selected="true"]');
         if (firstTab) firstTab.focus({ preventScroll: true });
       });
     } catch (error) {
@@ -2575,8 +2595,6 @@
     root.removeEventListener('keydown', _handleDashboardKeydown);
     if (root._nqdResizeListener) window.removeEventListener('resize', root._nqdResizeListener);
     root._nqsSkillsCleanup?.();
-    window.clearTimeout(_rankingSearchTimer);
-    _rankingSearchTimer = null;
     _rankingRequestId += 1;
     if (_tabMediaQuery && root._nqdOrientationListener) {
       _tabMediaQuery.removeEventListener?.('change', root._nqdOrientationListener);
@@ -2674,7 +2692,7 @@
   }
 
   function _closeDashboardForStudy() {
-    const tab = document.querySelector('#nqDashboard [data-dash-tab][aria-selected="true"]')?.dataset.dashTab;
+    const tab = _activeTab;
     if (document.getElementById('nqDashboard')) window.setStudyReturnDashboard?.(tab);
     closeDashboard({ restoreFocus: false });
   }
@@ -2888,50 +2906,19 @@
     return _rankingPortrait(row, nivel);
   }
 
-  function _renderLbRows(wrap, data, query, mode) {
-    const isGlobal = mode === 'global';
-    const normalized = (query || '').trim().toLocaleLowerCase('pt-BR');
-    const ranked = (data || []).map((row, rankIndex) => ({ row, rank: rankIndex + 1 }));
-    const filtered = ranked.filter(({ row }) => {
-      const haystack = `${row.player_name || ''} ${row.character_name || ''}`.toLocaleLowerCase('pt-BR');
-      return !normalized || haystack.includes(normalized);
-    });
-    wrap.replaceChildren();
-
-    if (!filtered.length) {
-      const empty = document.createElement('div');
-      empty.className = 'nqd-ranking-state';
-      empty.textContent = normalized ? 'Nenhum jogador corresponde a esta busca.' : 'Ainda não há registros neste ranking.';
-      wrap.appendChild(empty);
-      return;
-    }
-
+  function _renderLbRows(wrap, data) {
     const authId = window.authUser && window.authUser.id;
-    const current = authId ? ranked.find(({ row }) => row.user_id === authId) : null;
-    if (!normalized && current) {
-      const context = document.createElement('p');
-      context.className = 'nqd-ranking-context';
-      const ahead = current.rank > 1 ? ranked[current.rank - 2] : null;
-      const currentValue = _number(isGlobal ? current.row.total_correct : current.row.score, 0);
-      const aheadValue = ahead ? _number(isGlobal ? ahead.row.total_correct : ahead.row.score, 0) : currentValue;
-      context.textContent = current.rank === 1
-        ? 'Você ocupa o primeiro lugar entre os registros disponíveis.'
-        : aheadValue > currentValue
-          ? `Você está em ${current.rank}º · faltam ${(aheadValue - currentValue + 1).toLocaleString('pt-BR')} ${isGlobal ? 'acertos' : 'pontos'} para ultrapassar a posição anterior.`
-          : `Você está em ${current.rank}º com o mesmo total da posição anterior; o nível também participa do desempate.`;
-      wrap.appendChild(context);
-    }
-
-    if (!normalized) wrap.appendChild(_rankingPodium(data, isGlobal));
+    wrap.replaceChildren(_rankingPodium(data, false));
 
     const table = document.createElement('table');
     table.className = 'nqd-ranking-table';
     const caption = document.createElement('caption');
-    caption.textContent = isGlobal ? 'Ranking por acertos acumulados' : 'Ranking por recorde de partida';
+    caption.className = 'nqd-sr-only';
+    caption.textContent = 'Ranking por recorde de partida';
     table.appendChild(caption);
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
-    ['#', 'Jogador', isGlobal ? 'Acertos' : 'Pontos', isGlobal ? 'Nível máximo' : 'Nível'].forEach(label => {
+    ['#', 'Jogador', 'Pontos', 'Nível'].forEach(label => {
       const th = document.createElement('th');
       th.scope = 'col';
       th.textContent = label;
@@ -2940,7 +2927,8 @@
     thead.appendChild(headRow);
     table.appendChild(thead);
     const tbody = document.createElement('tbody');
-    filtered.forEach(({ row, rank: originalRank }) => {
+    data.forEach((row, index) => {
+      const originalRank = index + 1;
       const tr = document.createElement('tr');
       tr.dataset.rank = String(originalRank);
       const isCurrentUser = !!(authId && row.user_id === authId);
@@ -2956,16 +2944,16 @@
       const playerName = document.createElement('strong');
       playerName.textContent = row.player_name || 'Anônimo';
       playerCopy.appendChild(playerName);
-      if (!isGlobal && row.character_name) {
+      if (row.character_name) {
         const character = document.createElement('small');
         character.textContent = row.character_name;
         playerCopy.appendChild(character);
       }
-      player.append(_rankingAvatar(row, _number(isGlobal ? row.best_level : row.level, 1)), playerCopy);
+      player.append(_rankingAvatar(row, _number(row.level, 1)), playerCopy);
       const score = document.createElement('td');
-      score.textContent = _formatNumber(isGlobal ? row.total_correct : row.score);
+      score.textContent = _formatNumber(row.score);
       const level = document.createElement('td');
-      level.textContent = String(_number(isGlobal ? row.best_level : row.level, 1));
+      level.textContent = String(_number(row.level, 1));
       [rank, player, score, level].forEach(cell => tr.appendChild(cell));
       tbody.appendChild(tr);
     });
@@ -2973,67 +2961,23 @@
     wrap.appendChild(table);
   }
 
-  function _wireRankingSearch() {
-    const search = document.getElementById('nqDashLbSearch');
-    if (!search || search.dataset.wired) return;
-    search.dataset.wired = 'true';
-    search.addEventListener('input', () => {
-      window.clearTimeout(_rankingSearchTimer);
-      const requestedMode = _dashLbMode;
-      _rankingSearchTimer = window.setTimeout(() => {
-        if (requestedMode !== _dashLbMode) return;
-        const wrap = document.getElementById('nqDashLbWrap');
-        if (wrap) _renderLbRows(wrap, _lbFullData, search.value, requestedMode);
-      }, 160);
-    });
-  }
-
   async function _loadRanking(force) {
     const wrap = document.getElementById('nqDashLbWrap');
     if (!wrap) return;
-    const requestedMode = _dashLbMode;
     const requestId = ++_rankingRequestId;
     wrap.innerHTML = '<div class="nqd-ranking-skeleton" role="status" aria-label="Carregando ranking"><span></span><span></span><span></span></div>';
     try {
-      let rows;
-      if (requestedMode === 'global') {
-        if (typeof window._profileGlobalFetch !== 'function') throw new Error('Perfil global indisponível');
-        rows = await window._profileGlobalFetch();
-      } else {
-        if (typeof boardFetch !== 'function') throw new Error('Ranking indisponível');
-        rows = await boardFetch(!!force);
-      }
-      if (requestId !== _rankingRequestId || requestedMode !== _dashLbMode || !wrap.isConnected) return;
-      _lbFullData = Array.isArray(rows) ? rows.slice(0, 50) : [];
+      if (typeof boardFetch !== 'function') throw new Error('Ranking indisponível');
+      const rows = await boardFetch(!!force);
+      if (requestId !== _rankingRequestId || !wrap.isConnected) return;
       _rankingLoaded = true;
-      if (!_lbFullData.length) {
-        wrap.innerHTML = `<div class="nqd-ranking-state"><strong>Nenhum registro disponível.</strong><span>${requestedMode === 'global' ? 'Termine uma partida autenticado para construir seu perfil global.' : 'A primeira partida concluída inicia este registro.'}</span></div>`;
-      } else {
-        const search = document.getElementById('nqDashLbSearch');
-        _renderLbRows(wrap, _lbFullData, search ? search.value : '', requestedMode);
-      }
-      _wireRankingSearch();
+      if (Array.isArray(rows) && rows.length) _renderLbRows(wrap, rows.slice(0, 50));
+      else wrap.innerHTML = '<div class="nqd-ranking-state"><strong>Nenhum registro disponível.</strong></div>';
     } catch (error) {
-      if (requestId !== _rankingRequestId || requestedMode !== _dashLbMode || !wrap.isConnected) return;
+      if (requestId !== _rankingRequestId || !wrap.isConnected) return;
       _rankingLoaded = false;
       wrap.innerHTML = '<div class="nqd-ranking-state is-error"><strong>Não foi possível carregar o ranking.</strong><span>Verifique sua conexão e tente atualizar.</span></div>';
     }
-  }
-
-  function _dashSetLbMode(mode) {
-    if (!['record', 'global'].includes(mode)) return;
-    _dashLbMode = mode;
-    window.clearTimeout(_rankingSearchTimer);
-    _rankingSearchTimer = null;
-    document.querySelectorAll('#nqdPane-ranking .nq-dash-lb-tab').forEach(button => {
-      const active = button.dataset.arg === mode;
-      button.classList.toggle('is-active', active);
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    const search = document.getElementById('nqDashLbSearch');
-    if (search) search.value = '';
-    _loadRanking(false);
   }
 
   function _dashRefreshRanking() {
@@ -3058,7 +3002,7 @@
   window._dashStartSRStudy = _dashStartSRStudy;
   window._dashToggleArticle = _dashToggleArticle;
   window._dashCopyTitle = _dashCopyTitle;
-  window._dashSetLbMode = _dashSetLbMode;
+  window.openDirectedStudy = openDirectedStudy;
   window._dashResumeJourney = _dashResumeJourney;
   window._dashStartJourney = _dashStartJourney;
   window._dashTrainCategories = _dashTrainCategories;
@@ -3075,7 +3019,6 @@
     _dashboardData = null;
     _libraryCache = null;
     _libraryReadingContext = null;
-    _lbFullData = [];
     _rankingLoaded = false;
   });
 })();
