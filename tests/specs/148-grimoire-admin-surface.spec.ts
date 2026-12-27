@@ -68,26 +68,30 @@ test('collection count follows discoveries and the full admin catalogue without 
   expect(await page.evaluate(() => [localStorage.getItem('unlockedArticles'), localStorage.getItem('nq-unlocked-refs')])).toEqual(before);
 });
 
-test('stronger rarity strip preserves card and content geometry across rarities', async ({ page }) => {
+test('a lista usa divisórias finas e distingue raridades sem deslocar o texto', async ({ page }) => {
   await page.locator('[data-portal-route="guest"]').click();
   await page.evaluate(() => { (window as any).isAdminUser = () => true; });
   await page.locator('[data-atrium-route="library"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   const cards = page.locator('[data-library-item]');
   expect(await cards.count()).toBeGreaterThan(0);
-  const sample = cards.first();
-  await expect(sample).toHaveCSS('border-left-width', '5px');
+  const sample = page.locator('[data-library-item]:visible').first();
+  await expect(sample).toHaveCSS('border-left-width', '0px');
+  await expect(sample).toHaveCSS('border-bottom-width', '1px');
   const geometry = () => sample.evaluate(el => {
     const r = el.getBoundingClientRect(), content = el.querySelector('.nqd-library-main')!.getBoundingClientRect();
-    return { x: r.x, y: r.y, width: r.width, height: r.height, contentX: content.x, contentWidth: content.width,
-      accent: getComputedStyle(el).borderLeftColor };
+    return { x: r.x, y: r.y, width: r.width, height: r.height, contentX: content.x, contentWidth: content.width };
   });
   const current = await geometry();
-  const left = await sample.evaluate(el => parseFloat(getComputedStyle(el).paddingLeft));
-  const oldStyle = await page.addStyleTag({ content: `#nqDashboard[data-nq-ui="lumen"] .nqd-library-item{border-left-width:3px!important;padding-left:${left + 2}px!important}` });
+  expect(current.contentWidth).toBeGreaterThan(0);
+  const accent = sample.locator('.nqd-library-kicker');
+  const before = await accent.evaluate(el => getComputedStyle(el).color);
+  const override = await page.addStyleTag({ content: '#nqDashboard .nqd-library-item { --library-accent: #f66661 !important }' });
+  expect(await accent.evaluate(el => getComputedStyle(el).color)).not.toEqual(before);
   expect(await geometry()).toEqual(current);
-  await oldStyle.evaluate(el => el.remove());
+  await override.evaluate(el => el.remove());
   expect(await geometry()).toEqual(current);
-  const palette = await cards.evaluateAll(els => [...new Map(els.map(el => [el.getAttribute('data-library-rarity'), getComputedStyle(el).borderLeftColor])).entries()]);
-  expect(new Set(palette.map(([, color]) => color)).size).toBeGreaterThanOrEqual(3);
+  const palette = await page.locator('[data-library-item] .nqd-library-rarity').evaluateAll(badges =>
+    badges.map(el => getComputedStyle(el).borderLeftColor));
+  expect(new Set(palette).size).toBeGreaterThanOrEqual(3);
 });

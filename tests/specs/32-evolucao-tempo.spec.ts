@@ -55,7 +55,7 @@ async function abrir(page: Page, dailyActivity: Record<string, unknown>) {
   await page.evaluate(() => (window as any).openDashboard());
   await expect(page.locator('#nqDashboard')).toBeVisible();
   const before = await page.evaluate(() => [localStorage.getItem('nefroquest-save'), localStorage.getItem('nefroquest-detailed-stats')]);
-  const comparison = page.locator('#nqdPane-overview .nqd-overview-explanation');
+  const comparison = page.locator('#nqdPane-overview details').filter({ has: page.locator('.nqd-evolution') });
   const summary = comparison.locator('summary');
   await expect(summary).toBeVisible();
   await expect(summary).toHaveText('Ver comparação e histórico');
@@ -77,7 +77,7 @@ test.describe('Evolução entre semanas', () => {
     await expect(evo).toContainText('Subiu 30 pontos');
     await expect(evo).toContainText('90% em 20 respostas');
     await expect(evo).toContainText('60% em 20');
-    const comparison = page.locator('#nqdPane-overview .nqd-overview-explanation');
+    const comparison = page.locator('#nqdPane-overview details').filter({ has: page.locator('.nqd-evolution') });
     const summary = comparison.locator('summary');
     const before = await page.evaluate(() => [localStorage.getItem('nefroquest-save'), localStorage.getItem('nefroquest-detailed-stats')]);
     await expect(summary).toBeFocused();

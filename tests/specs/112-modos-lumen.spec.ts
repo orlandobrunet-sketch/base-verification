@@ -32,12 +32,14 @@ for (const largura of [320, 390, 1280]) {
   test('Modos de jogo mantém leitura e toque em ' + largura + ' px', async ({ page }) => {
     const { dialogo } = await abrir(page, largura, true);
     await expect(dialogo).toHaveAttribute('aria-modal', 'true');
-    await expect(dialogo.getByRole('button', { name: /Modo de Estudo/ })).toBeFocused();
+    await expect(dialogo.getByRole('button', { name: /Estudo direcionado/ })).toBeFocused();
+    await expect(dialogo.locator('[data-mode-route="balance"]')).toBeHidden();
+    await expect(dialogo.locator('.nqmodes-route:visible')).toHaveCount(5);
     const falhas = await page.evaluate(medirContraste, '.nqmodes-dialog');
     expect(falhas, JSON.stringify(falhas)).toEqual([]);
     const geometria = await dialogo.evaluate(el => {
       const erros: string[] = [];
-      for (const b of el.querySelectorAll('button')) {
+      for (const b of el.querySelectorAll('button:not([hidden])')) {
         const r = b.getBoundingClientRect();
         if (r.width < 44 || r.height < 44) erros.push('alvo: ' + b.textContent);
       }
@@ -58,7 +60,9 @@ test('Modos permite alcançar a última rota em paisagem com texto a 200%', asyn
   const { dialogo } = await abrir(page, 844, true, 320);
   const fechar = dialogo.getByRole('button', { name: 'Fechar modos de jogo', exact: true });
   await expect(fechar).toBeInViewport();
-  const ultimaRota = dialogo.locator('.nqmodes-route').last();
+  await expect(dialogo.locator('[data-mode-route="balance"]')).toBeHidden();
+  const ultimaRota = dialogo.locator('.nqmodes-route:visible').last();
+  await expect(ultimaRota).toHaveAttribute('data-mode-route', 'rapid');
   await ultimaRota.scrollIntoViewIfNeeded();
   await expect(ultimaRota).toBeInViewport({ ratio: 0.9 });
   await ultimaRota.focus();
@@ -88,7 +92,7 @@ test('Tab, Escape e reabertura preservam o foco e o estado da jornada', async ({
     if (rodada < 2) {
       await page.evaluate(() => (window as any).openGameModesPopup());
       await expect(dialogo).toBeVisible();
-      await expect(dialogo.getByRole('button', { name: /Modo de Estudo/ })).toBeFocused();
+      await expect(dialogo.getByRole('button', { name: /Estudo direcionado/ })).toBeFocused();
     }
   }
 });
@@ -104,7 +108,7 @@ test('fechar pelo botão e tocar o fundo preservam o contrato', async ({ page })
 
 test('escolher Estudo entrega o foco ao seletor existente', async ({ page }) => {
   const { dialogo } = await abrir(page);
-  await dialogo.getByRole('button', { name: /Modo de Estudo/ }).click();
+  await dialogo.getByRole('button', { name: /Estudo e revisão/ }).click();
   await expect(dialogo).not.toBeVisible();
   const estudo = page.locator('.study-mode-popup');
   await expect(estudo).toBeVisible();
@@ -124,7 +128,7 @@ test('Pixel 7 abre e fecha modos por toque e entrega Estudo sem alterar a jornad
   await expect(origem).toBeFocused();
   await page.evaluate(() => (window as any).openGameModesPopup());
   await expect(dialogo).toBeVisible();
-  await dialogo.getByRole('button', { name: /Modo de Estudo/ }).tap();
+  await dialogo.getByRole('button', { name: /Estudo e revisão/ }).tap();
   await expect(dialogo).not.toBeVisible();
   const estudo = page.locator('.study-mode-popup');
   await expect(estudo).toBeVisible();

@@ -1,6 +1,5 @@
-import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
-import { answerCouncil, openChamberCase } from '../helpers/chamber';
+import { answerCouncil, grantChamberFixture, openChamberCase } from '../helpers/chamber';
 import { chamberCatalog } from '../helpers/chamber-catalog';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -70,8 +69,13 @@ for (const [label, last] of [['em ordem (Mireth)', 'mireth'], ['fora de ordem (A
     await page.getByRole('button', { name: 'Ir ao Santuário', exact: true }).click();
     await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'santuario');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    expect((await progress(page)).completed).toHaveLength(20);
+    expect(await progress(page)).toEqual(again);
+    // O histórico sozinho não reabre a Câmara. A conta precisa recuperar a permissão.
     await page.evaluate(() => (window as any).showAcidBaseMinigame());
+    await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
+    await grantChamberFixture(page);
+    await page.evaluate(() => (window as any).showAcidBaseMinigame());
+    expect(await progress(page)).toEqual(again);
     await expect(page.locator('#acidBaseOverlay')).toContainText('20 de 20 casos concluídos');
   });
 

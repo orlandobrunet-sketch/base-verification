@@ -49,7 +49,22 @@ test('siglas valem com hífen, espaço ou juntas', async ({ page }) => {
 
 test('DOI encontra a fonte e o pergaminho da mesma publicação', async ({ page }) => {
   const found = await titles(page, '10.1056/NEJMoa2024816');
-  expect(found.filter(title => /^DAPA-CKD — Dapagliflozina/.test(title)).length).toBeGreaterThanOrEqual(2);
+  expect(found.filter(title => /^DAPA-CKD — Dapagliflozina/.test(title))).toHaveLength(1);
+  const work = page.locator('[data-library-work="work:dapa_ckd"]:visible');
+  await expect(work).toHaveCount(1);
+  const variants = work.locator('[data-variant]:visible');
+  await expect(variants).toHaveCount(2);
+  const active = work.locator('[data-library-entry]:visible');
+  const keys: (string | null)[] = [];
+  for (const choice of await variants.all()) {
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    await expect(active).toHaveCount(1);
+    await expect(active.locator('[data-library-read-key]')).toBeDisabled();
+    keys.push(await active.locator('[data-library-read-key]').getAttribute('data-library-read-key'));
+  }
+  // Sem descoberta, o pergaminho usa a chave canônica. __art_22 é seu alias legado.
+  expect(keys.sort()).toEqual(['__art_14', 'dapa']);
   expect(await titles(page, '10.1056/nejmoa2024816')).toEqual(found);
   expect(await titles(page, 'https://doi.org/10.1056/NEJMoa2024816')).toEqual(found);
   // Uma fonte cujo DOI só aparece na URL também é encontrada pelo DOI.
