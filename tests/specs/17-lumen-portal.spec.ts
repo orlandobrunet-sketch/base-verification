@@ -47,9 +47,14 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Heróis da jornada' }).getByRole('listitem')).toHaveCount(3);
     await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
-    const experience = page.getByRole('group', { name: 'Como você quer estudar?' });
-    await expect(experience.getByRole('button', { name: 'Jornada', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const trigger = page.getByRole('button', { name: 'Trocar modo' });
+    await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Modo Jogo');
+    await trigger.click();
+    const experience = page.getByRole('dialog', { name: 'Como você quer estudar?' });
+    await expect(experience.getByRole('button', { name: 'Modo Jogo' })).toHaveAttribute('aria-pressed', 'true');
     await expect(experience.getByRole('button', { name: 'Só estudo' })).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
     const titleLines = await page.locator('#portalTitle').evaluate((title) =>
       Array.from(title.children).map((line) => ({
         top: line.getBoundingClientRect().top,
@@ -470,9 +475,10 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     );
     expect(dividerAnimation).toBe('none');
     await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Trocar modo' }).click();
     const study = page.getByRole('button', { name: 'Só estudo', exact: true });
     await study.click();
-    await expect(study).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Só estudo');
     await expect(page.locator('#nqExperienceDescription')).toContainText('sem o jogo');
   });
 

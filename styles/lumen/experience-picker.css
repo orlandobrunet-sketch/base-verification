@@ -1,0 +1,200 @@
+/* Uma cena dividida em duas escolhas. A ilustração só baixa ao abrir. */
+html:has(#nqModePicker[open]) { overflow: hidden; }
+#nqModePicker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(60rem, 94vw);
+  max-width: none;
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #fbf2db;
+  background: #0c1520;
+  border: 1px solid #64717b;
+  border-radius: 1.1rem;
+  box-shadow: 0 20px 100px #000a;
+  font: 400 1rem/1.4 "Source Sans 3", "Segoe UI", sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+#nqModePicker::backdrop { background: #030811d6; backdrop-filter: blur(8px); }
+#nqModePicker, #nqModePicker * { box-sizing: border-box; }
+#nqModePicker header {
+  position: relative;
+  padding: clamp(1rem, 3.2vh, 2rem) 3.5rem;
+  background: linear-gradient(100deg, #191a21, #0f1722 48%, #10212c);
+}
+#nqModePicker h2 {
+  margin: 0;
+  font: 600 clamp(1.7rem, 3.3vw, 2.65rem)/1.12 "Alegreya", Georgia, serif;
+  color: inherit;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  outline: none;
+}
+#nqModePicker :is(a,button) {
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  touch-action: manipulation;
+}
+#nqModePicker svg { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; width: 1.35rem; height: 1.35rem; flex: none; }
+#nqModePicker .nq-choice-close {
+  position: absolute;
+  right: clamp(.25rem, 1.6vw, 1.1rem);
+  top: 50%;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #cbd5de;
+}
+#nqModePicker .nq-choice-close:hover { background: #d0e3ff1a; color: white; }
+#nqModePicker .nq-choice-spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#nqModePicker [data-mode-option] {
+  --ink: #f3d488;
+  --deep: #16141c;
+  --wash: #603b242e;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: end;
+  justify-items: start;
+  text-align: left;
+  padding: clamp(12rem, 34vh, 21rem) clamp(1.35rem, 3vw, 2.65rem) clamp(1.3rem, 3.3vh, 2.2rem);
+  background: linear-gradient(145deg, var(--wash), transparent), var(--deep);
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 #ffffff1a;
+}
+#nqModePicker [data-mode-option=study] {
+  --ink: #9de5e2;
+  --deep: #071f28;
+  --wash: #12666b4d;
+  border-left: 1px solid #c2dcdc36;
+}
+#nqModePicker .nq-choice-art {
+  position: absolute;
+  inset: 0 0 5rem;
+  z-index: -1;
+  background-size: cover;
+  background-position: 50% 21%;
+  mask-image: linear-gradient(black 35%, #000b 54%, transparent 82%);
+}
+#nqModePicker[open] [data-mode-option=journey] .nq-choice-art { background-image: url(/assets/victory-jornada.webp); }
+#nqModePicker[open] [data-mode-option=study] .nq-choice-art {
+  background-image: url(/assets/images/grimoire-banner-1706.webp);
+  background-position: 79% center;
+  bottom: 8.8rem;
+  mask-image: linear-gradient(black 51%, transparent 97%);
+}
+#nqModePicker .nq-choice-name {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: .55rem;
+  font: 600 clamp(2rem, 3.6vw, 3.1rem)/1.12 "Alegreya", Georgia, serif;
+  letter-spacing: -.025em;
+  text-shadow: 0 1px 12px #000a;
+}
+#nqModePicker .nq-choice-name svg { color: var(--ink); width: .75em; height: .75em; stroke-width: 1.4; }
+#nqModePicker .nq-choice-summary {
+  color: #dbe5ed;
+  display: block;
+  margin-block: .65rem 1.4rem;
+  font-size: clamp(1rem, 1.45vw, 1.16rem);
+  line-height: 1.48;
+  text-wrap: pretty;
+  max-width: 36ch;
+}
+#nqModePicker .nq-choice-go {
+  color: var(--deep);
+  background: var(--ink);
+  border-radius: .5rem;
+  display: flex;
+  gap: 1.7rem;
+  min-height: 46px;
+  align-items: center;
+  padding: .6rem 1.25rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+  align-self: end;
+}
+#nqModePicker [aria-pressed="true"] .nq-choice-go {
+  color: var(--ink);
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+#nqModePicker [aria-pressed="true"] .nq-choice-go svg { display: none; }
+#nqModePicker :is(a,button):focus-visible { outline: 3px solid #fff4ba; outline-offset: -5px; }
+#nqModePicker [data-mode-option]:is(:focus-visible,:hover) .nq-choice-go { filter: brightness(1.08); }
+#nqModeHint { margin: 0; padding: .95rem 1rem; font: inherit; color: #c4d2dd; text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) {
+  #nqModePicker[open] { animation: nq-choice-in .32s cubic-bezier(.16,1,.3,1) both; }
+  #nqModePicker .nq-choice-art { transition: transform .75s ease, filter .5s ease; }
+  #nqModePicker .nq-choice-go svg { transition: transform .32s ease; }
+  #nqModePicker [data-mode-option]:is(:hover,:focus-visible) .nq-choice-art { transform: scale(1.04); filter: brightness(1.09); }
+  #nqModePicker [data-mode-option]:is(:hover,:focus-visible) .nq-choice-go svg { transform: translateX(4px); }
+  @keyframes nq-choice-in { from { opacity: .2; transform: translateY(10px) scale(.98); } }
+}
+@media (max-width: 41rem) {
+  #nqModePicker { width: min(94vw, 29rem); }
+  #nqModePicker header { padding: 1.1rem 3rem 1.1rem 1.25rem; text-align: left; }
+  #nqModePicker h2 { font-size: clamp(1.4rem, 6vw, 1.8rem); }
+  #nqModePicker .nq-choice-spread { grid-template-columns: minmax(0,1fr); }
+  #nqModePicker [data-mode-option] {
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    min-height: clamp(11rem, 32svh, 16rem);
+    padding: 1.35rem 34% 1.35rem 1.2rem;
+    border: 0;
+  }
+  #nqModePicker [data-mode-option=study] { border: 0; border-top: 1px solid #93c9cc52; }
+  #nqModePicker[open] [data-mode-option] .nq-choice-art {
+    inset: 0 0 0 34%; background-position: 43% center;
+    mask-image: linear-gradient(90deg, transparent, #0002 29%, #0006 44%, #000e 58%, black);
+  }
+  #nqModePicker[open] [data-mode-option=study] .nq-choice-art { background-position: 70% center; }
+  #nqModePicker .nq-choice-name { font-size: clamp(1.55rem, 6.9vw, 2.15rem); gap: .35rem; }
+  #nqModePicker .nq-choice-summary { font-size: 1rem; line-height: 1.32; margin: .4rem 0 .8rem; text-shadow: 0 1px 5px #000; }
+  #nqModePicker .nq-choice-go { min-height: 42px; padding: .42rem .88rem; gap: 1rem; font-size: 1rem; }
+  #nqModeHint { font-size: .94rem; padding: .8rem; }
+}
+@media (max-height: 670px) and (min-width: 41.01rem) {
+  #nqModePicker [data-mode-option] { padding-block: clamp(6rem, 29vh, 12rem) 1.1rem; }
+  #nqModePicker .nq-choice-summary { margin-block: .35rem .8rem; }
+  #nqModePicker .nq-choice-art { background-position-y: 24%; }
+}
+@media (max-height: 470px) and (min-width: 41.01rem) {
+  #nqModePicker header { padding-block: .55rem; }
+  #nqModePicker h2 { font-size: 1.5rem; }
+  #nqModePicker [data-mode-option] { padding-block: clamp(4.25rem, 23vh, 6.1rem) .8rem; }
+  #nqModePicker .nq-choice-name { font-size: 1.7rem; }
+  #nqModePicker .nq-choice-art { background-position-y: 29%; }
+  #nqModePicker[open] [data-mode-option=study] .nq-choice-art { bottom: 7rem; }
+  #nqModePicker .nq-choice-summary { margin-block: .25rem .5rem; font-size: .94rem; line-height: 1.3; }
+  #nqModePicker .nq-choice-go { min-height: 40px; padding: .35rem .85rem; font-size: 1rem; }
+  #nqModeHint { padding: .55rem; font-size: .94rem; }
+}
+@media (max-height: 660px) and (max-width: 41rem) {
+  #nqModePicker [data-mode-option] { padding-block: .7rem; }
+  #nqModePicker header { padding-block: .75rem; }
+  #nqModePicker .nq-choice-summary { font-size: .94rem; margin: .25rem 0 .6rem; }
+  #nqModeHint { padding: .5rem .8rem; }
+}

@@ -313,7 +313,11 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
       const shellElement = document.querySelector('.nql-atrium__resume-shell') as HTMLElement;
       const routesElement = document.querySelector('.nql-atrium__routes') as HTMLElement;
       const range = document.createRange();
-      range.selectNodeContents(ledeElement);
+      // Meça apenas o texto “Trocar modo”. O SVG gera um retângulo próprio.
+      const label = Array.from(ledeElement.childNodes).find(node =>
+        node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === 'Trocar modo');
+      if (!label) throw new Error('Faltou o rótulo do seletor de modo');
+      range.selectNodeContents(label);
       const ledeRects = Array.from(range.getClientRects());
       const shell = shellElement.getBoundingClientRect();
       const routes = routesElement.getBoundingClientRect();

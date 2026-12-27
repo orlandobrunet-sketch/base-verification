@@ -26,16 +26,19 @@
   // Preferência visual deste navegador, fora do progresso e da sincronização.
   const key = 'nq-experience-v1';
   const entry = new URL(location.href);
-  const fromStudyLink = entry.searchParams.get('modo') === 'estudo';
-  let study = fromStudyLink;
-  try {
-    if (fromStudyLink) localStorage.setItem(key, 'study');
-    else study = localStorage.getItem(key) === 'study';
-  } catch { /* Somente nesta aba. */ }
-  // A escolha da Home vale uma vez. Preservar os parâmetros de autenticação.
-  if (fromStudyLink) {
+  const mode = entry.searchParams.get('modo');
+  const fromHome = mode === 'jogo' || mode === 'estudo';
+  let study = mode === 'estudo';
+  function remember() {
+    try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
+  }
+  if (fromHome) {
+    // Consumir só a escolha explícita. Login, pagamento e fragmento continuam intactos.
+    remember();
     entry.searchParams.delete('modo');
     try { history.replaceState(history.state, '', entry); } catch { /* Histórico indisponível. */ }
+  } else {
+    try { study = localStorage.getItem(key) === 'study'; } catch { /* Somente nesta aba. */ }
   }
   window.NQExperience = Object.freeze({ get study() { return study; } });
   function syncExperience() {
@@ -61,27 +64,38 @@
     }
     const description = document.getElementById('nqExperienceDescription');
     if (description) description.textContent = study
-      ? 'Questões, resumos e revisões, sem o jogo. Acompanhe seus acertos por área.'
-      : 'A Jornada é a experiência completa, com questões, desafios e recompensas.';
-    document.querySelectorAll('.nq-experience button').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.nqExperience === document.documentElement.dataset.experience));
+      ? 'Questões comentadas, revisões e resumos por tema, sem o jogo.'
+      : 'Escolha um guardião e avance no jogo respondendo questões de nefrologia.';
+    document.querySelectorAll('[data-current-mode]').forEach(label => {
+      label.textContent = study ? 'Só estudo' : 'Modo Jogo';
     });
     window.dispatchEvent(new Event('nq-experience-change'));
   }
   syncExperience();
-  document.addEventListener('click', event => {
-    const choice = event.target.closest?.('[data-nq-experience]');
-    if (!choice || study === (choice.dataset.nqExperience === 'study')) return;
-    const atDesk = choice.closest('#welcomeScreen');
+  document.addEventListener('nq-select-mode', event => {
+    if (event.detail !== 'study' && event.detail !== 'journey') return;
+    const atDesk = event.target.closest('#welcomeScreen');
+    const changed = study !== (event.detail === 'study');
+    study = event.detail === 'study';
+    remember();
+    if (!changed) return;
     if (atDesk) window.closeGameModesPopup?.();
-    study = !study;
-    try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
     syncExperience();
-    if (atDesk) {
-      const main = document.getElementById(study ? 'directStudy' : 'atriumMain');
-      main.focus({ preventScroll: true });
-      atDesk.scrollTop = 0;
-    }
+    const main = document.getElementById(atDesk ? (study ? 'directStudy' : 'atriumMain') : 'portalMain');
+    main.focus({ preventScroll: true });
+    (atDesk || document.getElementById('landingScreen')).scrollTop = 0;
+  });
+  // Sem suporte ao diálogo nativo ou sem o arquivo do seletor, mantenha a troca direta.
+  document.addEventListener('DOMContentLoaded', () => {
+    // Aguarde os dois scripts antes de liberar a alternativa direta.
+    document.querySelectorAll('[data-choose-mode]').forEach(button => { button.disabled = false; });
+  }, { once: true });
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-choose-mode]');
+    if (!button || event.defaultPrevented || button.hasAttribute('aria-haspopup')) return;
+    button.dispatchEvent(new CustomEvent('nq-select-mode', {
+      bubbles: true, detail: study ? 'journey' : 'study'
+    }));
   });
 
   // A sessão pertence ao estudo. O atalho nunca grava no histórico nem na Jornada.
