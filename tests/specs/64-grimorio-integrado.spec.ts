@@ -78,7 +78,13 @@ test('retorno fica desobstruído com texto a 200% em 320px', async ({ page }) =>
 
 test('retoma busca, filtro, resumo e leitura sem transferir contexto para outra conta', async ({ page }) => {
   await page.locator('[data-portal-route="guest"]').click();
-  await page.evaluate(() => { (window as any).isAdminUser = () => true; });
+  // Mantém o catálogo real e os mesmos desbloqueios ao trocar de identidade.
+  // A prévia administrativa de todas as obras já é exercitada acima.
+  await page.evaluate(() => {
+    localStorage.setItem('nq-unlocked-refs', JSON.stringify([
+      'kdigo_ckd', 'kdigo_ckd_2024', 'kdigo_ckd_mbd_2009', 'kdigo_bp_ckd_2021', 'kdigo_lipids_ckd_2013',
+    ]));
+  });
   const opener = page.locator('[data-atrium-route="library"]');
   await opener.click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
@@ -87,6 +93,7 @@ test('retoma busca, filtro, resumo e leitura sem transferir contexto para outra 
   await page.locator('#nqDashLibraryFilter').selectOption('theme:DRC');
   await page.locator('#nqDashLibrarySort').selectOption('oldest');
   const first = page.locator('[data-library-item]:visible').first();
+  await expect(page.locator('[data-library-item]:visible').nth(1)).toBeVisible();
   const key = await first.locator('[data-library-key]').getAttribute('data-library-key');
   await first.locator('[data-action="_dashToggleArticle"]').click();
   await expect(page.locator('.bib-resumo-modal [role="dialog"]')).toBeVisible();
@@ -112,7 +119,10 @@ test('retoma busca, filtro, resumo e leitura sem transferir contexto para outra 
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   await expect(page.locator('#nqDashLibrarySearch')).toHaveValue('');
   await expect(page.locator('#nqDashLibraryFilter')).toHaveValue('all');
+  await expect(page.locator('#nqDashLibrarySort')).toHaveValue('recent');
   await expect(page.locator('[data-library-item].is-expanded')).toHaveCount(0);
+  await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
+  await expect.poll(() => page.locator('.nqd-main').evaluate(el => el.scrollTop)).toBe(0);
 });
 
 
