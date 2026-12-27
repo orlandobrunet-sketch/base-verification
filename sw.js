@@ -398,7 +398,7 @@ const GAME_HTML_SHA256 = '7d25a987372a071a40f8ddf6963496d4b0cd201fcfde679cbc77ca
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","b086159e1d1d994a4427709946cc548d0250637a81ea81e1ec25e5b1773cafbc"],
+  ["/offline.html","641749d50ed175f62d31f270035923f0f509e78be81384167a3fe0634183f435"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
   ["/data/question-revision-manifest.js?release=18.51","4e5054653e00cd2f514520848fd8153ecfac1862d450f42185a397decd006df4"],
   ["/data/question-revision-history.js?release=18.51","9cde851a9dfd20239ca4702a1e37f4db8edcdea8a0fba9d762074e259f6d2c01"],
