@@ -1670,7 +1670,7 @@
       if (!item.unlocked) return `
         <article class="nqd-library-locked-item" data-library-entry data-library-retired="${item.retired ? 'true' : 'false'}" data-library-historical-owned="${item.historicalOwned ? 'true' : 'false'}" data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="false" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}" hidden>
           <div class="nqd-library-locked-mark" aria-hidden="true">${_svg('lock')}</div>
-          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `${directStudy() ? 'Bloqueado' : 'A descobrir'} · ${_escape(kindLabel)}`}</small>${_libraryTitleMarkup(displayTitle, '')}${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(directStudy() && item.kind === 'scroll' ? 'Disponível como recompensa na Jornada.' : item.unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
+          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `${directStudy() ? 'Bloqueado' : 'A descobrir'} · ${_escape(kindLabel)}`}</small>${_libraryTitleMarkup(displayTitle, '')}${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(directStudy() && !item.retired && item.kind === 'scroll' ? 'Disponível como recompensa na Jornada.' : item.unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
         </article>`;
       return `
       <article class="nqd-library-item" data-library-entry data-library-item data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="${item.discovered ? 'true' : 'false'}" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}"${accentStyle}>
@@ -1710,8 +1710,9 @@
   }
 
   function _tabLibrary() {
-    if (!window.NQLibraryCatalog) return '<section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden><div class="nqd-empty" role="status"><strong>Biblioteca indisponível neste momento.</strong><p>Você pode continuar a jornada e tentar novamente.</p></div></section>';
+    if (!window.NQLibraryCatalog) return '<section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden><div class="nqd-empty" role="status"><strong>Biblioteca indisponível neste momento.</strong><p>Tente abrir a biblioteca novamente em instantes.</p></div></section>';
     const library = _libraryItems();
+    const study = directStudy();
     const totalUnlocked = library.discoveredWorks;
     const favoriteCount = library.favoriteWorks;
     const sortedItems = _sortLibraryItems(library.items, 'recent');
@@ -1719,17 +1720,21 @@
     const rarities = ['comum', 'raro', 'épico', 'lendário'].filter(rarity => library.items.some(item => item.rarity === rarity));
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden>
+        ${study ? `<header class="nqd-reading-header">
+          <h1 class="nqd-title-lg">Biblioteca</h1>
+          ${totalUnlocked ? `<p>${totalUnlocked} ${totalUnlocked === 1 ? 'obra liberada' : 'obras liberadas'}</p>` : ''}
+        </header>` : `
         <header class="nqd-grimoire-header">
           <div class="nqd-grimoire-intro">
-            <div class="nqd-grimoire-heading"><h1 class="nqd-title-lg">${directStudy() ? 'Biblioteca' : 'Grimório'}</h1></div>
-            ${directStudy() ? '' : '<p class="nqd-grimoire-rule">Descubra artigos ao acertar questões ou abrir baús.</p>'}
+            <div class="nqd-grimoire-heading"><h1 class="nqd-title-lg">Grimório</h1></div>
+            <p class="nqd-grimoire-rule">Descubra artigos ao acertar questões ou abrir baús.</p>
             <div class="nqd-grimoire-progress">
-              <p class="nqd-section-copy nqd-library-summary"><span>${directStudy() ? 'Obras disponíveis' : 'Obras com conteúdo descoberto:'}</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
+              <p class="nqd-section-copy nqd-library-summary"><span>Obras com conteúdo descoberto:</span> <strong>${totalUnlocked}/${library.totalWorks}</strong></p>
               <meter class="nqd-grimoire-meter" min="0" max="${Math.max(1, library.totalWorks)}" value="${totalUnlocked}" aria-hidden="true"></meter>
             </div>
           </div>
           <div class="nqd-grimoire-art-region" aria-hidden="true"><img class="nqd-grimoire-art" src="/assets/images/grimoire-banner-1711.webp" width="2172" height="724" alt="" aria-hidden="true" decoding="async"></div>
-        </header>
+        </header>`}
         <div class="nqd-library-controls"><div class="nqd-library-toolbar">
           <div class="nqd-library-navigation"><div class="nqd-library-tabs" role="tablist" aria-label="Coleções">
             <button type="button" role="tab" id="nqDashLibraryTab-all" aria-selected="true" aria-controls="nqDashLibraryCollection" tabindex="0" data-library-collection="all"><span>Todos</span><strong data-library-count>${library.totalWorks}</strong></button>
@@ -1742,23 +1747,23 @@
             </select></label>
           </div></div>
           <section class="nqd-library-explore" id="nqDashLibraryFilters" aria-labelledby="nqDashExploreTitle" data-library-explore hidden>
-              <div class="nqd-library-explore-heading"><h2 id="nqDashExploreTitle" class="nqd-sr-only">Filtros de leitura</h2><p id="nqDashExploreHint">${directStudy() ? 'Selecione um tema.' : 'Selecione um tema ou uma raridade.'}</p></div>
+              <div class="nqd-library-explore-heading"><h2 id="nqDashExploreTitle" class="nqd-sr-only">Filtros de leitura</h2>${study ? '' : '<p id="nqDashExploreHint">Selecione um tema ou uma raridade.</p>'}</div>
             <div class="nqd-library-explore-controls">
-              <label class="nqd-library-discovery"><span>Descoberta</span><select id="nqDashLibraryDiscovery"><option value="all" selected>Todos</option><option value="unlocked">Liberados</option><option value="locked">Bloqueados</option></select></label>
-              <label class="nqd-library-filter"><span>Temas</span><select id="nqDashLibraryFilter" aria-describedby="nqDashExploreHint">
+              <label class="nqd-library-discovery"><span>${study ? 'Acesso' : 'Descoberta'}</span><select id="nqDashLibraryDiscovery"><option value="all" selected>Todos</option><option value="unlocked">Liberados</option><option value="locked">Bloqueados</option></select></label>
+              <label class="nqd-library-filter"><span>Temas</span><select id="nqDashLibraryFilter"${study ? '' : ' aria-describedby="nqDashExploreHint"'}>
                 <option value="all">Todos</option>
                 <optgroup label="Temas">${themes.map(theme => `<option value="theme:${_escape(theme)}">${_escape(theme)}</option>`).join('')}</optgroup>
               </select></label>
-              <fieldset ${directStudy() ? 'hidden' : ''} class="nqd-library-rarities" aria-describedby="nqDashExploreHint"><legend>Raridade</legend><div>
+              ${study ? '' : `<fieldset class="nqd-library-rarities" aria-describedby="nqDashExploreHint"><legend>Raridade</legend><div>
                 ${rarities.map(rarity => `<button type="button" data-library-rarity-filter="${_escape(rarity)}" aria-pressed="false">${_escape(_libraryRarityLabel(rarity))}</button>`).join('')}
-              </div></fieldset>
+              </div></fieldset>`}
             </div>
-            <div class="nqd-library-filter-state"><span data-library-filter-summary aria-live="polite">Todos os temas e raridades</span><button type="button" data-library-clear-filter hidden>Limpar filtro</button></div>
+            <div class="nqd-library-filter-state"><span data-library-filter-summary aria-live="polite">${study ? '' : 'Todos os temas e raridades'}</span><button type="button" data-library-clear-filter hidden>${study ? 'Limpar filtros' : 'Limpar filtro'}</button></div>
           </section></div>
         <div class="nqd-library-collection" id="nqDashLibraryCollection" role="tabpanel" aria-labelledby="nqDashLibraryTab-all">
           <p class="nqd-library-collection-status" id="nqDashLibraryCollectionCount" aria-live="polite"></p>
           <p class="nqd-sr-only" role="status" data-library-copy-status></p>
-          ${!totalUnlocked && !library.adminView ? `<div class="nqd-empty" data-library-empty><strong>Comece pelas questões para liberar as fontes citadas.</strong><button type="button" class="nqd-text-action" data-action="openDirectedStudy">Escolher área${_svg('arrow')}</button></div>` : ''}
+          ${!totalUnlocked && !library.adminView ? `<div class="nqd-empty" data-library-empty><strong>${study ? 'Acerte questões para liberar as fontes citadas.' : 'Comece pelas questões para liberar as fontes citadas.'}</strong><button type="button" class="nqd-text-action" data-action="openDirectedStudy">Escolher área${_svg('arrow')}</button></div>` : ''}
           <div class="nqd-library-list" id="nqDashLibraryList">${_libraryCards(sortedItems)}</div>
           <div class="nqd-empty nqd-library-no-results" id="nqDashLibraryNoResults" hidden><strong>Nada encontrado nesta coleção.</strong><p>Tente outro termo, limpe o filtro ou escolha uma coleção diferente.</p></div>
         </div>
@@ -1807,7 +1812,7 @@
         <!-- h2, não h1: o estilo destes blocos alcança h2/h3, e o h1 escapava
              para o padrão do navegador (32px). No celular a frase quebrava em
              três linhas, destoando de todos os outros estados da Central. -->
-        <h2>${falhaGrimorio ? 'Não foi possível carregar o Grimório.' : 'Não foi possível organizar os dados deste dispositivo.'}</h2>
+        <h2>${falhaGrimorio ? (directStudy() ? 'Não foi possível carregar a Biblioteca.' : 'Não foi possível carregar o Grimório.') : 'Não foi possível organizar os dados deste dispositivo.'}</h2>
         <p>Seu progresso não foi alterado. Verifique sua conexão e tente novamente.</p>
         <!-- A recuperação é a ação recomendada, então ela é a primária; a saída
              usa o secundário que já existe no sistema. Os dois botões eram
@@ -2158,6 +2163,7 @@
       });
     });
     root.querySelector('[data-library-clear-filter]')?.addEventListener('click', () => {
+      if (directStudy()) root.querySelector('#nqDashLibraryDiscovery').value = 'all';
       _selectLibraryFilter(root, 'all');
       _applyLibraryView(root);
       // The clear action disappears; return focus to the neutral visible control.
@@ -2299,7 +2305,7 @@
     rarityButtons.forEach(button => button.setAttribute('aria-pressed', String(button === rarityButton)));
     const summary = root.querySelector('[data-library-filter-summary]');
     if (summary) summary.textContent = rarityButton ? 'Raridade: ' + rarityButton.textContent
-      : sourceOption && value !== 'all' ? 'Tema: ' + sourceOption.textContent : 'Todos os temas e raridades';
+      : sourceOption && value !== 'all' ? 'Tema: ' + sourceOption.textContent : directStudy() ? '' : 'Todos os temas e raridades';
     const clear = root.querySelector('[data-library-clear-filter]');
     if (clear) clear.hidden = _libraryFilterValue(root) === 'all';
     _syncLibraryFilterDisclosure(root);
@@ -2331,7 +2337,11 @@
       const descriptions = [];
       if (_libraryFilterValue(root) !== 'all') descriptions.push(root.querySelector('[data-library-filter-summary]')?.textContent || 'Tema ou raridade selecionado.');
       const discovery = root.querySelector('#nqDashLibraryDiscovery');
-      if (discovery && discovery.value !== 'all') descriptions.push('Descoberta: ' + discovery.selectedOptions[0].textContent);
+      if (discovery && discovery.value !== 'all') descriptions.push((directStudy() ? 'Acesso · ' : 'Descoberta: ') + discovery.selectedOptions[0].textContent);
+      if (directStudy()) {
+        const reset = root.querySelector('[data-library-clear-filter]');
+        if (reset) reset.hidden = descriptions.length === 0;
+      }
       toggle.dataset.filterActive = String(available && descriptions.length > 0);
       const status = root.querySelector('#nqDashLibraryFiltersStatus');
       if (status) status.textContent = available && descriptions.length ? descriptions.join('. ') : 'Nenhum filtro aplicado.';
@@ -2481,12 +2491,30 @@
     const status = root.querySelector('#nqDashLibraryCollectionCount');
     if (status) {
       const label = (labels[collection] || ['item', 'itens'])[visible === 1 ? 0 : 1];
+      if (directStudy()) {
+        // The tabs already show totals. Keep the live count when a filter changes the list.
+        const sameAsTab = collection === 'favorites' || (filter === 'all' && discovery === 'all');
+        status.classList.toggle('nqd-sr-only', !query && !historicalVisible && sameAsTab);
+      }
       status.textContent = `${visible} ${label}${query ? ' nesta busca' : ''}${historicalVisible ? ` · ${historicalVisible} registro${historicalVisible === 1 ? '' : 's'} histórico${historicalVisible === 1 ? '' : 's'}` : ''}`;
     }
     const empty = root.querySelector('[data-library-empty]');
     if (empty) empty.hidden = !(collection !== 'favorites' && discovery === 'all' && !query && filter === 'all');
     const noResults = root.querySelector('#nqDashLibraryNoResults');
-    if (noResults) noResults.hidden = visible + historicalVisible > 0 || !!(empty && !empty.hidden);
+    if (noResults) {
+      noResults.hidden = visible + historicalVisible > 0 || !!(empty && !empty.hidden);
+      if (!noResults.hidden && directStudy()) {
+        const favorites = collection === 'favorites';
+        const onlyReleased = !query && filter === 'all' && discovery === 'unlocked';
+        const noFavorites = favorites && !query;
+        const noUnlocks = !favorites && onlyReleased && !library.discoveredWorks;
+        noResults.querySelector('strong').textContent = noFavorites ? 'Nenhum favorito ainda.'
+          : noUnlocks ? 'Nenhuma obra liberada ainda.' : 'Nenhum resultado.';
+        noResults.querySelector('p').textContent = noFavorites ? 'Use a estrela de um resumo liberado para salvá-lo aqui.'
+          : noUnlocks ? 'Acerte uma questão para liberar as fontes citadas.'
+          : favorites ? 'Tente outro título, tema ou autor.' : 'Altere a busca ou os filtros.';
+      }
+    }
   }
 
   function openDirectedStudy() {
