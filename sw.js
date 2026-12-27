@@ -398,12 +398,12 @@ const GAME_HTML_SHA256 = '7d25a987372a071a40f8ddf6963496d4b0cd201fcfde679cbc77ca
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","641749d50ed175f62d31f270035923f0f509e78be81384167a3fe0634183f435"],
+  ["/offline.html","1b94e3bcd3b581ac827b9806f08d1fd998bb8e82bee243b5a030aa0519dd8412"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
-  ["/data/question-revision-manifest.js?release=18.51","4e5054653e00cd2f514520848fd8153ecfac1862d450f42185a397decd006df4"],
+  ["/data/question-revision-manifest.js?release=18.51","c4ad07810c232968f25738e555522458c41591c48b470b25e2fc0b2a53f6d37d"],
   ["/data/question-revision-history.js?release=18.51","9cde851a9dfd20239ca4702a1e37f4db8edcdea8a0fba9d762074e259f6d2c01"],
   ["/js/question-revisions.js?v=18.52","115a597c3e8e18f1d7326e7f22bf2f78049497b941c26bc23973a5414337a8a5"],
-  ["/data/topics.js?release=18.51","b2f397ea065adfe9c8b74255658d7d917d89a95cafb19f3ab29915e34a12f550"],
+  ["/data/topics.js?release=18.51","c456399801cfba9968c6f7c3440090895d4f699be755548c50ae1cb905ef8853"],
 ];
 // bump-release:offline-integrity:fim
 
