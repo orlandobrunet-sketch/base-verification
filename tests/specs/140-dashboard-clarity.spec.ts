@@ -184,6 +184,11 @@ test('320px e texto a 200% preservam controles, títulos e coleções sem rolage
   const pane = page.locator('#nqdPane-library');
   expect(await pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(page.locator('.nqd-library-locked-item:visible').first()).toBeVisible();
+  // A borda da ficha pode esconder um estouro mesmo quando o painel ainda cabe.
+  const overflow = await pane.locator('.nqd-library-locked-copy :is(small, h3)').evaluateAll(nodes =>
+    nodes.filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+      .map(el => el.textContent?.slice(0, 50)));
+  expect(overflow).toEqual([]);
   await page.getByRole('tab', {name: 'Favoritos', exact: false}).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', {name: 'Todos', exact: false})).toBeFocused();
