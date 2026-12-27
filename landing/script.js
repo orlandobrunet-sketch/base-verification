@@ -63,6 +63,16 @@
     const tabs = [...scene.querySelectorAll('[role=tab]')];
     const shards = [...scene.querySelectorAll('.shard')];
     const forward = scene.querySelector('.next');
+    const viewer = document.getElementById('nephron-viewer');
+    // O passeio é uma seleção de quatro estruturas, não uma lista de todos os segmentos.
+    // https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work
+    // https://openstax.org/books/anatomy-and-physiology-2e/pages/25-6-tubular-reabsorption
+    const tour = [
+      ['Glomérulo', 'Filtração', 'Água e pequenas moléculas passam do sangue para o filtrado. As células e a maior parte das proteínas ficam nos capilares.'],
+      ['Proximal', 'Reabsorção', 'O túbulo devolve ao sangue boa parte da água e do sódio filtrados. Em condições normais, recupera também quase toda a glicose.'],
+      ['Alça', 'Gradiente de concentração', 'Na descida, a água sai do túbulo. Na subida, o ramo espesso reabsorve sal sem deixar a água passar. Isso ajuda o rim a concentrar a urina.'],
+      ['Coletor', 'Ajuste final', 'A vasopressina aumenta a permeabilidade do ducto à água. Mais água volta ao sangue e a urina fica mais concentrada.']
+    ];
     const notice = document.querySelector('#announcer');
     const narrow = matchMedia('(max-width:820px)');
     let index = 0, clock = null, inView = false, focusHeld = false;
@@ -115,7 +125,7 @@
       if (clock) { clock.onfinish = null; clock.cancel(); clock = null; }
       if (!reduceQuery.matches && typeof Element.prototype.animate === 'function') {
         const bar = tabs[index].querySelector('.bar');
-        const timer = bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:DURATION,fill:'both',easing:'linear'});
+        const timer = bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:viewer?.open ? 13000 : DURATION,fill:'both',easing:'linear'});
         timer.pause();
         timer.onfinish = () => { if (clock === timer) show((index+1)%sections.length,false); };
         clock = timer;
@@ -140,7 +150,9 @@
       scene.querySelector('.crest-title').textContent=i===3?'Ciclo completo':'Runas da jornada';
       const following=sections[(i+1)%sections.length];
       forward.setAttribute('aria-label',(i===3?'Recomeçar no glomérulo':'Avançar para '+following.anatomy.toLocaleLowerCase('pt-BR')));
-      if (manual) notice.textContent=active.anatomy+'. '+active.chapter+'. '+active.reward+'.';
+      if (manual) notice.textContent = viewer?.open
+        ? active.anatomy + '. ' + tour[i][2]
+        : active.anatomy + '. ' + active.chapter + '. ' + active.reward + '.';
       startClock();
     }
     tabs.forEach((tab,n)=>{
@@ -166,7 +178,7 @@
     scene.addEventListener('pointerdown',()=>{focusHeld=false;freezeOrPlay();});
     // A mesma janela no SVG mantém os pulsos alinhados à arte em cada recorte.
     function frameScene() {
-      const crop = narrow.matches ? 'xMaxYMid slice' : 'xMidYMid slice';
+      const crop = narrow.matches && !viewer?.open ? 'xMaxYMid slice' : 'xMidYMid slice';
       films.forEach(film => film.querySelector('svg').setAttribute('preserveAspectRatio', crop));
     }
     // O brilho percorre a arte sem animar as três cenas ocultas.
@@ -204,6 +216,65 @@
       }, {threshold:[0,.12]}).observe(scene);
     } else inView = true;
     freezeOrPlay();
+
+    // A Home e a vista ampliada compartilham os controles e as quatro artes.
+    const explore = document.getElementById('explore-nephron');
+    if (viewer?.showModal && explore) {
+      explore.setAttribute('aria-controls', viewer.id);
+      explore.setAttribute('aria-haspopup', 'dialog');
+      const reserve = document.createElement('div');
+      reserve.setAttribute('aria-hidden', 'true');
+      const route = '#experiencia';
+      const copy = passages.map((panel, i) => {
+        const elements = [tabs[i].querySelector('span'), panel.querySelector('.locator'),
+          panel.querySelector('h2'), panel.querySelector('p')];
+        const original = elements.map(node => node.textContent);
+        const [label, part, description] = tour[i];
+        const expanded = [label, '0' + (i + 1) + ' / 04 · ' + part, sections[i].anatomy, description];
+        return open => elements.forEach((node, n) => {
+          node.textContent = (open ? expanded : original)[n];
+        });
+      });
+      function enterScene() {
+        if (viewer.open) return;
+        reserve.style.height = scene.offsetHeight + 'px';
+        scene.replaceWith(reserve);
+        viewer.append(scene);
+        copy.forEach(render => render(true));
+        viewer.showModal();
+        frameScene();
+        viewer.scrollTop = 0;
+        show(index, true);
+      }
+      function exitScene() {
+        if (scene.parentNode !== viewer) return;
+        if (viewer.open) viewer.close();
+        copy.forEach(render => render(false));
+        notice.textContent = '';
+        reserve.replaceWith(scene);
+        frameScene();
+        if (location.hash === route) {
+          if (history.state?.nephronReturn) history.back();
+          else history.replaceState(history.state, '', location.pathname + location.search);
+        }
+        if (!location.hash || location.hash === route) explore.focus({ preventScroll: true });
+        startClock();
+      }
+      explore.addEventListener('click', event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash !== route) {
+          history.pushState({nephronReturn: true}, '', route);
+        }
+        enterScene();
+      });
+      viewer.addEventListener('close', () => { if (!viewer.open) exitScene(); });
+      window.addEventListener('hashchange', () => {
+        if (location.hash === route) enterScene();
+        else if (viewer.open) exitScene();
+      });
+      if (location.hash === route) enterScene();
+    }
   }
 
   /* Biblioteca Cinética: o acervo responde à posição do leitor, sem autoplay. */

@@ -25,8 +25,18 @@
 
   // Preferência visual deste navegador, fora do progresso e da sincronização.
   const key = 'nq-experience-v1';
-  let study = false;
-  try { study = localStorage.getItem(key) === 'study'; } catch { /* Somente nesta aba. */ }
+  const entry = new URL(location.href);
+  const fromStudyLink = entry.searchParams.get('modo') === 'estudo';
+  let study = fromStudyLink;
+  try {
+    if (fromStudyLink) localStorage.setItem(key, 'study');
+    else study = localStorage.getItem(key) === 'study';
+  } catch { /* Somente nesta aba. */ }
+  // A escolha da Home vale uma vez. Preservar os parâmetros de autenticação.
+  if (fromStudyLink) {
+    entry.searchParams.delete('modo');
+    try { history.replaceState(history.state, '', entry); } catch { /* Histórico indisponível. */ }
+  }
   window.NQExperience = Object.freeze({ get study() { return study; } });
   function syncExperience() {
     document.documentElement.dataset.experience = study ? 'study' : 'journey';
@@ -83,11 +93,10 @@
     const detail = resume.querySelector('span');
     const status = desk.querySelector('[role="status"]');
     const start = desk.querySelector('[data-action="openDirectedStudy"]');
-    let pending, expiry, preview;
+    let pending, preview;
     const visible = () => study && !desk.hidden && !screen.classList.contains('hidden')
       && !desk.closest('[inert]') && !document.hidden;
     function refresh() {
-      clearTimeout(expiry);
       pending = null;
       resume.removeAttribute('aria-busy');
       status.textContent = '';
@@ -106,7 +115,6 @@
       title.textContent = session.final ? 'Ver última correção' : 'Retomar estudo';
       detail.textContent = session.final ? 'Confira o resultado da sessão.' :
         'Questão ' + session.position + ' de ' + session.total;
-      expiry = setTimeout(refresh, session.expiresIn + 1);
     }
     resume.addEventListener('click', async () => {
       if (pending || !visible() || resume.hidden) return;

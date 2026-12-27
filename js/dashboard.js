@@ -263,7 +263,7 @@
     const study = _readJson('nefroquest-study-state', null);
     if (!study || !Array.isArray(study.questions) || !study.questions.length) return null;
     const savedAt = _number(study.savedAt, 0);
-    if (!savedAt || Date.now() - savedAt > 24 * 60 * 60 * 1000) return null;
+    if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now()) return null;
     const index = Math.max(0, Math.min(Math.trunc(_number(study.index, 0)), study.questions.length));
     const last = study.questions.length - 1;
     // Última questão já corrigida: falta só abrir o resultado, nenhuma questão.
@@ -541,7 +541,7 @@
         kind: 'study',
         kicker: 'Sessão em andamento',
         title: `Retomar ${data.studyState.remaining} ${data.studyState.remaining === 1 ? 'questão restante' : 'questões restantes'}`,
-        detail: 'Sessão salva nas últimas 24 horas.',
+        detail: 'Continue de onde parou.',
         action: '_dashContinueStudy',
         actionLabel: 'Retomar estudo',
       });

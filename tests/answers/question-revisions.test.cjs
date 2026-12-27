@@ -348,7 +348,7 @@ test('fresh null-baseline readback compensation removes only its own candidate a
     assert.equal(h.run(mode === 'study' ? '_studySavedRaw' : 'offlineSavedRaw'), null);
   }
 });
-test('expired Study saves in the required bundle are held without raw deletion or automatic resume', () => {
+test('old Study saves still require compatible question revisions before resume', () => {
   const f = fixture();
   for (const missing of [false, true]) {
     const h = harness('study', f), q = answers.present(sources(f.before).study), saved = JSON.parse(studySave(f, q, answerFor(q)));
@@ -356,10 +356,10 @@ test('expired Study saves in the required bundle are held without raw deletion o
     const raw = JSON.stringify(saved); h.data.set('nefroquest-study-state', raw);
     h.run('window.NQ_REQUIRES_QUESTION_REVISIONS=true;');
     if (missing) h.run('delete window.NQQuestionRevisions; delete window.NQQuestionRevisionManifest; delete window.NQQuestionRevisionHistory;');
-    assert.equal(h.context._loadStudyState().revisionHold, 'expired');
-    assert.equal(h.context.resumeSavedStudyMode(), false);
+    assert.equal(h.context._loadStudyState().revisionHold, null);
+    assert.equal(h.context.resumeSavedStudyMode(), !missing);
     assert.equal(h.data.get('nefroquest-study-state'), raw); assert.equal(h.writes.length, 0);
-    assert.equal(h.run('studyModeActive'), false); assert.equal(h.context.answerCalls, 0); assert.equal(h.context.srCalls, 0);
+    assert.equal(h.run('studyModeActive'), !missing); assert.equal(h.context.answerCalls, 0); assert.equal(h.context.srCalls, 0);
   }
 });
 test('completed Study saves in the required bundle remain preserved on inspection and resume', () => {
@@ -376,20 +376,27 @@ test('completed Study saves in the required bundle remain preserved on inspectio
     assert.equal(h.run('studyModeActive'), false); assert.equal(h.context.answerCalls, 0); assert.equal(h.context.srCalls, 0);
   }
 });
-test('legacy Study TTL and completion cleanup still apply when every new revision flag/global is absent', () => {
+test('legacy Study preserves older saves and cleans up completed sessions when every new revision flag/global is absent', () => {
   const f = fixture();
   for (const completed of [false, true]) {
     const h = harness('study', f), q = answers.present(sources(f.after).study), saved = JSON.parse(studySave(f, q));
     if (completed) saved.index = saved.questions.length; else saved.savedAt = Date.now() - 25 * 60 * 60 * 1000;
     h.data.set('nefroquest-study-state', JSON.stringify(saved));
     h.run('delete window.NQ_REQUIRES_QUESTION_REVISIONS; delete window.NQQuestionRevisions; delete window.NQQuestionRevisionManifest; delete window.NQQuestionRevisionHistory;');
-    if (completed) assert.equal(h.context.resumeSavedStudyMode(), false); else assert.equal(h.context._loadStudyState(), null);
-    assert.equal(h.data.has('nefroquest-study-state'), false); assert.deepEqual(h.writes, [['nefroquest-study-state', null]]);
+    if (completed) {
+      assert.equal(h.context.resumeSavedStudyMode(), false);
+      assert.equal(h.data.has('nefroquest-study-state'), false);
+      assert.deepEqual(h.writes, [['nefroquest-study-state', null]]);
+    } else {
+      assert.equal(h.context._loadStudyState().savedAt, saved.savedAt);
+      assert.equal(h.data.get('nefroquest-study-state'), JSON.stringify(saved));
+      assert.deepEqual(h.writes, []);
+    }
   }
 });
 
 
-for (const isolated of ['flag false', 'flag null', 'catalog only']) test(`Study present revision global ${isolated} preserves expired raw and assessment without legacy cleanup`, () => {
+for (const isolated of ['flag false', 'flag null', 'catalog only']) test(`Study present revision global ${isolated} preserves old raw and assessment without legacy cleanup`, () => {
   const f = fixture(), h = harness('study', f), q = answers.present(sources(f.before).study), saved = JSON.parse(studySave(f, q, answerFor(q)));
   saved.savedAt = Date.now() - 25 * 60 * 60 * 1000;
   const raw = JSON.stringify(saved); h.data.set('nefroquest-study-state', raw);
@@ -397,11 +404,12 @@ for (const isolated of ['flag false', 'flag null', 'catalog only']) test(`Study 
   if (isolated === 'catalog only') h.context.questionRevisionCatalog = f.catalog;
   else h.context.NQ_REQUIRES_QUESTION_REVISIONS = isolated === 'flag false' ? false : null;
   const held = h.context._loadStudyState();
-  assert(held, isolated); assert.equal(held.revisionHold, 'expired');
+  assert(held, isolated); assert.equal(held.revisionHold, null);
   assert.equal(held.correct, 7); assert.equal(held.wrong, 3); assert.deepEqual(clone(held.presentations[0].answer), answerFor(q));
-  assert.equal(h.context.resumeSavedStudyMode(), false); assert.equal(h.data.get('nefroquest-study-state'), raw);
+  assert.equal(h.context.resumeSavedStudyMode(), isolated === 'catalog only');
+  assert.equal(h.data.get('nefroquest-study-state'), raw);
   assert.equal(h.writes.length, 0); assert.equal(h.context.answerCalls, 0); assert.equal(h.context.srCalls, 0);
-  assert.equal(h.run('studyModeActive'), false);
+  assert.equal(h.run('studyModeActive'), isolated === 'catalog only');
 });
 
 for (const mode of ['study', 'offline']) for (const answered of [false, true]) test(`${mode} retired identity resumes historical state and requires explicit new-objective choice (${answered ? 'answered' : 'pending'})`, () => {

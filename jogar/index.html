@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.57',
+          release: 'nefroquest@18.58',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,7 +277,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.57">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.58">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.56">
@@ -412,7 +412,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.57'.split('@')[1],
+      app_version: 'nefroquest@18.58'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -995,7 +995,10 @@
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
           <p class="nql-atrium__eyebrow">Átrio da jornada · seu ponto de retorno</p>
           <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
-          <p class="nql-atrium__lede"><button class="nq-experience-link" type="button" data-nq-experience="study">Estudar sem o jogo</button></p>
+          <div class="nql-atrium__lede"><div class="nq-experience" role="group" aria-label="Como você quer estudar?">
+            <button type="button" data-nq-experience="journey" aria-pressed="true">Jornada</button>
+            <button type="button" data-nq-experience="study" aria-pressed="false">Só estudo</button>
+          </div></div>
 
           <div class="nql-atrium__resume-shell">
             <article id="welcomeSavedInfo" class="welcome-saved-info nql-atrium__saved" style="display:none;" aria-labelledby="wsSavedChar">
@@ -2135,7 +2138,7 @@
   <script defer src="js/cloud-authority.js?v=17.90"></script>
   <script defer src="js/legacy-cloud-decision.js?v=17.37"></script>
   <script defer src="js/auxiliary-progress.js?v=17.37"></script>
-  <script defer src="js/authority-cloud-decision.js?v=17.94"></script>
+  <script defer src="js/authority-cloud-decision.js?v=18.58"></script>
   <script defer src="js/pilot.js?v=17.37"></script>
   <script defer src="js/character-benefits.js?v=16.07"></script>
   <script defer src="js/answer-presentation.js?v=18.52"></script>
@@ -2165,13 +2168,13 @@
   <script defer src="js/utils.js?v=18.52"></script>
   <script defer src="js/audio.js?v=18.57"></script>
   <script defer src="js/leaderboard.js?v=18.54"></script>
-  <script defer src="js/study-mode.js?v=18.57"></script>
-  <script defer src="js/game.js?v=18.54"></script>
+  <script defer src="js/study-mode.js?v=18.58"></script>
+  <script defer src="js/game.js?v=18.58"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
   <script defer src="js/portal.js?v=18.05"></script>
-  <script defer src="js/atrium.js?v=18.57"></script>
+  <script defer src="js/atrium.js?v=18.58"></script>
   <script defer src="js/paywall.js?v=18.18"></script>
   <script defer src="js/account.js?v=18.18"></script>
   <script defer src="js/boss.js?v=18.08"></script>
@@ -2204,7 +2207,7 @@
   <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=18.54"></script>
-  <script defer src="js/dashboard.js?v=18.56"></script>
+  <script defer src="js/dashboard.js?v=18.58"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

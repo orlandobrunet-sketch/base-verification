@@ -106,7 +106,7 @@ function installExamRevisionFixture(f, qid) {
   f.ctx.examFixtureBinding = f.ctx.questionRevisionCatalog.current(qid, 'exam').binding;
 }
 
-test('study resume, expiry and clear use only the selected progress domain', () => {
+test('study resume and long breaks use only the selected progress domain', () => {
   const f = fixture(['study-mode.js']);
   f.normal.set('nefroquest-study-state', '{"legacy":"untouched"}');
   const before = f.snapshot(); f.activate();
@@ -116,8 +116,8 @@ test('study resume, expiry and clear use only the selected progress domain', () 
   assert.equal(f.snapshot(), before);
   const saved = JSON.parse(f.pilot.get('nefroquest-study-state')); saved.savedAt = Date.now() - 25 * 60 * 60 * 1000;
   f.pilot.set('nefroquest-study-state', JSON.stringify(saved));
-  assert.equal(f.ctx._loadStudyState(), null);
-  assert.equal(f.pilot.has('nefroquest-study-state'), false);
+  assert.equal(f.ctx._loadStudyState().correct, 1);
+  assert.equal(f.pilot.get('nefroquest-study-state'), JSON.stringify(saved));
   assert.equal(f.snapshot(), before);
 });
 

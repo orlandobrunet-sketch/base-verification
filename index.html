@@ -41,7 +41,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/landing/assets/nefron-glomerulo.webp" fetchpriority="high">
   <!-- A Home usa ?release= para a chave incluir a versão mesmo no SW anterior, que descarta ?v=. -->
-  <link rel="stylesheet" href="/landing/styles.css?release=18.53">
+  <link rel="stylesheet" href="/landing/styles.css?release=18.58">
 
   <meta property="og:title" content="NefroQuest — Domine a nefrologia. Evolua a cada decisão.">
   <meta property="og:description" content="Da formação à atualização na especialidade: questões, revisão adaptativa, tutor educacional de IA e evidências organizadas.">
@@ -88,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.57',
+            release: 'nefroquest@18.58',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -109,7 +109,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.57'.split('@')[1],
+      app_version: 'nefroquest@18.58'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -142,12 +142,12 @@
       <a href="#oraculo">Oráculo</a>
       <a href="#biblioteca">Biblioteca</a>
       <a href="#como-funciona">Como funciona</a>
-      <a href="#classes">O jogo</a>
+      <a href="#classes">Modo Jogo</a>
     </nav>
 
     <div class="nav-actions">
       <a class="nav-login" href="https://nefroquest.com/jogar/?auth=login" data-cta="nav-login" aria-label="Entrar em uma conta existente">Entrar</a>
-      <a class="nav-cta" href="https://nefroquest.com/jogar/" data-cta="nav">Começar grátis</a>
+      <a class="nav-cta" href="https://nefroquest.com/jogar/" data-cta="nav">Começar agora</a>
     </div>
     <span class="nav-progress" aria-hidden="true"></span>
   </header>
@@ -162,18 +162,19 @@
             <em class="reveal" style="--i:2">Evolua a cada decisão.</em>
           </h1>
           <p class="hero-sub reveal" style="--i:3">
-            A Jornada reúne questões comentadas, revisão adaptativa e desafios. Prefere estudar sem jogar? Escolha “Só estudo” ao entrar.
+            A Jornada reúne questões comentadas, revisão adaptativa e desafios. Prefere estudar sem jogar? <a class="study-link" href="https://nefroquest.com/jogar/?modo=estudo" data-cta="hero-study">Só estudo</a>
           </p>
           <div class="hero-actions reveal" style="--i:4">
             <a class="btn btn-primary" href="https://nefroquest.com/jogar/" data-cta="hero-primary">
-              <span>Começar grátis</span>
+              <span>Começar agora</span>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="btn btn-text" href="#experiencia">Explorar o néfron <span aria-hidden="true">↓</span></a>
+            <a class="btn btn-text" id="explore-nephron" href="#experiencia">Explorar o néfron
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+            </a>
           </div>
           <ul class="hero-trust reveal" style="--i:5" aria-label="Condições para começar">
-            <li><span class="status-dot" aria-hidden="true"></span> Sem cartão</li>
-            <li><span class="status-dot" aria-hidden="true"></span> Modo visitante</li>
+            <li><span class="status-dot" aria-hidden="true"></span> 15 questões sem conta</li>
           </ul>
         </div>
 
@@ -306,6 +307,11 @@
           </div>
           <div class="scene-status" role="status" id="announcer"></div>
         </section>
+        <dialog id="nephron-viewer" aria-label="Explorar o néfron">
+          <form method="dialog"><button class="nephron-close" type="submit" autofocus>
+            Voltar à Home <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg>
+          </button></form>
+        </dialog>
       </div>
     </section>
 
@@ -627,7 +633,7 @@
         <p class="section-label reveal-up"><span>I</span> O método de estudo</p>
         <div class="section-copy reveal-up" style="--i:1">
           <h2 id="method-title">Um método para estudar. <em>Várias formas de praticar.</em></h2>
-          <p>Responda questões, confira explicações e retome revisões programadas. Adaptação e referências ajudam a organizar o estudo; a experiência de jogo acompanha o progresso.</p>
+          <p>Responda questões, confira explicações e retome revisões programadas. Adaptação e referências ajudam a organizar o estudo.<br>A experiência de jogo acompanha o progresso.</p>
         </div>
       </div>
 
@@ -995,7 +1001,7 @@
           <h2 class="reveal-up" id="boss-title" style="--i:1">O <span class="boss-name">Arqui-Nefromante</span> espera por quem <em>realmente domina.</em></h2>
           <p class="reveal-up" style="--i:2">Cada acerto aproxima você do confronto que prova sua maestria. XP, classes, equipamentos e ranking dão forma à consistência que faltava para estudar todos os dias.</p>
           <a class="btn btn-primary reveal-up" href="https://nefroquest.com/jogar/" data-cta="boss" style="--i:3">
-            <span>Começar grátis</span>
+            <span>Começar agora</span>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
         </div>
@@ -1060,7 +1066,7 @@
           <span>Abrir o NefroQuest</span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <span class="finale-note">Sem cartão para começar · Modo visitante disponível</span>
+        <span class="finale-note">Experimente 15 questões sem criar uma conta.</span>
       </div>
     </section>
   </main>
@@ -1078,6 +1084,6 @@
     <p>© 2026 NefroQuest · Conteúdo para fins educacionais.</p>
   </footer>
 
-  <script src="/landing/script.js?release=18.55"></script>
+  <script src="/landing/script.js?release=18.58"></script>
 </body>
 </html>

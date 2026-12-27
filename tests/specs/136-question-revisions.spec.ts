@@ -997,12 +997,12 @@ test('study confirmation stays still when the pointer rests on the lower edge', 
   expect(await bytes(page, STUDY)).toEqual(before);
 });
 
-for (const held of ['expired', 'completed']) test(`study ${held} save stays held without writes until explicit new-session replacement`, async ({ page }, info) => {
+for (const held of ['invalid-date', 'completed']) test(`study ${held} save stays held without writes until explicit new-session replacement`, async ({ page }, info) => {
   await page.evaluate(() => (window as any).startFreeStudyMode());
   await expect(page.locator('#studyOptions button').first()).toBeVisible();
   const raw = await page.evaluate(held => {
     const save = JSON.parse(localStorage.getItem('nefroquest-study-state')!);
-    if (held === 'expired') save.savedAt = Date.now() - 25 * 60 * 60 * 1000;
+    if (held === 'invalid-date') save.savedAt = Date.now() + 25 * 60 * 60 * 1000;
     else save.index = save.questions.length;
     const raw = JSON.stringify(save); localStorage.setItem('nefroquest-study-state', raw); return raw;
   }, held);

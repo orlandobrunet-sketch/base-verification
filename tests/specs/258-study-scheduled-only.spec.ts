@@ -83,7 +83,7 @@ test('a fresh user has no scheduled review and can still enter the twenty-questi
   expect(await progress(page)).toEqual(before);
 });
 
-test('future-only schedules and an expired session stay preserved across every zero-review entry', async ({page}) => {
+test('future-only schedules and an older session stay preserved across every zero-review entry', async ({page}) => {
   await seedSchedules(page, 'future');
   const expired = await page.evaluate(key => {
     const w = window as any, qid = w.questionBank[0].id;
@@ -318,7 +318,7 @@ const rawStudy = (page: Page) => page.evaluate(key => localStorage.getItem(key),
 const replaceChoice = (page: Page) => page.locator('[data-study-resume-choice]');
 
 for (const route of ['Estudo livre', 'Revisão no Estudo', 'Revisão no Painel'] as const) {
-  test(route + ' protege a sessão expirada antes de gravar uma fila nova', async ({page}) => {
+  test(route + ' protege a sessão antiga antes de gravar uma fila nova', async ({page}) => {
     const {due} = await seedSchedules(page, 'mixed');
     const expired = await page.evaluate(key => {
       const w = window as any, qid = w.questionBank[0].id;
@@ -331,11 +331,13 @@ for (const route of ['Estudo livre', 'Revisão no Estudo', 'Revisão no Painel']
     const before = await progress(page);
     const open = async () => {
       if (route === 'Revisão no Painel') {
-        await page.locator('#nqdPane-overview [data-action-kind="review"] [data-action="_dashStartSRStudy"]').click();
+        await page.locator('#nqdPane-overview [data-action="_dashContinueStudy"]').waitFor({state: 'visible'});
+        await page.locator('#nqdPane-overview [data-overview-section="review"] [data-action="_dashStartSRStudy"]').click();
       } else {
         await page.locator(route === 'Estudo livre' ? '[data-action="startFreeStudyMode"]' : '[data-action="startSRStudyAllMode"]').click();
       }
-      await expect(replaceChoice(page)).toContainText('ultrapassou o prazo de 24 horas');
+      await expect(replaceChoice(page)).toContainText('Você pode retomar a sessão anterior.');
+      await expect(replaceChoice(page).getByRole('button', {name: 'Retomar estudo'})).toBeVisible();
       await expect(page.locator('#studyModePage')).toHaveCount(0);
       expect(await rawStudy(page)).toBe(expired);
     };
