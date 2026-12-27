@@ -66,9 +66,47 @@
     const notice = document.querySelector('#announcer');
     const narrow = matchMedia('(max-width:820px)');
     let index = 0, clock = null, inView = false, focusHeld = false;
+    // O texto e os controles respondem imediatamente. A arte só troca quando
+    // a próxima imagem está pronta, mesmo que a rede entregue as cenas fora de ordem.
+    const frames = films.map(film => film.querySelector('image'));
+    function revealFilm(i) {
+      if (i !== index) return;
+      films.forEach((film,n) => {
+        if (n === i || reduceQuery.matches) film.classList.remove('leaving');
+        else if (film.classList.contains('on')) film.classList.add('leaving');
+        film.classList.toggle('on', n === i);
+      });
+    }
+    function prepareFilm(i) {
+      const frame = frames[i];
+      const src = frame.dataset.src;
+      if (!src) return revealFilm(i);
+      if (frame.hasAttribute('href')) return;
+      frame.setAttribute('href', src);
+    }
+    frames.forEach((frame, i) => {
+      if (!frame.dataset.src) return;
+      frame.addEventListener('load', () => {
+        delete frame.dataset.src;
+        revealFilm(i);
+      });
+      // Em caso de falha, mantenha a última cena e permita nova tentativa.
+      frame.addEventListener('error', () => frame.removeAttribute('href'));
+    });
+    let nextFilmTimer;
+    function cueNextFilm(playing) {
+      clearTimeout(nextFilmTimer);
+      if (!playing || document.readyState !== 'complete' || navigator.connection?.saveData) return;
+      const next = (index + 1) % films.length;
+      if (frames[next].dataset.src) {
+        nextFilmTimer = setTimeout(() => prepareFilm(next), 1200);
+      }
+    }
+    window.addEventListener('load', freezeOrPlay, { once: true });
     function freezeOrPlay() {
       const playing = inView && !document.hidden && !reduceQuery.matches && !focusHeld;
       hero.classList.toggle('frozen',!playing);
+      cueNextFilm(playing);
       if (!clock) return;
       if (playing) { if (clock.playState !== 'running') clock.play(); }
       else if (clock.playState === 'running') clock.pause();
@@ -88,12 +126,7 @@
       index = i;
       hero.dataset.stage = String(i);
       const active = sections[i];
-      films.forEach((film,n) => {
-        // Preserve a posição da câmera até o fim da fusão entre as cenas.
-        if (n === i || reduceQuery.matches) film.classList.remove('leaving');
-        else if (film.classList.contains('on')) film.classList.add('leaving');
-        film.classList.toggle('on', n === i);
-      });
+      prepareFilm(i);
       tabs.forEach((tab,n) => {
         const selected = i===n;
         tab.setAttribute('aria-selected', String(selected));
