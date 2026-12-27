@@ -89,7 +89,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.61',
+            release: 'nefroquest@18.62',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -110,7 +110,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.61'.split('@')[1],
+      app_version: 'nefroquest@18.62'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -788,15 +788,15 @@
         </div>
         <div class="chat-question">
           <span class="chat-tag">Questão · Distúrbios do sódio</span>
-          <p>Paciente com hiponatremia hipovolêmica. Você respondeu: <strong>restrição hídrica</strong>.</p>
+          <p>Paciente com hiponatremia hipovolêmica assintomática. Você respondeu: <strong>restrição hídrica.</strong></p>
         </div>
         <div class="chat-bubble" data-line="1">
           <span class="chat-who"><span class="chat-avatar" aria-hidden="true"><i></i></span> Oráculo dos Néfrons</span>
-          <p>Cuidado — aqui está a armadilha. Você tratou como se fosse <strong>SIADH</strong>, mas o paciente está <em>hipovolêmico</em>. O corpo dele retém sódio e água por depleção de volume.</p>
+          <p>Cuidado — aqui está a armadilha. Diferentemente da <strong>SIADH</strong>, a hipovolemia estimula a liberação não osmótica de ADH, promovendo retenção de água livre apesar da hipotonicidade.</p>
         </div>
         <div class="chat-bubble" data-line="2">
-          <p>Restringir água aqui piora a perfusão. A conduta é <strong>salina isotônica</strong> para corrigir o volume — e o sódio sobe junto. Regra de ouro: <em>sempre avalie a volemia antes de escolher o tratamento da hiponatremia.</em></p>
-          <span class="chat-cite">↳ Fundamentado em UpToDate &amp; Diretriz SBN de distúrbios hidroeletrolíticos</span>
+          <p>A conduta é <strong>salina isotônica (NaCl&nbsp;0,9%)</strong>. Restaurar a volemia suprime o estímulo ao ADH e favorece a aquarese. <strong>Atenção:</strong> monitore a diurese e a natremia pelo risco de sobrecorreção.</p>
+          <a class="chat-cite" href="https://academic.oup.com/ejendo/article/170/3/G1/6668028" target="_blank" rel="noopener noreferrer" title="Clinical practice guideline on diagnosis and treatment of hyponatraemia · Abrir em nova aba">↳ Spasovski et al. European Hyponatraemia Guideline, 2014 · Seção&nbsp;7.4.4.</a>
         </div>
         <div class="chat-typing" data-typing aria-hidden="true"><span></span><span></span><span></span></div>
         <p class="chat-disclaimer" id="oracle-note">Ferramenta educacional. Não substitui diretrizes, supervisão ou decisão clínica.</p>
