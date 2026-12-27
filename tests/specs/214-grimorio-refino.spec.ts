@@ -28,7 +28,8 @@ test.beforeEach(async ({ context, baseURL, page }) => {
 
 test('catálogo inteiro preserva bloqueios e contador pessoal, inclusive no admin', async ({ page }) => {
  const stored=await page.evaluate(()=>['nq-unlocked-refs','unlockedArticles','nq-bib-favorites'].map(k=>localStorage.getItem(k)));
- const total = 1092;
+ const total = 773;
+ await expect(page.locator('[data-library-entry]')).toHaveCount(1092);
  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(total);
  await expect(page.locator('[data-library-work]:visible')).toHaveCount(773);
  await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 8/773');

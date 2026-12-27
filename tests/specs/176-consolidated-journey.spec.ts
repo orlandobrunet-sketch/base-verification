@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import{test,expect}from'@playwright/test';import{enterGame}from'../helpers/game';
 import { answerCouncil } from '../helpers/chamber';
 import{advanceToFilm}from'../helpers/cinema';
@@ -15,6 +16,7 @@ test('combined normal entry, Chamber, boss, epilogue and continuation',async({pa
  const cinema=page.locator('#nqEntryCinema[open]');await expect(cinema.locator('.nq-movie-prologue')).toBeVisible();await page.screenshot({path:path.join(dir,'character-cards.png')});
  await advanceToFilm(cinema);await expect.poll(()=>cinema.locator('video').evaluate((v:HTMLVideoElement)=>!v.paused&&v.currentTime>.1)).toBe(true);await expect(cinema.locator('video')).toHaveJSProperty('muted',true);
  await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);await expect(page.locator('#question')).not.toBeEmpty();
+ await grantChamberFixture(page);
  const origin=page.locator('#forgeBtn:visible');await origin.focus();await page.evaluate(()=>(window as any).showAcidBaseMinigame());await expect(cinema).toBeVisible();await expect(cinema.locator('video')).toHaveJSProperty('muted',true);await page.keyboard.press('Tab');expect(await cinema.evaluate(el=>el.contains(document.activeElement))).toBe(true);await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);
  const hub=page.locator('#acidBaseOverlay');await expect(hub).toHaveAttribute('data-ab-tela','hub');await expect(page.getByRole('heading',{name:'Câmara do Equilíbrio', exact: true})).toBeFocused();
  await expect(hub.locator('.ab-next-case')).toBeVisible();await expect(hub.locator('.ab-lead')).toContainText(`${chamberCatalog.length} casos clínicos`);await page.screenshot({path:path.join(dir,'chamber-hub.png'),fullPage:true});

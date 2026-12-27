@@ -800,20 +800,27 @@
     }
 
     let _studySurfaceOrigin = null;
-    let _studyReturnDashboardTab = null;
-    function setStudyReturnDashboard(tab) { _studyReturnDashboardTab = tab || "overview"; }
+    let _studyReturnDashboard = null;
+    function setStudyReturnDashboard(tab) {
+      // A seleção só acompanha esta sessão. Uma nova visita volta a priorizar a área de atenção.
+      _studyReturnDashboard = { tab: tab || "overview" };
+      if (tab === "skills") {
+        _studyReturnDashboard.skillId = document.querySelector('#nqdPane-skills [data-nqs-current]')?.dataset.nqsCurrent;
+      }
+    }
 
     function _mountStudySurface(surface, label, returnFocus) {
       if (!_studyProgressBinding) _studyProgressBinding = _studyCaptureBinding();
       if (!_studyBindingCurrent()) return;
       const dashboard = document.getElementById("nqDashboard");
       if (dashboard) {
-        setStudyReturnDashboard(dashboard.querySelector('[data-dash-tab][aria-selected="true"]')?.dataset.dashTab);
+        setStudyReturnDashboard(dashboard.querySelector('#nqdPane-mapa') ? 'mapa' :
+          dashboard.querySelector('[data-dash-tab][aria-selected="true"]')?.dataset.dashTab);
         window.closeDashboard?.({ restoreFocus: false });
       }
       if (!_studySurfaceOrigin) {
         _studySurfaceOrigin = {
-          dashboardTab: _studyReturnDashboardTab,
+          dashboard: _studyReturnDashboard,
           focus: returnFocus || document.activeElement,
           scroll: window.scrollY,
           elements: [...document.querySelectorAll('#mainApp, #welcomeScreen')].map(element => ({
@@ -821,7 +828,7 @@
           }))
         };
       }
-      _studyReturnDashboardTab = null;
+      _studyReturnDashboard = null;
       _studySurfaceOrigin.elements.forEach(({ element }) => {
         element.classList.add('hidden');
         element.inert = true;
@@ -884,8 +891,8 @@
         element.inert = inert;
       });
       window.scrollTo(0, origin.scroll);
-      if (restoreDashboard && origin.dashboardTab && typeof window.openDashboard === "function") {
-        void window.openDashboard({ tab: origin.dashboardTab });
+      if (restoreDashboard && origin.dashboard && typeof window.openDashboard === "function") {
+        void window.openDashboard(origin.dashboard);
       } else if (restoreDashboard) {
         _studyPopupFocusFallback(origin.focus)?.focus({ preventScroll: true });
       }
@@ -934,7 +941,7 @@
         <div class="nq-study-content">
           <header class="nq-study-heading">
             <button class="btn sec" data-action="closeStudySetup">← Voltar</button>
-            <div><h1>Estudo e Revisão</h1><p>Pratique por tema ou retome o que precisa rever. Sua jornada permanece salva.</p></div>
+        <div><h1>Estudo e Revisão</h1></div>
           </header>
           ${canResume ? '<section class="nq-study-resume"><div><h2>Sessão em andamento</h2><p>Continue de onde parou.</p></div><button class="btn gold" data-action="resumeSavedStudyMode">Retomar estudo</button></section>' : ''}
           ${saved?.revisionHold ? `<section class="nq-study-resume nq-study-resume-note" role="status"><div><h2>Sessão salva preservada</h2><p>${saved.revisionHold === 'expired' ? 'O prazo desta sessão terminou.' : 'Esta sessão foi marcada como concluída.'} Suas respostas e dados salvos permanecem intactos.</p></div></section>` : ''}
@@ -1761,7 +1768,7 @@
         surface.className = 'study-mode-popup nq-study-confirmation';
         surface.innerHTML = `<div class="nq-study-content"><header class="nq-study-heading">
           <button class="btn sec" data-action="closeStudySetup">← Voltar</button>
-          <div><h1>Estudo e Revisão</h1><p>Escolha como continuar seu estudo.</p></div>
+          <div><h1>Estudo e Revisão</h1></div>
         </header></div>`;
         _mountStudySurface(surface, 'Escolha o modo de estudo', document.activeElement);
       }
@@ -1781,7 +1788,9 @@
         <div><h2>${canResume ? 'Você tem um estudo em andamento' : 'Pronto para começar?'}</h2>
           ${changed ? '<p role="status">A sessão salva mudou em outra aba. Confira a situação atual antes de confirmar novamente.</p>' : ''}
           ${canResume ? '<p>Você pode retomar a sessão anterior.</p>' : `${raw !== null ? '<p class="nq-study-saved-status">Sessão salva preservada</p>' : ''}<p>${reason}</p>`}
-          <p>${raw === null ? 'Sua Jornada e suas estatísticas gerais continuam preservadas.' : canResume ? 'A nova sessão substitui somente o estudo salvo; sua Jornada e suas estatísticas gerais continuam preservadas.' : 'Ao confirmar, você substitui somente a sessão salva; sua Jornada e suas estatísticas gerais continuam preservadas. Voltar mantém a sessão salva como está.'}</p>
+          <p>${window.NQExperience?.study
+            ? (raw === null ? 'Suas estatísticas ficam salvas.' : 'Iniciar outra sessão substitui o estudo salvo. Cancele para mantê-lo.')
+            : raw === null ? 'Sua Jornada e suas estatísticas gerais continuam preservadas.' : canResume ? 'A nova sessão substitui somente o estudo salvo; sua Jornada e suas estatísticas gerais continuam preservadas.' : 'Ao confirmar, você substitui somente a sessão salva; sua Jornada e suas estatísticas gerais continuam preservadas. Voltar mantém a sessão salva como está.'}</p>
         </div>
         <div class="nq-study-start-actions">
           ${canResume && surface.id !== 'studyModePage' ? '<button class="btn gold" data-action="resumeSavedStudyMode">Retomar estudo</button>' : ''}
@@ -2054,6 +2063,13 @@
         try { _studyProgressStorage().setItem('nq_last_study', Date.now().toString()); }
         catch (e) { console.warn('[NQ] Last study activity could not be saved', e); }
         if (typeof trackQuestionAnswer === 'function') trackQuestionAnswer(q, isCorrect, 0);
+        // A mesma descoberta da Jornada, só depois de persistir a resposta atual.
+        if (isCorrect && revision && !revision.historical && !window.isProgressSandbox?.() &&
+            _studyBindingCurrent(binding) && typeof _unlockRefsFromQuestion === 'function') {
+          const keys = Array.isArray(q.refs) ? q.refs.filter(key =>
+            Object.prototype.hasOwnProperty.call(referenceCards, key)) : [];
+          _unlockRefsFromQuestion(keys, _studyQuestionId(q));
+        }
         document.getElementById('studyCorrect').textContent = studyModeCorrect;
         document.getElementById('studyWrong').textContent = studyModeWrong;
       }
@@ -2080,14 +2096,14 @@
         y = rect.top + rect.height / 2;
       }
 
-      if (recordProgress && isCorrect) {
+      if (recordProgress && !window.NQExperience?.study && isCorrect) {
         if (typeof window.showFloatingFeedback === 'function') {
           window.showFloatingFeedback('✓ Correto!', true, x, y);
         }
         if (typeof window.triggerHapticFeedback === 'function') {
           window.triggerHapticFeedback('correct');
         }
-      } else if (recordProgress) {
+      } else if (recordProgress && !window.NQExperience?.study) {
         if (typeof window.showFloatingFeedback === 'function') {
           window.showFloatingFeedback('✗ Incorreto', false, x, y);
         }

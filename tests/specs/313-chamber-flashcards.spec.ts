@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { expect, test, type Page } from '@playwright/test';
 import type { Server } from 'node:http';
 import { chamberCatalog } from '../helpers/chamber-catalog';
@@ -82,6 +83,7 @@ test('a conclusão abre o baralho do caso, respeita movimento reduzido e mantém
   await page.evaluate(data => { (window as any).NQChamberClinicalReview = data; }, fixture);
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   await completeAldric(page);
 
@@ -162,6 +164,7 @@ test('conclusão em 320 px com texto ampliado acomoda título, contagem e refer�
   await page.evaluate(data => { (window as any).NQChamberClinicalReview = data; }, fixture);
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   await page.evaluate(() => {
     const w = window as any;
@@ -196,6 +199,7 @@ test('o destino final permite rever cada atendimento com foco no seletor e ocult
   }, ids);
   const progress = await page.evaluate(() => localStorage.getItem('nq-acidbase-progress'));
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   const gate = page.locator('.ab-next-case [data-ab-sanctuary]');
   await gate.click();

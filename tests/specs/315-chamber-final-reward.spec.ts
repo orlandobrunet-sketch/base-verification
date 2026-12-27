@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { chamberCatalog } from '../helpers/chamber-catalog';
@@ -14,6 +15,7 @@ async function open(page: Page, id: string, previous: string[]) {
   await page.locator('[data-portal-route="guest"]').click();
   await page.evaluate(done => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: done })), previous);
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
   await openChamberCase(page, id);

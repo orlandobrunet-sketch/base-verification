@@ -1,3 +1,4 @@
+import { chamberAccount } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { confirmCharacterStart } from '../helpers/cinema';
 import { injectGameState } from '../helpers/game';
@@ -140,7 +141,7 @@ test('retorno aos modos preserva a questão aberta e a correção ao visitar a C
     ans: 0, exp: 'Explicação para conferir a retomada.', cat: 'geral', diff: 'medium', refs: [],
   }]);
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await injectGameState(page, {}, { asGuest: true });
+  await injectGameState(page, {}, { authUser: chamberAccount });
   const button = page.getByRole('button', { name: 'Voltar aos modos de jogo', exact: true });
   const modes = page.getByRole('dialog', { name: 'Modos de jogo' });
   const options = page.locator('#options .option');
@@ -215,8 +216,8 @@ for (const font of [16, 32]) for (const late of [false, true]) {
     await expect(page.locator('#feedback')).toContainText('Explicação técnica');
     const back = page.getByRole('button', { name: 'Voltar aos modos de jogo', exact: true });
     const modes = page.getByRole('dialog', { name: 'Modos de jogo', exact: true });
-    const first = modes.locator('[data-mode-route="study"]');
-    const last = modes.locator('[data-mode-route="balance"]');
+    const first = modes.locator('[data-mode-route="directed"]');
+    const last = modes.locator('[data-mode-route="rapid"]');
     if (late) {
       await page.clock.fastForward(1000);
       await page.clock.resume();

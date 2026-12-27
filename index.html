@@ -88,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.53',
+            release: 'nefroquest@18.54',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -109,7 +109,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.53'.split('@')[1],
+      app_version: 'nefroquest@18.54'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -162,7 +162,7 @@
             <em class="reveal" style="--i:2">Evolua a cada decisão.</em>
           </h1>
           <p class="hero-sub reveal" style="--i:3">
-            Da graduação à atualização na especialidade: questões comentadas, revisão adaptativa, evidências organizadas e IA para entender cada erro.
+            A Jornada reúne questões comentadas, revisão adaptativa e desafios. Prefere estudar sem jogar? Escolha “Só estudo” ao entrar.
           </p>
           <div class="hero-actions reveal" style="--i:4">
             <a class="btn btn-primary" href="https://nefroquest.com/jogar/" data-cta="hero-primary">
@@ -338,7 +338,7 @@
         <p class="reveal-up" style="--i:2">Abra uma capa para consultar a publicação ou encontre a diretriz pelo tema.<br><button type="button" class="guideline-index-link" data-guideline-index aria-haspopup="dialog" aria-controls="guideline-index">Ver índice completo <span aria-hidden="true">→</span></button></p>
       </div>
 
-      <div id="guideline-shelf" class="guideline-flow reveal-up" data-guideline-flow style="--i:3" role="region" aria-label="Seleção de diretrizes do acervo. Use as setas ou deslize para explorar. Abra uma capa para consultar a publicação.">
+      <div id="guideline-shelf" class="guideline-flow" data-guideline-flow role="region" aria-label="Seleção de diretrizes do acervo. Use as setas ou deslize para explorar. Abra uma capa para consultar a publicação.">
         <div class="guideline-track" data-guideline-track role="list">
           <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO Anemia 2026" aria-description="Anemia na DRC (abre em nova aba)" href="https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf" target="_blank" rel="noopener noreferrer" style="--cover-accent:#a979cf; --cover-seq:01">
             <span class="guideline-cover__meta"><b>KDIGO</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Anemia in CKD</strong><small>Edição de 2026</small><span class="guideline-cover__foot">DRC · anemia</span>
@@ -390,7 +390,7 @@
           </button></div>
         </div>
       </div>
-      <div class="guideline-flow__status reveal-up" style="--i:3">
+      <div class="guideline-flow__status">
         <span>Em foco</span><b data-guideline-active>KDIGO Anemia 2026</b>
         <button class="guideline-step" type="button" data-guideline-step="-1" aria-label="Capa anterior" aria-controls="guideline-shelf"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         <button class="guideline-step" type="button" data-guideline-step="1" aria-label="Próxima capa" aria-controls="guideline-shelf"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>

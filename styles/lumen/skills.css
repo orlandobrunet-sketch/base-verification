@@ -361,3 +361,51 @@
 @media (prefers-reduced-motion: reduce) {
   #nqDashboard[data-nq-ui="lumen"] .nqs-component *, #nqDashboard[data-nq-ui="lumen"] .nqs-component *::before, #nqDashboard[data-nq-ui="lumen"] .nqs-component *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Gráfico, comparação e ação usam a mesma escala de 7 áreas. */
+#nqDashboard[data-nq-ui="lumen"] .nqs-atlas { border: 0; box-shadow: none; background: none; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-atlas-header { padding: 0 0 .85rem; align-items: center; border-bottom: 1px solid var(--nqs-line); }
+#nqDashboard[data-nq-ui="lumen"] .nqs-observatory { padding: .5rem 0; align-items: start; gap: 1.25rem; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-instrument { align-self: start; background: radial-gradient(ellipse, #172f3d 0, transparent 70%); }
+#nqDashboard[data-nq-ui="lumen"] .nqs-observatory .nqs-areas { margin: 0; grid-column: 1 / -1; order: 3; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid { margin: 0; gap: 0 1rem; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area {
+  min-height: 4.5rem;
+  padding: .6rem .5rem;
+  gap: .6rem;
+  border: 0;
+  border-bottom: 1px solid var(--nqs-line);
+  border-radius: 0;
+  background: none;
+}
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area:is(:hover, .is-selected) {
+  background: color-mix(in srgb, var(--nqs-identity, #a5dfe2) 8%, transparent);
+  box-shadow: inset 2px 0 var(--nqs-identity, #a5dfe2);
+}
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-seal { width: 2.25rem; height: 2.25rem; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area-name { font: 600 1rem/1.25 var(--nql-font-body); }
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area-score { font-size: 1.4rem; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-area-grid :is(.nqs-area-state,.nqs-area-marker) { display: none; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-reading-guide { margin-top: .6rem; }
+@container skill-atlas (min-width: 62rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqs-observatory { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr) minmax(0,1.1fr); gap: clamp(1rem, 2cqi, 2rem); }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-observatory .nqs-areas { grid-column: auto; order: 0; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-areas .nqs-area-grid { grid-template-columns: minmax(0,1fr); }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-detail { padding-left: 1.25rem; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-detail-header h3 { font-size: clamp(1.28rem, 2.15cqi, 1.95rem); }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-detail-header .nqs-seal { width: 2.75rem; height: 2.75rem; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-detail-slot .nqs-detail-value { font-size: clamp(2.9rem, 4.6cqi, 4.25rem); }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-observatory .nqs-detail-slot { padding: 0; }
+}
+@media (max-width: 42rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqs-atlas-header { display: flex; flex-wrap: wrap; gap: .45rem; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-instrument .nqs-astrolabe { max-width: min(24rem, 47svh); }
+}
+
+#nqDashboard[data-nq-ui="lumen"] .nqs-detail-slot { align-self: center; }
+#nqDashboard[data-nq-ui="lumen"] .nqs-atlas-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@container skill-atlas (max-width: 23rem) {
+  #nqDashboard[data-nq-ui="lumen"] .nqs-atlas-header h1 { font-size: clamp(1.2rem, 10cqi, 1.8rem); overflow-wrap: anywhere; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area { gap: .3rem; padding-inline: .15rem; }
+  #nqDashboard[data-nq-ui="lumen"] .nqs-area-grid .nqs-area-name { overflow-wrap: anywhere; }
+}

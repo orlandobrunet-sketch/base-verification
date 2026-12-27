@@ -9,6 +9,7 @@ async function openTrail(page: Page, context: BrowserContext, baseURL: string, c
     localStorage.setItem('nefroquest-save', JSON.stringify({ ...save, correctTotal: correct }));
     w.closeDashboard(); return w.openDashboard({ tab: 'overview' });
   }, correct);
+  await page.locator('#nqdPane-overview details:has(.nqd-stage) > summary').click();
   return page.locator('.nqd-stage-trail');
 }
 

@@ -23,11 +23,62 @@
     callback();
   }
 
+  // Preferência visual deste navegador, fora do progresso e da sincronização.
+  const key = 'nq-experience-v1';
+  let study = false;
+  try { study = localStorage.getItem(key) === 'study'; } catch { /* Somente nesta aba. */ }
+  window.NQExperience = Object.freeze({ get study() { return study; } });
+  function syncExperience() {
+    document.documentElement.dataset.experience = study ? 'study' : 'journey';
+    const original = document.getElementById('atriumMain');
+    const desk = document.getElementById('directStudy');
+    if (!desk || !original) return;
+    desk.hidden = !study;
+    original.hidden = study;
+    const name = desk.querySelector('h1');
+    name.id = 'studyDeskTitle';
+    const screen = document.getElementById('welcomeScreen');
+    screen.querySelector('.nql-atrium')?.setAttribute('aria-labelledby', study ? name.id : 'atriumTitle');
+    const link = screen.querySelector('.nql-skip-link');
+    if (link) {
+      link.href = study ? '/jogar/#directStudy' : '/jogar/#atriumMain';
+      link.textContent = study ? 'Ir para o estudo' : 'Ir para sua jornada';
+    }
+    const title = document.getElementById('portalTitle');
+    if (title) {
+      title.querySelector('span').textContent = study ? 'Estude' : 'Os rins';
+      title.querySelector('em').textContent = study ? 'no seu ritmo.' : 'precisam de você.';
+    }
+    const description = document.getElementById('nqExperienceDescription');
+    if (description) description.textContent = study
+      ? 'Questões, resumos e revisões, sem o jogo. Acompanhe seus acertos por área.'
+      : 'A Jornada é a experiência completa, com questões, desafios e recompensas.';
+    document.querySelectorAll('.nq-experience button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.nqExperience === document.documentElement.dataset.experience));
+    });
+    window.dispatchEvent(new Event('nq-experience-change'));
+  }
+  syncExperience();
+  document.addEventListener('click', event => {
+    const choice = event.target.closest?.('[data-nq-experience]');
+    if (!choice || study === (choice.dataset.nqExperience === 'study')) return;
+    const atDesk = choice.closest('#welcomeScreen');
+    if (atDesk) window.closeGameModesPopup?.();
+    study = !study;
+    try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
+    syncExperience();
+    if (atDesk) {
+      const main = document.getElementById(study ? 'directStudy' : 'atriumMain');
+      main.focus({ preventScroll: true });
+      atDesk.scrollTop = 0;
+    }
+  });
+
   ready(() => {
     const screen = document.getElementById('welcomeScreen');
     if (!screen || screen.dataset.nqUi !== 'lumen') return;
 
-    const main = document.getElementById('atriumMain');
+    const journey = document.getElementById('atriumMain');
     const skipLink = screen.querySelector('.nql-skip-link');
     const savedInfo = document.getElementById('welcomeSavedInfo');
     const continueButton = document.getElementById('welcomeContinueBtn');
@@ -82,7 +133,8 @@
 
     skipLink?.addEventListener('click', (event) => {
       event.preventDefault();
-      history.replaceState(null, '', '/jogar/#atriumMain');
+      const main = study ? document.getElementById('directStudy') : journey;
+      history.replaceState(null, '', '/jogar/#' + main.id);
       main?.focus({ preventScroll: true });
       main?.scrollIntoView({ block: 'start', behavior: 'auto' });
     });
@@ -126,8 +178,9 @@
   function initShowcase(screen) {
     const root = document.getElementById('atriumShowcase');
     if (!root) return;
-    const slides = [...root.querySelectorAll('[data-showcase-slide]')];
-    const dots = [...root.querySelectorAll('[data-showcase-go]')];
+    const allSlides = [...root.querySelectorAll('[data-showcase-slide]')];
+    const allDots = [...root.querySelectorAll('[data-showcase-go]')];
+    let slides = [], dots = [];
     const toggle = root.querySelector('[data-showcase-toggle]');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let index = 0, timer = 0, paused = reduced.matches, manuallyPaused = false;
@@ -143,7 +196,7 @@
       dots.forEach((dot, i) => i === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
     }
     function running() {
-      return !paused && !hoveringAction && !focused && !document.hidden &&
+      return !study && !paused && !hoveringAction && !focused && !document.hidden &&
         !screen.hidden && !screen.inert && !screen.classList.contains('hidden');
     }
     function schedule() {
@@ -161,7 +214,7 @@
       const go = event.target.closest('[data-showcase-go]');
       if (step) show(index + Number(step.dataset.showcaseStep));
       else if (go) {
-        show(Number(go.dataset.showcaseGo));
+        show(dots.indexOf(go));
         // No Safari um toque não entrega o foco ao ponto. Permite continuar pelas setas.
         if (event.detail > 0) go.focus({ preventScroll: true });
       }
@@ -203,6 +256,33 @@
     });
     document.addEventListener('visibilitychange', schedule);
     new MutationObserver(schedule).observe(screen, { attributes: true, attributeFilter: ['class', 'hidden', 'inert'] });
-    show(0); syncToggle(); schedule();
+    function refreshModes() {
+      const allowed = !!window.canEnterChamber?.();
+      const current = allowed && !slides.includes(allSlides[0]) && !focused && !hoveringAction
+        ? allSlides[0] : slides[index];
+      slides = [];
+      dots = [];
+      allSlides.forEach((slide, i) => {
+        const excluded = slide.dataset.showcaseSlide === 'balance' && !allowed;
+        allDots[i].hidden = excluded;
+        if (excluded) {
+          slide.hidden = true;
+          slide.classList.remove('is-current');
+          allDots[i].removeAttribute('aria-current');
+        } else {
+          slides.push(slide);
+          dots.push(allDots[i]);
+        }
+      });
+      slides.forEach((slide, i) => slide.setAttribute('aria-label',
+        (i + 1) + ' de ' + slides.length + ': ' + dots[i].getAttribute('aria-label')));
+      if (!slides.includes(current)) hoveringAction = focused = false;
+      show(Math.max(0, slides.indexOf(current)));
+      schedule();
+    }
+    window.addEventListener('nq-chamber-access', refreshModes);
+    window.addEventListener('nq-experience-change', schedule);
+    refreshModes();
+    syncToggle();
   }
 })();

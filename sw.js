@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.53
-const CACHE = 'nefroquest-v18.53';
+// NefroQuest Service Worker — v18.54
+const CACHE = 'nefroquest-v18.54';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -264,10 +264,10 @@ const ASSET_VERSIONS = {
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
-  '/styles/lumen/atrium.css': '17.94',
+  '/styles/lumen/atrium.css': '18.54',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
-  '/styles/lumen/dashboard.css': '18.41',
+  '/styles/lumen/dashboard.css': '18.54',
   '/styles/lumen/charselect.css': '17.85',
   '/styles/lumen/modes.css': '17.84',
   '/styles/lumen/exam.css': '17.84',
@@ -276,7 +276,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/equipment.css': '17.87',
   '/styles/lumen/boss.css': '17.84',
   '/styles/lumen/ritual.css': '17.24',
-  '/styles/lumen/ranking.css': '17.87',
+  '/styles/lumen/ranking.css': '18.54',
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '18.34',
   '/js/library-catalog.js': '18.51',
@@ -284,27 +284,27 @@ const ASSET_VERSIONS = {
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '18.52',
-  '/js/audio.js': '18.13',
-  '/js/leaderboard.js': '18.40',
-  '/js/study-mode.js': '18.34',
-  '/js/game.js': '18.52',
+  '/js/audio.js': '18.54',
+  '/js/leaderboard.js': '18.54',
+  '/js/study-mode.js': '18.54',
+  '/js/game.js': '18.54',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.32',
   '/js/portal.js': '18.05',
-  '/js/atrium.js': '17.94',
+  '/js/atrium.js': '18.54',
   '/js/paywall.js': '18.18',
   '/js/account.js': '18.18',
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
   '/js/admin.js': '18.31',
   '/js/minigame.js': '18.32',
-  '/js/minigame-acidbase.js': '17.96',
+  '/js/minigame-acidbase.js': '18.54',
   '/js/achievements.js': '17.34',
   '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
-  '/js/dashboard-skills.js': '18.33',
-  '/styles/lumen/skills.css': '18.26',
-  '/js/dashboard.js': '18.52',
+  '/js/dashboard-skills.js': '18.54',
+  '/styles/lumen/skills.css': '18.54',
+  '/js/dashboard.js': '18.54',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -393,7 +393,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'c501cce93dbfe9a47f892612f2522b67a402e2dc1a6c94b4678d4184dbc1d340';
+const GAME_HTML_SHA256 = 'bbd2755956ef4dab0a29f6e708907b3d1492d02ab1ca4e4de3f8544932cff119';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

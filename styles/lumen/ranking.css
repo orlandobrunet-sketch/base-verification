@@ -443,3 +443,28 @@
   border-top:1px solid #9eb4bf35;
 }
 .nq-honor-roll-list time { color:#b9c5ce; font-size:.85em; }
+
+#boardModal #boardTools[hidden] { display: none; }
+#boardModal .board-tools-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  gap: .55rem;
+  margin: .3rem .85rem .3rem auto;
+  padding: .45rem .65rem;
+  min-height: 44px;
+  max-width: calc(100% - 1.7rem);
+  color: #a6e4ed;
+  font: 600 1rem/1.25 var(--nql-font-body);
+  border: none;
+  border-radius: .3rem;
+  background: none;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+#boardModal .board-tools-toggle svg { flex-shrink: 0; }
+#boardModal .board-tools-toggle:hover { background: rgba(145, 223, 227, .08); }
+#boardModal .board-tools-toggle:focus-visible { outline: 2px solid #efd07c; outline-offset: 1px; }
+#boardModal .board-tools-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+#boardModal #boardTools .board-tabs { padding-top: 0; }

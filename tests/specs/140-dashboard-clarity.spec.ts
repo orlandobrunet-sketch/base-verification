@@ -72,7 +72,7 @@ test('organiza a Visão geral em coluna única e revela comparação por teclado
 
 test('conta temas praticados e tentativas sem confundir amostra pequena com domínio', async ({page}) => {
   const meta = await openClarity(page);
-  await page.getByRole('tab', {name: 'Mapa clínico', exact: true}).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
   const map = page.locator('#nqdPane-mapa');
   await expect(map.locator('.nqd-map-reading-help')).toContainText('9 de');
   await expect(map).not.toContainText(/Em consolidação|Amostra inicial/);
@@ -108,10 +108,11 @@ test('oferece o inventário faltante sem resumo bloqueado nem novas descobertas'
   const library = page.locator('#nqdPane-library');
   await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/773');
   await expect(library.locator('[data-library-work]:visible')).toHaveCount(773);
-  await expect(library.locator('[data-library-entry]:visible')).toHaveCount(1092);
-  const locked = library.locator('.nqd-library-locked-item:visible');
+  await expect(library.locator('[data-library-entry]')).toHaveCount(1092);
+  await expect(library.locator('[data-library-entry]:visible')).toHaveCount(773);
+  const locked = library.locator('.nqd-library-locked-item');
   await expect(locked).toHaveCount(1092 - 4);
-  await expect(locked.getByRole('button', {name: 'Resumo bloqueado', exact: true})).toHaveCount(1092 - 4);
+  await expect(locked.getByRole('button', {name: 'Resumo bloqueado', exact: true, includeHidden: true})).toHaveCount(1092 - 4);
   await expect(locked.locator('button:enabled, .nqd-library-impact')).toHaveCount(0);
   await expect(library.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
   // Além das fontes, entram os artigos que o catálogo marca como diretriz.
@@ -138,7 +139,8 @@ test('mantém acesso administrativo separado das descobertas pessoais e conserva
   const library = page.locator('#nqdPane-library');
   await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/773');
   await expect(library.locator('[data-library-work]:visible')).toHaveCount(773);
-  await expect(library.locator('[data-library-item]:visible')).toHaveCount(1092);
+  await expect(library.locator('[data-library-item]')).toHaveCount(1092);
+  await expect(library.locator('[data-library-item]:visible')).toHaveCount(773);
   await page.locator('[data-library-filter-toggle]').click();
   await library.locator('#nqDashLibraryFilter').selectOption('theme:DRC');
   const filtered = await library.locator('[data-library-item]:visible').count();
@@ -167,8 +169,12 @@ test('320px e texto a 200% preservam controles, títulos e coleções sem rolage
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
-  for (const name of ['Visão geral', 'Mapa clínico', 'Grimório']) {
-    await page.getByRole('tab', {name, exact: true}).click();
+  for (const name of ['Visão geral', 'Estudo direcionado', 'Grimório']) {
+    if (name === 'Estudo direcionado') {
+    await page.evaluate(() => (window as any).openDirectedStudy());
+    } else if (name === 'Grimório') {
+      await page.evaluate(() => { const w = window as any; w.closeDashboard(); return w.openDashboard({ tab: 'library' }); });
+    } else await page.getByRole('tab', {name, exact: true}).click();
     const pane = page.locator('[data-dash-pane]:visible');
     const paneGeometry = await pane.evaluate(el => ({id: el.id, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
       width: el.getBoundingClientRect().width, fontSize: getComputedStyle(el).fontSize, fontFamily: getComputedStyle(el).fontFamily}));
@@ -185,7 +191,7 @@ test('320px e texto a 200% preservam controles, títulos e coleções sem rolage
 
 test('390px e 320px mantêm busca e filtro do Mapa separados e inteiros', async ({page}) => {
   await openClarity(page);
-  await page.getByRole('tab', {name: 'Mapa clínico', exact: true}).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
   for (const [width, fontSize] of [[390, 16], [320, 16], [320, 32]]) {
     await page.setViewportSize({width, height: 844});
     await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, fontSize);

@@ -53,10 +53,10 @@ const STATS = {
 const ABAS = [
   { id: 'overview', nome: 'Visão geral' },
   { id: 'skills', nome: 'Competências' },
-  { id: 'mapa', nome: 'Mapa clínico' },
   { id: 'achievements', nome: 'Conquistas' },
   { id: 'library', nome: 'Grimório' },
   { id: 'ranking', nome: 'Ranking' },
+  { id: 'mapa', nome: 'Estudo direcionado' },
 ] as const;
 
 async function abrirCentral(page: Page, comAcervo: boolean) {
@@ -125,7 +125,8 @@ for (const cenario of CENARIOS) {
 
     const falhas: string[] = [];
     for (const aba of ABAS) {
-      await page.getByRole('tab', { name: aba.nome, exact: true }).click();
+      if (aba.id === 'mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+      else await page.getByRole('tab', { name: aba.nome, exact: true }).click();
       await esperarPainelAssentar(page, aba.id);
 
       const achados = await page.evaluate(medirContraste, '#nqDashboard .nqd-pane:not([hidden])');

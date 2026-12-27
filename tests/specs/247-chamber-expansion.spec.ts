@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { openChamberCase } from '../helpers/chamber';
@@ -5,6 +6,7 @@ import { openChamberCase } from '../helpers/chamber';
 test.use({ serviceWorkers: 'block' });
 
 async function openChamber(page: Page) {
+  await grantChamberFixture(page);
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="balance"]:visible').click();
   await page.evaluate(async () => {
@@ -77,8 +79,8 @@ test.describe('movimento normal', () => {
     await expect.poll(() => page.locator('.abx-case-art').evaluateAll(images =>
       images.some(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await expect(page.locator('[data-ab-case="aldric"]')).toBeEnabled();
-    await expect(page.locator('.ab-case-locked').first()).toBeDisabled();
-    await expect(page.locator('[data-ab-case="mara"]')).toHaveCount(0);
+  await expect(page.locator('.ab-case-locked')).toHaveCount(0);
+    await expect(page.locator('[data-ab-case="mara"]')).toBeEnabled();
     expect(await progress(page)).toBe(before);
     await Promise.all(visibilityAtRequest.values());
   });

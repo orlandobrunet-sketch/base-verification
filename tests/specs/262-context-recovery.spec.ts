@@ -113,6 +113,7 @@ test('ranking retries beside the error, preserves the filter and makes one real 
   await expect(retry).toBeEnabled();
   await expect(page.locator('#boardLoading')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-leaderboard'))).toBe(expiredRecord);
+  await page.locator('#boardToolsToggle').click();
   await page.locator('#boardSearch').fill('Ana da coleção');
   await retry.focus();
   await retry.press('Enter');
@@ -169,6 +170,7 @@ test('a late ranking retry cannot replace the current tab after closing and reop
   await expect(page.locator('#boardModal')).toBeHidden();
   await expect(opener).toBeFocused();
   await opener.click();
+  await page.locator('#boardToolsToggle').click();
   await page.locator('.board-tab-btn[data-arg="global"]').click();
   await expect(page.locator('#boardBody')).toContainText('Perfil atual');
   await expect(page.locator('#boardHead')).toContainText('Acertos');
@@ -425,6 +427,7 @@ test('focused ranking refresh keeps its scroll anchor, deduplicates native click
   await page.locator('[data-atrium-route="ranking"]').click();
   await expect(page.locator('#boardBody tr')).toHaveCount(rows.length);
   expect(records).toBe(1);
+  await page.locator('#boardToolsToggle').click();
   await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
   const refresh = page.locator('#boardRefresh');
   const search = page.locator('#boardSearch');

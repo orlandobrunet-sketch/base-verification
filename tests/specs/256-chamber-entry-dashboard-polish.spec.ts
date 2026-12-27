@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { saveBase, statsBase } from '../helpers/fixtures';
@@ -43,7 +44,9 @@ test.afterEach(async ({ page }, info) => {
   const observed = diagnostics.get(page)!;
   await info.attach('internal-pages-runtime', { contentType: 'application/json', body: JSON.stringify(observed) });
   expect(observed.errors).toEqual([]); expect(observed.nonGET).toEqual([]); expect(observed.sockets).toBe(0);
-  expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
+  const current = await page.evaluate(() => (window as any).authUser);
+  if (info.title.startsWith('entrada nativa da Câmara')) expect(current).toMatchObject({ id: 'chamber-fixture', app_metadata: { chamber_all_cases: true } });
+  else expect(current).toBeNull();
 });
 
 async function scale(page: Page, width: number, font: number) {
@@ -120,6 +123,7 @@ async function laboratory(page: Page) {
 }
 
 test('entrada nativa da Câmara conserva progresso e os oito exames na leitura vertical entre introdução, ato e telas', async ({ page }) => {
+  await grantChamberFixture(page);
   const before = await progress(page);
   await page.locator('[data-atrium-route="modes"]').click();
   await page.locator('[data-mode-route="balance"]:visible').click();
@@ -203,23 +207,22 @@ test('Grimório amplia a arte original sem deformar e mantém leitura e busca ap
 test('ícones da Visão geral são decorativos e conservam nomes, destinos e alvos das ações', async ({ page }) => {
   await dashboard(page, 'overview'); const before = await progress(page);
   const cards = page.locator('.nqd-next-actions-list .nqd-next-action');
-  await expect(cards).toHaveCount(3);
-  const names = ['Estudar esta área', 'Retomar jornada', 'Escolher áreas'];
-  const routes = ['_dashGoAxisWeakness', '_dashResumeJourney', '_dashExploreSkills'];
+  await expect(cards).toHaveCount(1);
+  const names = ['Estudar esta área'];
+  const routes = ['_dashGoAxisWeakness'];
   for (const [width, font] of [[1440, 16], [320, 32]]) {
     await scale(page, width, font);
     for (let index = 0; index < names.length; index++) {
       const card = cards.nth(index), button = card.getByRole('button', { name: names[index], exact: true });
       await expect(button).toHaveAttribute('data-action', routes[index]); await readable(button, true);
-      const emblem = card.locator('.nqd-action-emblem'); await expect(emblem).toBeVisible();
+      const emblem = card.locator('.nqd-action-emblem'); if (width >= 768) await expect(emblem).toBeVisible();
       await expect(emblem).toHaveAttribute('aria-hidden', 'true');
       await expect(emblem.locator('svg')).toHaveAttribute('focusable', 'false');
-      expect(await emblem.evaluate(element => !element.querySelector('button, a, [tabindex]') && element.getBoundingClientRect().width > 0)).toBe(true);
+      expect(await emblem.evaluate(element => !element.querySelector('button, a, [tabindex]'))).toBe(true);
     }
     expect(await progress(page)).toEqual(before);
   }
-  await cards.nth(2).getByRole('button', { name: 'Escolher áreas', exact: true }).click();
-  await expect(page.locator('.study-mode-popup')).toBeVisible();
+  await cards.first().getByRole('button', { name: 'Estudar esta área', exact: true }).click();
+  await expect(page.locator('#studyModePage')).toBeVisible();
   await expect(page.locator('#nqDashboard')).toHaveCount(0);
-  expect(await progress(page)).toEqual(before);
 });

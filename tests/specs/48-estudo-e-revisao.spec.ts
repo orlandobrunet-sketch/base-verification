@@ -73,7 +73,7 @@ test.describe('Estudo e revisão na Central', () => {
     const principal = page.locator('.nqd-study-primary');
     await expect(principal, 'a seção precisa abrir com uma ação').toHaveCount(1);
     await expect(principal).toBeVisible();
-    await expect(principal.locator('strong')).toHaveText('Escolher uma área e estudar');
+    await expect(principal).toHaveText('Combinar áreas');
 
     await clicarEEsperarModal(page, '.nqd-study-primary');
 
@@ -122,7 +122,9 @@ test.describe('Estudo e revisão na Central', () => {
 
     const secao = page.locator('.nqd-memory-section');
     await expect(secao, 'a seção precisa existir mesmo sem histórico').toHaveCount(1);
-    await expect(secao.locator('.nqd-study-primary')).toHaveCount(1);
+    await expect(page.locator('#nqdPane-overview [data-nqd-primary="true"]:visible')).toHaveCount(1);
+    await secao.locator('summary').click();
+    await expect(secao.locator('p')).toContainText('primeiras respostas');
     // Nenhuma métrica: zero aqui leria como dívida antes de haver o que dever.
     await expect(secao.locator('.nqd-metric-value'), 'sem histórico não se mostra número').toHaveCount(0);
     await expect(secao).not.toContainText('0 ');

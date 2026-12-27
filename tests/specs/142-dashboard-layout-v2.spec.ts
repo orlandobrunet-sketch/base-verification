@@ -56,14 +56,14 @@ test('Visão geral usa a largura principal na ordem solicitada, sem galeria e co
     });
     expect(text.inside).toBe(true);
     expect(text.separate).toBe(true);
-    expect(text.description).toContain('cerca de 1 min');
+    expect(text.description).toContain('Cerca de 1 min');
   }
 });
 
 test('Mapa explica a ação e abre estudo da área inteira mesmo após buscar um único tema', async ({page}) => {
   await openDashboard(page);
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  await page.getByRole('tab', {name: 'Mapa clínico', exact: true}).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
   const map = page.locator('#nqdPane-mapa');
   const target = await page.evaluate(() => {
     const competencies = (0, eval)('NQ_COMPETENCIES');
@@ -109,7 +109,7 @@ test('Mapa explica a ação e abre estudo da área inteira mesmo após buscar um
   await expect(page.locator('#studyProgress')).toHaveText('2');
   await page.getByRole('button', {name: 'Pausar e voltar', exact: true}).click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
-  await expect(page.locator('#nqdTab-mapa')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nefroquest-study-state')!).index)).toBe(1);
   expect(errors).toEqual([]);
 });

@@ -90,7 +90,7 @@ Object.defineProperty(window, 'musicStarted', {
   configurable: true, get: () => ['starting', 'playing'].includes(bgMusicState),
   set: value => { if (!value) stopBgMusic(); }
 });
-function _musicAllowed() { return musicEnabled && _musicRequested; }
+function _musicAllowed() { return !window.NQExperience?.study && musicEnabled && _musicRequested; }
 function _fadeTrack(track, duration, envelopeAt, valid, done, kind) {
   const started = performance.now();
   const tick = () => {
@@ -235,7 +235,7 @@ function stopBgMusic() {
   transitionBgMusic('stopped');
 }
 function playSound(name) {
-  if (document.hidden || _cinemaAudioOwners.size || !soundEnabled || sfxVolume === 0 || !Object.hasOwn(SFX, name)) return;
+  if (window.NQExperience?.study || document.hidden || _cinemaAudioOwners.size || !soundEnabled || sfxVolume === 0 || !Object.hasOwn(SFX, name)) return;
   const track = SFX[name];
   // Vida extra, troféu e evolução podem celebrar a mesma resposta.
   if (name === 'levelup' && !track.paused && !track.ended) return;
@@ -243,6 +243,15 @@ function playSound(name) {
   track.volume = sfxVolume;
   track.play().catch(() => {});
 }
+window.addEventListener('nq-experience-change', () => {
+  if (window.NQExperience?.study) {
+    stopWelcomeMusic();
+    stopBgMusic();
+    Object.values(SFX).forEach(track => track.pause());
+  }
+  updateAudioIcons();
+});
+
 function setMusicVolume(value) {
   musicVolume = _audioVolume(value, musicVolume);
   MUSIC_VOL = musicVolume; WELCOME_MUSIC_VOL = Math.min(1, musicVolume * 1.71);

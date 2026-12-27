@@ -195,7 +195,7 @@ test('the native Dashboard review action agrees with the study queue and returns
   await page.locator('[data-atrium-route="dashboard"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   const review = page.locator('#nqdPane-overview [data-action-kind="review"]');
-  await expect(review).toContainText('2 revisões agendadas vencidas');
+  await expect(review).toContainText('2 questões para revisar');
   await review.getByRole('button', {name: 'Revisar agora', exact: true}).click();
   await expectActiveQueue(page, fixture.due);
   expect(await progress(page)).toEqual(before);
@@ -255,13 +255,15 @@ for (const mixed of [false, true]) test('Dashboard and Study reject malformed sc
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
   const review = page.locator('#nqdPane-overview [data-action-kind="review"]');
   if (mixed) {
-    await expect(review).toContainText('2 revisões agendadas vencidas');
+    await expect(review).toContainText('2 questões para revisar');
     await review.getByRole('button', {name: 'Revisar agora', exact: true}).click();
     await expectActiveQueue(page, fixture.due);
     expect(await progress(page)).toEqual(before);
     await page.getByRole('button', {name: 'Pausar e voltar', exact: true}).click();
     await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
-    await expect(page.locator('#nqdPane-overview [data-action-kind="review"]')).toContainText('2 revisões agendadas vencidas');
+    await expect(page.locator('#nqdPane-overview .nqd-next-action')).toHaveCount(1);
+    await expect(page.locator('#nqdPane-overview .nqd-next-action')).toHaveAttribute('data-action-kind', 'study');
+    await expect(page.locator('#nqdPane-overview [data-action="_dashStartSRStudy"]')).toHaveText(/Revisar 2 vencidas/);
   } else {
     await expect(review).toHaveCount(0);
     await expect(page.locator('#nqdPane-overview [data-overview-section="review"] .nqd-metric-value').first()).toHaveText('0');
