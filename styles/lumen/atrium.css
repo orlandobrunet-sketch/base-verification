@@ -2218,9 +2218,9 @@ html[data-experience="study"] #welcomeScreen[data-nq-ui="lumen"] {
 }
 html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-experience="study"] #welcomeScreen .nql-atrium::after { content: none; }
 #welcomeScreen .nq-study-desk {
-  width: min(58rem, 100% - 2.5rem);
-  margin: auto;
-  padding: clamp(1.2rem, 4vh, 3.2rem) 0;
+  width: min(68rem, 100% - 2.5rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vh, 3.2rem) 0 1rem;
   font-family: var(--nql-font-body);
   color: #f3edd9;
   text-align: left;
@@ -2231,56 +2231,89 @@ html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-expe
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: .4rem 1rem;
-  margin-bottom: clamp(1rem, 2.4vh, 1.8rem);
+  gap: .35rem 1rem;
+  margin-bottom: clamp(1rem, 3.4vh, 2rem);
 }
-#welcomeScreen .nq-study-desk h1 { font: 500 clamp(2.25rem, 5vw, 4rem)/1.06 var(--nql-font-display); letter-spacing: -.035em; color: inherit; }
-#welcomeScreen .nq-study-desk :is(nav button, .nq-study-entry) {
+#welcomeScreen .nq-study-desk h1 { font: 500 clamp(2rem, 4vw, 3.5rem)/1.06 var(--nql-font-display); letter-spacing: -.035em; color: inherit; }
+#welcomeScreen .nq-study-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 4.25rem);
+  align-items: start;
+}
+#welcomeScreen .nq-study-layout button {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: center;
-  gap: .35rem 1.5rem;
-  background: none;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid #2b3b4b;
   border-radius: 0;
-  padding: 1.5rem 0;
+  background: none;
+  box-shadow: none;
   text-align: left;
   color: inherit;
   cursor: pointer;
-  font: 400 1.05rem/1.5 var(--nql-font-body);
-  transition: color .2s ease;
+  font: 400 1rem/1.35 var(--nql-font-body);
+  letter-spacing: 0;
+  text-transform: none;
 }
-#welcomeScreen .nq-study-desk nav button:is(:hover, :focus-visible) { color: #a7dae1; }
-#welcomeScreen .nq-study-desk strong { font: 500 clamp(1.25rem, 2vw, 1.65rem)/1.2 var(--nql-font-display); color: inherit; }
-#welcomeScreen .nq-study-desk nav span { color: #bac8d6; }
-#welcomeScreen .nq-study-desk button.nq-study-primary {
+#welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .18rem 1.15rem;
+  align-items: center;
+  padding: clamp(.92rem, 2.1vh, 1.45rem) .5rem;
+  border-bottom: 1px solid #293947;
+}
+#welcomeScreen .nq-study-layout strong { font: 500 clamp(1.25rem, 2vw, 1.55rem)/1.12 var(--nql-font-display); color: inherit; }
+#welcomeScreen .nq-study-layout span { color: #bccbd9; }
+#welcomeScreen .nq-study-layout :is(nav, .nq-study-entry, .nq-atlas-go) svg {
+  width: 1.55rem;
+  height: 1.55rem;
+  stroke-width: 1.55;
+  stroke: #9ddedf;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#welcomeScreen .nq-study-layout nav svg, #welcomeScreen .nq-study-layout .nq-study-entry .nq-study-target { grid-area: 1 / 1 / 3; }
+#welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry:not(.nq-study-primary))::after {
+  content: "";
+  grid-area: 1 / 3 / 3;
+  width: .52rem;
+  height: .52rem;
+  border: solid #94b8c8;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+#welcomeScreen .nq-study-layout .nq-study-entry.nq-study-primary {
   grid-template-columns: minmax(0, 1fr) auto;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  margin: 0 0 1rem;
-  position: relative;
-  isolation: isolate;
-  min-height: clamp(10rem, 22vh, 13.5rem);
-  color: #f3f6ef;
-  background: #0d2833;
-  border: 1px solid #375563;
-  border-radius: .85rem;
-  overflow: hidden;
   align-content: center;
 }
-#welcomeScreen .nq-study-desk .nq-study-primary:is(:hover, :focus-visible) { border-color: #96dfdf; }
+#welcomeScreen .nq-study-entry svg { grid-area: 1 / 2 / 3; }
+#welcomeScreen .nq-study-entry:not(.nq-study-primary) svg:last-child,
+#welcomeScreen .nq-study-primary .nq-study-target { display: none; }
+#welcomeScreen .nq-study-layout .nq-study-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.35rem, 2.4vw, 2rem);
+  min-height: clamp(9.5rem, 21vh, 12.25rem);
+  gap: .6rem;
+  color: #fff6df;
+  background: #0d2833;
+  border: 1px solid #446570;
+  border-radius: .9rem;
+}
 #welcomeScreen .nq-study-primary::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg,#0d2833 5%, #0d2833eb 34%,#0d283300 78%,#06131c77),
-    url(/assets/images/grimoire-banner-1706.webp) 85% 57% / cover no-repeat;
+  background: linear-gradient(90deg,#092532 2%,#0d2733ed 28%,#081823aa 57%,#06131c29 89%),
+    url(/assets/images/grimoire-banner-1706.webp) 85% 56% / cover no-repeat;
 }
-#welcomeScreen .nq-study-primary :is(strong,span) { max-width: 64%; text-wrap: pretty; }
-#welcomeScreen .nq-study-primary span { color: #d5efef; }
-#welcomeScreen .nq-study-desk .nq-study-primary svg {
+#welcomeScreen .nq-study-primary strong { font-size: clamp(1.5rem, 2.6vw, 2.15rem); letter-spacing: -.02em; }
+#welcomeScreen .nq-study-primary span { color: #ddf3f2; max-width: 19rem; text-wrap: pretty; text-shadow: 0 1px 4px #03121f; }
+#welcomeScreen .nq-study-layout .nq-study-primary svg {
   box-sizing: border-box;
   padding: .65rem;
   width: 3rem;
@@ -2289,22 +2322,65 @@ html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-expe
   background: #b2e9e6;
   stroke: #0d2933;
 }
+#welcomeScreen .nq-study-primary progress {
+  display: block;
+  width: min(80%, 17rem);
+  height: .33rem;
+  border: 0;
+  border-radius: 1rem;
+  appearance: none;
+  background: #526570;
+  overflow: hidden;
+}
+#welcomeScreen .nq-study-primary progress::-webkit-progress-bar { background: #526570; }
+#welcomeScreen .nq-study-primary progress::-webkit-progress-value { background: #99e5df; }
+#welcomeScreen .nq-study-primary progress::-moz-progress-bar { background: #99e5df; }
+#welcomeScreen .nq-study-layout .nq-atlas-link {
+  padding-left: clamp(1.25rem, 3.5vw, 3.8rem);
+  border-left: 1px solid #30414c;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+  align-self: stretch;
+  row-gap: .48rem;
+}
+#welcomeScreen .nq-atlas-link strong { font-size: clamp(1.5rem, 2.25vw, 1.95rem); }
+#welcomeScreen .nq-atlas-summary { max-width: 19rem; text-wrap: balance; }
+#welcomeScreen .nq-atlas-link .nq-atlas-go { display: inline-flex; align-items: center; gap: .4rem; color: #afe4e6; font-weight: 600; }
+#welcomeScreen .nq-atlas-go svg { width: 1.2em; height: 1.2em; }
+#welcomeScreen .nq-atlas-preview {
+  width: min(100%, clamp(15rem, 39vh, 24rem));
+  background: radial-gradient(ellipse closest-side, #21445477, #172f3e66 72%, transparent);
+}
+#welcomeScreen .nq-atlas-preview svg { width: 100%; display: block; fill: none; stroke: #3a5568; }
+.nq-atlas-preview .nqs-outer-orbit { stroke: #a88f596b; }
+.nq-atlas-preview .nqs-outer-orbit--inner { stroke: #455b66; }
+.nq-atlas-preview .nqs-orbit-engraving { stroke: #bba46d; stroke-dasharray: .09 .91; stroke-width: 5; }
+.nq-atlas-preview .nqs-orbit-light { stroke: #efd995; stroke-width: 2; }
+.nq-atlas-preview .nqs-profile-fill { fill: #98e6ee22; }
+.nq-atlas-preview .nqs-profile-line { stroke: #b8f4fc; stroke-width: 3.75; filter: drop-shadow(0 0 7px #5fd4ff99); }
+.nq-atlas-preview :is(.nqs-center-star, .nqs-vertex-point) { fill: #f6e2aa; stroke: #f6e2aa; stroke-width: 2; }
+.nq-atlas-preview .nqs-vertex-halo { fill: #f6e2aa20; stroke: none; }
+.nq-atlas-preview .nq-sector { color: #a8dce0; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(7) { color: #c4b7fb; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(5) { color: #99d5b2; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(4) { color: #aabded; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(3) { color: #e8a784; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(2) { color: #f2ce7e; }
+.nq-atlas-preview .nq-sector:nth-last-of-type(1) { color: #e4a2c1; }
+.nq-atlas-preview .nq-sector > circle { stroke: #597080; stroke-width: 1.7; fill: #101d2b; }
+.nq-atlas-preview .nq-sector.has-data > circle { stroke: currentColor; fill: #1a303f; }
+.nq-atlas-preview .nq-sector > g { stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+#welcomeScreen .nq-study-layout button:is(:hover, :focus-visible) { color: #b0eeef; border-color: #96dfdf; }
 @media(prefers-reduced-motion: no-preference) {
   #welcomeScreen .nq-study-primary::before { transition: transform .65s ease; }
   #welcomeScreen .nq-study-primary:is(:hover, :focus-visible)::before { transform: scale(1.035); }
+  #welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry)::after, #welcomeScreen .nq-atlas-go svg { transition: translate .22s ease; }
+  #welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry):is(:hover, :focus-visible)::after,
+  #welcomeScreen .nq-atlas-link:is(:hover, :focus-visible) .nq-atlas-go svg { translate: .22rem 0; }
+  .nq-atlas-preview .nqs-orbit-light { transform-origin: 280px 280px; animation: nq-study-orbit 24s linear infinite; }
+  @keyframes nq-study-orbit { to { transform: rotate(1turn); } }
 }
-#welcomeScreen .nq-study-desk nav strong { display: flex; gap: .8rem; align-items: center; }
-#welcomeScreen .nq-study-desk nav svg {
-  flex-shrink: 0;
-  width: 1.55rem;
-  height: 1.55rem;
-  stroke-width: 1.45;
-  stroke: #9ddedf;
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-#welcomeScreen .nq-study-desk nav button { box-shadow: none; }
 html[data-experience=study] #landingScreen .nql-portal__story::before {
   content: "";
   position: absolute;
@@ -2318,25 +2394,32 @@ html[data-experience=study] #portalTitle em { color: #a7e2df; }
 #welcomeScreen #studyDeskResume[hidden], #welcomeScreen .nq-study-feedback:empty { display: none; }
 #welcomeScreen .nq-study-feedback { margin: 0 0 1rem; color: #f0cf86; line-height: 1.5; }
 #welcomeScreen #studyDeskResume[aria-busy="true"] { cursor: progress; }
-#welcomeScreen .nq-study-desk .nq-study-entry:not(.nq-study-primary) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding: 1.25rem 0;
-}
-#welcomeScreen .nq-study-entry:not(.nq-study-primary) span { color: #bac8d6; }
-#welcomeScreen .nq-study-entry:not(.nq-study-primary):is(:hover, :focus-visible) { color: #a7dae1; }
-#welcomeScreen .nq-study-primary strong { font-size: clamp(1.55rem, 3vw, 2.2rem); }
-#welcomeScreen .nq-study-entry svg { grid-column: 2; grid-row: 1 / 3; stroke: currentColor; stroke-width: 1.45; fill: none; width: 1.8rem; }
-@media (max-width: 42rem) {
-  #welcomeScreen #directStudy nav button { grid-template-columns: minmax(0, 1fr); padding: 1.05rem 0; }
-  #welcomeScreen .nq-study-desk button.nq-study-primary { column-gap: .4rem; padding: 1.15rem; }
-  #welcomeScreen .nq-study-desk .nq-study-primary svg { width: 2.5rem; height: 2.5rem; }
-  #welcomeScreen .nq-study-primary::before { background-position: 75% 55%; opacity: .54; }
-  #welcomeScreen .nq-study-primary span { text-shadow: 0 1px 4px #03121f; }
-  #welcomeScreen .nq-study-primary strong { max-width: 100%; }
-  #welcomeScreen .nq-study-primary span { max-width: 74%; }
-  #welcomeScreen .nq-study-desk nav span { padding-left: 2.35rem; }
-  #welcomeScreen .nq-study-desk h1 { font-size: clamp(1.85rem, 9vw, 2.25rem); }
+@media (max-width: 47rem) {
+  #welcomeScreen .nq-study-desk { width: calc(100% - 2rem); padding: 1rem 0; }
+  #welcomeScreen .nq-study-desk header { margin-bottom: .9rem; }
+  #welcomeScreen .nq-study-desk h1 { font-size: clamp(1.8rem, 8vw, 2.3rem); }
+  #welcomeScreen .nq-study-layout { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry) { gap: .15rem .8rem; padding: 1rem .2rem; font-size: .94rem; }
+  #welcomeScreen .nq-study-layout .nq-study-primary { min-height: 8rem; padding: 1.05rem; gap: .5rem; }
+  #welcomeScreen .nq-study-layout .nq-study-primary svg { width: 2.5rem; height: 2.5rem; padding: .45rem; }
+  #welcomeScreen .nq-study-layout .nq-atlas-link {
+    grid-template-columns: clamp(5rem, 25vw, 8rem) minmax(0,1fr);
+    border: 0; padding: 1.1rem 0; gap: .25rem .6rem; text-align: left; justify-items: start;
+  }
+  #welcomeScreen .nq-atlas-preview { grid-area: 1 / 1 / 4; width: 100%; align-self: center; }
+  #welcomeScreen .nq-atlas-link strong { font-size: 1.3rem; }
+  #welcomeScreen .nq-atlas-summary { font-size: .94rem; text-wrap: pretty; max-width: 100%; }
   html[data-experience=study] #landingScreen .nql-portal__story::before { inset: -10% 0 0; }
-  #welcomeScreen .nq-study-entry span { grid-column: 1 / -1; }
-  #welcomeScreen .nq-study-entry svg { grid-row: 1; width: 1.25rem; }
+}
+@media (max-height: 43rem) {
+  #welcomeScreen .nq-study-desk { padding: .4rem 0; }
+  #welcomeScreen .nq-study-desk header { margin-bottom: .45rem; }
+  #welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry:not(.nq-study-primary)) { padding-block: .55rem; }
+  #welcomeScreen .nq-study-layout .nq-study-primary { min-height: 6.4rem; padding-block: .8rem; }
+  #welcomeScreen .nq-study-layout .nq-atlas-link { padding-block: .65rem; }
+}
+@media (max-width: 23rem) and (max-height: 38rem) {
+  #welcomeScreen .nq-study-layout :is(nav button, .nq-study-entry:not(.nq-study-primary)) { padding-block: .4rem; }
+  #welcomeScreen .nq-atlas-link .nq-atlas-summary { font-size: .875rem; }
+  #welcomeScreen .nq-study-layout .nq-atlas-link { gap: .12rem .4rem; }
 }

@@ -105,6 +105,19 @@
     if (!desk || !resume) return;
     const title = resume.querySelector('strong');
     const detail = resume.querySelector('span');
+    const meter = resume.querySelector('progress');
+    const atlas = desk.querySelector('.nq-atlas-preview');
+    const summary = desk.querySelector('.nq-atlas-summary');
+    function refreshAtlas() {
+      atlas.replaceChildren();
+      summary.textContent = 'Acertos por área';
+      try {
+        const skills = window.getCoreSkillsStats(window.getDetailedStats());
+        const preview = window.NQDashboardSkills.preview(skills);
+        atlas.innerHTML = preview.graph;
+        summary.textContent = preview.caption;
+      } catch { /* O acesso ao painel independe dos dados do histórico. */ }
+    }
     const status = desk.querySelector('[role="status"]');
     const start = desk.querySelector('[data-action="openDirectedStudy"]');
     let pending, preview;
@@ -115,7 +128,12 @@
       resume.removeAttribute('aria-busy');
       status.textContent = '';
       preview = null;
-      if (!visible()) return;
+      if (!visible()) {
+        atlas.replaceChildren();
+        summary.textContent = 'Acertos por área';
+        return;
+      }
+      refreshAtlas();
       const session = window.getStudyResumePreview?.();
       preview = session;
       const lostFocus = !session && document.activeElement === resume;
@@ -126,9 +144,11 @@
         if (lostFocus) start.focus({ preventScroll: true });
         return;
       }
+      meter.max = session.total;
+      meter.value = session.answered;
       title.textContent = session.final ? 'Ver última correção' : 'Retomar estudo';
       detail.textContent = session.final ? 'Confira o resultado da sessão.' :
-        'Questão ' + session.position + ' de ' + session.total;
+        'Você respondeu ' + session.answered + ' de ' + session.total;
     }
     resume.addEventListener('click', async () => {
       if (pending || !visible() || resume.hidden) return;
@@ -167,6 +187,7 @@
     window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('storage', event => {
+      if (event.key === 'nefroquest-detailed-stats' && visible()) refreshAtlas();
       if (event.key === null || event.key === 'nefroquest-study-state') {
         const cancelled = pending && visible();
         refresh();

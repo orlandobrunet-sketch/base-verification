@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { selectMode } from '../helpers/select-mode';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 test.beforeEach(async ({ page }) => {
@@ -42,6 +43,31 @@ test('temas cabem em 320px com texto ampliado e retornam ao Átrio', async ({ pa
   await page.keyboard.press('Escape');
   await expect(setup).toHaveCount(0);
   await expect(page.locator('#welcomeScreen')).toBeVisible();
+});
+
+test('Só estudo volta de Combinar áreas ao Estudo direcionado sem criar outra sessão @webkit-rotas', async ({ page }) => {
+  await selectMode(page, 'study');
+  const desk = page.locator('#directStudy');
+  await desk.locator('[data-action=openDirectedStudy]').click();
+  const title = page.getByRole('heading', { name: 'Estudo direcionado' });
+  await expect(title).toBeVisible();
+  await page.getByRole('button', { name: 'Combinar áreas' }).click();
+  const setup = page.getByRole('main', { name: 'Escolha os temas de estudo' });
+  const back = setup.getByRole('button', { name: 'Voltar', exact: true });
+  await expect(back).toBeFocused();
+  await back.click();
+  await expect(title).toBeFocused();
+  await expect(page.locator('.study-mode-popup, #studyModePage')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBeNull();
+  await page.locator('.nqd-directed [data-action=closeDashboard]').click();
+  await expect(desk).toBeVisible();
+});
+
+test('Voltar dos temas ainda retorna ao menu quando aberto por Estudo e Revisão', async ({ page }) => {
+  await page.evaluate(() => (window as any).showTopicSelector());
+  await page.getByRole('button', { name: 'Selecionar Temas' }).click();
+  await page.getByRole('main', { name: 'Escolha os temas de estudo' }).getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('main', { name: 'Escolha o modo de estudo' })).toBeVisible();
 });
 
 test('sair dos temas retorna à mesma área do Dashboard', async ({ page }) => {

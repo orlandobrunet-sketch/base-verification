@@ -220,7 +220,7 @@ test('reflection details use only validated stored activity and keep cumulative 
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-error-reasons'))).toBe(fixture.raw);
   const study = panel.getByRole('button', {name: 'Escolher uma área de estudo', exact: true});
   await study.click();
-  await expect(page.locator('.study-mode-popup [data-action="showTopicSelector"]')).toBeVisible();
+  await expect(page.locator('.study-mode-popup').getByRole('button', {name: 'Voltar', exact: true})).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-error-reasons'))).toBe(fixture.raw);
 });
 

@@ -77,17 +77,8 @@
 
   function xy(p) { return `${p.x.toFixed(2)},${p.y.toFixed(2)}`; }
 
-  function chartMarkup(skills, selected) {
-    const measured = skills.filter(skill => skill.measured);
-    const ready = measured.length >= 3;
-    const complete = ready && measured.length === skills.length;
-    const label = complete ? 'aria-label="Percentual de acertos por área"'
-      : 'aria-labelledby="nqsProfileTitle" aria-describedby="nqsProfileContext"';
-    const caption = complete ? '' : `<figcaption class="nqs-instrument-heading">
-      <h3 id="nqsProfileTitle">${ready ? 'Seu perfil observado é parcial' : 'Unindo seus primeiros pontos'}</h3>
-      <p id="nqsProfileContext">${ready ? 'As áreas sem amostra suficiente ficam sem ponto. Os intervalos permanecem abertos.'
-        : 'O perfil visual aparece quando três áreas tiverem pelo menos cinco respostas.'}</p>
-    </figcaption>`;
+  // O atalho e o gráfico interativo usam a mesma geometria e a mesma regra de amostra.
+  function plotMarkup(skills, selected, ready, complete) {
     const ringMarkup = [0.25, 0.5, 0.75, 1].map(ratio => {
       const polygon = skills.map((_, index) => xy(point(index, skills.length, 170 * ratio))).join(' ');
       return `<polygon class="nqs-orbit-grid" points="${polygon}"/>`;
@@ -104,6 +95,42 @@
       return vertex && next ? `<path class="nqs-profile-line" pathLength="1" d="M${vertex.x.toFixed(2)} ${vertex.y.toFixed(2)}L${next.x.toFixed(2)} ${next.y.toFixed(2)}"/>` : '';
     }).join('') : '';
     const dots = ready ? vertices.map((vertex, index) => vertex ? `<g class="nqs-vertex${selected === index ? ' is-selected' : ''}" data-nqs-vertex="${index}"><circle class="nqs-vertex-halo" cx="${vertex.x.toFixed(2)}" cy="${vertex.y.toFixed(2)}" r="12"/><circle class="nqs-vertex-point" cx="${vertex.x.toFixed(2)}" cy="${vertex.y.toFixed(2)}" r="4"/></g>` : '').join('') : '';
+    return `<circle class="nqs-outer-orbit" cx="280" cy="280" r="226"/>
+          <circle class="nqs-outer-orbit nqs-outer-orbit--inner" cx="280" cy="280" r="202"/>
+          <circle class="nqs-orbit-engraving" cx="280" cy="280" r="211" pathLength="70"/>
+          <path class="nqs-orbit-light" pathLength="1" d="M280 69a211 211 0 01182.73 316.5"/>
+          ${ringMarkup}${axisMarkup}${shape}${segments}
+          <path class="nqs-center-star" d="M280 265l3 12 12 3-12 3-3 12-3-12-12-3 12-3z"/>
+          ${dots}`;
+  }
+
+  function preview(source) {
+    const skills = normalize(source);
+    const measured = skills.filter(skill => skill.measured);
+    const ready = measured.length >= 3;
+    const complete = ready && measured.length === skills.length;
+    const seals = skills.map((skill, i) => {
+      const { x, y } = point(i, skills.length, 225);
+      const glyph = SYMBOLS[skill.id] || SYMBOLS.nefrologia_geral_diagnostico;
+      return `<g transform="translate(${x} ${y})" class="nq-sector${skill.measured ? ' has-data' : ''}"><circle r="34"/><g transform="scale(1.46) translate(-16 -16)">${glyph}</g></g>`;
+    }).join('');
+    const caption = complete ? 'Acertos por área' : ready
+      ? `${measured.length} de ${skills.length} áreas com amostra suficiente`
+      : 'O gráfico aparece com 5 respostas em cada uma de 3 áreas.';
+    return { caption, graph: `<svg viewBox="0 0 560 560" focusable="false">${plotMarkup(skills, -1, ready, complete)}${seals}</svg>` };
+  }
+
+  function chartMarkup(skills, selected) {
+    const measured = skills.filter(skill => skill.measured);
+    const ready = measured.length >= 3;
+    const complete = ready && measured.length === skills.length;
+    const label = complete ? 'aria-label="Percentual de acertos por área"'
+      : 'aria-labelledby="nqsProfileTitle" aria-describedby="nqsProfileContext"';
+    const caption = complete ? '' : `<figcaption class="nqs-instrument-heading">
+      <h3 id="nqsProfileTitle">${ready ? 'Seu perfil observado é parcial' : 'Unindo seus primeiros pontos'}</h3>
+      <p id="nqsProfileContext">${ready ? 'As áreas sem amostra suficiente ficam sem ponto. Os intervalos permanecem abertos.'
+        : 'O perfil visual aparece quando três áreas tiverem pelo menos cinco respostas.'}</p>
+    </figcaption>`;
     const nodes = skills.map((skill, index) => {
       const position = point(index, skills.length, 225);
       const description = skill.measured ? `${skill.value}% de acertos, ${responses(skill.total)}` : STATE_LABELS[skill.state];
@@ -113,13 +140,7 @@
       ${caption}
       <div class="nqs-astrolabe">
         <svg class="nqs-chart" viewBox="0 0 560 560" aria-hidden="true" focusable="false">
-          <circle class="nqs-outer-orbit" cx="280" cy="280" r="226"/>
-          <circle class="nqs-outer-orbit nqs-outer-orbit--inner" cx="280" cy="280" r="202"/>
-          <circle class="nqs-orbit-engraving" cx="280" cy="280" r="211" pathLength="70"/>
-          <path class="nqs-orbit-light" pathLength="1" d="M280 69a211 211 0 01182.73 316.5"/>
-          ${ringMarkup}${axisMarkup}${shape}${segments}
-          <path class="nqs-center-star" d="M280 265l3 12 12 3-12 3-3 12-3-12-12-3 12-3z"/>
-          ${dots}
+          ${plotMarkup(skills,selected,ready,complete)}
         </svg>
         <div class="nqs-orbit-controls" role="group" aria-label="Selecionar área no atlas">${nodes}</div>
         ${ready ? '' : '<span class="nqs-forming-note">O atlas está se formando</span>'}
@@ -267,5 +288,5 @@
     if (component) component.classList.add('is-revealed');
   }
 
-  window.NQDashboardSkills = Object.freeze({ render, mount, activate });
+  window.NQDashboardSkills = Object.freeze({ render, mount, activate, preview });
 })();

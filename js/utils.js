@@ -761,7 +761,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
     <span class="bib-card-label">${it.retired || saved ? escapeHtml(it.displayTitle || it._catalogueTitle || it.label) : 'Artigo bloqueado'}</span>
     <span class="bib-badge" style="background:#0e749022;color:#0e7490;border:1px solid #0e749055;">${it.retired ? 'HISTÓRICO' : 'ARTIGO'}</span>
   </div>
-  <div class="bib-unlock-hint">${it.retired ? escapeHtml(it.unlockHint) : it._lockType === 'ref' ? 'Acerte uma questão que cite esta publicação' : 'Abra mais baús para revelar este artigo no Grimório'}</div>
+  <div class="bib-unlock-hint">${it.retired ? escapeHtml(it.unlockHint) : it._lockType === 'ref' ? 'Acerte uma questão que cite esta publicação' : it.questionAccess ? 'Acerte uma questão que cite esta publicação ou encontre-a em um baú.' : 'Abra mais baús para revelar este artigo no Grimório'}</div>
   ${saved ? `<div class="bib-card-actions"><button class="bib-resumo-btn" disabled aria-disabled="true">🔒 Resumo bloqueado</button><button class="bib-fav-btn active" data-action="_toggleBibFav" data-arg="${escapeHtml(it._bibKey)}" title="Remover dos favoritos" aria-label="Remover dos favoritos">★</button></div>` : ''}
 </div>`;
         }

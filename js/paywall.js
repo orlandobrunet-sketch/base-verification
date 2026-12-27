@@ -15,7 +15,6 @@
     // Ícones desenhados no lugar de emoji: acompanham a cor e o traço do jogo.
     const _PW_ICONES = {
       livro: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zm0 0v16',
-      escudo: 'M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z',
       atualizar: 'M20 11a8 8 0 0 0-14.5-3L4 10m0-5v5h5m-5 3a8 8 0 0 0 14.5 3l1.5-2m0 5v-5h-5',
       capelo: 'M2 9l10-5 10 5-10 5zm4 2.5V16c3.5 2.5 8.5 2.5 12 0v-4.5',
       raio: 'M13 2L4 14h7l-1 8 9-12h-7z',
@@ -46,23 +45,15 @@
         <button class="btn" style="background:rgba(96,165,250,0.12);border:2px solid rgba(96,165,250,0.5);color:var(--blue)" data-action="paywallRegister">Criar conta gratuita</button>
         <button class="btn" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2)" data-action="paywallLogin">Já tenho conta — Entrar</button>
       ` : '';
-      const _identity = _getIdentity();
-      const _pwIcon  = _pwIcone(_identity === 'study' ? 'livro' : 'escudo');
-      const _pwTitle = _identity === 'study'  ? 'Banco de Questões Completo' : 'Jornada Gratuita Concluída';
-      const _pwBody  = _identity === 'study'
-        ? `Você esgotou as <strong class="nq-text-gold">${FREE_QUESTIONS_LIMIT} questões gratuitas</strong>.<br>Desbloqueie o banco completo e todas as trilhas temáticas!`
-        : `Você respondeu <strong class="nq-text-gold">${FREE_QUESTIONS_LIMIT} questões gratuitas</strong>.<br>Desbloqueie o acesso completo para continuar sua jornada nefrológica!`;
-      const _pwDesc  = _identity === 'study'
-        ? 'Acesso vitalício · Banco completo de questões · Todas as trilhas · Futuras atualizações'
-        : 'Acesso vitalício · Todas as questões · Futuras atualizações';
+      // O convite também aparece após atingir uma cota de IA, independente das questões.
       modal.innerHTML = `
         <div class="paywall-content">
-          <div style="font-size:2.6rem;margin-bottom:12px;color:var(--gold);">${_pwIcon}</div>
-          <h2>${_pwTitle}</h2>
-          <p>${_pwBody}</p>
+          <div style="font-size:2.6rem;margin-bottom:12px;color:var(--gold);">${_pwIcone('livro')}</div>
+          <h2>Acesso Premium</h2>
+          <p>Acesse o banco completo de questões com o plano mensal ou vitalício.</p>
           <div class="paywall-price">
             <div class="price-amount">${_precoQuebravel(PRICE_LIFETIME)}</div>
-            <div class="price-desc">${_pwDesc}</div>
+            <div class="price-desc">Acesso vitalício · Pagamento único</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">
             <button class="btn gold" data-action="paywallUpgrade">Desbloquear Acesso Premium</button>
@@ -109,18 +100,20 @@
         // overflow-y, box-sizing) vem do #pricingModal e .nq-overlay.
 
         const isPt = _lang === 'pt';
+        const study = window.NQExperience?.study;
+        const total = questionBank?.length;
         const tagline = isPt
-          ? 'Domine a Nefrologia com o método que funciona — questões clínicas reais, RPG e ciência de ponta.'
-          : 'Master Nephrology with a method that works — real clinical questions, RPG & cutting-edge science.';
+          ? 'Compare os planos e escolha por quanto tempo quer acessar o banco de questões.'
+          : 'Compare plans and choose how long you want access to the question bank.';
         modal.innerHTML = `
         <div class="pricing-wrap" style="position:relative;">
           <button class="pricing-close-btn" data-action="closePricingModal" aria-label="Fechar">✕</button>
-          <div class="pricing-ornament">✦ Reino dos Néfrons ✦</div>
+          ${study ? '' : '<div class="pricing-ornament">✦ Reino dos Néfrons ✦</div>'}
           <h2>NefroQuest</h2>
-          <div class="pricing-sub-title">Ascension</div>
+          ${study ? '' : '<div class="pricing-sub-title">Ascension</div>'}
           <p>${tagline}</p>
           <div class="pricing-stats-row">
-            <div class="pricing-stat-pill">${_pwIcone('livro')} <strong>${questionBank?.length ?? '+'}</strong> questões de nefrologia</div>
+            <div class="pricing-stat-pill">${_pwIcone('livro')} ${total ? `<strong>${total}</strong> questões de nefrologia` : 'Questões de nefrologia'}</div>
             <div class="pricing-stat-pill">${_pwIcone('atualizar')} Atualizado <strong>constantemente</strong></div>
             <div class="pricing-stat-pill">${_pwIcone('capelo')} Foco em <strong>residência &amp; título</strong></div>
           </div>
@@ -133,10 +126,8 @@
               <hr class="pricing-divider">
               <ul class="pricing-features">
                 <li>${FREE_QUESTIONS_LIMIT} questões de nefrologia</li>
-                <li>Todos os personagens</li>
-                <li>Ranking global</li>
-                <li class="pf-no">Modo de Estudo por tema</li>
-                <li class="pf-no">${questionBank?.length ?? '+'} questões completas</li>
+                ${study ? '' : '<li>Todos os personagens</li><li>Ranking global</li>'}
+                <li class="pf-no">Banco completo de questões</li>
                 <li class="pf-no">Atualizações e novos conteúdos</li>
               </ul>
               <button class="pricing-choose-btn btn-free" data-action="pricingChoose" data-arg="free">${isPt ? 'Começar Grátis' : 'Start Free'}</button>
@@ -149,10 +140,9 @@
               <div class="pricing-period">${isPt ? '32 dias de acesso · sem renovação automática' : '32 days of access · no auto-renewal'}</div>
               <hr class="pricing-divider">
               <ul class="pricing-features">
-                <li>${questionBank?.length ?? '+'} questões de nefrologia</li>
-                <li>Modo de Estudo por tema</li>
-                <li>Jornada RPG completa</li>
-                <li>Ranking global</li>
+                <li>Banco completo de questões</li>
+                <li>Estudo por tema</li>
+                ${study ? '' : '<li>Jornada RPG completa</li><li>Ranking global</li>'}
                 <li>Novos conteúdos todo mês</li>
                 <li>Apoia o desenvolvimento da ferramenta</li>
               </ul>

@@ -45,6 +45,25 @@ test('Paywall é diálogo com foco e Tab presos, e o Escape não abre caminho', 
   await expect(dialogo, 'o Escape fechou a barreira do paywall').toBeVisible();
 });
 
+test('Só estudo apresenta o Premium sem declarar fim da Jornada nem esgotamento de questões', async ({ page }) => {
+  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
+  await page.goto('/jogar/?modo=estudo');
+  await page.locator('[data-portal-route=guest]').click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('nq-identity', 'combat');
+    (window as any).showPaywallModal();
+  });
+  const aviso = page.locator('#paywallModal');
+  await expect(aviso.getByRole('heading')).toHaveText('Acesso Premium');
+  await expect(aviso).not.toContainText(/jornada|esgotou|questões gratuitas/i);
+  await aviso.getByRole('button', { name: 'Desbloquear Acesso Premium' }).click();
+  const precos = page.locator('#pricingModal');
+  await expect(precos).toBeVisible();
+  await expect(precos).not.toContainText(/Reino dos Néfrons|Ascension|RPG|personagens|ranking|\+ questões/i);
+  await expect(precos.locator('[data-action=pricingChoose]')).toHaveCount(3);
+});
+
 test('Paywall reaberto volta a prender o foco', async ({ page }) => {
   await abrir(page, 'showPaywallModal');
   await page.evaluate(() => document.getElementById('paywallModal')!.classList.remove('show'));

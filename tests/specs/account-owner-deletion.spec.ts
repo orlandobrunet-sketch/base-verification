@@ -283,7 +283,7 @@ test('ownerless data is ignored and reopening a different account never exposes 
   }, { key: key(userA.id), id: userA.id });
   await openAccount(page);
   await expect(account(page).getByLabel(/Telefone/)).toHaveValue('123');
-  await expect(account(page).getByLabel('Modo preferido')).toHaveValue('study');
+  await expect(account(page).getByLabel('Modo preferido')).toHaveCount(0);
 
   await page.evaluate(user => { (window as any).authUser = user; }, userB);
   await expect(account(page)).toBeHidden();
@@ -292,12 +292,31 @@ test('ownerless data is ignored and reopening a different account never exposes 
   await expect(account(page).getByLabel(/Nome completo/)).toHaveValue('');
   await expect(account(page).getByLabel(/Telefone/)).toHaveValue('');
   await expect(account(page).getByLabel('Cidade')).toHaveValue('');
-  await expect(account(page).getByLabel('Modo preferido')).toHaveValue('');
+  await expect(account(page).getByLabel('Modo preferido')).toHaveCount(0);
 
   await page.evaluate(user => { (window as any).authUser = user; }, userA);
   await openAccount(page);
   await expect(account(page).getByLabel(/Telefone/)).toHaveValue('123');
   await expect(account(page).getByLabel('Cidade')).toHaveValue('Recife');
+});
+
+test('salvar a conta preserva o modo do navegador e a preferência antiga editada em outra aba', async ({ page }) => {
+  await mockMetadataSave(page);
+  await page.evaluate(id => {
+    (window as any).syncRankingNickname = async () => true;
+    localStorage.setItem('nq-identity:' + id, 'combat');
+  }, userA.id);
+  await openAccount(page);
+  await page.evaluate(id => {
+    localStorage.setItem('nq-identity:' + id, 'study');
+    localStorage.setItem('nq-experience-v1', 'journey');
+  }, userA.id);
+  await account(page).getByLabel(/Nome completo/).fill('Teste');
+  await account(page).getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(account(page)).toBeHidden();
+  expect(await page.evaluate(id => [
+    localStorage.getItem('nq-identity:' + id), localStorage.getItem('nq-experience-v1')
+  ], userA.id)).toEqual(['study', 'journey']);
 });
 
 test('deletion fails visibly, blocks duplicate sends and keeps the current session and preferences', async ({ page }) => {

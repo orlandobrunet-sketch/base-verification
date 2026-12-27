@@ -96,8 +96,7 @@
               <div class="nqaccount-fields">
                 <div class="nqaccount-field nqaccount-wide"><label for="acctNickname">Apelido <span>Aparece no ranking</span></label><input id="acctNickname" type="text" autocomplete="nickname" placeholder="Ex. NefroMestre" maxlength="40" aria-describedby="acctNicknameHint"><small id="acctNicknameHint">Deixe em branco para aparecer como Anônimo.</small></div>
                 <div class="nqaccount-field nqaccount-wide"><label for="acctEmail">Email</label><input id="acctEmail" type="email" placeholder="seu@email.com" disabled></div>
-                <div class="nqaccount-field nqaccount-wide"><label for="acctIdentity">Modo preferido</label><select id="acctIdentity"><option value="">Não definido</option><option value="study">📖 Estudar</option><option value="combat">⚔️ Combater</option></select></div>
-                <p class="nqaccount-group nqaccount-wide">Opcional<span>Não aparece para outros jogadores.</span></p>
+                <p class="nqaccount-group nqaccount-wide">Opcional<span>Estes dados não aparecem no seu perfil público.</span></p>
                 <div class="nqaccount-field "><label for="acctName">Nome completo <span>Privado</span></label><input id="acctName" type="text" placeholder="Seu nome" ></div>
                 <div class="nqaccount-field "><label for="acctPhone">Telefone / WhatsApp</label><input id="acctPhone" type="tel" placeholder="+55 (11) 99999-9999" ></div>
                 <div class="nqaccount-field "><label for="acctSpec">Especialidade</label><input id="acctSpec" type="text" placeholder="ex: Nefrologia, Clínica Médica..." ></div>
@@ -120,7 +119,6 @@
       document.getElementById('acctPhone').value    = saved.phone || '';
       document.getElementById('acctSpec').value     = saved.spec ?? authUser?.user_metadata?.specialty ?? '';
       document.getElementById('acctCity').value     = saved.city  || '';
-      document.getElementById('acctIdentity').value = _getIdentity() || '';
       document.getElementById('accountSaveStatus').textContent = '';
       modal.querySelector('.nqaccount-delete').hidden = !_accountBinding.owner;
       modal.querySelector('[data-action="saveAccountData"]').disabled = false;
@@ -258,11 +256,7 @@
       if (savingHasFocus) status.focus();
       let localSaved = false;
       try {
-        const newIdentity = document.getElementById('acctIdentity').value;
         localStorage.setItem(_accountKey(binding.owner), JSON.stringify(data));
-        const identityKey = _identityStorageKey(binding.owner);
-        if (newIdentity) localStorage.setItem(identityKey, newIdentity);
-        else localStorage.removeItem(identityKey);
         localSaved = true;
         if (binding.owner) {
           const client = _supaClient;

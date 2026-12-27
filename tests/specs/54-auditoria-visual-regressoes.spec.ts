@@ -32,8 +32,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       (window as any).authUser = { id: '00000000-0000-4000-8000-000000000001', user_metadata: {} };
       (window as any).openAccountModal();
     });
-    await expect(page.getByLabel('Modo preferido')).toBeVisible();
-    for (const id of ['acctNickname', 'acctName', 'acctEmail', 'acctPhone', 'acctSpec', 'acctCity', 'acctIdentity']) {
+    await expect(page.getByLabel('Modo preferido')).toHaveCount(0);
+    for (const id of ['acctNickname', 'acctName', 'acctEmail', 'acctPhone', 'acctSpec', 'acctCity']) {
       expect(await page.locator('#' + id).evaluate((el: HTMLInputElement) => el.labels?.length)).toBe(1);
     }
     const trigger = page.locator('[data-action="confirmDeleteAccount"]');
