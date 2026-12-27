@@ -20,6 +20,7 @@ export default defineConfig({
         '**/238-campaign-fast-next.spec.ts',
         '**/269-guest-fixture-entry.spec.ts',
         '**/317-study-last-answer-pause.spec.ts',
+        '**/323-landing-texto-ampliado.spec.ts',
         '**/334-atrio-rede.spec.ts',
         '**/333-auth-email-links.spec.ts',
       ],

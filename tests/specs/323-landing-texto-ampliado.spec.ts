@@ -6,9 +6,17 @@ import { test, expect } from '@playwright/test';
 // tela — a segunda coluna de números, o FAQ, o Oráculo e o fechamento.
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
+// A suíte geral usa localhost e o WebKit usa 127.0.0.1 em outra porta.
+test.beforeEach(async ({ context, baseURL }) => {
+  const url = new URL(baseURL!);
+  expect(['localhost', '127.0.0.1']).toContain(url.hostname);
+  await context.route('**/*', route => route.request().method() === 'GET'
+    && new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+});
+
 for (const largura of [320, 375]) {
   test(`landing com texto a 200% em ${largura} px não corta conteúdo`, async ({ page }) => {
-    await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
     await page.setViewportSize({ width: largura, height: 740 });
     await page.goto('/', { waitUntil: 'load' });
     await page.evaluate(async () => {
@@ -45,19 +53,21 @@ for (const largura of [320, 375]) {
   });
 }
 
-test('as quatro runas cabem sem partir palavras nem deslocar a faixa entre cenas', async ({page}) => {
-  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
-  await page.goto('/', {waitUntil: 'load'});
-  const scene = page.locator('#experiencia');
-  const tabs = scene.getByRole('tab');
-  await expect(tabs).toHaveCount(4);
-  for (const width of [320,375,390,1280]) {
-    await page.setViewportSize({width,height:740});
-    for (const scale of [100,200]) {
+// Cada largura testa o redimensionamento e as oito trocas com o mesmo limite de tempo.
+for (const width of [320, 375, 390, 1280]) {
+  test(`as quatro runas cabem em ${width} px sem partir palavras nem deslocar a faixa entre cenas`, async ({ page }) => {
+    await page.goto('/', { waitUntil: 'load' });
+    const scene = page.locator('#experiencia');
+    const tabs = scene.getByRole('tab');
+    await expect(tabs).toHaveCount(4);
+    await page.setViewportSize({ width, height: 740 });
+    for (const scale of [100, 200]) {
       await page.evaluate(size => document.documentElement.style.fontSize = size+'%', scale);
       const heights = [];
+      const runas = new Set<string>();
       for (const tab of await tabs.all()) {
         await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
         const result = await scene.evaluate(root => {
           const box = root.querySelector('.crest-group')!.getBoundingClientRect();
           const icon = root.querySelector('.sigil')!.getBoundingClientRect();
@@ -70,18 +80,19 @@ test('as quatro runas cabem sem partir palavras nem deslocar a faixa entre cenas
             const r = range.getBoundingClientRect();
             return range.getClientRects().length === 1 && r.left >= box.left && r.right <= icon.left;
           });
-          return {whole, top: box.top - root.getBoundingClientRect().top};
+          return {whole: words.length > 0 && whole, nome: text.textContent!.trim(), top: box.top - root.getBoundingClientRect().top};
         });
         expect(result.whole, width+'px a '+scale+'%').toBe(true);
         heights.push(result.top);
+        runas.add(result.nome);
       }
+      expect(runas.size).toBe(4);
       expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1);
     }
-  }
-});
+  });
+}
 
 test('no tamanho normal, o painel de números segue em duas colunas no celular', async ({ page }) => {
-  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/', { waitUntil: 'load' });
   const itens = page.locator('.proof-item');
@@ -91,7 +102,6 @@ test('no tamanho normal, o painel de números segue em duas colunas no celular',
 });
 
 test('o número de questões e o sinal de mais permanecem na mesma linha', async ({ page }) => {
-  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.goto('/', { waitUntil: 'load' });
   const numero = page.locator('.proof-item').first().locator('[data-count]');
   await expect(numero).toHaveText('1.000+');
