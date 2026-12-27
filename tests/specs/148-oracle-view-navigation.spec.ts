@@ -69,6 +69,11 @@ test('a resposta do Oráculo separa os blocos sem empilhar quebras e mantém o h
   await expect(resposta.locator('p').nth(1)).toHaveText('Texto literal <img src=x> & 2 < 3.');
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
     await page.setViewportSize({ width, height });
+    // A mudança de largura dispara o matchMedia e o ajuste ao teclado no próximo quadro.
+    await expect(page.locator('#oracleCase')).toHaveJSProperty('open', width > 760);
+    await expect.poll(() => page.locator('#oraclePage').evaluate(el =>
+      Math.abs(el.getBoundingClientRect().height - (window.visualViewport?.height ?? window.innerHeight))
+    )).toBeLessThanOrEqual(1);
     const layout = await resposta.evaluate(el => {
       const chat = el.parentElement!;
       const blocks = Array.from(el.children, b => b.getBoundingClientRect());
