@@ -3992,6 +3992,7 @@
 #nqDashboard[data-nq-ui="lumen"] .nqd-library-locked-mark { display: none; }
 #nqDashboard[data-nq-ui="lumen"] .nqd-library-locked-copy small {
   display: flex;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: .5rem;
   color: var(--nql-text-muted);
@@ -5035,6 +5036,12 @@
   max-width: 46ch;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+/* Em colunas estreitas o balanceamento pode ultrapassar a largura de uma palavra longa. */
+@container library-list (max-width: 20rem) {
+  #nqDashboard[data-nq-ui="lumen"] #nqdPane-library :is(.nqd-library-title, .nqd-library-locked-copy h3) {
+    text-wrap: wrap;
+  }
 }
 #nqDashboard[data-nq-ui="lumen"] .nqd-library-main:has(.nqd-library-full-title) .nqd-library-title,
 #nqDashboard[data-nq-ui="lumen"] .nqd-library-locked-copy:has(.nqd-library-full-title) h3 {
