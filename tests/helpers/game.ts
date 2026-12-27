@@ -134,11 +134,11 @@ export async function enterGame(page: Page) {
  * Injeta estado de boss mode (correctTotal = 90). Vidas altas dão folga para
  * testes que precisam sondar a alternativa correta (erro custa vida no boss).
  */
-export async function injectBossState(page: Page) {
+export async function injectBossState(page: Page, options: GameFixtureOptions = {}) {
   return injectGameState(page, {
     correctTotal: 90, level: 12, score: 45000, bossIntroShown: true,
     lives: 99, maxLives: 99,
-  });
+  }, options);
 }
 
 /** Aguarda a tela de jogo principal (após injectGameState/continueGame). */

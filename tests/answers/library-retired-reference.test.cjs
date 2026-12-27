@@ -30,13 +30,16 @@ function dashboardEnvironment({admin=false}={}){
   const context=vm.createContext({Set,window:{clearTimeout,NQLibraryCatalog:catalog,questionBank:[{r:[OLD,NEW],c:'transplante'}],isAdminUser:()=>admin},
     refsDB:{[OLD]:oldCard,[NEW]:newCard},nefroArticles:[],_libraryCache:null,_dashboardData:{axisStats:[]},_readArray:key=>saved[key]||[],
     _safeAccent:()=>'',_safeHttpsUrl:value=>value||'',_escape:escape,_svg:()=>'<svg></svg>'});
+  vm.runInContext(slice(dashboard,'const directStudy =','function visibleTabs()'),context);
   vm.runInContext(slice(dashboard,'function _libraryItems()','function _tabLibrary()')+'\n;globalThis.items=_libraryItems;globalThis.cards=_libraryCards;',context);
   vm.runInContext(slice(dashboard,'function _libraryReadBlocked(','function _syncLibraryReadAction(').replace(/function _libraryReadBlocked/,'function checkRead'),context);
   return{context,saved};
 }
 test('native dashboard excludes retired content from active totals, even for admin and stale registry data',()=>{
-  for(const admin of[false,true]){
-    const{context,saved}=dashboardEnvironment({admin}),before=JSON.stringify(saved),model=context.items(),retired=model.items.find(i=>i.key===OLD),current=model.items.find(i=>i.key===NEW);
+  for(const study of[false,true]) for(const admin of[false,true]){
+    const{context,saved}=dashboardEnvironment({admin}),before=JSON.stringify(saved);
+    context.window.NQExperience={study};
+    const model=context.items(),retired=model.items.find(i=>i.key===OLD),current=model.items.find(i=>i.key===NEW);
     assert.equal(model.totalRefs,1);assert.equal(model.totalWorks,1);assert.equal(model.discoveredWorks,0);
     assert.equal(model.discoveredRefs.has(OLD),false);assert.equal(model.unlockedRefs.has(OLD),false);
     assert.equal(retired.historicalOwned,true);assert.equal(retired.unlocked,false);assert.equal(current.discovered,false);assert.equal(current.unlocked,admin);
@@ -50,12 +53,19 @@ test('native dashboard search and discovery filters display history separately w
   const{context}=dashboardEnvironment(),library=context.items(),entry={dataset:{libraryTitle:'cmv registro retirado',libraryType:'Histórico',libraryFavorite:'true',libraryDiscovered:'false',libraryRetired:'true',libraryHistoricalOwned:'true',search:'cmv histórico registro retirado'},hidden:false,hasAttribute:()=>false,querySelector:()=>null};
   const status={textContent:''},allCount={textContent:''},favCount={textContent:''},noResults={},empty={},search={value:'cmv'},discovery={value:'unlocked'},tab={dataset:{libraryCollection:'all'}},list={children:[entry],querySelectorAll:()=>[entry]};
   const elements={'#nqDashLibraryList':list,'[data-library-collection][aria-selected="true"]':tab,'#nqDashLibrarySearch':search,'#nqDashLibrarySort':{value:'recent'},'#nqDashLibraryDiscovery':discovery,'#nqDashLibraryTab-all [data-library-count]':allCount,'#nqDashLibraryTab-favorites [data-library-count]':favCount,'#nqDashLibraryCollectionCount':status,'[data-library-empty]':empty,'#nqDashLibraryNoResults':noResults};
+  let mounted=list;
+  list.contains=node=>node===entry;
+  list.replaceWith=node=>{assert.equal(mounted,list);mounted=node;};
+  context.document={activeElement:search,createComment:()=>({replaceWith(node){assert.equal(mounted,this);mounted=node;}})};
   const pane={querySelector:key=>elements[key]||null};context._libraryFilterValue=()=> 'all';context._syncLibraryReadAction=()=>{};
   vm.runInContext(slice(dashboard,'function _applyLibraryView(','async function openDashboard(')+'\n;globalThis.apply=_applyLibraryView;',context);
   context.apply(pane);assert.equal(entry.hidden,false);assert.match(status.textContent,/0 obras.*1 registro histórico/);assert.equal(allCount.textContent,'1');assert.equal(noResults.hidden,true);
+  assert.equal(mounted,list);
   discovery.value='locked';context.apply(pane);assert.equal(entry.hidden,true);
+  assert.equal(mounted,list);
   tab.dataset.libraryCollection='favorites';context.apply(pane);assert.equal(entry.hidden,false);assert.match(status.textContent,/0 obras favoritas.*1 registro histórico/);
   search.value='no match';context.apply(pane);assert.equal(entry.hidden,true);assert.equal(noResults.hidden,false);
+  assert.equal(mounted,list);
   assert.equal(library.items.find(i=>i.key===NEW).unlocked,false);
 });
 
