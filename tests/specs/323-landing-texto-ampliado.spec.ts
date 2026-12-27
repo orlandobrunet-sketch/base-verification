@@ -130,3 +130,29 @@ test('o número de questões e o sinal de mais permanecem na mesma linha', async
     }
   }
 });
+
+test('o menu, o inventário e a jornada continuam dentro da tela a 200%', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'load' });
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  for (const width of [641, 901, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => {
+      const tela = document.documentElement.clientWidth;
+      const nav = document.querySelector('#nav')!.getBoundingClientRect();
+      const botoes = [...document.querySelectorAll('#nav a')].filter(a => a.getClientRects().length);
+      const fora = [...botoes, ...document.querySelectorAll('.proof-item, .route-step, .route-verb')]
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.left < -1 || r.right > tela + 1 || el.scrollWidth > el.clientWidth + 1;
+        }).map(el => el.className || el.textContent?.trim());
+      return {
+        links: botoes.length,
+        fora,
+        topoLivre: document.querySelector('.hero-copy')!.getBoundingClientRect().top >= nav.bottom - 1,
+      };
+    }), { message: width + 'px a 200%' }).toEqual({ links: width > 900 ? 8 : 3, fora: [], topoLivre: true });
+  }
+});

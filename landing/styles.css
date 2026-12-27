@@ -2248,6 +2248,51 @@ html:has(.guideline-index[open]) { overflow: hidden; }
   animation-play-state: var(--landing-ambient-play-state, running);
 }
 
+/* Cabeçalho e âncoras acompanham a altura real quando o texto aumenta. */
+@media (min-width: 641px) {
+  html { scroll-padding-top: calc(var(--landing-nav-height, 76px) - 4px); }
+  .nav {
+    container: menu / inline-size;
+    flex-wrap: wrap;
+    gap: .25rem min(2vw, 2rem);
+    padding-block: min(.85rem, 14px);
+  }
+  .nav-links { flex-wrap: wrap; justify-content: center; gap: 0 min(1.7vw, 1.5rem); }
+  .nav-actions { gap: min(1.3vw, .9rem); }
+  .nav-login { white-space: nowrap; }
+  .nav-cta { padding-inline: min(1.6vw, 1.15rem); text-align: center; }
+  @container menu (width < 55rem) {
+    .nav-links { order: 1; flex-basis: 100%; justify-content: space-between; }
+    .nav-links a { padding-block: .22rem; }
+    .nav-actions { margin-inline-start: auto; }
+    .nav-word { font-size: 1.25rem; }
+    .nav-cta { padding-block: .35rem; }
+  }
+}
+
+/* O tamanho do algarismo acompanha a coluna mesmo com a fonte local mais larga. */
+.proof-item { container-type: inline-size; }
+.proof-item [data-suffix] { white-space: nowrap; }
+@media (min-width: 901px) {
+  .proof { container: numeros / inline-size; }
+  .journey { container: jornada / inline-size; }
+  .route-step, .proof-item { min-width: 0; overflow-wrap: anywhere; }
+  .proof-item dt { font-size: min(clamp(2.1rem, 4vw, 3.5rem), 26cqi); }
+  @container numeros (width < 51rem) {
+    .proof-ledger { grid-template-columns: repeat(2, 1fr); }
+    .proof-item { padding: 1.25rem; }
+    .proof-item:nth-child(2) { border-right: 0; }
+    .proof-item:nth-child(-n+2) { border-bottom: 1px solid rgba(var(--cyan-rgb), .14); }
+  }
+  @container jornada (width < 51rem) {
+    .route { grid-template-columns: repeat(2, 1fr); padding-top: 0; }
+    .route-line { display: none; }
+    .route-step { min-height: 0; padding: 0 1rem; border-left: 1px solid var(--nq-line-passive); }
+    .route-number, .route-dot, .route-step:nth-of-type(even) .route-dot { position: static; margin: 0 0 .8rem; }
+    .route-step h3 { min-height: 0; }
+  }
+}
+
 /* Texto ampliado (200%) em telas estreitas: nada fica cortado fora da tela.
    html e body escondem o excesso lateral, então uma coluna que crescia até a
    palavra mais longa simplesmente sumia. A quebra só age quando a palavra não
@@ -2255,8 +2300,6 @@ html:has(.guideline-index[open]) { overflow: hidden; }
 @media (max-width: 900px) {
   body { overflow-wrap: anywhere; }
   .nav { overflow-wrap: normal; }
-  .proof-item { container-type: inline-size; }
-  .proof-item [data-suffix] { white-space: nowrap; }
-  .proof-item dt { font-size: min(2.35rem, 28cqi); }
+  .proof-item dt { font-size: min(2.35rem, 26cqi); }
   .proof-ledger { grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, calc((100% - 1px) / 2)), 1fr)); }
 }
