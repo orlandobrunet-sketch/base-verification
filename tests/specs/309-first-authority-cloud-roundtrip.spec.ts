@@ -70,8 +70,12 @@ type LegacySeed = { save: Record<string, unknown>; articles: number[]; knowledge
 
 async function device(browser: Browser, account: SharedAccount, mobile: boolean, legacySeed: LegacySeed | null = null,
   cloudReadGate: Promise<void> | null = null) {
+  // Firefox aceita toque e tela estreita, mas não a emulação isMobile do Chromium.
+  const phone = browser.browserType().name() === 'firefox'
+    ? { viewport: devices['Pixel 7'].viewport, hasTouch: true }
+    : devices['Pixel 7'];
   const context = await browser.newContext({
-    ...(mobile ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }),
+    ...(mobile ? phone : { viewport: { width: 1280, height: 800 } }),
     baseURL: origin, serviceWorkers: 'block', reducedMotion: 'reduce',
   });
   const errors: string[] = [];
