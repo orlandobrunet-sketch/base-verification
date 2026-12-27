@@ -98,7 +98,8 @@ test('future-only schedules and an older session stay preserved across every zer
   await openHub(page);
   await expect(reviewCard(page)).toContainText('Nenhuma revisão agendada para agora');
   await expect(reviewCard(page).getByRole('button', {name: 'Revisar agora', exact: true})).toBeDisabled();
-  await expect(page.locator('.nq-study-resume')).toContainText('O prazo desta sessão terminou');
+  await expect(page.locator('.nq-study-resume')).toContainText('Sessão em andamento');
+  await expect(page.locator('.nq-study-resume').getByRole('button', {name: 'Retomar estudo'})).toBeVisible();
   // The selected/all entry points remain public legacy routes. The hub and
   // dashboard routes are exercised by native clicks in the following cases.
   for (const action of ['startSRStudyMode', 'startSRReviewAll', 'startSRStudyAllMode', 'startScheduledSRStudyMode']) {
@@ -281,8 +282,9 @@ test('a entrada desktop concentra o aviso, três escolhas e o total de revisão 
     const w = window as any, qid = w.questionBank[0].id;
     const current = w.questionRevisionCatalog.current(qid, 'study');
     const question = w.NQAnswers.present(current.source, {preserveOrder: true});
-    localStorage.setItem(key, JSON.stringify({questions: [qid], index: 0, correct: 2, wrong: 1, axisStats: {},
-      savedAt: Date.now() - 25 * 3600000, presentationVersion: 1,
+    // Uma sessão encerrada mantém o aviso. A idade, por si só, permite retomar.
+    localStorage.setItem(key, JSON.stringify({questions: [qid], index: 1, correct: 1, wrong: 0, axisStats: {},
+      savedAt: Date.now(), presentationVersion: 1,
       presentations: [{id: qid, question, answer: null, revisionBinding: current.binding}]}));
   }, STUDY);
   const before = await progress(page);

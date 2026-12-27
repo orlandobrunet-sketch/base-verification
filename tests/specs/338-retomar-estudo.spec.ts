@@ -105,9 +105,7 @@ test('depois de 30 dias retoma a última correção sem duplicar estatísticas @
   });
   const history = await stats(page);
   await page.reload({waitUntil: 'domcontentloaded'});
-  const guest = page.locator('[data-portal-route=guest]');
-  await expect(guest.or(resume(page)).filter({visible: true}).first()).toBeVisible();
-  if (await guest.isVisible()) await guest.click();
+  await expect(page.locator('#directStudy')).toBeVisible();
   await expect(resume(page)).toContainText('Ver última correção');
   expect(await saved(page)).toBe(original);
   await resume(page).click();
