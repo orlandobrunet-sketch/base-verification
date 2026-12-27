@@ -46,7 +46,10 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
   test('carrega a página real sem expor a landing legada', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Heróis da jornada' }).getByRole('listitem')).toHaveCount(3);
-    await expect(page.getByRole('heading', { name: 'Retome sua jornada' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
+    const experience = page.getByRole('group', { name: 'Como você quer estudar?' });
+    await expect(experience.getByRole('button', { name: 'Jornada', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(experience.getByRole('button', { name: 'Só estudo' })).toHaveAttribute('aria-pressed', 'false');
     const titleLines = await page.locator('#portalTitle').evaluate((title) =>
       Array.from(title.children).map((line) => ({
         top: line.getBoundingClientRect().top,
@@ -466,7 +469,11 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
       getComputedStyle(element, '::after').animationName
     );
     expect(dividerAnimation).toBe('none');
-    await expect(page.getByRole('heading', { name: 'Retome sua jornada' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
+    const study = page.getByRole('button', { name: 'Só estudo', exact: true });
+    await study.click();
+    await expect(study).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#nqExperienceDescription')).toContainText('sem o jogo');
   });
 
   test('não apresenta violações axe sérias ou críticas', async ({ page }) => {
