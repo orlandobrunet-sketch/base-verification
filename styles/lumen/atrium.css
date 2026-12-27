@@ -525,6 +525,8 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
 }
 
 #welcomeScreen[data-nq-ui="lumen"] .wsaved-label {
+  /* O Firefox pode arredondar a largura da caixa para menos que o texto em maiúsculas. */
+  min-width: min(11.8em, 100%);
   display: inline-flex;
   align-items: center;
   gap: .5rem;
@@ -1938,6 +1940,7 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__copy { max-width: 100%; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__copy h3 { font-size: 1.24rem; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__cta { max-width: 100%; white-space: normal; padding-inline: 12px; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__glyph { font-size: min(4.4rem, 26cqi); right: 6%; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__glyph,
   #welcomeScreen[data-nq-ui="lumen"] .nql-showcase__art { opacity: .18; }
 }
@@ -2166,36 +2169,43 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
   }
 }
 
-/* A escolha acompanha o dispositivo, sem trocar a conta ou a jornada. */
+/* Preferência local, independente da Jornada e da conta. */
 :is(#landingScreen, #welcomeScreen) .nq-experience {
-  display: inline-flex;
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: .3rem;
-  margin-top: 1rem;
-  border-bottom: 1px solid #374655;
+  gap: .1rem 1rem;
+  font: 600 1rem/1.32 var(--nql-font-body);
+  white-space: normal;
 }
-:is(#landingScreen, #welcomeScreen) .nq-experience button,
-#welcomeScreen .nq-experience-link {
-  font: 600 1rem/1.35 var(--nql-font-body);
+#landingScreen .nq-experience { margin-top: .65rem; }
+.nq-experience [data-current-mode] {
+  padding-right: 1rem;
+  border-right: 1px solid #596470;
+  color: #f1d78f;
+}
+html[data-experience=study] #landingScreen [data-current-mode] { color: #b4edee; }
+:is(#landingScreen, #welcomeScreen) .nq-experience-link {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  font: 600 1rem/1.3 var(--nql-font-body);
+  text-transform: none;
+  letter-spacing: 0;
   color: #a7dae1;
   min-height: 44px;
   padding: .5rem 0;
   cursor: pointer;
   border: none;
-  border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-#welcomeScreen .nq-experience { margin-top: 0; max-width: 100%; white-space: normal; }
-:is(#landingScreen, #welcomeScreen) .nq-experience button { padding-inline: .85rem; border-bottom: 2px solid transparent; color: #c7cfdb; }
-:is(#landingScreen, #welcomeScreen) .nq-experience [aria-pressed="true"] { color: #ecd894; border-color: currentColor; }
-:is(#landingScreen, #welcomeScreen) .nq-experience button:hover, #welcomeScreen .nq-experience-link:hover { color: #fff1cf; }
-#welcomeScreen .nq-experience-link { text-decoration: underline; text-underline-offset: .3em; text-decoration-color: #5a8294; }
-:is(#landingScreen, #welcomeScreen) .nq-experience button:focus-visible,
-#welcomeScreen :is(.nq-experience-link, .nq-study-desk button):focus-visible {
-  outline: 2px solid #f4d585;
-  outline-offset: 3px;
-}
+.nq-experience-link svg { width: 1.15rem; height: 1.15rem; stroke: currentColor; stroke-width: 1.5; fill: none; }
+:is(#landingScreen, #welcomeScreen) .nq-experience-link:hover { color: #fff1cf; }
+:is(#landingScreen, #welcomeScreen) .nq-experience-link:focus-visible,
+#welcomeScreen .nq-study-desk button:focus-visible { outline: 2px solid #f4d585; outline-offset: 3px; }
+html[data-experience=study] .nq-guest-game,
+html:not([data-experience=study]) .nq-guest-study { display: none; }
 #directStudy[hidden], #atriumMain[hidden], [data-mode-route="balance"][hidden],
 #welcomeScreen [data-showcase-go][hidden],
 html[data-experience="study"] #landingScreen :is(.nql-portal__evolution, #portalHeroes),
@@ -2208,9 +2218,9 @@ html[data-experience="study"] #welcomeScreen[data-nq-ui="lumen"] {
 }
 html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-experience="study"] #welcomeScreen .nql-atrium::after { content: none; }
 #welcomeScreen .nq-study-desk {
-  width: min(54rem, 100% - 2.5rem);
+  width: min(58rem, 100% - 2.5rem);
   margin: auto;
-  padding: clamp(1.6rem, 6vh, 5rem) 0;
+  padding: clamp(1.2rem, 4vh, 3.2rem) 0;
   font-family: var(--nql-font-body);
   color: #f3edd9;
   text-align: left;
@@ -2222,7 +2232,7 @@ html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-expe
   flex-wrap: wrap;
   justify-content: space-between;
   gap: .4rem 1rem;
-  margin-bottom: clamp(1.4rem, 4vh, 3rem);
+  margin-bottom: clamp(1rem, 2.4vh, 1.8rem);
 }
 #welcomeScreen .nq-study-desk h1 { font: 500 clamp(2.25rem, 5vw, 4rem)/1.06 var(--nql-font-display); letter-spacing: -.035em; color: inherit; }
 #welcomeScreen .nq-study-desk :is(nav button, .nq-study-entry) {
@@ -2249,11 +2259,62 @@ html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-expe
   grid-template-columns: minmax(0, 1fr) auto;
   padding: clamp(1.25rem, 3vw, 2rem);
   margin: 0 0 1rem;
-  background: #acdae0;
-  color: #0a222e;
-  border-radius: .45rem;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(10rem, 22vh, 13.5rem);
+  color: #f3f6ef;
+  background: #0d2833;
+  border: 1px solid #375563;
+  border-radius: .85rem;
+  overflow: hidden;
+  align-content: center;
 }
-#welcomeScreen .nq-study-desk .nq-study-primary:is(:hover, :focus-visible) { background: #c8eaeb; }
+#welcomeScreen .nq-study-desk .nq-study-primary:is(:hover, :focus-visible) { border-color: #96dfdf; }
+#welcomeScreen .nq-study-primary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg,#0d2833 5%, #0d2833eb 34%,#0d283300 78%,#06131c77),
+    url(/assets/images/grimoire-banner-1706.webp) 85% 57% / cover no-repeat;
+}
+#welcomeScreen .nq-study-primary :is(strong,span) { max-width: 64%; text-wrap: pretty; }
+#welcomeScreen .nq-study-primary span { color: #d5efef; }
+#welcomeScreen .nq-study-desk .nq-study-primary svg {
+  box-sizing: border-box;
+  padding: .65rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 100%;
+  background: #b2e9e6;
+  stroke: #0d2933;
+}
+@media(prefers-reduced-motion: no-preference) {
+  #welcomeScreen .nq-study-primary::before { transition: transform .65s ease; }
+  #welcomeScreen .nq-study-primary:is(:hover, :focus-visible)::before { transform: scale(1.035); }
+}
+#welcomeScreen .nq-study-desk nav strong { display: flex; gap: .8rem; align-items: center; }
+#welcomeScreen .nq-study-desk nav svg {
+  flex-shrink: 0;
+  width: 1.55rem;
+  height: 1.55rem;
+  stroke-width: 1.45;
+  stroke: #9ddedf;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#welcomeScreen .nq-study-desk nav button { box-shadow: none; }
+html[data-experience=study] #landingScreen .nql-portal__story::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -58% -10% -30% 0;
+  background: linear-gradient(90deg,#071020, #07142191), url(/assets/images/grimoire-banner-1706.webp) 81% center / cover;
+  mask-image: radial-gradient(ellipse at 55% 52%, black 10%, transparent 72%);
+}
+html[data-experience=study] #landingScreen .nql-portal__story { isolation: isolate; }
+html[data-experience=study] #portalTitle em { color: #a7e2df; }
 #welcomeScreen #studyDeskResume[hidden], #welcomeScreen .nq-study-feedback:empty { display: none; }
 #welcomeScreen .nq-study-feedback { margin: 0 0 1rem; color: #f0cf86; line-height: 1.5; }
 #welcomeScreen #studyDeskResume[aria-busy="true"] { cursor: progress; }
@@ -2267,8 +2328,15 @@ html[data-experience="study"] #welcomeScreen .nql-atrium::before, html[data-expe
 #welcomeScreen .nq-study-entry svg { grid-column: 2; grid-row: 1 / 3; stroke: currentColor; stroke-width: 1.45; fill: none; width: 1.8rem; }
 @media (max-width: 42rem) {
   #welcomeScreen #directStudy nav button { grid-template-columns: minmax(0, 1fr); padding: 1.05rem 0; }
-  #welcomeScreen .nq-study-desk button.nq-study-primary { column-gap: .4rem; }
+  #welcomeScreen .nq-study-desk button.nq-study-primary { column-gap: .4rem; padding: 1.15rem; }
+  #welcomeScreen .nq-study-desk .nq-study-primary svg { width: 2.5rem; height: 2.5rem; }
+  #welcomeScreen .nq-study-primary::before { background-position: 75% 55%; opacity: .54; }
+  #welcomeScreen .nq-study-primary span { text-shadow: 0 1px 4px #03121f; }
+  #welcomeScreen .nq-study-primary strong { max-width: 100%; }
+  #welcomeScreen .nq-study-primary span { max-width: 74%; }
+  #welcomeScreen .nq-study-desk nav span { padding-left: 2.35rem; }
+  #welcomeScreen .nq-study-desk h1 { font-size: clamp(1.85rem, 9vw, 2.25rem); }
+  html[data-experience=study] #landingScreen .nql-portal__story::before { inset: -10% 0 0; }
   #welcomeScreen .nq-study-entry span { grid-column: 1 / -1; }
   #welcomeScreen .nq-study-entry svg { grid-row: 1; width: 1.25rem; }
-  :is(#landingScreen, #welcomeScreen) .nq-experience button { padding-inline: .55rem; }
 }

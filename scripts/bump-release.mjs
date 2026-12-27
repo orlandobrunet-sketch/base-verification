@@ -110,8 +110,8 @@ function bustersDoApp(htmlTexto, leitor = ler) {
 }
 
 // A Home usa ?release= porque o SW antigo descartava ?v=. Essas URLs
-// ficam fora do mapa de pré-cache gerado a partir do HTML do jogo.
-const HOME_BUSTER = /(\s(?:href|src)\s*=\s*["'](?:\.?\/)?)(landing\/(?:styles\.css|script\.js))(?:\?release=(\d+\.\d+))?(?=["'?#&])/g;
+// têm chaves independentes do pré-cache do jogo, inclusive as do seletor compartilhado.
+const HOME_BUSTER = /(\s(?:href|src)\s*=\s*["'](?:\.?\/)?)(landing\/(?:styles\.css|script\.js)|styles\/lumen\/experience-picker\.css|js\/experience-picker\.js)(?:\?release=(\d+\.\d+))?(?=["'?#&])/g;
 function bustersDaHome(leitor = ler) {
   return [...leitor('index.html').matchAll(HOME_BUSTER)].map(([, , arquivo, versao]) => {
     if (!versao && leitor === ler) throw new Error(`A Home requer ?release= na URL de ${arquivo}.`);

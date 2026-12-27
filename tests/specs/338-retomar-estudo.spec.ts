@@ -1,3 +1,4 @@
+import { selectMode } from '../helpers/select-mode';
 import { test, expect, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -8,7 +9,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     route.request().method() === 'GET' ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#landingScreen [data-nq-experience=study]').click();
+  await selectMode(page, 'study');
   await page.locator('[data-portal-route=guest]').click();
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect(page.locator('#studyDeskResume')).toBeHidden();
@@ -84,11 +85,11 @@ test('trocar de modo durante a espera cancela a retomada e mantém a sessão', a
   });
   await resume(page).click();
   await expect(resume(page)).toHaveAttribute('aria-busy','true');
-  await page.locator('#directStudy [data-nq-experience=journey]').click();
+  await selectMode(page, 'journey');
   await page.evaluate(() => (window as any).doneLoading());
   await expect(page.locator('#atriumMain')).toBeVisible();
   await expect(page.locator('#studyModePage')).toHaveCount(0);
-  await page.locator('#atriumMain [data-nq-experience=study]').click();
+  await selectMode(page, 'study');
   await expect(resume(page)).toContainText('Questão 2 de 2');
   expect(await saved(page)).toBe(before);
 });
@@ -119,9 +120,9 @@ test('uma sessão futura, inválida ou encerrada não toma o lugar de Estudo dir
   const old = {questions: ['stored'], index: 0, savedAt: Date.now() + 25 * 3600000};
   for (const raw of ['{', JSON.stringify(old), JSON.stringify({...old, savedAt: Date.now(), index: 1}),
     JSON.stringify({...old, savedAt: Date.now(), presentationVersion: 1, presentations: []})]) {
-    await page.locator('#directStudy [data-nq-experience=journey]').click();
+    await selectMode(page, 'journey');
     await page.evaluate(value => localStorage.setItem('nefroquest-study-state', value), raw);
-    await page.locator('#atriumMain [data-nq-experience=study]').click();
+    await selectMode(page, 'study');
     await expect(resume(page)).toBeHidden();
     await expect(directed(page)).toHaveClass(/nq-study-primary/);
     expect(await saved(page)).toBe(raw);

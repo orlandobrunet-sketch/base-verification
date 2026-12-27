@@ -1,3 +1,4 @@
+import { selectMode } from '../helpers/select-mode';
 import { expect, test, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
 
@@ -36,10 +37,10 @@ test('Só estudo interrompe a música e a Jornada volta em silêncio até um toq
   await expect.poll(playing).toBe(true);
   await open.click();
 
-  await page.locator('#atriumMain [data-nq-experience=study]').click();
+  await selectMode(page, 'study');
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect.poll(playing).toBe(false);
-  await page.locator('#directStudy [data-nq-experience=journey]').click();
+  await selectMode(page, 'journey');
   await open.click();
   await expect(music).toHaveAccessibleName('Reproduzir música');
   await expect(music).toHaveAttribute('aria-pressed', 'false');

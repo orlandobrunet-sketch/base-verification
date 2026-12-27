@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.59',
+          release: 'nefroquest@18.60',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,7 +277,8 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.58">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.60">
+  <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.60">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.59">
@@ -412,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.59'.split('@')[1],
+      app_version: 'nefroquest@18.60'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -485,11 +486,10 @@
       <div class="nql-portal__main" id="portalMain" role="main" tabindex="-1">
         <section class="nql-portal__story" aria-labelledby="portalTitle">
           <h1 id="portalTitle"><span>Os rins</span><em>precisam de você.</em></h1>
-          <p class="nql-portal__lede" id="nqExperienceDescription">A Jornada é a experiência completa, com questões, desafios e recompensas.</p>
-          <div class="nq-experience" role="group" aria-label="Como você quer estudar?" aria-describedby="nqExperienceDescription">
-            <button type="button" data-nq-experience="journey" aria-pressed="true">Jornada</button>
-            <button type="button" data-nq-experience="study" aria-pressed="false">Só estudo</button>
-          </div>
+          <p class="nql-portal__lede" id="nqExperienceDescription">Escolha um guardião e avance no jogo respondendo questões de nefrologia.</p>
+          <div class="nq-experience"><span data-current-mode>Modo Jogo</span><button class="nq-experience-link" type="button" data-choose-mode disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
+          </button></div>
           <ul id="portalHeroes" class="nql-portal__heroes" aria-label="Heróis da jornada">
             <li data-guardian="glomerulus"><img src="assets/classes-cinema/guerreiro_glomerular/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Glomerulus</strong><small>Guerreiro Glomerular</small></li>
             <li data-guardian="aquaria"><img src="assets/classes-cinema/maga_metabolica/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dra. Aquaria</strong><small>Maga Metabólica</small></li>
@@ -542,7 +542,10 @@
             </button>
 
             <button type="button" class="nql-portal__route" data-portal-route="guest" data-action="playAsGuest">
-                <span class="nql-portal__route-index" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 3 20c-2 1-2-1-2-3l2-9q1-4 5-3l4 1 4-1q4-1 5 3l2 9c0 2 0 4-2 3l-3-2Z M5 12h5m-2.5-2.5v5"/><circle cx="15" cy="13" r=".7"/><circle cx="18" cy="10" r=".7"/></svg></span>
+                <span class="nql-portal__route-index" aria-hidden="true">
+                  <svg class="nq-guest-game" viewBox="0 0 24 24"><path d="M6 18 3 20c-2 1-2-1-2-3l2-9q1-4 5-3l4 1 4-1q4-1 5 3l2 9c0 2 0 4-2 3l-3-2Z M5 12h5m-2.5-2.5v5"/><circle cx="15" cy="13" r=".7"/><circle cx="18" cy="10" r=".7"/></svg>
+                  <svg class="nq-guest-study" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/></svg>
+                </span>
               <span class="nql-portal__route-copy">
                 <strong>Experimentar 15 questões</strong>
                 <small>Sem conta. Com conta grátis, são 50</small>
@@ -974,7 +977,9 @@
       <main class="nq-study-desk" id="directStudy" tabindex="-1" hidden>
         <header>
           <h1>Só estudo</h1>
-          <button class="nq-experience-link" type="button" data-nq-experience="journey">Mudar para Jornada</button>
+          <button class="nq-experience-link" type="button" data-choose-mode disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
+          </button>
         </header>
         <button id="studyDeskResume" class="nq-study-entry" type="button" hidden>
           <strong>Retomar estudo</strong><span></span>
@@ -986,19 +991,18 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
         </button>
         <nav aria-label="Meu estudo">
-          <button type="button" data-action="openDashboard"><strong>Visão geral</strong><span>Revisar questões e acompanhar o histórico</span></button>
-          <button type="button" data-action="openDashboard" data-args='[{"tab":"skills"}]'><strong>Competências</strong><span>Acertos por área e temas para praticar</span></button>
-          <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'><strong>Biblioteca</strong><span>Resumos, referências e favoritos</span></button>
+          <button type="button" data-action="openDashboard"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m8 10V4m8 15v-6M2 21h20"/></svg>Visão geral</strong><span>Revisar questões e acompanhar o histórico</span></button>
+          <button type="button" data-action="openDashboard" data-args='[{"tab":"skills"}]'><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 10l-4 11H6L2 10 12 2Zm0 0v10l10-2m-4 11-6-9-6 9M2 10l10 2"/></svg>Competências</strong><span>Acertos por área e temas para praticar</span></button>
+          <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/></svg>Biblioteca</strong><span>Resumos, referências e favoritos</span></button>
         </nav>
       </main>
       <div class="nql-atrium__main" id="atriumMain" role="main" tabindex="-1">
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
           <p class="nql-atrium__eyebrow">Átrio da jornada · seu ponto de retorno</p>
           <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
-          <div class="nql-atrium__lede"><div class="nq-experience" role="group" aria-label="Como você quer estudar?">
-            <button type="button" data-nq-experience="journey" aria-pressed="true">Jornada</button>
-            <button type="button" data-nq-experience="study" aria-pressed="false">Só estudo</button>
-          </div></div>
+          <div class="nql-atrium__lede"><div class="nq-experience"><span data-current-mode>Modo Jogo</span><button class="nq-experience-link" type="button" data-choose-mode disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
+          </button></div></div>
 
           <div class="nql-atrium__resume-shell">
             <article id="welcomeSavedInfo" class="welcome-saved-info nql-atrium__saved" style="display:none;" aria-labelledby="wsSavedChar">
@@ -1891,12 +1895,12 @@
     <div class="auth-box nql-portal-auth" id="authBox">
       <button type="button" class="auth-close-btn" data-action="closeAuthModal" aria-label="Fechar portal de acesso">✕</button>
 
-      <aside class="nql-portal-auth__context" aria-label="Jornada de aprendizagem">
+      <aside class="nql-portal-auth__context" aria-label="Seu progresso">
         <a class="nql-brand" href="/" aria-label="NefroQuest — página inicial">Nefro<em>Quest</em></a>
         <div class="nql-portal-auth__context-copy">
-          <p>Junção de acesso</p>
+          <p>Minha conta</p>
           <h2>Seu progresso continua daqui.</h2>
-          <span>Entre para retomar revisões, XP e domínio por tema.</span>
+          <span>Entre para retomar seus estudos e acompanhar seus acertos por tema.</span>
         </div>
         <div class="nql-portal-auth__track" aria-hidden="true">
           <span class="is-active"></span><span></span><span></span>
@@ -2174,7 +2178,8 @@
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
   <script defer src="js/portal.js?v=18.05"></script>
-  <script defer src="js/atrium.js?v=18.58"></script>
+  <script defer src="js/atrium.js?v=18.60"></script>
+  <script defer src="js/experience-picker.js?v=18.60"></script>
   <script defer src="js/paywall.js?v=18.18"></script>
   <script defer src="js/account.js?v=18.18"></script>
   <script defer src="js/boss.js?v=18.08"></script>

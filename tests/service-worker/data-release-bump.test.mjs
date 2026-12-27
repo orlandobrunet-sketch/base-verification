@@ -109,6 +109,27 @@ test('Home versions only changed CSS and JS with ?release=, independently of the
   assert.doesNotMatch(read('sw.js'), /\/landing\//);
 });
 
+test('Home e Portal avançam juntos quando o seletor muda', t => {
+  const {write, read, commit, release} = fixture(t);
+  const home = version => '<link href="/styles/lumen/experience-picker.css?release=1.0">' +
+    '<script src="/js/experience-picker.js?release=' + version + '"></script>';
+  write('index.html', home('1.0'));
+  write('jogar/index.html', read('jogar/index.html') +
+    '<link href="styles/lumen/experience-picker.css?v=1.0"><script src="js/experience-picker.js?v=1.0"></script>');
+  write('styles/lumen/experience-picker.css', 'dialog { color: white; }');
+  write('js/experience-picker.js', 'const study = false;');
+  release('--sync');
+  commit('Opções de estudo');
+  write('js/experience-picker.js', 'const study = true;');
+  release('1.1');
+  assert.equal(read('index.html'), home('1.1'));
+  assert.match(read('jogar/index.html'), /experience-picker\.js\?v=1\.1/);
+  assert.match(read('jogar/index.html'), /experience-picker\.css\?v=1\.0/);
+  release('--check');
+  write('index.html', home('1.0'));
+  assert.throws(() => release('--check'), error => error.stdout.includes('js/experience-picker.js'));
+});
+
 test('a data-only release updates every real consumer and its loader without rebusting unchanged data', t => {
   const {write, read, release, manifest} = fixture(t);
   write('data/topics.js', topics('New technical token'));

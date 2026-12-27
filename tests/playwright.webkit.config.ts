@@ -35,6 +35,7 @@ export default defineConfig({
         '**/246-skills-atlas.spec.ts',
         '**/337-estudo-direto.spec.ts',
         '**/338-retomar-estudo.spec.ts',
+        '**/339-escolha-de-modo.spec.ts',
       ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,

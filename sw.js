@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.59
-const CACHE = 'nefroquest-v18.59';
+// NefroQuest Service Worker — v18.60
+const CACHE = 'nefroquest-v18.60';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -143,6 +143,7 @@ const STATIC_ASSETS = [
   '/styles/lumen/shell.css',
   '/styles/lumen/portal.css',
   '/styles/lumen/atrium.css',
+  '/styles/lumen/experience-picker.css',
   '/styles/lumen/game.css',
   '/styles/lumen/difficulty.css',
   '/styles/lumen/dashboard.css',
@@ -182,6 +183,7 @@ const STATIC_ASSETS = [
   '/js/auth.js',
   '/js/portal.js',
   '/js/atrium.js',
+  '/js/experience-picker.js',
   '/js/paywall.js',
   '/js/account.js',
   '/js/boss.js',
@@ -264,7 +266,8 @@ const ASSET_VERSIONS = {
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
-  '/styles/lumen/atrium.css': '18.58',
+  '/styles/lumen/atrium.css': '18.60',
+  '/styles/lumen/experience-picker.css': '18.60',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
   '/styles/lumen/dashboard.css': '18.59',
@@ -291,7 +294,8 @@ const ASSET_VERSIONS = {
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.32',
   '/js/portal.js': '18.05',
-  '/js/atrium.js': '18.58',
+  '/js/atrium.js': '18.60',
+  '/js/experience-picker.js': '18.60',
   '/js/paywall.js': '18.18',
   '/js/account.js': '18.18',
   '/js/boss.js': '18.08',
@@ -393,7 +397,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '4bf0fc317b443c8565043511069504bd6067e1b60a9d6c25decd4f3f1066b1fb';
+const GAME_HTML_SHA256 = '0edb81bb2e3c95d36cb7377d7368655ba41a64a2995c457404741d78a1cdbacc';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

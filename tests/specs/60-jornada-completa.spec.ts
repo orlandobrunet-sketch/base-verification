@@ -136,13 +136,6 @@ test.describe('A jornada completa, do portal à retomada', () => {
     test.setTimeout(180000);
     const portalPublico = 'https://nefroquest.com/jogar/';
     const portalDoTeste = new URL('/jogar/', baseURL).href;
-    if (portalDoTeste !== portalPublico) {
-      // Mantém o href público e usa a mesma cópia local servida no restante do teste.
-      await page.route(portalPublico, route => route.fulfill({
-        status: 302,
-        headers: { location: portalDoTeste },
-      }));
-    }
     await page.goto('/');
     const ajuda = page.locator('#duvidas details').filter({
       hasText: 'Posso testar sem criar uma conta?',
@@ -159,6 +152,8 @@ test.describe('A jornada completa, do portal à retomada', () => {
     const comecar = page.getByRole('link', { name: 'Começar agora', exact: true }).first();
     await expect(comecar).toHaveAttribute('href', portalPublico);
     await comecar.click();
+    const dialog = page.getByRole('dialog', { name: 'Como você quer estudar?' });
+    await dialog.getByRole('link', { name: 'Modo Jogo' }).click();
     await expect(page).toHaveURL(portalDoTeste);
     await percorrer(page, undefined, true);
     await expect(page.locator('#options .option')).toHaveCount(4);
