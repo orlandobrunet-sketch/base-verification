@@ -188,10 +188,9 @@
       var terms = guidelineWords(guidelineSearch.value.trim()).split(/\s+/);
       var found = false;
       guidelineGroups.forEach(function (group) {
-        var heading = group.querySelector('h4').textContent;
         var matches = 0;
         group.querySelectorAll('[data-guideline-ref]').forEach(function (row) {
-          var label = guidelineWords(heading + ' ' + row.querySelector('[data-guideline-source]').textContent);
+          var label = guidelineWords(row.dataset.topic + ' ' + row.querySelector('[data-guideline-source]').textContent);
           row.hidden = !terms.every(function (term) { return label.includes(term); });
           if (!row.hidden) matches++;
         });
@@ -227,124 +226,69 @@
     var guidelineCovers = Array.prototype.slice.call(guidelineFlow.querySelectorAll('[data-guideline-cover]'));
     // A legenda fica fora da área que rola, para não sair da tela junto com as capas.
     var guidelineActive = document.querySelector('[data-guideline-active]');
-    var finePointer = window.matchMedia('(pointer: fine)');
-    var nativeArchive = window.matchMedia('(max-width: 760px), (pointer: coarse)');
-    var archiveCurrent = 0;
-    var archiveTarget = 0;
-    var archiveStart = 0;
-    var archiveEnd = 0;
-    var archiveFrame = 0;
-    var archiveMeasured = false;
+    var steps = document.querySelectorAll('[data-guideline-step]');
     var activeCoverIndex = -1;
+    var archiveFrame = 0;
+    var shelfFlat = window.matchMedia('(max-width: 760px), (pointer: coarse)');
+    var pendingIndex = null;
 
-    function usesNativeArchive() {
-      return reduced || !finePointer.matches || nativeArchive.matches;
+    // Uma só rolagem para mouse, teclado e toque. Nenhum movimento por hover.
+    function centerOf(cover) {
+      return cover.offsetLeft + cover.offsetWidth / 2;
     }
 
-    function clampArchive(value) {
-      return Math.max(Math.min(value, archiveStart), archiveEnd);
+    function moveTo(index, instant) {
+      var cover = guidelineCovers[index];
+      if (!cover) return;
+      var left = centerOf(cover) - guidelineFlow.clientWidth / 2;
+      guidelineFlow.scrollTo({ left: left, behavior: instant || reduced ? 'instant' : 'smooth' });
     }
 
-    function setActiveCover(index) {
-      if (index === activeCoverIndex || !guidelineCovers[index]) return;
-      activeCoverIndex = index;
-      guidelineCovers.forEach(function (cover, coverIndex) {
-        cover.classList.toggle('is-center', coverIndex === index);
-      });
-      if (guidelineActive) guidelineActive.textContent = guidelineCovers[index].getAttribute('data-short-title') || '';
-    }
-
-    function updateNativeArchiveFocus() {
-      var flowBounds = guidelineFlow.getBoundingClientRect();
-      var middle = flowBounds.left + flowBounds.width / 2;
-      var nearest = 0;
-      var nearestDistance = Infinity;
-      guidelineCovers.forEach(function (cover, index) {
-        var bounds = cover.getBoundingClientRect();
-        var distance = Math.abs(bounds.left + bounds.width / 2 - middle);
-        if (distance < nearestDistance) {
-          nearest = index;
-          nearestDistance = distance;
-        }
-      });
-      setActiveCover(nearest);
-    }
-
-    function renderArchive() {
+    function updateShelf() {
       archiveFrame = 0;
-      if (usesNativeArchive() || !archiveMeasured) {
-        updateNativeArchiveFocus();
-        return;
-      }
-      archiveCurrent += (archiveTarget - archiveCurrent) * .16;
-      if (Math.abs(archiveTarget - archiveCurrent) < .08) archiveCurrent = archiveTarget;
-      // Leia a geometria de todas as capas antes de atualizar os estilos da faixa.
-      var middle = guidelineFlow.clientWidth / 2;
-      var centers = guidelineCovers.map(function (cover) {
-        return cover.offsetLeft + cover.offsetWidth / 2 + archiveCurrent;
-      });
-      guidelineFlow.style.setProperty('--archive-offset', archiveCurrent.toFixed(2) + 'px');
+      var mid = guidelineFlow.clientWidth / 2;
+      var center = guidelineFlow.scrollLeft + mid;
+      var distances = guidelineCovers.map(function (cover) { return centerOf(cover) - center; });
       var nearest = 0;
-      var nearestDistance = Infinity;
-      guidelineCovers.forEach(function (cover, index) {
-        var center = centers[index];
-        var distance = Math.max(-1, Math.min(1, (center - middle) / Math.max(1, middle * .82)));
-        var magnitude = Math.abs(distance);
-        cover.style.setProperty('--cover-rotate', (-distance * 19).toFixed(2) + 'deg');
-        cover.style.setProperty('--cover-scale', (1 - magnitude * .13).toFixed(3));
-        cover.style.setProperty('--cover-y', (magnitude * 20).toFixed(1) + 'px');
-        if (Math.abs(center - middle) < nearestDistance) {
-          nearest = index;
-          nearestDistance = Math.abs(center - middle);
-        }
+      var flat = reduced || shelfFlat.matches;
+      distances.forEach(function (px, i) {
+        if (Math.abs(px) < Math.abs(distances[nearest])) nearest = i;
+        if (flat) return;
+        var distance = Math.max(-1, Math.min(1, px / Math.max(1, mid * .82)));
+        var style = guidelineCovers[i].style;
+        style.setProperty('--cover-rotate', (-distance * 19).toFixed(2) + 'deg');
+        style.setProperty('--cover-scale', (1 - Math.abs(distance) * .13).toFixed(3));
+        style.setProperty('--cover-y', (Math.abs(distance) * 20).toFixed(1) + 'px');
       });
-      setActiveCover(nearest);
-      if (Math.abs(archiveTarget - archiveCurrent) >= .08) requestArchiveFrame();
+      if (nearest === pendingIndex) pendingIndex = null;
+      if (nearest === activeCoverIndex) return;
+      activeCoverIndex = nearest;
+      guidelineCovers.forEach(function (cover, i) { cover.classList.toggle('is-center', i === nearest); });
+      guidelineActive.textContent = guidelineCovers[nearest].dataset.shortTitle;
+      steps[0].setAttribute('aria-disabled', String(nearest === 0));
+      steps[1].setAttribute('aria-disabled', String(nearest === guidelineCovers.length - 1));
     }
 
-    function requestArchiveFrame() {
-      if (!archiveFrame) archiveFrame = window.requestAnimationFrame(renderArchive);
+    function queueShelf() {
+      if (!archiveFrame) archiveFrame = window.requestAnimationFrame(updateShelf);
     }
 
-    function measureArchive() {
-      if (!guidelineTrack || !guidelineCovers.length) return;
-      var first = guidelineCovers[0];
-      var last = guidelineCovers[guidelineCovers.length - 1];
-      archiveStart = guidelineFlow.clientWidth / 2 - (first.offsetLeft + first.offsetWidth / 2);
-      archiveEnd = guidelineFlow.clientWidth / 2 - (last.offsetLeft + last.offsetWidth / 2);
-      // Começa no meio do acervo: a primeira capa no centro deixava a metade esquerda vazia.
-      if (!archiveMeasured) {
-        archiveCurrent = archiveTarget = (archiveStart + archiveEnd) / 2;
-        if (usesNativeArchive()) guidelineFlow.scrollLeft = (guidelineFlow.scrollWidth - guidelineFlow.clientWidth) / 2;
-      }
-      archiveTarget = clampArchive(archiveTarget);
-      archiveCurrent = clampArchive(archiveCurrent);
-      archiveMeasured = true;
-      requestArchiveFrame();
-    }
-
-    guidelineFlow.addEventListener('pointermove', function (event) {
-      if (usesNativeArchive() || event.pointerType === 'touch') return;
-      var bounds = guidelineFlow.getBoundingClientRect();
-      var position = Math.max(0, Math.min(1, (event.clientX - bounds.left) / Math.max(1, bounds.width)));
-      archiveTarget = archiveStart + (archiveEnd - archiveStart) * position;
-      requestArchiveFrame();
+    // Um clique na lateral de uma capa não pode deslocá-la antes do mouseup.
+    guidelineFlow.addEventListener('pointerdown', function () { pendingIndex = null; });
+    guidelineFlow.addEventListener('wheel', function () { pendingIndex = null; }, { passive: true });
+    guidelineFlow.addEventListener('scroll', queueShelf, { passive: true });
+    steps.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var from = pendingIndex === null ? activeCoverIndex : pendingIndex;
+        var next = from + Number(button.dataset.guidelineStep);
+        if (!guidelineCovers[next]) return;
+        pendingIndex = next;
+        moveTo(next);
+      });
     });
-
-    guidelineFlow.addEventListener('scroll', function () {
-      if (usesNativeArchive()) window.requestAnimationFrame(updateNativeArchiveFocus);
-    }, { passive: true });
-
     guidelineCovers.forEach(function (cover, index) {
       cover.addEventListener('focus', function () {
-        setActiveCover(index);
-        if (!usesNativeArchive()) {
-          guidelineFlow.scrollLeft = 0;
-          archiveTarget = clampArchive(guidelineFlow.clientWidth / 2 - (cover.offsetLeft + cover.offsetWidth / 2));
-          requestArchiveFrame();
-        } else {
-          cover.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
-        }
+        if (cover.matches(':focus-visible') && !cover.matches(':active')) moveTo(index, true);
       });
       cover.addEventListener('keydown', function (event) {
         var next = index;
@@ -354,15 +298,20 @@
         else if (event.key === 'End') next = guidelineCovers.length - 1;
         else return;
         event.preventDefault();
-        if (usesNativeArchive()) guidelineCovers[next].focus();
-        else guidelineCovers[next].focus({ preventScroll: true });
+        pendingIndex = null;
+        guidelineCovers[next].focus({ preventScroll: true });
+        moveTo(next, true);
       });
     });
 
-    window.addEventListener('resize', measureArchive, { passive: true });
-    if (typeof finePointer.addEventListener === 'function') finePointer.addEventListener('change', measureArchive);
-    if (typeof nativeArchive.addEventListener === 'function') nativeArchive.addEventListener('change', measureArchive);
-    window.requestAnimationFrame(measureArchive);
+    if (guidelineTrack && guidelineCovers.length) {
+      // Mostra as edições recentes desde a borda esquerda, sem meia faixa vazia.
+      var stride = guidelineCovers[1].offsetLeft - guidelineCovers[0].offsetLeft;
+      var firstView = Math.floor((guidelineFlow.clientWidth - guidelineCovers[0].offsetWidth) / (2 * Math.max(1, stride)));
+      moveTo(Math.min(Math.max(0, firstView), Math.floor(guidelineCovers.length / 2)), true);
+      queueShelf();
+      window.addEventListener('resize', queueShelf, { passive: true });
+    }
   }
 
   /* Simulação do motor adaptativo: um controle real, não uma precisão fingida. */
