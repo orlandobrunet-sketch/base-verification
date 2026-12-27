@@ -55,6 +55,7 @@ test.beforeEach(async ({ page, context }) => {
   });
   await page.goto(origin + '/jogar/', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
+  await setSession(page, { chamber_all_cases: true });
 });
 
 async function enterChamber(page: Page, waitForFrame = false) {
@@ -93,7 +94,7 @@ for (const width of [1100, 1440]) {
     await page.evaluate(() => document.fonts.ready);
     const campaign = map(page);
     const legend = campaign.getByRole('list', { name: 'Legenda dos casos' });
-    await expect(legend.locator('li')).toHaveText(['Próximo', 'Concluído', 'Bloqueado']);
+    await expect(legend.locator('li')).toHaveText(['Próximo', 'Concluído', 'Disponível']);
     await expect(legend).toBeInViewport({ ratio: 1 });
     const title = await campaign.getByRole('heading').boundingBox();
     const key = await legend.boundingBox();
@@ -189,48 +190,33 @@ async function finishWithoutInterpreting(page: Page) {
   await expect(page.locator('.ab-summary-title')).toBeFocused();
 }
 
-test('mapa inspeciona etapas bloqueadas sem iniciar casos e devolve o foco após reflow', async ({ page }) => {
+test('mapa inspeciona o destino final bloqueado sem iniciar casos e devolve o foco após reflow', async ({ page }) => {
   await enterChamber(page);
   const before = await progress(page);
   const campaign = map(page);
   await expect(campaign).toBeVisible();
   await expect(campaign.locator('.ab-campaign-node')).toHaveCount(20);
-  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(1);
+  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(20);
   const first = campaign.locator('[data-ab-map-case="aldric"]');
   await expect(first).toBeEnabled();
   await expect(first).toHaveAttribute('aria-current', 'step');
-  const locked = campaign.locator('button.ab-campaign-node[data-ab-route-locked]');
-  await expect(locked).toHaveCount(19);
-  await expect(locked.locator('[data-ab-map-case]')).toHaveCount(0);
-  expect(await locked.evaluateAll(nodes => nodes.every(node => !node.hasAttribute('data-ab-map-case')))).toBe(true);
+  await expect(campaign.locator('button[data-ab-route-locked]')).toHaveCount(0);
   const details = page.locator('#abLockedDestination');
   await expect(details).toHaveCount(1);
   await expect(details).toBeHidden();
-  const blockedMara = campaign.locator('[data-ab-route-locked="mara"]');
-  await blockedMara.focus();
+  const gate = campaign.locator('[data-ab-sanctuary]');
+  await gate.focus();
   await page.keyboard.press('Enter');
   await expect(details).toBeVisible();
-  await expect(blockedMara).toHaveAttribute('aria-expanded', 'true');
-  await expect(details).toContainText(chamberCatalog[1].title);
-  await expect(details).toContainText(chamberCatalog[1].character);
-  await expect(details).toContainText(chamberCatalog[0].title);
+  await expect(details).toContainText('Conclua os 20 atendimentos');
   await expect(page.locator('[data-ab-start-acts]')).toHaveCount(0);
-  await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'hub');
-  expect(await progress(page)).toBe(before);
   await page.keyboard.press('Escape');
   await expect(details).toBeHidden();
-  await expect(blockedMara).toHaveAttribute('aria-expanded', 'false');
-  await expect(blockedMara).toBeFocused();
-  const blockedTheron = campaign.locator('[data-ab-route-locked="theron"]');
-  await blockedTheron.click();
-  await expect(details).toHaveCount(1);
-  await expect(details).toBeVisible();
-  await expect(details).toContainText(chamberCatalog[2].title);
-  await expect(details).toContainText(chamberCatalog[1].title);
+  await expect(gate).toBeFocused();
+  await gate.click();
   await details.locator('[data-ab-route-close]').press('Enter');
   await expect(details).toBeHidden();
-  await expect(blockedTheron).toBeFocused();
-  await expect(blockedTheron).toHaveAttribute('aria-expanded', 'false');
+  await expect(gate).toBeFocused();
   await expect(page.locator('#acidBaseOverlay')).toHaveAttribute('data-ab-tela', 'hub');
   expect(await progress(page)).toBe(before);
 
@@ -268,9 +254,9 @@ test('conclusão libera o próximo marcador e replay retorna ao mesmo caso sem a
   await expect(original).toBeFocused();
   await expectWholeMarker(original);
   await expect(campaign.locator('.ab-campaign-node')).toHaveCount(20);
-  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(2);
+  await expect(campaign.locator('button[data-ab-map-case]')).toHaveCount(20);
   await expect(campaign.locator('[aria-current="step"]')).toHaveAttribute('data-ab-map-case', 'mara');
-  await expect(campaign.locator('[data-ab-map-case="theron"]')).toHaveCount(0);
+  await expect(campaign.locator('[data-ab-map-case="theron"]')).toBeEnabled();
   const next = page.locator('[data-ab-next="mara"]:visible');
   await expect(next).toBeEnabled();
   await next.click();
@@ -365,28 +351,30 @@ const sequentialSessions = [
 ];
 
 for (const session of sequentialSessions) {
-  test(`sequência de casos permanece para ${session.name}`, async ({ page }) => {
+  test(`entrada fica reservada e invisível para ${session.name}`, async ({ page }) => {
     await setSession(page, session.app, session.user);
-    await enterChamber(page);
-    const campaign = map(page);
-    await expect(campaign.locator('[data-ab-map-case]')).toHaveCount(1);
-    await expect(campaign.locator('[data-ab-map-case="aldric"]')).toHaveAttribute('aria-current', 'step');
-    await expect(campaign.locator('[data-ab-route-locked="mireth"]')).toHaveAccessibleName(/Bloqueado/);
-    await expect(campaign.getByRole('list', { name: 'Legenda dos casos' }).getByText('Bloqueado', { exact: true })).toBeVisible();
-    await expect(page.locator('.ab-grid button:disabled')).toHaveCount(19);
+    const before = await progress(page);
+    await page.locator('[data-atrium-route="modes"]').click();
+    await expect(page.locator('[data-mode-route="balance"]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-showcase-go="0"]:visible')).toHaveCount(0);
+    await page.evaluate(() => (window as any).showAcidBaseMinigame());
+    await expect(page.locator('#acidBaseOverlay, #nqEntryCinema[open]')).toHaveCount(0);
+    expect(await progress(page)).toBe(before);
   });
 }
 
 test('a sessão atualiza o mapa aberto e a saída encerra o caso privativo', async ({ page }) => {
-  await setSession(page, {});
+  await expect(page.locator('[data-showcase-go="0"]')).not.toHaveAttribute('hidden', '');
   await enterChamber(page);
   const before = await progress(page);
   await setSession(page, { chamber_all_cases: true });
   await expect(map(page).locator('[data-ab-map-case]')).toHaveCount(20);
   await map(page).locator('[data-ab-map-case="mireth"]').click();
   await setSession(page, {});
-  await expect(map(page).locator('[data-ab-map-case]')).toHaveCount(1);
+  await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);
   await setSession(page, { chamber_all_cases: true });
+  await page.evaluate(() => (window as any).showAcidBaseMinigame());
+  if (await page.locator('#nqEntryCinema[open]').count()) await page.keyboard.press('Escape');
   await map(page).locator('[data-ab-map-case="mireth"]').click();
   await page.evaluate(() => { (window as any).authUser = null; });
   await expect(page.locator('#acidBaseOverlay')).toHaveCount(0);

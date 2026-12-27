@@ -40,8 +40,8 @@ test('mobile navigation reflows without horizontal scrolling or restored icons a
     const box = await tab.boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44);
     await expect(tab.locator('.nqd-nav-icon')).toBeHidden();
   }
-  await page.locator('#nqdTab-mapa').click();
-  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
+  await page.locator('#nqdTab-skills').click();
+  await expect(page.locator('#nqdPane-skills')).toBeVisible();
   await page.locator('.nqd-brand-close').click();
   await expect(page.locator('#nqDashboard')).toHaveCount(0);
 });

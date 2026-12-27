@@ -88,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.53',
+            release: 'nefroquest@18.54',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -109,7 +109,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.53'.split('@')[1],
+      app_version: 'nefroquest@18.54'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -162,7 +162,7 @@
             <em class="reveal" style="--i:2">Evolua a cada decisão.</em>
           </h1>
           <p class="hero-sub reveal" style="--i:3">
-            Da graduação à atualização na especialidade: questões comentadas, revisão adaptativa, evidências organizadas e IA para entender cada erro.
+            A Jornada reúne questões comentadas, revisão adaptativa e desafios. Prefere estudar sem jogar? Escolha “Só estudo” ao entrar.
           </p>
           <div class="hero-actions reveal" style="--i:4">
             <a class="btn btn-primary" href="https://nefroquest.com/jogar/" data-cta="hero-primary">

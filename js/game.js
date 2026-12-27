@@ -9842,7 +9842,7 @@
           panel.id = 'atriumModesPanel';
           panel.className = 'nql-atrium__modes';
           panel.setAttribute('aria-labelledby', 'atriumModesTitle');
-          panel.innerHTML = '<header><button type="button" class="nql-atrium__back" data-action="closeGameModesPopup"><span aria-hidden="true">←</span> Voltar às rotas</button><h2 id="atriumModesTitle">Modos de jogo</h2><p>Escolha como você quer estudar agora.</p></header>';
+          panel.innerHTML = '<header><button type="button" class="nql-atrium__back" data-action="closeGameModesPopup"><span aria-hidden="true">←</span> Voltar às rotas</button><h2 id="atriumModesTitle">Modos de jogo</h2></header>';
           const choices = el.querySelector('.nqmodes-routes');
           if (choices) panel.appendChild(choices.cloneNode(true));
           routes.appendChild(panel);

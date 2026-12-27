@@ -5,7 +5,7 @@ import { openVisualDashboard, visualProgress } from '../helpers/dashboard-visual
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 test.beforeEach(async ({ page, context, baseURL }) => {
   await openVisualDashboard(page, context, baseURL!);
-  await page.locator('#nqdTab-mapa').click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
   await expect(page.locator('#nqDashMapResult')).not.toBeEmpty();
 });
 

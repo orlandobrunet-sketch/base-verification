@@ -733,8 +733,6 @@
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-pressed', String(active));
       });
-      const sub = document.querySelector('.board-subtitle');
-      if (sub) sub.textContent = _boardMode === 'global' ? 'Total de acertos em todas as partidas' : 'Melhor pontuação em uma partida';
       const wrap = ui.boardBody.closest('.board-table-wrap');
       wrap.querySelector('.nqd-ranking-podium')?.remove();
       wrap.tabIndex = 0;
@@ -957,7 +955,7 @@
       _setBoardHead();
       // Keep keyboard focus on a stable, editable control before disabling the
       // retry. Otherwise the dialog's focus repair must choose an unrelated tab.
-      if (retryHadFocus) searchEl?.focus({ preventScroll: true });
+      if (retryHadFocus) (searchEl?.closest('[hidden]') ? document.getElementById('boardToolsToggle') : searchEl)?.focus({ preventScroll: true });
       if (loading) { loading.setAttribute('role', 'status'); loading.classList.remove('hidden'); }
       const refresh = document.getElementById('boardRefresh');
       if (refresh) {
@@ -1046,7 +1044,7 @@
         _renderCurrentRows(searchEl?.value || '');
       }
       if (updateEl) updateEl.textContent = `Atualizado: ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})}`;
-      if (restoreFocus) searchEl?.focus({ preventScroll: true });
+      if (restoreFocus) (searchEl?.closest('[hidden]') ? document.getElementById('boardToolsToggle') : searchEl)?.focus({ preventScroll: true });
 
       if (searchEl && !searchEl.dataset.wired) {
         searchEl.dataset.wired = '1';
@@ -1082,7 +1080,21 @@
     const root = document.getElementById('boardModal');
     const panel = root?.querySelector('.board-modal');
     if (!root || !panel) return;
-      mountHardcoreHonorRoll(panel.querySelector('[data-hardcore-honor-roll]'));
+    mountHardcoreHonorRoll(panel.querySelector('[data-hardcore-honor-roll]'));
+    const toggle = panel.querySelector('#boardToolsToggle');
+    const tools = panel.querySelector('#boardTools');
+    if (toggle && tools) {
+      const syncFilters = () => {
+        const query = panel.querySelector('#boardSearch')?.value.trim();
+        const filtered = _boardMode === 'global' || !!query;
+        toggle.firstChild.nodeValue = tools.hidden && filtered ? 'Filtros ativos' : 'Filtros';
+      };
+      toggle.addEventListener('click', () => {
+        tools.hidden = !tools.hidden;
+        toggle.setAttribute('aria-expanded', String(!tools.hidden));
+        syncFilters();
+      });
+    }
     const visible = el => el.isConnected && !el.classList.contains('hidden');
     const sync = () => {
       if (!visible(root)) {

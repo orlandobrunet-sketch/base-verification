@@ -114,7 +114,7 @@ test.describe('Correções da auditoria', () => {
   // ── Reflexo motor do usuário ──────────────────────────────────────────────
   test('Escape num campo de busca preenchido limpa o campo, sem fechar a Central', async ({ page }) => {
     await abrirCentral(page);
-    await page.getByRole('tab', { name: 'Mapa clínico', exact: true }).click();
+  await page.evaluate(() => (window as any).openDirectedStudy());
 
     const busca = page.locator('#nqDashMapSearch');
     await busca.fill('gasometria');

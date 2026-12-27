@@ -22,7 +22,7 @@ test('Visão geral conserva a identidade pessoal sem card de personagem ou evolu
   const overview = page.locator('#nqdPane-overview');
   await expect(overview.locator('.nqd-journey,.nqd-form-trail,.nqd-form-node,.nqd-form-dialog')).toHaveCount(0);
   await expect(page.locator('.nqd-stage-art img')).toHaveAttribute('src', 'assets/classes-cinema/clerigo_renal/nivel_05.webp');
-  await expect(overview.getByRole('heading', { name: 'Seu ritmo', exact: true })).toBeVisible();
+  await expect(overview.getByRole('heading', { name: 'Últimos sete dias', exact: true })).toBeVisible();
   await page.keyboard.press('1');
   expect(await journeySnapshot(page)).toBe(before);
   await page.locator('.nqd-brand-close').click();

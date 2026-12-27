@@ -81,7 +81,8 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
     const filter = page.locator('#nqDashLibrarySearch');
     await filter.fill('10.1056/NEJMoa2024816');
     const results = page.locator('[data-library-entry]:not([hidden])');
-    expect(await results.count()).toBeGreaterThanOrEqual(2);
+  await expect(results).toHaveCount(1);
+  await expect(page.locator('[data-library-work]:visible [data-variant]:visible')).toHaveCount(2);
     await expect(results.first().locator('.nqd-library-read-locked')).toBeDisabled();
     // Keep publication on hold even after the real validation finishes.
     await page.evaluate(async () => { await (window as any).__libraryPrep; });
@@ -263,6 +264,8 @@ test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page
   const cards = page.locator('[data-library-entry]');
   const total = await cards.count();
   expect(total).toBeGreaterThan(100);
+  const worksTotal = await page.locator('[data-library-work]').count();
+  expect(worksTotal).toBeLessThan(total);
   const search = page.locator('#nqDashLibrarySearch');
   const query = (await cards.first().getAttribute('data-library-title'))!.slice(0, 24);
   await page.evaluate(() => {
@@ -276,11 +279,11 @@ test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page
     }).observe(list, { childList: true });
   });
   await search.fill(query);
-  await expect.poll(() => page.locator('[data-library-entry]:visible').count()).toBeLessThan(total);
+  await expect.poll(() => page.locator('[data-library-entry]:visible').count()).toBeLessThan(worksTotal);
   expect(await page.locator('[data-library-entry]:visible').count()).toBeGreaterThan(0);
   await expect(search).toBeFocused();
   await search.fill('');
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(total);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(worksTotal);
   expect(await page.evaluate(() => (window as any).__libraryMoves)).toBe(0);
   expect(await page.evaluate(() => [...document.getElementById('nqDashLibraryList')!.children]
     .every((node, index) => node === (window as any).__libraryNodes[index]))).toBe(true);
@@ -295,9 +298,9 @@ test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page
     (window as any).__libraryNodes = [...document.getElementById('nqDashLibraryList')!.children];
   });
   await search.fill(query);
-  await expect.poll(() => page.locator('[data-library-entry]:visible').count()).toBeLessThan(total);
+  await expect.poll(() => page.locator('[data-library-entry]:visible').count()).toBeLessThan(worksTotal);
   await search.fill('');
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(total);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(worksTotal);
   // A busca pode trocar a variante que define a ordem da obra, sem recriar cartões.
   expect(await cards.evaluateAll(entries => entries.every(entry => (window as any).__libraryCards.has(entry)))).toBe(true);
   expect(await works.evaluateAll(entries => entries.every((entry, index) => entry === (window as any).__libraryNodes[index]))).toBe(true);

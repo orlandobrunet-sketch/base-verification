@@ -91,7 +91,7 @@ test('narrow profile keeps readable values at 200 percent text without clipping'
 });
 
 test('map suggestion uses a distinct background and preserves its study action', async ({ page }) => {
-  await openSkills(page); await page.locator('#nqdTab-mapa').click();
+  await openSkills(page);  await page.evaluate(() => (window as any).openDirectedStudy());
   const before = await progress(page), suggestion = page.locator('.nqd-map-suggestion');
   await expect(suggestion).toContainText('Uma área para retomar');
   const colors = await suggestion.evaluate(el => ({ suggestion: getComputedStyle(el).backgroundColor, browse: getComputedStyle(document.querySelector('.nqd-map-browse')!).backgroundColor }));

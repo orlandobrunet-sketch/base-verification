@@ -54,9 +54,7 @@ test.describe('Memória (FSRS na superfície)', () => {
     await abrirCom(page, () => ({}));
     const secao = page.locator('#nqDashboard .nqd-memory-section');
     await expect(secao).toBeVisible();
-    // Renomeada na v14.88 (NQ-06A): a seção deixou de ser um relatório de
-    // memória e passou a abrir com ação, então o título diz o que ela faz.
-    await expect(secao).toContainText('Estudo e revisão');
+    await expect(secao).toContainText('Agenda de revisão');
     const explicacao = secao.locator('details').filter({ has: page.getByText('Como funcionam as revisões?', { exact: true }) });
     await expect(explicacao).not.toHaveAttribute('open', '');
     await explicacao.locator('summary').click();
@@ -149,7 +147,8 @@ test.describe('Memória (FSRS na superfície)', () => {
      * existe. Agora a seção aparece, convida, e não mostra número nenhum. */
     const secao = page.locator('#nqDashboard .nqd-memory-section');
     await expect(secao, 'a seção passa a existir mesmo sem histórico').toHaveCount(1);
-    await expect(secao.locator('.nqd-study-primary'), 'e oferece a porta de entrada').toHaveCount(1);
+    await expect(secao.locator('summary')).toHaveText('Quando começo a revisar?');
+    await expect(page.locator('#nqdPane-overview [data-nqd-primary="true"]:visible')).toHaveCount(1);
     await expect(secao.locator('.nqd-metric-value'), 'sem cards, nenhum número — a regra original').toHaveCount(0);
     await expect(secao.locator('.nqd-memory-horizon'), 'nem horizonte de sete dias vazio').toHaveCount(0);
   });

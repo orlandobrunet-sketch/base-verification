@@ -25,15 +25,13 @@ async function openActions(page: Page, context: BrowserContext, baseURL: string,
   return page.locator('.nqd-next-actions-list');
 }
 
-test('three purposes have distinct surfaces, readable text and unchanged progress', async ({ page, context, baseURL }) => {
+test('one visible priority keeps the study readable and progress unchanged', async ({ page, context, baseURL }) => {
   const list = await openActions(page, context, baseURL!), before = await visualProgress(page);
-  await expect(list.locator('.nqd-next-action')).toHaveCount(3);
+  await expect(list.locator('.nqd-next-action')).toHaveCount(1);
   await expect(list.locator('[data-action-kind="study"]')).toContainText('Retomar 3 questões restantes');
-  await expect(list.locator('[data-action-kind="review"]')).toContainText('1 revisão agendada vencida');
-  await expect(list.locator('[data-action-kind="gap"]')).toContainText('20% em 10 respostas');
-  const colors = await list.locator('.nqd-next-action').evaluateAll(cards => cards.map(c => getComputedStyle(c).backgroundColor));
-  expect(new Set(colors).size).toBe(3);
-  expect(colors.every(c => c !== 'rgba(0, 0, 0, 0)')).toBe(true);
+  await expect(list.locator('[data-action-kind="review"],[data-action-kind="gap"]')).toHaveCount(0);
+  await expect(page.locator('.nqd-memory-section [data-action="_dashStartSRStudy"]')).toBeVisible();
+  await expect(list.locator('.nqd-next-action')).toHaveCSS('box-shadow', 'none');
   const audit = await new AxeBuilder({ page }).include('.nqd-next-actions-list').withRules(['color-contrast']).analyze();
   expect(audit.violations).toEqual([]);
   expect(await visualProgress(page)).toEqual(before);
@@ -41,18 +39,16 @@ test('three purposes have distinct surfaces, readable text and unchanged progres
 
 for (const kinds of [['review', 'gap'], ['gap'], []]) test(`missing actions preserve priority and fallbacks: ${kinds.join(',') || 'none'}`, async ({ page, context, baseURL }) => {
   const list = await openActions(page, context, baseURL!, kinds), before = await visualProgress(page);
-  const expected = [...kinds, 'journey', ...(kinds.includes('gap') ? ['practice'] : [])].slice(0, 3);
+  const expected = [kinds[0] || 'practice'];
   expect(await list.locator('.nqd-next-action').evaluateAll(cards => cards.map(c => c.getAttribute('data-action-kind')))).toEqual(expected);
   await expect(list.locator('.is-primary')).toHaveCount(1);
   await expect(list.locator('.nqd-next-action').first()).toHaveClass(/is-primary/);
-  const priority = await list.locator('.is-primary').evaluate(el => ({ border: getComputedStyle(el).borderTopColor, gold: getComputedStyle(el).getPropertyValue('--nqh-ouro-rgb'), button: !!el.querySelector('.nqd-primary-action') }));
-  expect(priority.button).toBe(true);
-  // Primary gold is shared across all positions/types, including journey fallback.
-  expect(priority.border.replace(/\s/g, '')).toBe(`rgba(${priority.gold.replace(/\s/g, '')},0.55)`);
-  if (kinds.length) {
-    const surface = await list.locator('.is-primary').evaluate(el => getComputedStyle(el).backgroundColor);
-    expect(surface).toBe(kinds[0] === 'review' ? 'rgb(37, 32, 53)' : 'rgb(43, 33, 29)');
-  }
+  const action = list.locator('.is-primary');
+  await expect(action.locator('.nqd-primary-action')).toBeVisible();
+  await expect(action).toHaveCSS('border-top-width', '0px');
+  if (kinds[0] === 'review') await expect(action).toContainText('1 questão para revisar');
+  if (kinds[0] === 'gap') await expect(action).toContainText('20% em 10 respostas');
+  if (!kinds.length) await expect(action.locator('button')).toHaveAttribute('data-action', 'openDirectedStudy');
   const audit = await new AxeBuilder({ page }).include('.nqd-next-actions-list').withRules(['color-contrast']).analyze();
   expect(audit.violations).toEqual([]);
   expect(await visualProgress(page)).toEqual(before);
@@ -73,11 +69,11 @@ test('320px with 200 percent text preserves all action text and buttons without 
 });
 
 for (const kind of ['study', 'review', 'gap']) test(`keyboard opens the real ${kind} flow`, async ({ page, context, baseURL }) => {
-  const list = await openActions(page, context, baseURL!), before = await visualProgress(page);
+  const list = await openActions(page, context, baseURL!, kind === 'gap' ? [kind] : ['study', 'review']), before = await visualProgress(page);
   const ids = [...STUDY_ACTION_IDS];
-  const button = list.locator(`[data-action-kind="${kind}"] button`);
+  const button = kind === 'review' ? page.locator('.nqd-memory-section [data-action="_dashStartSRStudy"]') : list.locator(`[data-action-kind="${kind}"] button`);
   await button.focus(); await page.keyboard.press('Enter');
-  if (kind === 'review' || kind === 'gap') {
+  if (kind === 'review') {
     const replace = page.getByRole('button', { name: 'Iniciar nova sessão', exact: true });
     await expect(replace).toBeVisible();
     await expect(page.locator('#studyModePage')).not.toBeVisible();

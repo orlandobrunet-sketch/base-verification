@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import { test, expect, type Page } from '@playwright/test';
 import { answerCouncil, openChamberCase } from '../helpers/chamber';
 import { chamberCatalog } from '../helpers/chamber-catalog';
@@ -12,6 +13,7 @@ async function open(page: Page, id = 'aldric') {
   const previous = chamberCatalog.slice(0, chamberCatalog.findIndex(c => c.id === id)).map(c => c.id);
   await page.evaluate(ids => localStorage.setItem('nq-acidbase-progress', JSON.stringify({ completed: ids })), previous);
   await page.locator('[data-atrium-route="modes"]').click();
+  await grantChamberFixture(page);
   await page.locator('[data-mode-route="balance"]:visible').click();
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

@@ -1,3 +1,4 @@
+import { grantChamberFixture } from '../helpers/chamber';
 import {test,expect,type Page} from '@playwright/test';
 import {routeTechnicalQuestionBank} from '../helpers/technical-question-bank';
 import {attachFailureEvidence} from '../helpers/failure-evidence';
@@ -22,6 +23,7 @@ test.beforeEach(async({page,baseURL})=>{
  await page.goto('/jogar/',{waitUntil:'load'});
  await page.locator('[data-portal-route="guest"]').click();
  await page.locator('[data-atrium-route="modes"]').click();
+ await grantChamberFixture(page);
  await page.locator('[data-mode-route="balance"]:visible').click();
  const cinema=page.locator('#nqEntryCinema[open]');
  if(await cinema.count()){await page.keyboard.press('Escape');await expect(cinema).toHaveCount(0);}
@@ -31,7 +33,7 @@ test.beforeEach(async({page,baseURL})=>{
  // Pause before the action, with no in-flight Chamber focus callback.
  await page.clock.install({time:new Date('2026-11-15T12:00:00Z')});
  await page.clock.pauseAt(new Date('2026-11-15T12:00:01Z'));
- expect(await page.evaluate(()=>(window as any).authUser)).toBeNull();
+ expect(await page.evaluate(()=>(window as any).authUser)).toMatchObject({ id: 'chamber-fixture', app_metadata: { chamber_all_cases: true } });
 });
 
 test.afterEach(async({page},info)=>{

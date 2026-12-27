@@ -31,26 +31,22 @@ async function openRefined(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test('Agora distingue revisão, atenção e Jornada sem colorir as descrições', async ({page}) => {
+test('Agora prioriza a revisão e mantém a descrição neutra', async ({page}) => {
   await openRefined(page);
   const actions = page.locator('.nqd-next-actions');
-  for (const [kind, color, kicker] of [
-    ['review', 'rgb(241, 207, 122)', 'Memória ativa'],
-    ['gap', 'rgb(242, 161, 142)', 'Ponto de atenção'],
-    ['journey', 'rgb(145, 223, 227)', 'Jornada ativa'],
-  ]) {
-    const item = actions.locator(`[data-action-kind="${kind}"]`);
-    await expect(item.locator('.nqd-next-action-copy small')).toHaveText(kicker);
-    await expect(item.locator('.nqd-next-action-copy small')).toHaveCSS('color', color);
-    await expect(item.locator('.nqd-next-action-copy strong')).toHaveCSS('color', color);
-    await expect(item.locator('.nqd-next-action-copy p')).not.toHaveCSS('color', color);
-  }
-  await expect(actions.locator('[data-action-kind="gap"] strong')).toHaveText('DRC');
-  await expect(actions.locator('[data-action-kind="review"] p')).toContainText('cerca de 1 min');
+  const item = actions.locator('[data-action-kind]');
+  await expect(item).toHaveCount(1);
+  await expect(item).toHaveAttribute('data-action-kind', 'review');
+  const color = 'rgb(241, 207, 122)';
+  await expect(item.locator('.nqd-next-action-copy small')).toHaveText('Revisão');
+  await expect(item.locator('.nqd-next-action-copy small')).toHaveCSS('color', color);
+  await expect(item.locator('.nqd-next-action-copy strong')).toHaveCSS('color', color);
+  await expect(item.locator('.nqd-next-action-copy p')).not.toHaveCSS('color', color);
+  await expect(actions.locator('[data-action-kind="review"] p')).toContainText(/cerca de 1 min/i);
   await expect(page.locator('.nqd-main')).toHaveCSS('background-color', 'rgb(7, 10, 19)');
 });
 
-const tabs = [['Visão geral', '#nqdPane-overview'], ['Mapa clínico', '#nqdPane-mapa']] as const;
+const tabs = [['Visão geral', '#nqdPane-overview'], ['Estudo direcionado', '#nqdPane-mapa']] as const;
 
 async function resizeDashboard(page: Page, project: string, size: number) {
   const width = project === 'mobile' ? (size === 16 ? 390 : 320) : 1280;
@@ -70,7 +66,14 @@ for (const size of [16, 32]) {
     await openRefined(page);
     const width = await resizeDashboard(page, info.project.name, size);
     for (const [tab, pane] of tabs) {
-      await page.getByRole('tab', {name: tab, exact: true}).click();
+      if (pane === '#nqdPane-mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+      else {
+        if (await page.locator('#nqdPane-mapa').count()) {
+          await page.evaluate(() => { const w = window as any; w.closeDashboard(); return w.openDashboard(); });
+        }
+        await page.getByRole('tab', {name: tab, exact: true}).click();
+      }
+      await expect(page.locator(pane)).toBeVisible();
       const contrast = await new AxeBuilder({page}).include(pane).withRules(['color-contrast']).analyze();
       expect(contrast.violations, `${tab}, ${width}px/${size}px: contraste AA`).toEqual([]);
     }
@@ -85,7 +88,14 @@ test('superfícies distintas mantêm reflow e controles do Mapa com texto amplia
   for (const size of [16, 32]) {
     const width = await resizeDashboard(page, info.project.name, size);
     for (const [tab, pane] of tabs) {
-      await page.getByRole('tab', {name: tab, exact: true}).click();
+      if (pane === '#nqdPane-mapa') await page.evaluate(() => (window as any).openDirectedStudy());
+      else {
+        if (await page.locator('#nqdPane-mapa').count()) {
+          await page.evaluate(() => { const w = window as any; w.closeDashboard(); return w.openDashboard(); });
+        }
+        await page.getByRole('tab', {name: tab, exact: true}).click();
+      }
+      await expect(page.locator(pane)).toBeVisible();
       const main = page.locator('.nqd-main');
       expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${tab}, ${width}px/${size}px`).toBe(true);
       const paneGeometry = await page.locator(pane).evaluate(el => ({id: el.id, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,

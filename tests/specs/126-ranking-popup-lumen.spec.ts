@@ -57,14 +57,21 @@ for (const count of [1, 2]) {
       await expect(podium.locator('.nqd-ranking-avatar').first()).toHaveText('F');
       expect(await podium.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
       expect(await podium.locator('strong').first().evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      await root.locator('[data-arg="global"]').click();
-      await expect(podium.locator('li').first()).toContainText('800 acertos');
-      const search = root.locator(popup ? '#boardSearch' : '#nqDashLbSearch');
-      await search.fill('Francisca');
-      await expect(podium).toHaveCount(0);
-      await expect(root.locator('tbody tr')).toHaveCount(1);
-      await search.clear();
-      await expect(podium.locator('li')).toHaveCount(count);
+      if (popup) {
+        await expect(root.locator('#boardSearch')).toBeHidden();
+        await root.locator('#boardToolsToggle').click();
+        await root.locator('[data-arg="global"]').click();
+        await expect(podium.locator('li').first()).toContainText('800 acertos');
+        const search = root.locator('#boardSearch');
+        await search.fill('Francisca');
+        await expect(podium).toHaveCount(0);
+        await expect(root.locator('tbody tr')).toHaveCount(1);
+        await search.clear();
+        await expect(podium.locator('li')).toHaveCount(count);
+      } else {
+        await expect(root.locator('#nqDashLbSearch, [data-arg="global"]')).toHaveCount(0);
+        await expect(root.locator('tbody tr')).toHaveCount(count);
+      }
     }
   });
 }
@@ -74,7 +81,7 @@ test('Escape keeps the static popup reusable and restores focus to its opener', 
   const popup = page.locator('#boardModal .board-modal');
   await expect(popup).toHaveAttribute('role', 'dialog');
   await expect(popup).toHaveAttribute('aria-modal', 'true');
-  await expect(page.locator('.board-tab-btn[data-arg="record"]')).toBeFocused();
+  await expect(page.locator('#boardToolsToggle')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#boardModal .auth-close-btn')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
@@ -105,7 +112,7 @@ test('Escape in the atrium preserves the ranking before its first opening and af
     await expect(opener).toBeFocused();
   });
   await expect(popup).toBeVisible();
-  await expect(page.locator('.board-tab-btn[data-arg="record"]')).toBeFocused();
+  await expect(page.locator('#boardToolsToggle')).toBeFocused();
   await page.locator('#closeBoard').click();
   await expect(page.locator('#boardModal')).toBeHidden();
   await expect(opener).toBeFocused();
@@ -115,6 +122,7 @@ test('Escape in the atrium preserves the ranking before its first opening and af
   await opener.click();
   await expect(popup).toBeVisible();
   await expect(page.locator('#boardBody tr')).toHaveCount(records.length);
+  await page.locator('#boardToolsToggle').click();
   await page.locator('#boardSearch').fill('Ana da coleção');
   await expect(page.locator('#boardBody tr')).toHaveCount(1);
   await expect(page.locator('#boardBody')).toContainText('Ana da coleção');
@@ -142,6 +150,7 @@ test('Escape in the atrium preserves the ranking before its first opening and af
 
 test('search, own position, both tabs and refresh keep their original data behavior', async ({ page }) => {
   const requests = await openRanking(page);
+  await page.locator('#boardToolsToggle').click();
   await page.locator('#boardSearch').fill('Ana da coleção');
   await expect(page.locator('#boardBody tr')).toHaveCount(1);
   await expect(page.locator('#boardBody')).toContainText('Ana da coleção');
@@ -169,6 +178,7 @@ for (const width of [320, 390]) {
     test.skip(info.project.name !== 'chromium', 'This scenario fixes its own viewport.');
     await page.setViewportSize({ width, height: 700 });
     await openRanking(page);
+    await page.locator('#boardToolsToggle').click();
     await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
     const dimensions = await page.locator('#boardModal .board-modal').evaluate(panel => {
       const box = panel.getBoundingClientRect();

@@ -44,7 +44,7 @@ async function bytes(page: Page) {
 async function openMap(page: Page) {
   await page.evaluate(() => (window as any).openDashboard({ tab: 'mapa' }));
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
-  await expect(page.locator('#nqdTab-mapa')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
 }
 async function practiceArea(page: Page, category: string) {
   const group = page.locator('article[data-map-area]').filter({
@@ -95,7 +95,7 @@ for (const held of ['expired', 'complete'] as const) {
     await page.screenshot({ path: info.outputPath(`held-${held}-explanation.png`), fullPage: true });
     await page.locator('.study-mode-popup [data-action="closeStudySetup"]').click();
     await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
-    await expect(page.locator('#nqdTab-mapa')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
     expect(await bytes(page)).toEqual(before);
     await practiceArea(page, 'drc');
     await expect(notice).toBeVisible();

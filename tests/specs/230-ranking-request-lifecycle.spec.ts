@@ -44,6 +44,7 @@ async function prepare(page: Page, hold: 'record' | 'global' | null = null) {
   await opener.click();
   const modal = page.locator('#boardModal');
   await expect(modal).toBeVisible();
+  await modal.locator('#boardToolsToggle').click();
   if (hold !== 'record') await expect(page.locator('#boardBody tr')).toHaveCount(5);
   const release = async (mode: 'record' | 'global', fail = false) => {
     await expect.poll(() => pending[mode].length).toBeGreaterThan(0);

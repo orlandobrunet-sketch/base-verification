@@ -63,16 +63,16 @@ for (const state of [
   const overview = page.locator('#nqdPane-overview'), cards = overview.locator('.nqd-next-actions-list');
   await expect(cards.locator('.is-primary')).toHaveCount(1);
   await expect(overview.getByRole('button', { name: /^Revisar/ })).toHaveCount(state.overdue ? 1 : 0);
-  if (state.overdue) {
+  if (state.overdue && !state.session) {
     await expect(cards.getByRole('button', { name: 'Revisar agora', exact: true })).toBeVisible();
-    await expect(cards.locator('[data-action-kind="review"]')).toContainText('2 revisões agendadas vencidas');
+    await expect(cards.locator('[data-action-kind="review"]')).toContainText('2 questões para revisar');
   }
   if (state.session) {
     await expect(cards.getByRole('button', { name: 'Retomar estudo', exact: true })).toBeVisible();
     await expect(cards.locator('[data-action-kind="study"]')).toContainText('Retomar 2 questões restantes');
     await expect(cards.locator('.is-primary')).toHaveAttribute('data-action-kind', 'study');
   } else await expect(cards.locator('.is-primary')).toHaveAttribute('data-action-kind', 'review');
-  await expect(overview.getByRole('button', { name: /Escolher uma área e estudar/ })).toBeVisible();
+  await expect(overview.getByRole('button', { name: /Combinar áreas/ })).toBeVisible();
   await expect(overview.locator('.nqd-memory-section .nqd-metric-value')).toHaveText([state.overdue ? '2' : '0', '3']);
   const calendar = overview.getByRole('group', { name: 'Revisões previstas para os próximos sete dias', exact: true });
   await expect(calendar).toBeVisible();
@@ -80,18 +80,19 @@ for (const state of [
   expect(await stored(page)).toEqual(before);
 });
 
-test('desktop newcomer hero uses its reading area and keeps complete words', async ({ page, baseURL }, info) => {
+test('desktop newcomer sees the next action without an empty hero or truncated words', async ({ page, baseURL }, info) => {
   test.skip(info.project.name !== 'chromium', 'Fixed desktop geometry is measured once.');
   const before = await open(page, baseURL!, true, true);
   await page.evaluate(async () => {
     await Promise.all(['Alegreya', 'Source Sans 3'].map(name => document.fonts.load(`400 16px "${name}"`)));
     await document.fonts.ready;
   });
-  const stage = page.locator('.nqd-stage');
+  await expect(page.locator('.nqd-stage, .nqd-profile')).toHaveCount(0);
+  const stage = page.locator('#nqdPane-overview .nqd-next-action');
   const geometry = await stage.evaluate(element => {
-    const style = getComputedStyle(element), body = element.querySelector('.nqd-stage-body')!;
-    const words = ['.nqd-stage-name', '.nqd-stage-meta'].map(selector => {
-      const node = element.querySelector(selector)!, text = node.firstChild!, value = text.textContent || '';
+    const style = getComputedStyle(element), body = element.querySelector('.nqd-next-action-copy')!;
+    const words = Array.from(body.querySelectorAll('small, strong')).map(node => {
+      const text = node.firstChild!, value = text.textContent || '';
       const range = document.createRange(); range.setStart(text, value.lastIndexOf(' ') + 1); range.setEnd(text, value.length);
       return { text: value, width: node.getBoundingClientRect().width,
         wordLines: [...range.getClientRects()].filter(r => r.width && r.height).length };
@@ -100,7 +101,7 @@ test('desktop newcomer hero uses its reading area and keeps complete words', asy
       available: element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), words };
   });
   await info.attach('hero-geometry', { body: JSON.stringify(geometry), contentType: 'application/json' });
-  expect(geometry.bodyWidth, 'The only content block uses the available hero area').toBeGreaterThanOrEqual(geometry.available - 1);
+  expect(geometry.bodyWidth).toBeGreaterThan(geometry.available / 2);
   expect(geometry.words.map(word => word.wordLines), 'Name and description remain complete words').toEqual([1, 1]);
   expect(await stored(page)).toEqual(before);
 });

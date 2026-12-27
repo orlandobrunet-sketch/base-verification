@@ -83,7 +83,8 @@ test('raridade substitui tema e é restaurada após leitura e reabertura', async
 
 test('controles refluem com texto ampliado, têm contraste e funcionam sem a ilustração', async ({ page }) => {
   await expect(page.locator('#nqdPane-library h1')).toHaveText('Grimório');
-  await expect(page.locator('.nqd-grimoire-subtitle')).toHaveText('Biblioteca Clínica');
+  await expect(page.locator('.nqd-grimoire-subtitle')).toHaveCount(0);
+  await expect(page.locator('.nqd-grimoire-header h1')).toHaveCount(1);
   const art = page.locator('.nqd-grimoire-art');
   await expect(art).toHaveAttribute('alt', '');
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);

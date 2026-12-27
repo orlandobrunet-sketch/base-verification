@@ -125,7 +125,6 @@
         ${ready ? '' : '<span class="nqs-forming-note">O atlas está se formando</span>'}
       </div>
       <p class="nqs-chart-key"><span aria-hidden="true"></span>${ready ? 'Centro: 0% de acertos. Contorno: 100%.' : 'Os selos representam as áreas acompanhadas.'}</p>
-      <p class="nqs-chart-instruction">Selecione um selo para explorar a área.</p>
     </figure>`;
   }
 
@@ -146,15 +145,13 @@
     const statusCopy = skill.state === 'invalid' ? 'Os registros desta área não permitem exibir um resultado confiável agora.'
       : skill.state === 'unseen' ? 'Esta área ainda não tem respostas registradas. Escolha um tema abaixo para começar.'
         : skill.state === 'sample' ? 'O percentual aparece a partir de cinco respostas. Continue explorando esta área.'
-          : skill.state === 'attention' ? 'Esta amostra pede uma nova passagem pelos temas da área.'
-            : skill.state === 'consolidating' ? 'Continue praticando para ampliar a amostra e observar seu desempenho.'
-              : 'Há consistência nas respostas desta amostra. Revisitar os temas ajuda a continuar aprendendo.';
+      : '';
     const categories = skill.categories.map(category => `<li><span>${escape(category.label)}</span><button type="button" class="nqs-study-action" data-action="_dashTrainCategories" data-arg="${escape(category.cat)}" aria-label="Estudar ${escape(category.label)}">Estudar${arrow()}</button></li>`).join('');
     return `<section class="nqs-detail" id="nqsDetail-${skill.index}" data-nqs-detail="${skill.index}" data-skill-id="${escape(skill.id)}" data-state="${skill.state}" aria-labelledby="nqsDetailTitle-${skill.index}"${selected === skill.index ? '' : ' hidden'}>
       <header class="nqs-detail-header">${sealMarkup(skill)}<p>Área selecionada</p><h3 id="nqsDetailTitle-${skill.index}">${escape(skill.label)}</h3></header>
       <div class="nqs-detail-result">${skill.measured ? `<p class="nqs-detail-value">${skill.value}<span>%</span></p><p class="nqs-detail-count"><strong>de acertos na amostra</strong><span>${number(skill.correct)} ${skill.correct === 1 ? 'acerto' : 'acertos'} em ${responses(skill.total)}</span></p>` : `<p class="nqs-detail-pending">${skill.valid ? skill.total ? responses(skill.total) : 'Seu primeiro passo começa aqui' : 'Resultado indisponível'}</p>`}</div>
       <p class="nqs-state-label"><span aria-hidden="true"></span>${STATE_LABELS[skill.state]}</p>
-      <p class="nqs-detail-copy">${statusCopy}</p>
+      ${statusCopy ? `<p class="nqs-detail-copy">${statusCopy}</p>` : ''}
       ${categories ? `<div class="nqs-detail-study"><h4>Continue nesta área</h4><ul>${categories}</ul></div>` : '<button type="button" class="nqs-explore-action" data-action="_dashExploreSkills">Escolher temas de estudo' + arrow() + '</button>'}
       <p class="nqs-detail-footnote">O resultado descreve as respostas registradas, incluindo repetições. Não é uma medida de domínio clínico.</p>
     </section>`;
@@ -168,10 +165,11 @@
     const selected = [...skills].sort((a, b) => priority[a.state] - priority[b.state])[0].index;
     return `<div class="nqs-component" data-nqs-component data-nqs-current="${escape(skills[selected].id)}">
       <section class="nqs-atlas" aria-labelledby="nqsAtlasTitle">
-        <header class="nqs-atlas-header"><div><h1 id="nqsAtlasTitle">Competências</h1><p>Explore suas áreas e escolha onde continuar.</p>${!measured.length ? `<button type="button" class="nqs-explore-action" data-action="_dashExploreSkills" data-nqd-primary="true">Escolher temas${arrow()}</button>` : ''}</div><p class="nqs-coverage"><strong>${measured.length}<span> / ${skills.length}</span></strong><span>áreas com amostra suficiente</span></p></header>
-        <div class="nqs-observatory">${chartMarkup(skills, selected)}<div class="nqs-detail-slot">${skills.map(skill => detailMarkup(skill, selected)).join('')}</div></div>
+        <header class="nqs-atlas-header"><div><h1 id="nqsAtlasTitle">Competências</h1>${!measured.length ? `<button type="button" class="nqs-explore-action" data-action="_dashExploreSkills" data-nqd-primary="true">Escolher temas${arrow()}</button>` : ''}</div><p class="nqs-coverage"><strong>${measured.length}<span> / ${skills.length}</span></strong><span>áreas com amostra suficiente</span></p></header>
+        <div class="nqs-observatory">${chartMarkup(skills, selected)}
+        <div class="nqs-areas"><div class="nqs-area-grid" role="group" aria-label="Selecionar área de conhecimento">${skills.map(skill => cardMarkup(skill, selected)).join('')}</div></div>
+        <div class="nqs-detail-slot">${skills.map(skill => detailMarkup(skill, selected)).join('')}</div></div>
       </section>
-      <section class="nqs-areas" aria-labelledby="nqsAreasTitle"><header class="nqs-areas-header"><h2 id="nqsAreasTitle">Suas áreas de conhecimento</h2><p>Explore os resultados e escolha onde continuar.</p></header><div class="nqs-area-grid" role="group" aria-label="Selecionar área de conhecimento">${skills.map(skill => cardMarkup(skill, selected)).join('')}</div></section>
       <details class="nqs-reading-guide"><summary>Como ler seu atlas${arrow()}</summary><div><p>Os percentuais mostram acertos nas respostas registradas em cada área, incluindo repetições. Áreas amplas reúnem vários temas.</p><p>Uma área aparece no gráfico a partir de cinco respostas. A forma completa exige amostra em todas as áreas. Sem respostas suficientes, o resultado fica em aberto.</p><p>“Requer atenção”: menos de 50% de acertos. “Em consolidação”: de 50% a menos de 70%, ou de cinco a nove respostas. “Consistente na amostra”: pelo menos 70% em dez ou mais respostas. Os percentuais são arredondados para exibição e para estes intervalos. Estes estados descrevem a amostra e não certificam habilidade clínica.</p></div></details>
       <p class="nqd-sr-only" data-nqs-announcement aria-live="polite" aria-atomic="true"></p>
     </div>`;
