@@ -88,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.54',
+            release: 'nefroquest@18.55',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -109,7 +109,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.54'.split('@')[1],
+      app_version: 'nefroquest@18.55'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -193,7 +193,7 @@
               </div>
               <div class="film" data-film="1" style="--focus:75% 42%;--start-scale:1.025;--end-scale:1.107;--start-x:0%;--start-y:0%;--end-x:-0.45%;--end-y:0.4%">
                 <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                  <image width="600" height="400" href="/landing/assets/nefron-proximal.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <image width="600" height="400" data-src="/landing/assets/nefron-proximal.webp" preserveAspectRatio="xMidYMid slice"/>
                   <g>
                     <path class="spark" pathLength="100" d="M73 337 C144 284 204 282 281 253 S395 221 428 190 S459 156 482 146" stroke="#ffe8a1" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.4s;--delay:-0.4s"/>
                     <path class="spark" pathLength="100" d="M73 337 C144 284 204 282 281 253 S395 221 428 190 S459 156 482 146" stroke="#ffe8a1" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.4s;--delay:-0.4s"/>
@@ -204,7 +204,7 @@
               </div>
               <div class="film" data-film="2" style="--focus:67% 70%;--start-scale:1.045;--end-scale:1.025;--start-x:0%;--start-y:-1%;--end-x:0%;--end-y:1.1%">
                 <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                  <image width="600" height="400" href="/landing/assets/nefron-alca.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <image width="600" height="400" data-src="/landing/assets/nefron-alca.webp" preserveAspectRatio="xMidYMid slice"/>
                   <g>
                     <path class="spark" pathLength="100" d="M352 -13 C352 54 345 121 346 185 S354 277 379 307 S445 321 462 286 C487 230 496 151 518 87 S545 18 548 -12" stroke="#e9f3b7" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.85s;--delay:-0.72s"/>
                     <path class="spark" pathLength="100" d="M352 -13 C352 54 345 121 346 185 S354 277 379 307 S445 321 462 286 C487 230 496 151 518 87 S545 18 548 -12" stroke="#e9f3b7" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.85s;--delay:-0.72s"/>
@@ -215,7 +215,7 @@
               </div>
               <div class="film" data-film="3" style="--focus:72% 44%;--start-scale:1.062;--end-scale:1.014;--start-x:-0.7%;--start-y:0.55%;--end-x:0%;--end-y:0%">
                 <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                  <image width="600" height="400" href="/landing/assets/nefron-coletor.webp" preserveAspectRatio="xMidYMid slice"/>
+                  <image width="600" height="400" data-src="/landing/assets/nefron-coletor.webp" preserveAspectRatio="xMidYMid slice"/>
                   <g>
                     <path class="spark" pathLength="100" d="M34 379 C138 334 198 311 277 287 S342 260 377 236 S406 207 428 179" stroke="#fff0c0" stroke-width="4.3" opacity="0.16" style="--len:3.5;--from:8;--to:-103;--speed:5.65s;--delay:-0.2s"/>
                     <path class="spark" pathLength="100" d="M34 379 C138 334 198 311 277 287 S342 260 377 236 S406 207 428 179" stroke="#fff0c0" stroke-width="1.65" opacity="0.85" style="--len:1.5;--from:8;--to:-103;--speed:5.65s;--delay:-0.2s"/>
@@ -1078,6 +1078,6 @@
     <p>© 2026 NefroQuest · Conteúdo para fins educacionais.</p>
   </footer>
 
-  <script src="/landing/script.js?release=18.53"></script>
+  <script src="/landing/script.js?release=18.55"></script>
 </body>
 </html>

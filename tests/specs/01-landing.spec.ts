@@ -1,25 +1,87 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Landing comercial', () => {
-  test.beforeEach(async ({ page, context, baseURL }) => {
-    const origin = new URL(baseURL!).origin;
-    await context.route('**/*', route => route.request().method() === 'GET'
-      && new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await context.routeWebSocket('**/*', socket => socket.close());
-    await page.goto('/');
+test.beforeEach(async ({ context, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await context.route('**/*', route => route.request().method() === 'GET'
+    && new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+});
+
+test.describe('Imagens da Home', { tag: '@webkit-rotas' }, () => {
+  test.use({ serviceWorkers: 'block' });
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('carrega sem erros de console críticos', async ({ page }) => {
+  test('a abertura só baixa a arte visível e uma entrega atrasada não substitui a cena escolhida', async ({ page }) => {
+    const requests: string[] = [];
     const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.waitForLoadState('domcontentloaded');
-    const critical = errors.filter(e =>
-      !e.includes('supabase') &&   // falhas de rede auth são esperadas offline
-      !e.includes('fetch') &&
-      !e.includes('net::')
-    );
-    expect(critical, `Erros críticos: ${critical.join(' | ')}`).toHaveLength(0);
+    page.on('pageerror', error => errors.push(error.message));
+    const scene = page.locator('#experiencia');
+    const art = scene.locator('.film.on');
+    let release!: () => void;
+    const delayed = new Promise<void>(done => { release = done; });
+    await page.route('**/landing/assets/nefron-*.webp', async route => {
+      const url = new URL(route.request().url());
+      const name = url.pathname.split('nefron-')[1];
+      requests.push(name);
+      if (name === 'proximal.webp') await delayed;
+      await route.fallback();
+    });
+    const slow = scene.locator('.film[data-film="1"] image');
+    try {
+      await page.goto('/');
+      await scene.scrollIntoViewIfNeeded();
+      await expect(art.locator('image')).toHaveAttribute('href', /glomerulo\.webp$/);
+      expect(requests).toEqual(['glomerulo.webp']);
+      await scene.getByRole('tab', { name: 'Interpreta' }).click();
+      await expect.poll(() => requests).toContain('proximal.webp');
+      await expect(scene.getByRole('tabpanel')).toContainText('Túbulo proximal');
+      await expect(art).toHaveAttribute('data-film', '0');
+      await scene.getByRole('tab', { name: 'Retém' }).click();
+      await expect(art).toHaveAttribute('data-film', '2');
+    } finally {
+      release();
+    }
+    await expect(slow).not.toHaveAttribute('data-src', /.+/);
+    await expect(slow).toHaveAttribute('href', /proximal\.webp$/);
+    await expect(art).toHaveAttribute('data-film', '2');
+    await scene.getByRole('tab', { name: 'Interpreta' }).click();
+    await expect(art).toHaveAttribute('data-film', '1');
+    expect(requests).toEqual(['glomerulo.webp', 'proximal.webp', 'alca.webp']);
+    expect(errors).toEqual([]);
   });
+
+  test('uma imagem indisponível mantém o fundo e permite tentar de novo sem travar o texto', async ({ page }) => {
+    let attempts = 0;
+    await page.route('**/landing/assets/nefron-coletor.webp', route =>
+      ++attempts === 1 ? route.abort() : route.fallback()
+    );
+    const scene = page.locator('#experiencia');
+    await page.goto('/');
+    const select = (name: string) => scene.getByRole('tab', { name }).click();
+    await select('Conquista');
+    await expect.poll(() => attempts).toBe(1);
+    await expect(scene.getByRole('tabpanel')).toContainText('Ducto coletor');
+    await expect(scene.locator('.film[data-film="3"] image')).not.toHaveAttribute('href', /.+/);
+    await expect(scene.locator('.film.on')).toHaveAttribute('data-film', '0');
+    await select('Filtra');
+    await select('Conquista');
+    await expect(scene.locator('.film.on')).toHaveAttribute('data-film', '3');
+    expect(attempts).toBe(2);
+  });
+});
+
+test('carrega sem erros de execução na abertura', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#experiencia .film.on')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test.describe('Landing comercial', () => {
+  test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
   test('exibe a proposta principal e conduz ao jogo', async ({ page }) => {
     await page.waitForLoadState('domcontentloaded');
@@ -62,7 +124,7 @@ test.describe('Landing comercial', () => {
         readable: root.getPropertyValue('--readable').trim(),
         proof: getComputedStyle(document.querySelector('.proof-ledger')!).backgroundImage,
         mask: getComputedStyle(document.querySelector('.scenery')!, '::after').backgroundImage,
-        frames: [...document.querySelectorAll('.film image')].map(image => image.getAttribute('href')),
+        frames: [...document.querySelectorAll('.film image')].map(image => image.getAttribute('href') || image.getAttribute('data-src')),
       };
     });
     expect(palette.clinical).toBe('#69bde7');
@@ -79,14 +141,14 @@ test.describe('Landing comercial', () => {
     await expect(scene.locator('.shard.lit')).toHaveCount(1);
     const images = await scene.locator('image').evaluateAll(nodes => Promise.all(nodes.map(async el => {
       const image = new Image();
-      image.src = el.getAttribute('href')!;
+      image.src = (el.getAttribute('href') || el.getAttribute('data-src'))!;
       await image.decode();
       return image.naturalWidth;
     })));
     expect(images.every(width => width >= 1200)).toBe(true);
   });
 
-  test('o mergulho avança pelo relógio, pausa fora da tela e volta ao glomérulo', async ({ page }) => {
+  test('o mergulho avança pelo relógio, pausa fora da tela e volta ao glomérulo', { tag: '@webkit-rotas' }, async ({ page }) => {
     const scene = page.locator('#experiencia');
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
     await scene.scrollIntoViewIfNeeded();
@@ -371,11 +433,19 @@ test.describe('Landing comercial', () => {
   test('card do índice mantém separação entre metadado e título', async ({ page }) => {
     const card = page.locator('.guideline-cover--more');
     await card.scrollIntoViewIfNeeded();
-    const meta = await card.locator('.guideline-cover__meta').boundingBox();
-    const title = await card.locator('strong').boundingBox();
-    expect(meta).not.toBeNull();
-    expect(title).not.toBeNull();
-    expect(title!.y - (meta!.y + meta!.height)).toBeGreaterThanOrEqual(10);
+    // A capa se move com a estante. Compare as duas bordas no mesmo quadro.
+    await expect(card).toBeVisible();
+    const gaps = await card.evaluate(async el => {
+      const meta = el.querySelector('.guideline-cover__meta')!;
+      const title = el.querySelector('strong')!;
+      const values: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        values.push(title.getBoundingClientRect().top - meta.getBoundingClientRect().bottom);
+        await new Promise(requestAnimationFrame);
+      }
+      return values;
+    });
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10);
   });
 
   test('manifest.json carrega corretamente', async ({ page }) => {
