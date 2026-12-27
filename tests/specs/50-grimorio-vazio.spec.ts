@@ -117,7 +117,7 @@ test.describe('Grimório vazio', () => {
     await expect(painel.locator('#nqDashLibraryDiscovery')).toHaveValue('all');
     const locked = painel.locator('[data-library-entry]:visible');
     await expect(locked).toHaveCount(totalWorks);
-    await expect(painel.locator('[data-library-entry]')).toHaveCount(catalogue.articles + catalogue.sources);
+    await expect(painel.locator('[data-library-entry]')).toHaveCount(totalWorks);
     await expect(locked.first().locator('h3')).toBeVisible();
     await expect(painel.locator('[data-library-entry][data-library-kind="scroll"]:visible').first().locator('.nqd-library-unlock-hint')).toContainText('baú');
     await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(totalWorks);

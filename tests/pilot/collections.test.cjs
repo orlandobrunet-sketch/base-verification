@@ -146,9 +146,12 @@ test('SR, unlocked resources and achievements stay separate; favorites remain pe
   assert.deepEqual(Array.from(f.ctx.getUnlockedAchievements()), ['pilot-badge']);
   assert.equal(JSON.parse(f.pilot.get('nefroquest-sr-data'))['synthetic-q'].reps, 1);
   assert.equal(f.snapshot(), before); assert.equal(f.ctx.cloudCalls, 0);
+  f.run("_bibProgressBinding=NQPilot.captureBinding(); _bibVisibleItems=[{_bibKey:'shared-favorite', unlocked:true}]");
+  f.run("_toggleBibFav('hidden-item')");
+  assert.equal(f.normal.has('nq-bib-favorites'), false);
   f.run("_toggleBibFav('shared-favorite')");
   assert.equal(f.pilot.has('nq-bib-favorites'), false);
-  assert.ok(f.normal.has('nq-bib-favorites'));
+  assert.deepEqual(JSON.parse(f.normal.get('nq-bib-favorites')), ['shared-favorite']);
 });
 
 test('leaving a domain discards cached book resources and pending study state', () => {

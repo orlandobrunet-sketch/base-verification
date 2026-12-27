@@ -81,8 +81,8 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
     const filter = page.locator('#nqDashLibrarySearch');
     await filter.fill('10.1056/NEJMoa2024816');
     const results = page.locator('[data-library-entry]:not([hidden])');
-  await expect(results).toHaveCount(1);
-  await expect(page.locator('[data-library-work]:visible [data-variant]:visible')).toHaveCount(2);
+    await expect(results).toHaveCount(1);
+    await expect(page.locator('[data-library-work]:visible [data-variant]')).toHaveCount(0);
     await expect(results.first().locator('.nqd-library-read-locked')).toBeDisabled();
     // Keep publication on hold even after the real validation finishes.
     await page.evaluate(async () => { await (window as any).__libraryPrep; });
@@ -265,7 +265,7 @@ test('buscar no catálogo preserva os cartões e ordena por obra', async ({ page
   const total = await cards.count();
   expect(total).toBeGreaterThan(100);
   const worksTotal = await page.locator('[data-library-work]').count();
-  expect(worksTotal).toBeLessThan(total);
+  expect(worksTotal).toBe(total);
   const search = page.locator('#nqDashLibrarySearch');
   const query = (await cards.first().getAttribute('data-library-title'))!.slice(0, 24);
   await page.evaluate(() => {

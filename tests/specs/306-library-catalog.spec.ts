@@ -160,9 +160,9 @@ test('FIDELIO legacy scroll finds and copies its original title with the source 
     await expect(scroll).toBeVisible();
   }
   await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
   await expect(scroll).toBeEnabled();
-  await expect(source).toBeDisabled();
+  await expect(source).toHaveCount(0);
   await expect(work.locator('[data-library-key="__art_15"]')).toHaveAttribute('aria-pressed', 'true');
   await work.getByRole('button', { name: 'Copiar título' }).click();
   expect(await page.evaluate(() => (window as any).__catalogueCopiedTitle)).toBe(original);
@@ -234,9 +234,8 @@ for (const item of localizedDiscoveries) {
     if (item.lockedLegacy) {
       await search.fill(item.lockedLegacy);
       const other = work.locator(`[data-library-read-key="${item.locked[0]}"]`);
-      await expect(other).toBeVisible();
-      await expect(other).toBeDisabled();
-      await expect(open).toBeHidden();
+      await expect(other).toHaveCount(0);
+      await expect(open).toBeVisible();
     }
     for (const query of [item.legacy, item.display, item.original]) {
       await search.fill(query);
@@ -244,11 +243,13 @@ for (const item of localizedDiscoveries) {
       await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
     }
     await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-    await expect(work.locator('[data-variant]:visible')).toHaveCount(item.locked.length ? item.locked.length + 1 : 0);
+    await expect(work.locator('[data-variant]')).toHaveCount(0);
     await expect(open).toBeEnabled();
     await expect(work.locator(`[data-library-key="${item.key}"]`)).toHaveAttribute('aria-pressed', 'true');
     for (const key of item.locked) {
-      await expect(work.locator(`[data-library-read-key="${key}"]`)).toBeDisabled();
+      await expect(work.locator(`[data-library-read-key="${key}"]`)).toHaveCount(0);
+      await page.evaluate(key => (window as any)._dashToggleArticle({ dataset: { libraryReadKey: key } }), key);
+      await expect(reader).toHaveCount(0);
       await expect(work.locator(`[data-library-key="${key}"]`)).toHaveCount(0);
     }
     await work.getByRole('button', { name: 'Copiar título' }).click();
@@ -303,7 +304,7 @@ test('legacy scroll alias is one content, preserves its favorite, and never gran
   await library(page);
   const before = await ledger(page), work = page.locator('[data-library-work="work:dapa_ckd"]');
   await expect(work).toHaveCount(1);
-  await expect(work.locator('[data-library-entry]')).toHaveCount(2);
+  await expect(work.locator('[data-library-entry]')).toHaveCount(1);
   await expect(work).toHaveAccessibleName(renalTrialTitles.dapa.title);
   await expect(work.getByRole('heading', { name: renalTrialTitles.dapa.title })).toHaveCount(1);
   const scroll = work.locator('[data-library-read-key="__art_14"]');
@@ -312,6 +313,7 @@ test('legacy scroll alias is one content, preserves its favorite, and never gran
   await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
   await scroll.click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(articles[22].resumo);
+  await expect(page.locator('.bib-resumo-modal')).not.toContainText(references.dapa.resumo);
   await expect(page.locator('.bib-resumo-modal cite[lang="en"]')).toHaveText(renalTrialTitles.dapa.original);
   await page.keyboard.press('Escape');
   const favorite = work.locator('[data-library-key="__art_14"]');
@@ -323,21 +325,21 @@ test('legacy scroll alias is one content, preserves its favorite, and never gran
   await expect(work).toBeVisible();
   await page.locator('[data-library-filter-toggle]').click();
   await page.locator('#nqDashLibraryDiscovery').selectOption('locked');
-  await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('.nqd-library-work-heading')).toBeHidden();
-  await expect(work.locator('[data-library-entry]:visible')).toContainText('Fonte clínica');
-  await expect(work.getByRole('heading', { name: renalTrialTitles.dapa.title })).toBeVisible();
+  await expect(work).toBeHidden();
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
   await page.evaluate(() => (window as any)._dashToggleArticle({ dataset: { libraryReadKey: 'dapa' } }));
   await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
 });
 
-test('source and scroll keep separate readers, locks and favorites on desktop and mobile', async ({ page }, info) => {
+test('one open source gives a single reading without revealing the locked scroll on desktop and mobile', async ({ page }, info) => {
   await seed(page, ['dapa'], [], ['dapa']);
   await library(page);
   const before = await ledger(page), work = page.locator('[data-library-work="work:dapa_ckd"]');
-  await info.attach('publication-with-separate-variants', { body: await work.screenshot(), contentType: 'image/png' });
+  await info.attach('publication-with-one-unlocked-source', { body: await work.screenshot(), contentType: 'image/png' });
   await work.locator('[data-library-read-key="dapa"]').click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(references.dapa.resumo);
+  await expect(page.locator('.bib-resumo-modal')).not.toContainText(articles[22].resumo);
+  await expect(work.locator('[data-library-read-key]')).toHaveCount(1);
   await expect(page.locator('.bib-resumo-modal cite[lang="en"]')).toHaveText(renalTrialTitles.dapa.original);
   await page.keyboard.press('Escape');
   await page.evaluate(() => (window as any)._dashToggleArticle({ dataset: { libraryReadKey: '__art_22' } }));
@@ -350,7 +352,7 @@ test('source and scroll keep separate readers, locks and favorites on desktop an
   expect(overflow).toBe(false);
 });
 
-test('Beck 2009 retains independent favorites and summaries in Todos and Favoritos', async ({ page }) => {
+test('Beck 2009 has one bookmark and a single reading with additional material in Todos and Favoritos', async ({ page }) => {
   const keys = ['membranous_pla2r', '__art_34'];
   await seed(page, [keys[0]], [34], []);
   await library(page);
@@ -358,58 +360,39 @@ test('Beck 2009 retains independent favorites and summaries in Todos and Favorit
   await page.locator('#nqDashLibrarySearch').fill('M-Type Phospholipase A2 Receptor as Target Antigen');
   await expect(page.locator('[data-library-work]:visible')).toHaveCount(1);
   const cards = work.locator('[data-library-entry]:visible');
-  const star = (key: string) => work.locator(`[data-library-key="${key}"]`);
-  const read = (key: string) => work.locator(`[data-library-read-key="${key}"]`);
+  const star = work.locator('[data-library-key]');
+  const read = work.locator('[data-library-read-key]');
   const reader = page.locator('.bib-resumo-modal');
-  const todos = page.getByRole('tab', { name: 'Todos', exact: false });
-  const favorites = page.getByRole('tab', { name: 'Favoritos', exact: false });
-  const choose = async (key: string) => {
-    const index = await read(key).evaluate(button => {
-      const work = button.closest('[data-library-work]')!;
-      return [...work.querySelectorAll('[data-library-entry]')].indexOf(button.closest('[data-library-entry]')!);
-    });
-    await work.locator('[data-variant="' + index + '"]').click();
-    await expect(read(key)).toBeVisible();
-  };
   await expect(cards).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  for (const [key, summary] of [[keys[0], references.membranous_pla2r.resumo], [keys[1], articles[34].resumo]]) {
-  await choose(key);
-    await expect(read(key)).toBeEnabled();
-    await read(key).click();
-    await expect(reader).toContainText(summary);
-    await page.keyboard.press('Escape');
-    await expect(reader).toHaveCount(0);
-  }
-  await choose(keys[0]);
-  await star(keys[0]).click();
-  await expect(star(keys[0])).toHaveAttribute('aria-pressed', 'true');
-  await expect(star(keys[1])).toHaveAttribute('aria-pressed', 'false');
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
+  await expect(star).toHaveCount(1);
+  await expect(read).toHaveCount(1);
+  await read.click();
+  await expect(reader.locator('.nqreader-resumo')).toContainText(references.membranous_pla2r.resumo);
+  const notes = reader.locator('.nqreader-notes');
+  await expect(notes.locator('p').first()).toBeHidden();
+  await notes.locator('summary').click();
+  await expect(notes.locator('p').first()).toBeVisible();
+  await expect(notes).toContainText(articles[34].resumo);
+  await expect(reader.locator('h2')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(read).toBeFocused();
+  expect(await ledger(page)).toEqual(before);
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Favoritos', exact: false }).click();
   await expect(cards).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  await favorites.click();
+  expect(await ledger(page)).toEqual([before[0], before[1], JSON.stringify([keys[0]])]);
+  await star.click();
+  await expect(work).toBeHidden();
+  await expect(page.locator('#nqDashLibraryTab-favorites')).toBeFocused();
+  await page.getByRole('tab', { name: 'Todos', exact: false }).click();
   await expect(cards).toHaveCount(1);
-  await expect(read(keys[0])).toBeVisible();
-  await expect(read(keys[1])).toBeHidden();
-  await todos.click();
-  await choose(keys[1]);
-  await star(keys[1]).click();
-  await expect(cards).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  await favorites.click();
-  await expect(cards).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  await choose(keys[0]);
-  await star(keys[0]).click();
-  await expect(cards).toHaveCount(1);
-  await expect(read(keys[1])).toBeVisible();
-  await todos.click();
-  await expect(cards).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  expect(await ledger(page)).toEqual([before[0], before[1], JSON.stringify([keys[1]])]);
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  expect(await ledger(page)).toEqual(before);
 });
 
-test('three grouped publications preserve independent reading and favorites', async ({ page }) => {
+test('three grouped publications carry over historical favorites to the accessible content', async ({ page }) => {
   const pairs = [
     { work: 'aurora_rosuvastatin_2009', open: 'aurora_study', locked: '__art_168', summary: references.aurora_study.resumo },
     { work: 'illuminate_a_2021', open: '__art_54', locked: 'lumasiran_trial', summary: articles[54].resumo },
@@ -418,21 +401,22 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(773);
-  await expect(page.locator('[data-library-entry]')).toHaveCount(1092);
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(773);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(771);
+  await expect(page.locator('[data-library-entry]')).toHaveCount(771);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(771);
 
   const reader = page.locator('.bib-resumo-modal');
   for (const pair of pairs) {
     const work = page.locator(`[data-library-work="work:${pair.work}"]`);
     await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
+    await expect(work.locator('[data-variant]')).toHaveCount(0);
     const open = work.locator(`[data-library-read-key="${pair.open}"]`);
     const blocked = work.locator(`[data-library-read-key="${pair.locked}"]`);
     await expect(open).toBeEnabled();
-    await expect(blocked).toBeDisabled();
-    await expect(work.locator(`[data-library-key="${pair.open}"]`)).toHaveAttribute('aria-pressed', 'false');
-    await expect(work.locator(`[data-library-key="${pair.locked}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(blocked).toHaveCount(0);
+    await expect(work.locator('[data-library-key]')).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(key => (window as any)._dashToggleArticle({ dataset: { libraryReadKey: key } }), pair.locked);
+    await expect(reader).toHaveCount(0);
     await open.click();
     await expect(reader).toContainText(pair.summary);
     await page.keyboard.press('Escape');
@@ -445,34 +429,38 @@ test('three grouped publications preserve independent reading and favorites', as
   for (const pair of pairs) {
     const work = page.locator(`[data-library-work="work:${pair.work}"]`);
     await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-    await expect(work.locator(`[data-library-read-key="${pair.locked}"]`)).toBeVisible();
-    await expect(work.getByRole('button', { name: 'Resumo bloqueado' })).toBeDisabled();
+    await expect(work.locator('[data-library-read-key]')).toBeEnabled();
+    await expect(work.getByRole('button', { name: 'Resumo bloqueado' })).toHaveCount(0);
   }
   expect(await ledger(page)).toEqual(before);
 
-  await page.locator(`[data-library-key="${pairs[0].locked}"]`).click();
+  await page.locator(`[data-library-key="${pairs[0].open}"]`).click();
   await expect(page.locator('[data-library-work]:visible')).toHaveCount(2);
   expect(await ledger(page)).toEqual([before[0], before[1], JSON.stringify(pairs.slice(1).map(pair => pair.locked))]);
 });
 
-test('filter and ordering describe the visible variant while preserving online and print dates', async ({ page }) => {
+test('filter and ordering keep one primary date and both dates searchable', async ({ page }) => {
   await seed(page, ['bproad'], [31], []);
   await library(page);
   const before = await ledger(page), work = page.locator('[data-library-work="work:bproad"]');
   await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
   await page.locator('#nqDashLibrarySort').selectOption('oldest');
-  await expect(work).toHaveAttribute('data-library-year', '2024');
+  await expect(work).toHaveAttribute('data-library-year', '2025');
   await page.locator('[data-library-filter-toggle]').click();
   const rarity = page.locator('[data-library-rarity-filter="' + articles[31].raridade + '"]');
   await rarity.click();
   await page.locator('#nqDashLibrarySort').selectOption('recent');
   await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('.nqd-library-work-heading')).toBeHidden();
-  await expect(work).toHaveAttribute('data-library-year', '2024');
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
+  await expect(work).toHaveAttribute('data-library-year', '2025');
+  for (const year of ['2024', '2025']) {
+    await page.locator('#nqDashLibrarySearch').fill(year);
+    await expect(work).toBeVisible();
+  }
   await rarity.click();
   await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
   await expect(work).toHaveAttribute('data-library-year', '2025');
   expect(await ledger(page)).toEqual(before);
 });
@@ -483,7 +471,8 @@ test('legacy library groups the publication and resolves an old favorite without
   await page.evaluate(() => { (window as any).openDashboard = undefined; (window as any).openBibliotecaModal(); });
   const work = page.locator('[data-bib-work="work:dapa_ckd"]');
   await expect(work).toHaveCount(1);
-  await expect(work).toContainText('Fonte clínica bloqueada');
+  await expect(work.locator('.bib-card')).toHaveCount(1);
+  await expect(work).not.toContainText('Fonte clínica');
   await expect(work.locator('[data-action="openBibResumo"]')).toHaveCount(1);
   await work.locator('[data-action="openBibResumo"]').click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(articles[22].resumo);
@@ -530,38 +519,36 @@ test('all three real chest paths award the remaining unique scroll and retain th
   }
 });
 
-test('repaired MDRD work retains three independent scroll bodies and historical favorites', async ({ page }, info) => {
+test('repaired MDRD work uses only the unlocked text and merges historical bookmarks on explicit removal', async ({ page }, info) => {
   await seed(page, [], [7], ['__art_122', '__art_132']);
   await library(page);
   const before = await ledger(page), work = page.locator('[data-library-work="work:mdrd_intervention_1994"]');
-  await expect(work.locator('[data-library-entry]')).toHaveCount(3);
-  await info.attach('mdrd-with-independent-scrolls', { body: await work.screenshot(), contentType: 'image/png' });
+  await expect(work.locator('[data-library-entry]')).toHaveCount(1);
+  await info.attach('mdrd-with-one-reading', { body: await work.screenshot(), contentType: 'image/png' });
   await work.locator('[data-library-read-key="__art_7"]').click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(articles[7].resumo);
+  for (const index of [122, 132]) await expect(page.locator('.bib-resumo-modal')).not.toContainText(articles[index].resumo);
   await page.keyboard.press('Escape');
   for (const index of [122, 132]) {
-    await expect(work.locator('[data-library-read-key="__art_' + index + '"]')).toBeDisabled();
+    await expect(work.locator('[data-library-read-key="__art_' + index + '"]')).toHaveCount(0);
     await page.evaluate(index => (window as any)._dashToggleArticle({ dataset: { libraryReadKey: '__art_' + index } }), index);
     await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
-    await expect(work.locator('[data-library-key="__art_' + index + '"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(work.locator('[data-library-key="__art_' + index + '"]')).toHaveCount(0);
   }
   await page.locator('[data-library-filter-toggle]').click();
   await page.locator('#nqDashLibraryDiscovery').selectOption('locked');
-  await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  await expect(work.locator('[data-variant][hidden]')).toHaveCount(1);
+  await expect(work).toBeHidden();
   expect(await ledger(page)).toEqual(before);
   expect(await work.evaluate(node => node.getBoundingClientRect().right > window.innerWidth + 1)).toBe(false);
   await page.getByRole('tab', { name: 'Favoritos', exact: false }).click();
   await expect(work.locator('[data-library-entry]:visible')).toHaveCount(1);
-  await expect(work.locator('[data-variant]:visible')).toHaveCount(2);
-  const oldFavorite = work.locator('[data-library-key="__art_122"]');
-  const variant = await oldFavorite.evaluate(el => Array.from(el.closest('[data-library-work]')!.querySelectorAll('[data-library-entry]')).indexOf(el.closest('[data-library-entry]')!));
-  await work.locator('[data-variant="' + variant + '"]').click();
+  const oldFavorite = work.locator('[data-library-key]');
+  await expect(oldFavorite).toHaveAttribute('aria-pressed', 'true');
   await oldFavorite.click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-bib-favorites')!))).toEqual(['__art_132']);
+  await expect(work).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-bib-favorites')!))).toEqual([]);
   await page.evaluate(() => (window as any)._dashToggleFavorite({ dataset: { libraryKey: '__art_122' } }));
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-bib-favorites')!))).toEqual(['__art_132']);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nq-bib-favorites')!))).toEqual([]);
   expect((await ledger(page)).slice(0, 2)).toEqual(before.slice(0, 2));
 });
 
@@ -569,24 +556,28 @@ test('repaired Captopril and FIDELIO metadata preserve independent source and sc
   await seed(page, ['fidelio_dkd'], [6], ['lewis_ieca_dn_1993', '__art_23']);
   await library(page);
   const before = await ledger(page), captopril = page.locator('[data-library-work="work:captopril_diabetic_nephropathy_1993"]');
-  await expect(captopril.locator('[data-library-entry]')).toHaveCount(2);
-  await expect(captopril.locator('[data-library-read-key="lewis_ieca_dn_1993"]')).toBeDisabled();
+  await expect(captopril.locator('[data-library-entry]')).toHaveCount(1);
+  await expect(captopril.locator('[data-library-read-key="lewis_ieca_dn_1993"]')).toHaveCount(0);
   await captopril.locator('[data-library-read-key="__art_6"]').click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(articles[6].resumo);
   await page.keyboard.press('Escape');
   const fidelio = page.locator('[data-library-work="work:fidelio_dkd"]');
-  await expect(fidelio.locator('[data-library-entry]')).toHaveCount(2);
+  await expect(fidelio.locator('[data-library-entry]')).toHaveCount(1);
   await fidelio.locator('[data-library-read-key="fidelio_dkd"]').click();
   await expect(page.locator('.bib-resumo-modal')).toContainText(references.fidelio_dkd.resumo);
   await page.keyboard.press('Escape');
-  await expect(fidelio.locator('[data-library-read-key="__art_15"]')).toBeDisabled();
-  await expect(fidelio.locator('[data-library-key="__art_15"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(fidelio.locator('[data-library-read-key="__art_15"]')).toHaveCount(0);
+  await expect(fidelio.locator('[data-library-key="fidelio_dkd"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await ledger(page)).toEqual(before);
   await page.evaluate(() => { (window as any).closeDashboard(); (window as any).openDashboard = undefined; (window as any).openBibliotecaModal(); });
   await page.evaluate(() => (window as any)._setBibFilter('favorites'));
   const legacy = page.locator('[data-bib-work="work:captopril_diabetic_nephropathy_1993"]');
-  await expect(legacy).toContainText(references.lewis_ieca_dn_1993.label);
-  await expect(legacy.locator('.bib-resumo-btn')).toBeDisabled();
+  await expect(legacy.locator('.bib-card')).toHaveCount(1);
+  await expect(legacy.locator('.bib-resumo-btn')).toBeEnabled();
+  await legacy.locator('.bib-resumo-btn').click();
+  await expect(page.locator('.bib-resumo-modal')).toContainText(articles[6].resumo);
+  await expect(page.locator('.nqreader-notes')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.evaluate(() => {
     const index = (0, eval)('_bibVisibleItems.findIndex(item => item._bibKey === "lewis_ieca_dn_1993")');
     (window as any).openBibResumo({ dataset: { itemIdx: String(index) } });

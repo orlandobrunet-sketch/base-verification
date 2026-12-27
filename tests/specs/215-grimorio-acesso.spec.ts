@@ -22,8 +22,7 @@ const openLibrary = async (page: Page) => {
   if (await filters.getAttribute('aria-expanded') === 'false') await filters.click();
 };
 const visibleEntries = (page: Page) => page.locator('[data-library-entry]:visible');
-const CATALOG_CONTENTS = 1092;
-const CATALOG_WORKS = 773;
+const CATALOG_WORKS = 771;
 const ledger = (page: Page) => page.evaluate(() => Object.fromEntries(
   ['nq-unlocked-refs', 'unlockedArticles', 'nq-bib-favorites', 'nefroquest-achievements', 'nefroquest-badge-history']
     .map(key => [key, localStorage.getItem(key)])));
@@ -38,7 +37,7 @@ test('novo jogador vê todo o catálogo, filtra bloqueios e não acessa resumos 
   const before = await ledger(page);
   await openLibrary(page);
   await expect(visibleEntries(page)).toHaveCount(CATALOG_WORKS);
-  await expect(page.locator('[data-library-entry]')).toHaveCount(CATALOG_CONTENTS);
+  await expect(page.locator('[data-library-entry]')).toHaveCount(CATALOG_WORKS);
   await expect(page.locator('[data-library-work]:visible')).toHaveCount(CATALOG_WORKS);
   await page.setViewportSize({ width: 320, height: 740 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
@@ -99,7 +98,7 @@ test('descobertas legadas, lendário e conquistas sobrevivem aos filtros, leitor
   await page.locator('[data-library-rarity-filter="lendário"]').click();
   await page.locator('#nqDashLibraryDiscovery').selectOption('locked');
   const locked = page.locator('[data-library-entry][data-library-discovered="false"]');
-  await expect(locked).toHaveCount(CATALOG_CONTENTS - 3);
+  await expect(locked).toHaveCount(CATALOG_WORKS - 3);
   await expect(visibleEntries(page)).toHaveCount(await page.locator('[data-library-work]').filter({has: locked}).count());
   await page.keyboard.press('Escape'); await openLibrary(page);
   await expect(page.locator('#nqDashLibraryDiscovery')).toHaveValue('locked');
@@ -182,7 +181,7 @@ test('prévia administrativa lê sem transformar acesso em descoberta pessoal', 
   await expect(page.locator('[data-library-discovered="false"]:visible')).toHaveCount(0);
   await page.locator('#nqDashLibraryDiscovery').selectOption('locked');
   const locked = page.locator('[data-library-entry][data-library-discovered="false"]');
-  await expect(locked).toHaveCount(CATALOG_CONTENTS - 2);
+  await expect(locked).toHaveCount(CATALOG_WORKS - 2);
   await expect(visibleEntries(page)).toHaveCount(await page.locator('[data-library-work]').filter({has: locked}).count());
   await expect(page.locator('[data-library-discovered="true"]:visible')).toHaveCount(0);
   // Bloqueados agora é uma consulta de itens trancados também para o admin;

@@ -4,6 +4,48 @@
 (function (root) {
   'use strict';
   const WORKS = [
+    {
+      "id": "evolve_2012",
+      "pmid": "23121374",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/23121374/",
+      "members": [
+        {
+          "key": "evolve_trial",
+          "title": "Chertow GM et al. — EVOLVE (NEJM 2012)",
+          "source": "N Engl J Med 2012;367(26):2482-2494",
+          "year": 2012,
+          "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa1205624"
+        },
+        {
+          "key": "__art_174",
+          "title": "Effect of cinacalcet on cardiovascular disease in patients undergoing dialysis",
+          "source": "N Engl J Med. 2012;367(26):2482-94. DOI: 10.1056/NEJMoa1205624",
+          "year": 2012,
+          "url": "https://pubmed.ncbi.nlm.nih.gov/23121374/"
+        }
+      ]
+    },
+    {
+      "id": "iskdc_1978",
+      "pmid": "713276",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/713276/",
+      "members": [
+        {
+          "key": "tarshish_nephrotic_ISKDC",
+          "title": "ISKDC — Predição histológica na síndrome nefrótica infantil (1978)",
+          "source": "Kidney Int. 1978;13:159–165. DOI: 10.1038/ki.1978.23",
+          "year": 1978,
+          "url": "https://pubmed.ncbi.nlm.nih.gov/713276/"
+        },
+        {
+          "key": "__art_102",
+          "title": "Nephrotic syndrome in children: prediction of histopathology from clinical and laboratory characteristics at time of diagnosis. A report of the International Study of Kidney Disease in Children",
+          "source": "Kidney Int. 1978;13(2):159-65. DOI: 10.1038/ki.1978.23",
+          "year": 1978,
+          "url": "https://pubmed.ncbi.nlm.nih.gov/713276/"
+        }
+      ]
+    },
     {"id":"estudo_find_ckd_2026","source":"https://pubmed.ncbi.nlm.nih.gov/42246672/","members":[{"key":"find_ckd_2026","title":"FIND-CKD 2026 — Finerenone in Persons with Chronic Kidney Disease without Diabetes","source":"N Engl J Med 2026 · PMID 42246672","year":2026,"url":"https://pubmed.ncbi.nlm.nih.gov/42246672/"},{"key":"__art_433","title":"Finerenone in Persons with Chronic Kidney Disease without Diabetes","source":"N Engl J Med 2026 · PMID 42246672","year":2026,"url":"https://pubmed.ncbi.nlm.nih.gov/42246672/"}]},
     {"id":"estudo_confidence_trial_2025","source":"https://pubmed.ncbi.nlm.nih.gov/40470996/","members":[{"key":"confidence_trial_2025","title":"CONFIDENCE 2025 — Finerenone with Empagliflozin in Chronic Kidney Disease and Type 2 Diabetes","source":"N Engl J Med 2025 · PMID 40470996","year":2025,"url":"https://www.nejm.org/doi/full/10.1056/NEJMoa2410659"},{"key":"__art_434","title":"Finerenone with Empagliflozin in Chronic Kidney Disease and Type 2 Diabetes","source":"N Engl J Med 2025 · PMID 40470996","year":2025,"url":"https://pubmed.ncbi.nlm.nih.gov/40470996/"}]},
     {"id":"estudo_baxhtn_2025","source":"https://pubmed.ncbi.nlm.nih.gov/40888730/","members":[{"key":"baxhtn_2025","title":"BaxHTN 2025 — Efficacy and Safety of Baxdrostat in Uncontrolled and Resistant Hypertension","source":"N Engl J Med 2025 · PMID 40888730","year":2025,"url":"https://pubmed.ncbi.nlm.nih.gov/40888730/"},{"key":"__art_435","title":"Efficacy and Safety of Baxdrostat in Uncontrolled and Resistant Hypertension","source":"N Engl J Med 2025 · PMID 40888730","year":2025,"url":"https://pubmed.ncbi.nlm.nih.gov/40888730/"}]},
@@ -1611,9 +1653,11 @@
     for (const work of WORKS) {
       const member = work.members.find(member => member.key === key || (item.aliases || []).includes(member.key));
       // Fail closed when a future edit changes the declared publication identity.
-      if (member?.url !== undefined && url !== member.url) continue;
-      if (member && member.title === title && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
-      if (member && (item.aliasTitles || []).includes(member.title) && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
+      if (!member) continue;
+      const expectedUrl = member.url ?? BIBLIOGRAPHIC_TITLES.get(member.key)?.url;
+      if (expectedUrl !== undefined && url !== expectedUrl) continue;
+      if (member.title === title && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
+      if ((item.aliasTitles || []).includes(member.title) && member.source === source && String(member.year) === String(year)) return 'work:' + work.id;
     }
     return 'content:' + key;
   }
@@ -1643,9 +1687,75 @@
     const source = RELATED_SOURCES[itemKey(item)];
     return item.unlocked && source && source.url === (item._catalogueUrl ?? item.url) ? source.links : [];
   }
+  // Uma obra é a unidade da biblioteca. Os IDs de progresso continuam
+  // distintos, inclusive para baús, registros antigos e prévias de administrador.
+  function publicationItems(contents) {
+    const fields = [['resumo', 'summary'], ['conclusao', 'conclusion'], ['curiosidade', 'curiosity'], ['impacto', 'impact']];
+    return groupLibraryItems(contents).map(({ key, variants }) => {
+      const available = variants.filter(item => item.unlocked && !item.retired);
+      const primary = available[0] || variants[0];
+      const item = { ...primary, workKey: key };
+      if (variants.length === 1) return item;
+
+      item.favoriteKeys = [...new Set(variants.flatMap(v => v.aliases || [itemKey(v)]))];
+      item.favorite = variants.some(v => v.favorite);
+      item.discovered = variants.some(v => v.discovered);
+      item.themes = [...new Set(variants.flatMap(v => v.themes || []))];
+      if (variants.some(v => v.questionAccess)) item.questionAccess = true;
+      // Indexar os títulos e os identificadores bibliográficos de todas as
+      // edições, sem expor texto bloqueado nem criar aliases de desbloqueio.
+      item.publicationSearch = variants.flatMap(v => [
+        ...(v.aliasTitles || []), v.displayTitle, v.originalTitle, v._catalogueTitle,
+        v.title, v.source, v.year, v.type, v.authors,
+        String(v._catalogueUrl || v.url || '').match(/10\.\d{4,9}\/[^\s?#"'<>]+/)?.[0],
+        ...(v.unlocked ? [v.impact, v.impacto, v.autores] : []),
+      ]).filter(Boolean);
+      const rewards = (available.length ? available : variants).filter(v => v.kind === 'scroll');
+      item.rarities = [...new Set(rewards.map(v => v.rarity || v.raridade).filter(Boolean))];
+      if (rewards.length) {
+        item.rarity = item.raridade = item.rarities[0];
+        if (!available.length && item._lockType) item._lockType = 'article';
+      }
+      if (!available.length) return item;
+
+      item.bibliographicAuthors ||= available.map(v => v.authors || v.autores || v.bibliographicAuthors).find(Boolean);
+      item.publicationUrl ||= primary.url || available.map(v => v.publicationUrl || v.url).find(Boolean);
+      const links = available.flatMap(relatedSources);
+      item.publicationLinks = [...new Map(links.map(link => [link.url, link])).values()];
+      // Só os conteúdos já acessíveis entram no leitor. Preservar cada
+      // parágrafo como publicado, sem repetir passagens idênticas.
+      const seen = new Set(fields.map(([pt, en]) => normalizeParagraph(primary[pt] || primary[en])));
+      item.notes = [];
+      for (const v of available.slice(1)) {
+        for (const [pt, en] of fields) {
+          const text = v[pt] || v[en], normalized = normalizeParagraph(text);
+          if (!normalized || seen.has(normalized)) continue;
+          seen.add(normalized);
+          if (!(item[pt] || item[en])) item[pt in item ? pt : en] = text;
+          else item.notes.push(text);
+        }
+      }
+      return item;
+    });
+  }
+  function normalizeParagraph(text) {
+    return String(text || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  }
+
+  // Só um clique em "remover" apaga os favoritos antigos desta obra.
+  // Ler, pesquisar ou obter outra recompensa não reescreve o histórico.
+  function togglePublicationFavorite(item, favorites, articles) {
+    const next = new Set(favorites);
+    const keys = item.favoriteKeys || libraryAliases(itemKey(item), articles);
+    if (keys.some(key => next.has(key))) keys.forEach(key => next.delete(key));
+    else if (item.unlocked && !item.retired) next.add(canonicalLibraryKey(itemKey(item), articles));
+    else return null;
+    return next;
+  }
+
   const api = Object.freeze({ relatedSources, researchArticleCount, articleCanonicalIndex, articleAliases, articleUnlocked, availableArticleIndices,
     articleCount, unlockedArticleCount, libraryAliases, canonicalLibraryKey, favoriteFor, toggleFavorite,
-    collapseLibraryItems, workKey, groupLibraryItems, works: WORKS, isRetiredReference, historicalReferenceItems, retiredReferences: RETIRED_REFERENCES });
+    collapseLibraryItems, workKey, groupLibraryItems, publicationItems, togglePublicationFavorite, works: WORKS, isRetiredReference, historicalReferenceItems, retiredReferences: RETIRED_REFERENCES });
   root.NQLibraryCatalog = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
