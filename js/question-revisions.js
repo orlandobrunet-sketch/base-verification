@@ -37,12 +37,13 @@
   }
   function digestCanonical(value) {
     const encoded = unescape(encodeURIComponent(value));
-    const words = [];
+    // Reserva blocos inteiros, incluindo o delimitador e os oito bytes do tamanho.
+    const words = new Uint32Array(Math.ceil((encoded.length + 9) / 64) * 16);
     for (let index = 0; index < encoded.length; index++) {
-      words[index >> 2] = (words[index >> 2] || 0) | encoded.charCodeAt(index) << (24 - (index % 4) * 8);
+      words[index >> 2] |= encoded.charCodeAt(index) << (24 - (index % 4) * 8);
     }
     const bits = encoded.length * 8;
-    words[bits >> 5] = (words[bits >> 5] || 0) | 0x80 << (24 - bits % 32);
+    words[bits >> 5] |= 0x80 << (24 - bits % 32);
     words[((bits + 64 >> 9) << 4) + 15] = bits;
     const constants = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
       0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74,
@@ -57,11 +58,12 @@
     const hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
       0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
     const rotate = (value, count) => value >>> count | value << (32 - count);
+    // Os 64 valores são preenchidos novamente a cada bloco.
+    const schedule = new Int32Array(64);
     for (let block = 0; block < words.length; block += 16) {
-      const schedule = [];
       let [a, b, c, d, e, f, g, h] = hash;
       for (let index = 0; index < 64; index++) {
-        if (index < 16) schedule[index] = words[block + index] || 0;
+        if (index < 16) schedule[index] = words[block + index];
         else {
           const x = schedule[index - 15], y = schedule[index - 2];
           schedule[index] = (schedule[index - 16] + (rotate(x, 7) ^ rotate(x, 18) ^ x >>> 3) +

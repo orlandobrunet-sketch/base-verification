@@ -160,10 +160,10 @@ main, .nav, .footer { position: relative; z-index: 1; }
   min-height: 76px;
   padding: .85rem max(24px, calc((100vw - 1200px) / 2));
   border-bottom: 1px solid transparent;
-  transition: min-height .35s var(--ease), background .35s ease, border-color .35s ease, backdrop-filter .35s ease;
+  transition: background .35s ease, border-color .35s ease, backdrop-filter .35s ease;
 }
+/* A rolagem muda o fundo, sem redimensionar a página sob o menu. */
 .nav.is-stuck {
-  min-height: 66px;
   border-bottom-color: rgba(var(--cyan-rgb), .14);
   background: rgba(var(--night-rgb), .82);
   backdrop-filter: blur(18px) saturate(1.15);
@@ -1294,11 +1294,11 @@ html:has(.guideline-index[open]) { overflow: hidden; }
     --narrow: calc(100% - 28px);
     --chapter-space-top: 1rem;
     --chapter-space-bottom: 3rem;
+    --landing-nav-height: 64px; /* Antes da primeira medição do menu. */
   }
   body { font-size: 16px; }
   body::before { display: none; }
   .nav { min-height: 64px; padding: .6rem 14px; background: rgba(var(--night-rgb), .7); backdrop-filter: blur(12px); }
-  .nav.is-stuck { min-height: 60px; }
   .nav-word { font-size: 1rem; letter-spacing: .09em; }
   .nav-actions { gap: .55rem; }
   .nav-login { min-height: 44px; padding-inline: .2rem; font-size: .78rem; }
@@ -2091,7 +2091,7 @@ html:has(.guideline-index[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .motion-ready .reveal,
   .motion-ready .reveal-up,
   .motion-ready .chat-bubble { opacity: 1 !important; transform: none !important; }

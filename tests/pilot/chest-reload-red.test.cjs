@@ -180,6 +180,38 @@ test('real game durable article claim credits once, including article unlocked b
   assert.equal(f.eval('_pendingChestRewards.length'),0);assert.equal(f.ctx.NQPilot.load().score,40);
   f.ctx.NQPilot.release();
 });
+for (const [scenario, prior, index, expected] of [
+  ['legacy text id', ['0'], 0, ['0']],
+  ['equivalent scroll', ['22'], 14, ['22']],
+  ['other scroll', ['15'], 14, ['15', 14]],
+  ['different publications', [22], 14, [22, 14]],
+]) test('prepared chest preserves the collection and credits once: ' + scenario, async () => {
+  const values = new Map();
+  let f = await durablePage(values);
+  const p = f.ctx.NQPilot;
+  const scroll = { autores:'A', jornal:'J', resumo:'R', conclusao:'C', curiosidade:'Q', ano:2020, impacto:1, raridade:'Raro' };
+  f.ctx.nefroArticles = Array.from({length:23}, () => ({...scroll}));
+  if (scenario === 'different publications') f.ctx.nefroArticles[22].ano++;
+  p.beginTransaction();
+  const receipt = p.stageChest();
+  p.updateChest(receipt.id, r => { r.phase = 'prepared'; r.reward = {kind:'article', articleIndex:index}; });
+  assert.equal(p.commit(f.ctx.state, p.classBenefits), true);
+  f.ctx.nqProgressStorage().setItem('unlockedArticles', JSON.stringify(prior));
+  f.ctx.unlockedArticles = [...prior];
+  f.flush(); f.advance(1);
+  assert.equal(f.eval('_claimDurableChest(_pendingChestRewards[0])'), true);
+  assert.equal(f.ctx.nqProgressStorage().getItem('unlockedArticles'), JSON.stringify(expected));
+  assert.equal(p.load().score, 40);
+  assert.equal(p.load().chestsOpened, 1);
+  assert.equal(f.ctx.nqProgressStorage().getItem('nefroquest_total_accumulated_knowledge'), '1');
+  p.release();
+  f = await durablePage(values, true);
+  f.flush(); f.advance(2000);
+  assert.equal(f.eval('_pendingChestRewards.length'), 0);
+  assert.equal(f.ctx.NQPilot.load().score, 40);
+  assert.equal(f.ctx.nqProgressStorage().getItem('unlockedArticles'), JSON.stringify(expected));
+  f.ctx.NQPilot.release();
+});
 for(const choice of ['equip','sell'])test('real game durable equipment '+choice+' commits choice once',async()=>{
   const values=new Map(),f=await durablePage(values),p=f.ctx.NQPilot;
   p.beginTransaction();const receipt=p.stageChest();p.updateChest(receipt.id,r=>{r.phase='prepared';r.reward={kind:'equipment',slot:'weapon',item:{n:'New',rar:'common',atk:1,def:0,kno:0,luck:0}};});

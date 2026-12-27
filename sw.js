@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.51
-const CACHE = 'nefroquest-v18.51';
+// NefroQuest Service Worker — v18.52
+const CACHE = 'nefroquest-v18.52';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -257,7 +257,7 @@ const ASSET_VERSIONS = {
   '/data/question-revision-manifest.js': '18.51',
   '/data/question-source-positions.js': '18.51',
   '/data/question-revision-history.js': '18.51',
-  '/js/question-revisions.js': '18.14',
+  '/js/question-revisions.js': '18.52',
   '/data/rapid-quiz.js': '18.51',
   '/data/competencies.js': '18.51',
   '/style.css': '18.20',
@@ -280,14 +280,14 @@ const ASSET_VERSIONS = {
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '18.34',
   '/js/library-catalog.js': '18.51',
-  '/js/utils.js': '18.51',
+  '/js/utils.js': '18.52',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
-  '/js/answer-presentation.js': '16.09',
+  '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.13',
   '/js/leaderboard.js': '18.40',
   '/js/study-mode.js': '18.34',
-  '/js/game.js': '18.51',
+  '/js/game.js': '18.52',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.32',
   '/js/portal.js': '18.05',
@@ -304,7 +304,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.33',
   '/styles/lumen/skills.css': '18.26',
-  '/js/dashboard.js': '18.51',
+  '/js/dashboard.js': '18.52',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -393,16 +393,16 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '133c7f86cc0d8119caf5ef17c9cf51e5a360347fd23ce0dffa3b8b4fdf472d35';
+const GAME_HTML_SHA256 = '7d25a987372a071a40f8ddf6963496d4b0cd201fcfde679cbc77cab1a0ccad38';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","a4ce46f828d0de9c0930d04bb5beeffc7d0fd74657da6f5054de42a6e8808575"],
-  ["/js/answer-presentation.js?v=16.09","3f6b509ad3f1a8a71f259837a358eb0e6f6ac34f0478bee36a6fa4f44a506a1e"],
+  ["/offline.html","1b94e3bcd3b581ac827b9806f08d1fd998bb8e82bee243b5a030aa0519dd8412"],
+  ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
   ["/data/question-revision-manifest.js?release=18.51","c4ad07810c232968f25738e555522458c41591c48b470b25e2fc0b2a53f6d37d"],
   ["/data/question-revision-history.js?release=18.51","9cde851a9dfd20239ca4702a1e37f4db8edcdea8a0fba9d762074e259f6d2c01"],
-  ["/js/question-revisions.js?v=18.14","23d448a7c4eab2f604101d3faf8f21912999a79f072a682939e67b33936781ce"],
+  ["/js/question-revisions.js?v=18.52","115a597c3e8e18f1d7326e7f22bf2f78049497b941c26bc23973a5414337a8a5"],
   ["/data/topics.js?release=18.51","c456399801cfba9968c6f7c3440090895d4f699be755548c50ae1cb905ef8853"],
 ];
 // bump-release:offline-integrity:fim

@@ -8372,7 +8372,9 @@
         if(!_mutateDurableChest(id,r=>{
           // An article unlocked elsewhere remains unlocked. Deliver this chest's
           // knowledge/score once, without rerolling or duplicating the collection.
-          if(!unlockedArticles.includes(reward.articleIndex))unlockedArticles.push(reward.articleIndex);
+          if (!window.NQLibraryCatalog.articleUnlocked(reward.articleIndex, nefroArticles, unlockedArticles)) {
+            unlockedArticles.push(reward.articleIndex);
+          }
           nqProgressStorage().setItem('unlockedArticles',JSON.stringify(unlockedArticles));
           state.chestsOpened++;knoGain=state.chestsOpened;chestPoints=30+knoGain*10;
           const relic=state.equipment?.relic;

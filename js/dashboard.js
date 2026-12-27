@@ -2838,7 +2838,7 @@
       resumo: item.summary, conclusao: item.conclusion,
       curiosidade: item.curiosity, impacto: item.impact,
       badge: item.badge, tipo: item.type, rarity: item.rarity, badgeColor: item.badgeColor,
-    });
+    }, element);
   }
 
   function _dashToggleFavorite(element) {

@@ -18,9 +18,12 @@
     var syncNavHeight = function () {
       root.style.setProperty('--landing-nav-height', nav.getBoundingClientRect().height + 'px');
     };
-    syncNavHeight();
-    if ('ResizeObserver' in window) new ResizeObserver(syncNavHeight).observe(nav);
-    else window.addEventListener('resize', syncNavHeight, { passive: true });
+    // O observador já mede o cabeçalho na primeira renderização.
+    if ('ResizeObserver' in window) new ResizeObserver(syncNavHeight).observe(nav, { box: 'border-box' });
+    else {
+      syncNavHeight();
+      window.addEventListener('resize', syncNavHeight, { passive: true });
+    }
   }
 
   function reveal(element) {
@@ -275,13 +278,16 @@
       }
       archiveCurrent += (archiveTarget - archiveCurrent) * .16;
       if (Math.abs(archiveTarget - archiveCurrent) < .08) archiveCurrent = archiveTarget;
-      guidelineFlow.style.setProperty('--archive-offset', archiveCurrent.toFixed(2) + 'px');
-
+      // Leia a geometria de todas as capas antes de atualizar os estilos da faixa.
       var middle = guidelineFlow.clientWidth / 2;
+      var centers = guidelineCovers.map(function (cover) {
+        return cover.offsetLeft + cover.offsetWidth / 2 + archiveCurrent;
+      });
+      guidelineFlow.style.setProperty('--archive-offset', archiveCurrent.toFixed(2) + 'px');
       var nearest = 0;
       var nearestDistance = Infinity;
       guidelineCovers.forEach(function (cover, index) {
-        var center = cover.offsetLeft + cover.offsetWidth / 2 + archiveCurrent;
+        var center = centers[index];
         var distance = Math.max(-1, Math.min(1, (center - middle) / Math.max(1, middle * .82)));
         var magnitude = Math.abs(distance);
         cover.style.setProperty('--cover-rotate', (-distance * 19).toFixed(2) + 'deg');
@@ -452,7 +458,7 @@
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', requestScrollUpdate, { passive: true });
-  updateScrollState();
+  requestScrollUpdate();
 
   if (finale && 'IntersectionObserver' in window) {
     var finaleObserver = new IntersectionObserver(function (entries) {

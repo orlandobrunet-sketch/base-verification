@@ -128,7 +128,7 @@ function nqRolagemPorTeclado(leitura) {
  * eles não tinham: papel e título do diálogo, foco no botão principal, Escape
  * acionando o fechar (quando o popup tem um) e foco devolvido quando o popup
  * some — seja removido do DOM, seja escondido pela classe. */
-function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {}) {
+function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem = null } = {}) {
   if (!raiz || raiz.dataset.nqDialogo) return;
   const binding = window.NQPilot?.captureBinding();
   const current = () => !window.NQPilot || window.NQPilot.matchesBinding(binding);
@@ -144,7 +144,8 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
   const fechar = () => caixa.querySelector('[data-remove-id], [data-close-closest], .auth-close-btn, [aria-label^="Fechar"], [data-action^="close"]');
   const botoes = [...caixa.querySelectorAll('button:not(:disabled), [role="button"]')];
   const principal = botoes.find(b => !/^[✕×x]$/i.test((b.textContent || '').trim()) && b.getAttribute('aria-label') !== 'Fechar') || botoes[0];
-  const soltar = manageDialogFocus(raiz, () => fechar()?.click(), document.activeElement, principal);
+  // Um clique no Safari pode manter o foco no controle anterior, como um <summary>.
+  const soltar = manageDialogFocus(raiz, () => fechar()?.click(), origem || document.activeElement, principal);
   const vigia = new MutationObserver(() => {
     if (visivel(raiz)) return;
     vigia.disconnect();
@@ -895,7 +896,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
 
     // Renderiza o popup de resumo (mesmo visual usado no Grimório) a partir de
     // um item com os textos e metadados já cadastrados da publicação.
-    function _showResumoModal(it) {
+    function _showResumoModal(it, origem = null) {
       if (!it) return;
       document.querySelectorAll('.bib-resumo-modal').forEach(el => el.remove());
 
@@ -943,7 +944,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
         </section>
       `;
       document.body.appendChild(overlay);
-      nqDialogo(overlay);
+      nqDialogo(overlay, { origem });
     }
 
     function openBibResumo(btn) {
@@ -953,7 +954,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
       const it = _bibVisibleItems[idx];
       if (!it || it.locked || it.retired || window.NQLibraryCatalog?.isRetiredReference?.(it._bibKey)) return;
       _showResumoModal({ ...it, label: it.displayTitle || it.label, autores: it.autores || it.bibliographicAuthors,
-        badge: it._lockType === 'ref' ? it.tipo : '', tipo: it._lockType === 'article' ? 'ARTIGO' : '' });
+        badge: it._lockType === 'ref' ? it.tipo : '', tipo: it._lockType === 'article' ? 'ARTIGO' : '' }, btn);
     }
 
     // Guarda apenas a fonte do cartão renderizado, sem alterar o objeto editorial.
@@ -988,7 +989,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected } = {})
         badge:       r.badge || '',
         tipo:        r.tipo || '',
         badgeColor:  r.badgeColor || '',
-      });
+      }, button);
       try { if (typeof _track === 'function') _track('ref_resumo_opened', { key }); } catch {}
     }
 

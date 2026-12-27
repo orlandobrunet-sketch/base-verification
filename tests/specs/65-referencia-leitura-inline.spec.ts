@@ -101,6 +101,22 @@ test('referência abre em popup, preserva os textos e fecha pelo teclado', async
   await expect(page.locator('.bib-resumo-modal')).toHaveCount(0);
   await expect(button).toBeFocused();
   expect(await snapshot()).toBe(before);
+  // Um toque no WebKit pode manter o foco em outro controle até abrir o leitor.
+  await button.evaluate(btn => {
+    const previous = document.createElement('button');
+    previous.id = 'testReaderOrigin';
+    previous.type = 'button';
+    previous.textContent = 'Controle anterior';
+    btn.before(previous);
+    previous.focus({ preventScroll: true });
+    if (document.activeElement !== previous) throw new Error('Foco inicial ausente');
+    (btn as HTMLButtonElement).click();
+  });
+  await expect(reader).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+  await page.locator('#testReaderOrigin').evaluate(el => el.remove());
+  expect(await snapshot()).toBe(before);
   // Fixture apenas do leitor: ausência de dados não inventa conteúdo ou tipo.
   await page.evaluate(() => (window as any)._showResumoModal({ label: 'Leitor sem resumo', resumo: '' }));
   await expect(reader.locator('.nqreader-resumo p')).toHaveText('Esta entrada não possui resumo cadastrado.');

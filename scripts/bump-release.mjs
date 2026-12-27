@@ -216,31 +216,40 @@ function offlineIntegrity() {
   });
   if (urls.length !== 5 || new Set(urls.map(url => url.split('?')[0])).size !== 5)
     throw new Error('Estudo Offline requer cinco scripts locais versionados e distintos.');
-  const rows = ['/offline.html', ...urls].map(url => {
-    // Os arquivos publicados usam LF. Uma troca de branch pode deixar CRLF na cópia local.
-    const bytes = ler(url.split('?')[0].slice(1)).replace(/\r\n/g, '\n');
-    return '  ' + JSON.stringify([url, createHash('sha256').update(bytes).digest('hex')]) + ',';
-  });
-  return 'const OFFLINE_FILES = [\n' + rows.join('\n') + '\n];';
+  const hash = bytes => createHash('sha256').update(normalizar(bytes)).digest('hex');
+  const files = urls.map(url => [url, hash(ler(url.split('?')[0].slice(1)))]);
+  // O worker usa o HTML para identificar o pacote. Inclua nele o resumo dos
+  // cinco scripts para distinguir prévias da mesma versão com URLs iguais.
+  const tag = '<!-- nq-offline-files:' + hash(JSON.stringify(files)) + ' -->';
+  const marker = /<!-- nq-offline-files:[a-f0-9]{64} -->/;
+  const document = marker.test(html)
+    ? html.replace(marker, tag)
+    : html.replace(/([ \t]*)(<script\b)/i, '$1' + tag + '\n$1$2');
+  const rows = [['/offline.html', hash(document)], ...files].map(row => '  ' + JSON.stringify(row) + ',');
+  return { document, manifest: 'const OFFLINE_FILES = [\n' + rows.join('\n') + '\n];' };
 }
 
 function escreverOfflineIntegrity() {
   const sw = ler('sw.js');
   const marker = blocoEntre(sw, OFFLINE_INI, OFFLINE_FIM);
   if (!marker) throw new Error('Marcadores de integridade do Estudo Offline ausentes.');
-  escrever('sw.js', sw.slice(0, marker.i) + '\n' + offlineIntegrity() + '\n' + sw.slice(marker.f));
+  const { document, manifest } = offlineIntegrity();
+  if (document !== ler('offline.html')) escrever('offline.html', document);
+  escrever('sw.js', sw.slice(0, marker.i) + '\n' + manifest + '\n' + sw.slice(marker.f));
 }
 
 const swAtual = ler('sw.js');
 const mapaAtual = blocoEntre(swAtual, MARCA_INI, MARCA_FIM);
 const mapaEsperado = mapaDesejado(html, swAtual);
-const offlineDerivou = blocoEntre(swAtual, OFFLINE_INI, OFFLINE_FIM)?.conteudo !== offlineIntegrity();
+const offlineEsperado = offlineIntegrity();
+const offlineDerivou = ler('offline.html') !== offlineEsperado.document
+  || blocoEntre(swAtual, OFFLINE_INI, OFFLINE_FIM)?.conteudo !== offlineEsperado.manifest;
 if (offlineDerivou) console.log('\n⚠  Digest do pacote de Estudo Offline desatualizado.');
 const mapaDerivou = !mapaAtual || mapaAtual.conteudo !== mapaEsperado;
 
 if (mapaDerivou) {
   console.log(`\n⚠  ASSET_VERSIONS do sw.js está fora de sincronia com jogar/index.html`);
-  if (apenasChecar) console.log('   rode: node scripts/bump-release.mjs <versão>  (ou --sync para só regerar o mapa)');
+  if (apenasChecar) console.log('   rode: node scripts/bump-release.mjs <versão>  (ou --sync para atualizar o mapa e a integridade offline)');
 }
 
 // ── Asset precacheado SEM buster que mudou e não teria como chegar ao usuário ──
@@ -300,8 +309,7 @@ if (apenasChecar) {
   process.exit(suspeitos.length || bustersAtrasados.length || mapaDerivou || manifestoDerivou || offlineDerivou || (precacheMudou.length && versaoParada) ? 1 : 0);
 }
 
-// `--sync` regera só o mapa, sem tocar em versão: serve para quem mexeu no
-// STATIC_ASSETS sem estar fazendo release.
+// `--sync` atualiza o mapa e a integridade do pacote offline sem avançar a versão.
 if (apenasMapa) {
   const b = blocoEntre(swAtual, MARCA_INI, MARCA_FIM);
   if (!b) { console.error('marcadores de ASSET_VERSIONS não encontrados em sw.js'); process.exit(1); }

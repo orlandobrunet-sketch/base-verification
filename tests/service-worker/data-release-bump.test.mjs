@@ -255,3 +255,35 @@ test('o Julgamento Rápido usa a mesma revisão na página e no pré-cache', t =
   release('--check');
   assert.ok(read('jogar/index.html').includes(path + '?rev=1.1'));
 });
+
+test('duas prévias com a mesma URL não compartilham a identidade de pacotes offline diferentes', t => {
+  const {write, read, release, seal} = fixture(t);
+  const docId = () => JSON.parse(seal().match(/^\s*(\["\/offline\.html","[a-f0-9]{64}"\]),/m)[1])[1];
+  const path = 'js/question-revisions.js';
+  write(path, '// primeira prévia\n');
+  release('1.1');
+  release('--check');
+  const id = docId(), html = read('offline.html');
+  assert.match(html, /question-revisions\.js\?v=1\.1/);
+  write(path, '// segunda prévia\n');
+  release('1.1');
+  release('--check');
+  const updated = read('offline.html');
+  assert.match(updated, /question-revisions\.js\?v=1\.1/);
+  assert.notEqual(docId(), id, 'o worker mantém o documento e os cinco scripts sob a identidade do documento');
+  assert.notEqual(updated, html);
+  const verified = seal();
+  assert.equal((updated.match(/<!-- nq-offline-files:/g) || []).length, 1);
+  assert.equal(updated.replace(/<!-- nq-offline-files:[a-f0-9]{64} -->\n/, ''),
+    html.replace(/<!-- nq-offline-files:[a-f0-9]{64} -->\n/, ''));
+  release('--sync');
+  assert.equal(read('offline.html'), updated);
+  assert.equal(seal(), verified);
+  write('offline.html', html);
+  assert.throws(() => release('--check'));
+  assert.equal(read('offline.html'), html, 'a conferência é somente leitura');
+  release('--sync');
+  assert.equal(read('offline.html'), updated);
+  assert.equal(seal(), verified);
+  release('--check');
+});
