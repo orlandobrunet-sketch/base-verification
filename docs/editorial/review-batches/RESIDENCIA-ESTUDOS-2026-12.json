@@ -68,7 +68,8 @@
     "tests/specs/43-offline-bundle.spec.ts",
     "tests/specs/57-grimorio-legado-carga.spec.ts",
     "tests/specs/64-grimorio-integrado.spec.ts",
-    "version.json"
+    "version.json",
+    "tests/answers/editorial-1851.test.cjs"
   ],
   "residencia": {
     "origem": {
@@ -512,7 +513,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:cfe696acef3859ec9984e96ec50f8cbee869effebf9416f19603f4d6f6829eb5"
     },
     "36973895": {
       "action": "add",
@@ -566,7 +568,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:9a46d7a0f888c10fc8f964969278dd0c73f02b073694d30570284ddcc45056ab"
     },
     "41794426": {
       "action": "add",
@@ -619,7 +622,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:4c66afc35b849a31eb3d11875c01b767ebbffcee380640d47a1fe257959862fe"
     },
     "44443006": {
       "action": "add",
@@ -672,7 +676,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:adca316a69b67b43f777bb4f8c0e30baa4dfb7b758f2eace654a2d7d36d3c773"
     },
     "80930428": {
       "action": "add",
@@ -736,7 +741,8 @@
       "recurso": "A negatividade dos anticorpos por si só não exclui poliangeíte microscópica. A alternativa correta exige integração anatômica e sistêmica e não depende de um teste negativo isolado.",
       "verificacao": "SES-PE/IAUPE 2025, Clínica Médica, grupos 02 e 25, p. 10, Q32 A e gabarito definitivo p. 1. Na prova, A era a afirmação incorreta que tornava o ANCA obrigatório. A adaptação transforma o comando em identificação positiva do diagnóstico. ACR/VF 2021, introdução e tabela 2, recomendação 1, evidência muito baixa para imagem abdominal. Consenso Chapel Hill 2012, definição de poliarterite nodosa, PMID 23045170.",
       "duplicidade": "cc9dc9d0 requer glomerulonefrite pauci-imune e fenótipo pulmonar. 04cb2429 aborda ANCA em granulomatose eosinofílica com poliangeíte. O V/F d2a2c852 aborda a estenose aterosclerótica. A topografia das lesões arteriais e o mecanismo inflamatório distinguem o novo caso.",
-      "decisao": "Reavaliado o enunciado com a denominação dos anticorpos. Mantida A, por diagnóstico clínico e vascular, com uma única melhor resposta."
+      "decisao": "Reavaliado o enunciado com a denominação dos anticorpos. Mantida A, por diagnóstico clínico e vascular, com uma única melhor resposta.",
+      "revisao_registro": "sha256:071f108d005a991922005f87fccb7e7409a1a8ba5c82deba5943ef3fcfc527af"
     },
     "82600578": {
       "action": "add",
@@ -789,7 +795,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:21608692f13bc60852776ce593b213e208b72119f03636f6165ba289cec91af9"
     },
     "82956907": {
       "action": "add",
@@ -842,7 +849,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:dbd5a457d7759da104c77d1768abccc7b587a16ca8300d79acc1654e4570ddf3"
     },
     "90899480": {
       "action": "add",
@@ -895,7 +903,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:68e39b1678024c3d052ce08cf4f4b832b470c8769791fec1f477e608319af49d"
     },
     "97434010": {
       "action": "add",
@@ -940,7 +949,7 @@
       "justificativa": "Na cirrose, ascite e edema podem coexistir com baixo volume circulante efetivo. Avaliar perfusão e congestão e medir a diurese orientam a reposição. Albumina automática pode agravar a sobrecarga, e intensificar diuréticos pelo edema pode piorar hipovolemia. Biomarcadores não devem atrasar a avaliação.",
       "verificacao": "SES-PE / IAUPE 2026 · Transplante de Rim · Grupo 30, questão 49, p. 10, gabarito A. ADQI–ICA 2024, investigação diagnóstica da LRA e recomendações de manejo de fluidos.",
       "duplicidade": "O caso próximo diferencia lesão tubular de síndrome hepatorrenal. Aqui se decide o primeiro passo antes de fluidos ou diuréticos.",
-      "decisao": "Quantificar a diurese e avaliar perfusão, volemia e congestão à beira do leito.",
+      "decisao": "Medir diurese e avaliar perfusão, volemia e congestão.",
       "reavaliacao": "A albumina tem indicações específicas na cirrose, mas não se deve expandir sistematicamente o volume antes de avaliá-lo.",
       "recurso": "A albumina tem indicações específicas na cirrose, mas não se deve expandir sistematicamente o volume antes de avaliá-lo.",
       "score": 20,
@@ -948,7 +957,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O consenso ICA–ADQI prioriza avaliação de perfusão, diurese, volemia e sobrecarga. Não exige albumina por 48 horas de forma sistemática.",
+        "recurso": "O edema periférico por si só é insuficiente para aumentar diuréticos. Biomarcadores não precisam anteceder o exame clínico."
+      },
+      "revisao_registro": "sha256:1bc0256ebfe70796642615509016c208592ed5cf48a9ec161494a7d5abe24ce7"
     },
     "8177f4fa": {
       "action": "add",
@@ -992,7 +1006,8 @@
         "kdigo_transplant_candidate_2020",
         "sbn_ahus_consenso_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:bf516e3135b1bfc4a8139ec77adf37d50aa511b50c9828d7d65d78fb36a725b3"
     },
     "2aa81f68": {
       "action": "add",
@@ -1031,12 +1046,17 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "decisao": "Evidência verificada, sem pendências ou critérios eliminatórios. Pontuação de 20/20 na versão adaptada. Aprovação editorial para inclusão.",
+      "decisao": "Aprovada a interpretação de rejeição ativa mediada por anticorpos na presença de inflamação microvascular e DSA, mesmo com C4d negativo.",
       "refs": [
         "banff_2022_kidney_meeting",
         "banff_kidney_reference_2024_3"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "conferencia_final": {
+        "fundamento": "g2 e ptc1 atingem o limiar somado de 2. Há anticorpos específicos do doador e foram excluídos glomerulonefrite e infecção.",
+        "recurso": "Não há critério para componente celular ou crônico. A prova cruzada prévia não afasta a rejeição ativa por anticorpos."
+      },
+      "revisao_registro": "sha256:6579c66cf629d3344d589385aafdfff7c56d0ad5c38a7d5b2ccbd7ca2843e4ae"
     },
     "f382f591": {
       "action": "add",
@@ -1081,7 +1101,8 @@
         "clark_chagas_immunocompromised_2024",
         "kdigo_hcv_ckd_2022"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:6d8858a0be88d20a0d6d06f28c5189d564c8f35580e56feca56137832e7fd6ad"
     },
     "a626524e": {
       "action": "add",
@@ -1125,7 +1146,8 @@
         "kdigo_living_donor_2017",
         "kdigo_adpkd_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:18f5b3aafdaa022a0db7240bf68e865626f38812a8d22d9960b24241ba9ef3a2"
     },
     "b65d82fc": {
       "action": "add",
@@ -1171,7 +1193,8 @@
         "frias_gdh_pqq_2010",
         "kobayashi_ivig_kidney_2022"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:b9013f43962697b1e4327c654d63b139626942c5e4d0c572f182092c66653031"
     },
     "ab8a2e9f": {
       "action": "add",
@@ -1214,7 +1237,8 @@
         "copelan_transplant_injuries_2015",
         "white_dzuro_complications_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:bd84f6bea2d4a6a58028d25450bf11843c35d6b7827ae671d55b90d1810e40b5"
     },
     "03a034a4": {
       "action": "add",
@@ -1256,7 +1280,8 @@
       "refs": [
         "kdigo_living_donor_2017"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:a79d965c6c36bf8621c54d45dcef54405d07a4df2ef322672016d4f7eb8fd2c2"
     },
     "b4f36481": {
       "action": "add",
@@ -1298,7 +1323,8 @@
       "refs": [
         "cmv_consensus_tts_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:ee201ae26f095a67c45b9c62d20e35adb4ae4b3bfef1b33037d8fa878d0110b5"
     },
     "7d43f2f0": {
       "action": "add",
@@ -1341,7 +1367,8 @@
         "white_dzuro_complications_2025",
         "kim_tras_2021"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:544a34a2bb6a21b8f2a96dd7f2247cb02f64dacbcaaf09e397ae152d8cc1b628"
     },
     "e9f2abc0": {
       "action": "add",
@@ -1384,7 +1411,8 @@
         "zhang_dsa_2018",
         "beland_endothelial_hla_2023"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:e60e7f262aafb59ddc286168f34f65dade528abb5f4e51258bf182cae6cbd4f1"
     },
     "1cba5617": {
       "action": "add",
@@ -1427,7 +1455,8 @@
         "meaney_mpa_cni_2019",
         "roberts_immunosuppression_2021"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:fca667ed211d403b8e92aa301905d0616b129900c2492361f5dfa7b4a435d178"
     },
     "c9b0bab0": {
       "action": "add",
@@ -1470,7 +1499,8 @@
         "albuquerque_prioridade_acesso_2025",
         "sandes_freitas_urgency_2019"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:4932902ab88dc675a2efddee60761daa464fe58f912c544a0131319b196f0872"
     },
     "dc8dc1d0": {
       "action": "add",
@@ -1512,7 +1542,8 @@
       "refs": [
         "cmv_consensus_tts_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:e5f2fe1538051b4a807028cb0f91957fd2b16e0a6cb064ff6e2bcd48d35c550b"
     },
     "afcd816b": {
       "action": "add",
@@ -1554,7 +1585,8 @@
       "refs": [
         "sbn_encaminhamento_tx_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:48ddced0aa3e79cc102c32a2a21047cf801749fe9a8bdec6c16ec6b403c0ae00"
     },
     "e65434f4": {
       "action": "add",
@@ -1577,7 +1609,7 @@
         2,
         2,
         2,
-        2,
+        1,
         2,
         2,
         2,
@@ -1585,7 +1617,7 @@
         2,
         2
       ],
-      "score": 20,
+      "score": 19,
       "eliminatorios": [],
       "confianca": "alta",
       "veredito": "aprovada",
@@ -1597,7 +1629,15 @@
         "kdigo_tx",
         "alasfar_rejection_2023"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "conferencia_final": {
+        "fundamento": "KDIGO 6.1, 6.3, 6.3.2 e 9.1 orientam investigação de causas reversíveis e biópsia se a disfunção seguir sem explicação.",
+        "recurso": "Proteinúria ainda alta exige controle. A queda desde o pré-transplante não prova recidiva de GESF. O Doppler não fundamenta reoperação isoladamente.",
+        "fontes_complementares": [
+          "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2009-Transplant-Recipient-Guideline.pdf"
+        ]
+      },
+      "revisao_registro": "sha256:13f8bf3884f8e3fdbfbcf11da6d5a1a1bb670cb2adf60e100f1ea672e9df42e9"
     },
     "be3812ea": {
       "action": "add",
@@ -1639,7 +1679,8 @@
       "refs": [
         "banff_2019_kidney_meeting"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:517691b9e76fcb54f0a6888a7b1de9c88aa44dd2baa1a703c0b8f4db7aafd07e"
     },
     "7630145a": {
       "action": "add",
@@ -1682,7 +1723,8 @@
         "south_grimm_crossmatch_2016",
         "katalinic_crossmatch_2025"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:35e0684a634ff2cfc47ae3870018d9483e3729359c62d0660c0e132df33cd5bf"
     },
     "037dc147": {
       "action": "add",
@@ -1725,7 +1767,8 @@
         "siu_allorecognition_2018",
         "vanderzwan_costimulation_2020"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:687a6e93cf2d0881d636388c0b254002cf25e125968248f0909ede2a88d6bca5"
     },
     "fb88ea38": {
       "action": "add",
@@ -1768,7 +1811,8 @@
         "altalib_bk_2025",
         "bk_virus_review"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:0ecb1b34e53d77f87d910654eb3c828ec3afe67b979ba0599d37ee67500b51bc"
     },
     "04f2bc90": {
       "action": "add",
@@ -1811,7 +1855,8 @@
         "furian_sensitized_2024",
         "wang_delayed_cni_2012"
       ],
-      "lote": "A20"
+      "lote": "A20",
+      "revisao_registro": "sha256:ffc6b6aa932570ef13d5db9f57cbc96161894ac5d68c46d4221c49ffd25fbfb2"
     },
     "aa83e53c": {
       "action": "add",
@@ -1873,7 +1918,8 @@
       "recurso": "O ibuprofeno também pode provocar nefrite intersticial. Essa alternativa explica a eosinofilia, mas não integra o livedo e os artelhos azulados. A creatinina permaneceu próxima do basal em 48 horas. O sedimento não favorece glomerulonefrite rapidamente progressiva. Nenhuma segunda resposta equivalente.",
       "verificacao": "Unicamp 2024, Especialidades Clínicas, questão 6, p. 7 do PDF, gabarito após recursos A. Fukumoto et al. (PMID 12875753), resultados da coorte de 1.786 cateterismos. Ozkok (PMCID PMC6626893), diagnóstico diferencial, manifestações cutâneas e evolução subaguda da doença renal ateroembólica.",
       "duplicidade": "59a06cf0 avalia causalidade do contraste. 0408b280 trata de nefrite intersticial por antibiótico e 5314bf76 da fração de excreção de sódio. A combinação de cronologia e microisquemia distal para identificar embolização é distinta.",
-      "decisao": "Aprovada sem alteração. O gabarito A e a explicação são coerentes com a adaptação e com a literatura."
+      "decisao": "Aprovada sem alteração. O gabarito A e a explicação são coerentes com a adaptação e com a literatura.",
+      "revisao_registro": "sha256:87cc1f44ab443b1922fb84d22581450509f5810ad05bfd107d30a078b7807cc2"
     },
     "6ba7d52c": {
       "action": "add",
@@ -1934,7 +1980,8 @@
       "recurso": "A doença de Graves pode estar presente sem tireotoxicose atual. A redação final explicita o hipertireoidismo ativo e o contexto ambulatorial, evitando essa inferência. Em decisão imediata de alto impacto, pode ser necessário medir a filtração. Essa ressalva já consta da explicação.",
       "verificacao": "ENARE 2024/2025, Transplante de Rim – Nefrologia R3, tipo 1, questão 6, p. 3, gabarito definitivo p. 10, B. Fricker et al. (PMID 12675875), resultados pareados em 22 pacientes. KDIGO DRC 2024, p. 66 do PDF, determinantes da cistatina C independentes da filtração e ponto de prática 1.2.2.2 sobre medida da filtração.",
       "duplicidade": "7d8f1d58 discute estimativa combinada pela CKD-EPI. 78821432 e c9e64e5b exploram massa muscular e cirrose. O viés simultâneo da disfunção tireoidiana e a decisão de repetir após o tratamento constituem outro objetivo.",
-      "decisao": "Reavaliada a versão com hipertireoidismo explícito e sigla expandida. Gabarito B único, sem pendência decisiva ou secundária."
+      "decisao": "Reavaliada a versão com hipertireoidismo explícito e sigla expandida. Gabarito B único, sem pendência decisiva ou secundária.",
+      "revisao_registro": "sha256:c11afed88fd01f08cceb5af66f6cedf2ba413f819f14c64ca9dbaf974438c830"
     },
     "6ff0ce1b": {
       "action": "add",
@@ -2002,7 +2049,8 @@
       "recurso": "A proteína não albumínica também ocorre na nefropatia por cilindros. O conjunto de perdas proximais discrimina as duas lesões. A coexistência de gamopatia e disfunção tubular não estabelece causalidade. O enunciado pede a hipótese mais provável e a explicação exige confirmação.",
       "verificacao": "ENARE 2024/2025, Transplante de Rim – Nefrologia R3, tipo 1, questão 78, p. 13, gabarito definitivo p. 10, D. Lin et al. (PMID 39667850), 47 pacientes, síndrome de Fanconi em 68%. Consenso IKMG (PMCID PMC7136169), localização da lesão, análise de biópsia e correlação da imunoglobulina com o clone.",
       "duplicidade": "c3222d12 e fcc5c08d reconhecem alterações da síndrome de Fanconi. 459c4d9a e 8322d0c3 abordam tratamento da nefropatia por cilindros. 644cb809 classifica uma lesão já comprovada. Selecionar a lesão renal a partir do perfil de perdas proximais em gamopatia é uma variação útil.",
-      "decisao": "Reavaliada a versão com descrição do componente monoclonal e expansão do nome do transportador. Gabarito D único. A confirmação histológica permanece distinta da hipótese clínica."
+      "decisao": "Reavaliada a versão com descrição do componente monoclonal e expansão do nome do transportador. Gabarito D único. A confirmação histológica permanece distinta da hipótese clínica.",
+      "revisao_registro": "sha256:1e9d9e72b92ee74f6dfa3ddd49264bde8154e6e3190701ca97ed7c112a284263"
     },
     "03878195": {
       "action": "add",
@@ -2071,7 +2119,8 @@
       "recurso": "Antifosfolípides, anti-Ro e anti-La podem ter indicação obstétrica, mas não substituem a avaliação de atividade lúpica renal. A pergunta final explicita esse objetivo sem nomear o diagnóstico. A urgência obstétrica e a possibilidade de pré-eclâmpsia simultânea permanecem expressas.",
       "verificacao": "USP/FUVEST 2027, Especialidades Clínicas, questão 8, p. 4, gabarito retificado em 14/12/2026, B. KDIGO Nefrite Lúpica 2024, ponto de prática 10.1.1 e figura 1, p. 15 do PDF. Meena et al. (PMCID PMC11618947), sedimento e variação fisiológica do complemento na gestação. ISSHP 2021, tabela 1, confirma que a proteinúria não é indispensável para o diagnóstico de pré-eclâmpsia.",
       "duplicidade": "43b59849 interpreta marcadores angiogênicos. d4bdf47d trata de biópsia, 69ad5a5e de planejamento gestacional e afc69394 da origem da hematúria. O V/F d1ecb68e requer revisão separada e não determina o gabarito deste caso.",
-      "decisao": "Reavaliados o comando, a nomenclatura e a justificativa. Gabarito B único. A investigação imunológica não adia a assistência obstétrica."
+      "decisao": "Reavaliados o comando, a nomenclatura e a justificativa. Gabarito B único. A investigação imunológica não adia a assistência obstétrica.",
+      "revisao_registro": "sha256:6a9f41e415080713c6772ae4dff874a7e7601256a305922fbc0daadd9616f690"
     },
     "745f3634": {
       "action": "add",
@@ -2135,7 +2184,8 @@
       "recurso": "Via oral isolada não atende à gravidade da emergência. A hipofosfatemia não torna o fosfato intravenoso prioritário. O desaparecimento dos espasmos não assegura estabilidade do cálcio. A fosfatemia baixa e o paratormônio elevado tornam hipoparatireoidismo isolado improvável.",
       "verificacao": "Unicamp 2025, Especialidades Clínicas, questão 42, p. 18 do PDF, gabarito retificado C. Consenso PARAT 2021 (DOI 10.1530/EJE-21-1044), diferenciação da hipocalcemia pós-operatória e manejo de hipocalcemia aguda sintomática. Witteveen et al. (PMID 23152439), revisão sistemática sobre doença óssea de alto remodelamento, cálcio e vitamina D ativa.",
       "duplicidade": "3dfa2ab5 e 30518c6e tratam de indicação cirúrgica em outras populações. d54bff9c aborda hipoparatireoidismo e manutenção crônica. O cenário novo exige escolher a reposição urgente e sustentada após cirurgia por doença primária.",
-      "decisao": "Reavaliados enunciado e explicação após expansão das siglas. Gabarito C único. O cálcio total do caso adaptado é expresso em mg/dL e o ionizado em mmol/L."
+      "decisao": "Reavaliados enunciado e explicação após expansão das siglas. Gabarito C único. O cálcio total do caso adaptado é expresso em mg/dL e o ionizado em mmol/L.",
+      "revisao_registro": "sha256:c7ef4ba9177d90a4670ab71b0524625b594ff612c7595cf3882429de18945eb6"
     },
     "3d82dd57": {
       "action": "add",
@@ -2194,7 +2244,8 @@
       "recurso": "O linfoma pode simular fibrose. A ausência de massa volumosa, adenomegalias e deslocamento anterior da aorta, associada à medialização ureteral, favorece a resposta. Não há atribuição automática à IgG4. A necessidade de investigar a causa e avaliar descompressão foi mantida.",
       "verificacao": "ENARE 2024/2025, Transplante de Rim – Nefrologia R3, tipo 1, p. 11, Q62 C, gabarito definitivo p. 10. Vaglio e Maritati, JASN 2016, PMID 26860343, seções de diagnóstico por imagem, diferencial e tratamento, especialmente figura 3. Confirmados o padrão tomográfico e a prioridade de aliviar a obstrução.",
       "duplicidade": "50c7c33e avalia estenose de ureter transplantado por BK. 4b0822ae e o V/F b9f29f91 abordam a linfocele. No caso atual, a causa extrínseca bilateral em rins nativos é definida pela distribuição periaórtica, sem duplicidade decisiva.",
-      "decisao": "Reavaliada a explicação com a sigla expandida. Mantida C. A hipótese radiológica está delimitada e a conduta de segurança é explícita."
+      "decisao": "Reavaliada a explicação com a sigla expandida. Mantida C. A hipótese radiológica está delimitada e a conduta de segurança é explícita.",
+      "revisao_registro": "sha256:260d4d03c0bf138025d43f281cdb8730c643c4787fd3a84342e947b252a16c41"
     },
     "dd26da16": {
       "action": "add",
@@ -2259,7 +2310,8 @@
       "recurso": "O hiperparatireoidismo primário normocalcêmico exige exclusão de causas secundárias. A calciúria isolada não mede a absorção intestinal, mas reforça a hipótese quando integrada aos dados de ingestão e ao bypass. Não há superioridade farmacológica absoluta atribuída ao citrato.",
       "verificacao": "USP/FUVEST ECM 2027, p. 3, Q5 B, gabarito retificado em 14/12/2026, p. 1. Schafer et al., PMID 25640580, 33 adultos, absorção de 32,7% para 6,9% aos seis meses, queda da calciúria e aumento de PTH. Endotext, NBK481901, seção de saúde óssea e tabela 8, citrato fracionado e controle laboratorial. Quinto Workshop de hiperparatireoidismo primário, PMID 36245251, itens 6.1 e 6.2 sobre imagem.",
       "duplicidade": "1366b930 e o V/F 78a1a31e tratam de alteração mineral na DRC. 9eafbe49 indica cálcio na hiperoxalúria entérica. A decisão aqui é repor cálcio e reavaliar PTH após bypass, em paciente com filtração preservada. R01-14 parte de hiperparatireoidismo primário já confirmado.",
-      "decisao": "Reavaliada a expansão das siglas e a concordância do enunciado. Mantida B, sem dose universal ou prescrição de calcitriol de rotina."
+      "decisao": "Reavaliada a expansão das siglas e a concordância do enunciado. Mantida B, sem dose universal ou prescrição de calcitriol de rotina.",
+      "revisao_registro": "sha256:e9b44543c57fb47c23375d0d75bf1ce3d8689651139bc53aaf49ea8f8fff5a82"
     },
     "2aa95611": {
       "action": "add",
@@ -2315,7 +2367,8 @@
       "recurso": "Uma afirmação de maior segurança geral seria contestável por depender de via, exposição prévia, dose e comorbidades. A redação final compara unicamente a retenção de metabólitos ativos e explicita uso individual. Retirar o nome do opioide prévio evita descartar duas opções pela simples repetição do medicamento a ser substituído.",
       "verificacao": "Unicamp 2024, Especialidades Clínicas, p. 22 do PDF e 17 impressa, Q44 D, gabarito após recursos p. 1. Davison 2019, PMC6556722, seções de opioides a evitar e de alternativas na doença renal avançada. Sande et al., PMID 27744535, revisão de 18 estudos com 2.422 pacientes. A heterogeneidade limita comparações de segurança global.",
       "duplicidade": "5bfb77d2 trata de suspensão de tramadol após neurotoxicidade. A nova questão compara o metabolismo de quatro opioides para seleção de opção individual em dor oncológica. Não há duplicata de decisão.",
-      "decisao": "Após retirar a pista nominal do enunciado, reavaliados comando, pares, explicação e referências. Mantida D como dupla de alternativas independentes."
+      "decisao": "Após retirar a pista nominal do enunciado, reavaliados comando, pares, explicação e referências. Mantida D como dupla de alternativas independentes.",
+      "revisao_registro": "sha256:108755d9756ad19c0e4acd3fbef6f24247b6814322a96ede180e63aeadb16461"
     },
     "36939de9": {
       "action": "add",
@@ -2379,7 +2432,8 @@
       "recurso": "Copeptina pode aumentar em estresse e disfunção renal. O cenário ambulatorial em repouso com função renal normal limita essas interferências. A versão final identifica a coleta de 24 horas usada no cálculo e exclui estímulos provocativos sem negar o estímulo fisiológico da osmolalidade plasmática. O limiar não é generalizado para todos os ensaios.",
       "verificacao": "ENARE 2024/2025, Transplante de Rim – Nefrologia R3, tipo 1, p. 5, Q19 C, gabarito definitivo p. 10. O original pede os exames e confunde polidipsia primária com os defeitos do eixo da vasopressina. Timper et al., PMID 25768671, resultados e limitação, 55 participantes, dez com resistência, copeptina basal >21,4 pmol/L sem privação hídrica. Conferência adicional em Approach to the Patient With Suspected Hypotonic Polyuria, JCEM 2025, figura 1, e PMC5678637 para função renal. Cálculo conferido, 135 × 5,4 = 729.",
       "duplicidade": "b4165730 requer privação hídrica e desmopressina para concluir resistência. 1e62bd9e e o V/F 6d4d922e avaliam resposta à desmopressina na deficiência. A nova questão mede interpretação direta da copeptina basal e da excreção de osmóis. Sobreposição temática parcial, sem duplicidade das quatro dimensões.",
-      "decisao": "Reavaliada a versão com coleta e estímulo bem especificados. Mantida C pela integração das medidas, sem extrapolar a acurácia da coorte."
+      "decisao": "Reavaliada a versão com coleta e estímulo bem especificados. Mantida C pela integração das medidas, sem extrapolar a acurácia da coorte.",
+      "revisao_registro": "sha256:83621a5aee9591805d340324db2725b919c5283755c6c58559a87742fce3695c"
     },
     "140d7141": {
       "action": "add",
@@ -2441,7 +2495,8 @@
       "recurso": "Um angiomiolipoma pobre em gordura ou outro tumor benigno pode realçar. O comando pede a hipótese prioritária, não confirmação histológica. O distrator menciona a forma clássica e a explicação reconhece as variantes.",
       "verificacao": "ENARE 2024/2025, R3 Nefrologia tipo 1, Q68, prova p. 12, gabarito definitivo p. 10, B. Tsuzuki et al. 2018, PMID 30066367, associação do carcinoma com doença cística adquirida e hemodiálise prolongada. EAU 2026, Renal Cell Carcinoma, Diagnostic Evaluation, seções de TC e RM, realce ≥15 UH e limites de discriminação de tumores sem gordura.",
       "duplicidade": "bba3c997 pede apresentação e estadiamento. 54be3494 classifica lesão cística por Bosniak. 3d0f93d0 escolhe técnica de cirurgia renal. A nova decisão prioriza a etiologia da massa em rins nativos de pessoa em hemodiálise.",
-      "decisao": "Aprovar a versão revisada sem alteração. A imagem estratifica a suspeita e não estabelece o subtipo."
+      "decisao": "Aprovar a versão revisada sem alteração. A imagem estratifica a suspeita e não estabelece o subtipo.",
+      "revisao_registro": "sha256:5cb8ffd5a268ec5db9a1a65331cf07708136babeb4999c2df8dbf24137075600"
     },
     "39674dd6": {
       "action": "add",
@@ -2504,7 +2559,8 @@
       "recurso": "Tratamento empírico poderia ser discutido na impossibilidade de obter tecido. A biópsia é viável, não há urgência dialítica e a opção correta condiciona o corticoide à atividade, à fibrose e à ponderação de risco. O benefício individual não é garantido.",
       "verificacao": "USP/FUVEST ECM 2026, Q111, prova p. 28, gabarito retificado p. 1, A. Moledina e Perazella 2017, PMC5718279, algoritmo e riscos da corticoterapia. Barreto e Rule 2020, PMC8808494, ausência de recuperação em 7–14 dias e pouca fibrose. Yu et al. 2025, PMID 40814598, 23 estudos, heterogeneidade e incerteza sobre o regime ideal.",
       "duplicidade": "0408b280 reconhece nefrite por antibiótico e retira o agente. 44e193b4 aplica a biópsia em quadro glomerular. 2acaa158 aborda inibidor de checkpoint. O novo caso decide se a histologia deve orientar corticoide após suspensão do anti-inflamatório.",
-      "decisao": "Aprovar sem alteração. A adaptação conserva o exame e a classe terapêutica da banca sem transformar a prednisona em tratamento automático."
+      "decisao": "Aprovar sem alteração. A adaptação conserva o exame e a classe terapêutica da banca sem transformar a prednisona em tratamento automático.",
+      "revisao_registro": "sha256:ca283f630048d3e404f021b0e2ddc7a52fda6e03e0c97e34be6e9a65eb5da06b"
     },
     "bd15cad2": {
       "action": "add",
@@ -2568,7 +2624,8 @@
       "recurso": "Uma relação sódio/potássio isolada não basta para decidir a dose. A coleta completa, a ingestão conferida, a ausência de hipotensão ou lesão renal aguda e os eletrólitos estáveis sustentam a decisão. A aproximação de 87 ou 88 mmol não muda o balanço.",
       "verificacao": "SES-PE 2024, Grupo 02, Q38, prova p. 12, gabarito definitivo republicado p. 1, B. Song et al., KASL 2026, DOI 10.3350/cmh.2026.0281, seções Dietary sodium restriction e Diuretics, associação inicial 100/40 mg, intervalo de titulação e referencial aproximado de 78 mmol urinários. Lee et al. 2021, DOI 10.1371/journal.pone.0253886, em 57 coletas completas a relação >1 teve 90,9% de sensibilidade e 56,0% de especificidade.",
       "duplicidade": "6cfc0870 discute paracentese e albumina. 9a9c0908 interpreta a creatinina durante descongestão cardíaca. O V/F 916ef158 avalia limitações do sódio na síndrome hepatorrenal. Aqui se usa o balanço para titular diuréticos na ascite moderada.",
-      "decisao": "Aprovar após explicitar a via de administração. Reavaliada a versão final com a mesma decisão e o mesmo perfil de segurança."
+      "decisao": "Aprovar após explicitar a via de administração. Reavaliada a versão final com a mesma decisão e o mesmo perfil de segurança.",
+      "revisao_registro": "sha256:52bbb7e0a6a1807502527f3d526c42c194d25054e1d7f5414b43375be01a98bf"
     },
     "50caa26b": {
       "action": "add",
@@ -2631,7 +2688,8 @@
       "recurso": "A imagem cervical negativa afeta a localização e o planejamento, sem invalidar o diagnóstico bioquímico. Mesmo na ausência de fratura, litíase ou queda acentuada da filtração, o critério densitométrico é suficiente.",
       "verificacao": "SES-PE 2025, grupos 02 e 25, Q4, prova p. 3, gabarito definitivo p. 1, D. Bilezikian et al. 2022, DOI 10.1002/jbmr.4677, 5º Workshop Internacional, avaliação por densitometria em três sítios, T-score ≤ −2,5, itens 6.1–6.2 sobre imagem pré-operatória, tratamento clínico e cura bioquímica de 97,8% nos ensaios de cirurgia em doença assintomática.",
       "duplicidade": "8d443cc2 identifica nefrocalcinose. 3dfa2ab5 e o V/F 30518c6e abordam hiperparatireoidismo secundário e terciário. O novo item usa critério ósseo independente na doença primária.",
-      "decisao": "Aprovar após escrever a estimativa da filtração por extenso. Reavaliada a versão final e mantido o critério cirúrgico."
+      "decisao": "Aprovar após escrever a estimativa da filtração por extenso. Reavaliada a versão final e mantido o critério cirúrgico.",
+      "revisao_registro": "sha256:752dd7b0e6316ba2b5acb235f4154f3e9bf1a24eea73e2d7e12335c3237d472f"
     },
     "04973aaf": {
       "action": "add",
@@ -2691,7 +2749,8 @@
       "recurso": "A confusão pode ter outras causas, inclusive uremia. O enunciado pede o mecanismo e o componente associados à intoxicação, sem excluir causas adicionais. A explicação requer avaliação imediata e não condiciona diálise a um valor isolado de creatinina.",
       "verificacao": "ENARE 2024/2025, R3 Nefrologia tipo 1, Q80, prova p. 13, gabarito definitivo p. 10, B. Yasawardene et al. 2021, PMID 33693950, revisão de 136 pacientes e oito estudos animais, relação com oxalato e caramboxina. Chen et al. 2001, PMID 11157385, dois casos com histologia. Complementos de revisão, PMID 12480969 para manifestações neurológicas e StatPearls NBK606103, figura 2 para morfologia do oxalato di-hidratado.",
       "duplicidade": "e0a71d46 envolve hiperoxalúria entérica pós-bypass e e1dbdb89 a conversão do ascorbato em oxalato. A sobreposição no depósito tubular é parcial. A nova discriminação entre neurotoxicidade e nefrotoxicidade é necessária para resolver a questão.",
-      "decisao": "Aprovar após expandir doença renal crônica. Reavaliada a versão final e mantida a associação sem inferir causa exclusiva dos sintomas neurológicos."
+      "decisao": "Aprovar após expandir doença renal crônica. Reavaliada a versão final e mantida a associação sem inferir causa exclusiva dos sintomas neurológicos.",
+      "revisao_registro": "sha256:5e2af08d63ef8435acbdd3b5e26388bc33ddf54a46cb224763f484344d8e53d1"
     },
     "06448d7d": {
       "action": "add",
@@ -2753,7 +2812,15 @@
       "recurso": "O potássio inicial elevado não impede reposição quando cai a 4,4 mmol/L com diurese preservada. O limiar de 3,5 mmol/L orienta o adiamento da insulina no paciente inicialmente hipocalêmico. O pH de 7,21 e a hipofosfatemia leve sem disfunção muscular não justificam os outros aditivos.",
       "verificacao": "Unicamp 2024, Clínicas, Q66, p. 30 do PDF, gabarito retificado C. Umpierrez et al. (DOI 10.2337/dci24-0032), seções de potássio, bicarbonato e fosfato. Pasquel et al. (PMID 31704689), associação entre hipocalemia grave e mortalidade hospitalar, sem inferir um limiar terapêutico dessa coorte.",
       "duplicidade": "O V/F 25e384fb cobre a discordância entre calemia e estoque corporal. 4f6ab588 e 51814977 abordam o ânion gap. A conduta a partir da reavaliação é distinta.",
-      "decisao": "Aprovada a adaptação C com valor seriado de potássio. O parecer vale para a nova versão, sem ratificar a velocidade de infusão impressa na prova."
+      "decisao": "Aprovada a adaptação C com valor seriado de potássio. O parecer vale para a nova versão, sem ratificar a velocidade de infusão impressa na prova.",
+      "conferencia_final": {
+        "fundamento": "Após duas horas de insulina, K de 4,4 com diurese adequada indica reposição. O consenso orienta iniciar abaixo de 5 e manter de 4 a 5 mmol/L.",
+        "recurso": "Não confundir o limiar para adiar insulina na admissão com o início da reposição durante tratamento. Sem disfunção muscular ou acidemia grave.",
+        "fontes_complementares": [
+          "https://diabetesjournals.org/care/article/doi/10.2337/dci24-0032/156808/Hyperglycemic-Crises-in-Adults-With-Diabetes-A"
+        ]
+      },
+      "revisao_registro": "sha256:d497c17eba30331036b8697586a02fb128adea38baf11f07ec4b1312f8c95b1a"
     },
     "3b888d07": {
       "action": "add",
@@ -2815,7 +2882,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:b6e127f12a28aaac3d20a43f4c5e001973d40e33af83476c6611b10574ed5acf"
     },
     "b34b8b6c": {
       "action": "add",
@@ -2876,7 +2944,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "confianca": "alta",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5b5bd9066ebf01227d77cc77826bc184182da767437cf11f5fafdc1bf5d6c748"
     },
     "00a5ae80": {
       "action": "add",
@@ -2934,7 +3003,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:8243d1a645b9d6ca08a62856ed80f6c4d303461237526d2579f8e40f4fec0ac7"
     },
     "4f0ba07a": {
       "action": "add",
@@ -3001,7 +3071,8 @@
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
       "confianca": "alta",
-      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer."
+      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer.",
+      "revisao_registro": "sha256:70ac47a7ad7e6465fced5fd64eb5b580411f4150fba4fd87fce7155829ae70f7"
     },
     "c7af8613": {
       "action": "add",
@@ -3063,7 +3134,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:e8fa386583e55dc597d24437b34fb4e84300dd35e51ea8af6ea5653c3d62848a"
     },
     "e1af0bb7": {
       "action": "add",
@@ -3124,7 +3196,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "confianca": "alta",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ae461243cc9b2a8315cc636b4e16704066536ac8de5d59fc720a38aec0564b3e"
     },
     "f97ff14e": {
       "action": "add",
@@ -3187,7 +3260,8 @@
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
       "confianca": "alta",
-      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer."
+      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer.",
+      "revisao_registro": "sha256:054505c2a3d0c45630e6e1e4fb09b2b2a4b382b7a099c9ea1c05e9a9b9c658dc"
     },
     "5bfb63c1": {
       "action": "add",
@@ -3253,7 +3327,8 @@
       "recurso": "A antigenemia também detecta infecção, mas é menos sensível na leucopenia e fica como alternativa se o teste molecular não estiver disponível. A PCR em sangue total também seria válida, porém não constitui uma segunda alternativa. Não se exige confirmar invasão tecidual com um exame sanguíneo.",
       "verificacao": "Unicamp 2024, Clínicas, Q31, p. 17 do PDF, gabarito retificado B. Quarto consenso internacional de CMV de 2025 (PMCID PMC12180710), diagnóstico pós-transplante e monitorização imune. Franco et al. (PMID 28355408), resultados da comparação entre PCR e antigenemia em 240 amostras.",
       "duplicidade": "Há sobreposição clínica com 2c86b3a0 e c13c75f5. Os objetivos preexistentes são selecionar o antiviral e reconhecer a apresentação. b4f36481 aborda prevenção e dc8dc1d0 investiga doença tecidual. A comparação de exames sanguíneos para sintomas atuais é distinta.",
-      "decisao": "Aprovada a versão adaptada B. O diagnóstico clínico de síndrome por CMV permanece condicionado à investigação de causas alternativas."
+      "decisao": "Aprovada a versão adaptada B. O diagnóstico clínico de síndrome por CMV permanece condicionado à investigação de causas alternativas.",
+      "revisao_registro": "sha256:1efbd1f7e502429ab012f983ac592499b98b2211dc06ff37c31851d3f3f6bb63"
     },
     "c5193bb7": {
       "action": "add",
@@ -3315,7 +3390,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:08ac3ced1f948b7fe737116a8069be76d5026e74775d5d010d59e17d1385c9c7"
     },
     "2b61e235": {
       "action": "add",
@@ -3382,7 +3458,8 @@
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
       "confianca": "alta",
-      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer."
+      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer.",
+      "revisao_registro": "sha256:3e76324af0b21a8439f5bb18c7f4d56b086b19432b9f8e1be341070ec91f9c8b"
     },
     "8bc1882e": {
       "action": "add",
@@ -3445,7 +3522,8 @@
       "verificacao": "Unicamp 2024, Clínicas, Q28, p. 16 do PDF, gabarito retificado C. Von Drygalski et al. (PMID 17329697), resultados da série com anticorpos dependentes da vancomicina. Marini et al. (DOI 10.3324/haematol.2021.279484), seções de diagnóstico, retirada do agente e avaliação da reação à heparina.",
       "duplicidade": "9200dc0a cobra monitorização de vancomicina e 45afa9c4 e 230d8de0 abordam hemólise microangiopática. A reação imune à vancomicina é a decisão nova.",
       "decisao": "Aprovada a versão adaptada C. O comentário indica substituição imediata do agente suspeito, sem endossar a escolha universal de teicoplanina.",
-      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer."
+      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer.",
+      "revisao_registro": "sha256:d649bfce6b0b325d02a683175b380e9fed29af8744025b5ae7e7d53b2214611d"
     },
     "dcfcefda": {
       "action": "add",
@@ -3508,7 +3586,8 @@
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
       "confianca": "alta",
-      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer."
+      "reavaliacao": "Versão final revista após ajuste de redação. Mantidos objetivo, dados clínicos, gabarito e parecer.",
+      "revisao_registro": "sha256:28a92d609120ecbe8c21eb3cfbd8d1d21ebd19dac02836de61fc447b851d05e6"
     },
     "6502e7f5": {
       "action": "add",
@@ -3570,7 +3649,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "confianca": "alta",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:58a22bb9428215cd091be37e8fb04763ee2fc916349cb8adacec39c56127b1a3"
     },
     "8e3a83ac": {
       "action": "add",
@@ -3632,7 +3712,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:607c661058cf2ac749d925082700961a10533cb0763ed913c2924f17864486a2"
     },
     "b2f476f8": {
       "action": "add",
@@ -3702,7 +3783,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:1a0b96e8789e34df4ea93598806c467f083fe6fa5574ce25258f0dca15f36043"
     },
     "a797c5f8": {
       "action": "add",
@@ -3771,7 +3853,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:48f7cf8e76c8fc25c76f84f80735fc17aa75cec356e6d4afd9b24054c01fe703"
     },
     "cc50ea54": {
       "action": "add",
@@ -3835,7 +3918,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:d5c01de6607306d5741b1d610d0bcc7a7f4cf9a682a0a6d15bf66038e97ea938"
     },
     "efcfba4f": {
       "action": "add",
@@ -3903,7 +3987,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:56b8053a1d0b2c76f0b65a4bc48dccf04c3d2c9e0f6bf758b46138b974a70ecd"
     },
     "d93a8fad": {
       "action": "add",
@@ -3973,7 +4058,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:16b9da3a2146a6bdb67d576f5a5f6635c506a9824adca67a93a092700c709e94"
     },
     "d5810367": {
       "action": "add",
@@ -4042,7 +4128,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:5df43a97b0db6df842636e4e48177c0e839a9b730f10f833c1a2df592816bc63"
     },
     "7029b188": {
       "action": "add",
@@ -4105,7 +4192,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:93cc12457f3fe3a2a8df7d686eff9c4b6df9dd00a838cb44e06acbd745a2a43f"
     },
     "d9018713": {
       "action": "add",
@@ -4174,7 +4262,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:a7dd4ca677a3c2656a310ce6d8e94e90369e128c3413e20141e5b054b8ee85fd"
     },
     "80df83d4": {
       "action": "add",
@@ -4243,7 +4332,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:083f49b36b72ed4b44c5fb076db2fbd585020922fba1d559dc744e7db98bde23"
     },
     "6878d29f": {
       "action": "add",
@@ -4312,7 +4402,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:21f33ce0037a3a2103151ae2f1ebb07080785a9bba6d45735192ce85138ddfb4"
     },
     "64783bf5": {
       "action": "add",
@@ -4376,7 +4467,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:8014a68732b0917770a7acfa9bf141465b4c756daaf76199492fd24a198d3e26"
     },
     "1e068e38": {
       "action": "add",
@@ -4444,7 +4536,8 @@
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
       "confianca": "alta",
-      "reavaliacao": "Conferidos o intervalo após a troca, a manutenção dos demais fármacos e a interpretação da tabela 17a. A pergunta não propõe manter de fato a posologia sem monitorização."
+      "reavaliacao": "Conferidos o intervalo após a troca, a manutenção dos demais fármacos e a interpretação da tabela 17a. A pergunta não propõe manter de fato a posologia sem monitorização.",
+      "revisao_registro": "sha256:29bfc0e9aa0361d637e43161417bf33cbfea4b041f102d4bd5dfa14ea56897aa"
     },
     "c3073723": {
       "action": "add",
@@ -4512,7 +4605,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:c0a507fa9a25175653d63bc8216b4e235b71b96758ac7c6d410b476c24ded717"
     },
     "e03083d8": {
       "action": "add",
@@ -4581,7 +4675,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:cee18b40ec72b9c9ffd39953c710f2585dc55a55cb7da81f132736eb1f0e852d"
     },
     "dc9b6157": {
       "action": "add",
@@ -4650,7 +4745,8 @@
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
       "publicacao": "LIBERADA",
-      "confianca": "alta"
+      "confianca": "alta",
+      "revisao_registro": "sha256:13215ce921954272037e816b893e2bf14a3e8a9a890118bf06a440db6709c7e5"
     },
     "8c1c73fd": {
       "action": "add",
@@ -4703,7 +4799,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:de43537a8db17403d9301919ba13d9401f88d1dde55339367b06fbc9a51c7eae"
     },
     "e9957875": {
       "action": "add",
@@ -4756,7 +4853,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:056f74841e072ad36d31e609d70664caa008dd062b4338c8da46d6195a19733e"
     },
     "de61be09": {
       "action": "add",
@@ -4809,7 +4907,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "KDIGO 6.1 e 9.1 recomendam biópsia diante de disfunção sem causa explicada e suspeita de rejeição, se possível sem atraso substancial.",
+        "recurso": "É possível obter tecido no dia. Pesquisa de anticorpos, nível do fármaco e avaliação de drenagem não substituem histologia.",
+        "fontes_complementares": [
+          "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2009-Transplant-Recipient-Guideline.pdf"
+        ]
+      },
+      "revisao_registro": "sha256:34d34a1a9af107f7bb2d8caf3bf08fa01fdab0d0d8f4b6df7ad7db7f5f03896c"
     },
     "72d45a20": {
       "action": "add",
@@ -4862,7 +4968,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7f80400265b48639bb88a61ed0151f90db2c8a9301737d33543721b30e53eb1a"
     },
     "40be0525": {
       "action": "add",
@@ -4915,7 +5022,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d8f835e7544a2264e4b53c2e72d42f500ce5fe10b1140c3cb601f5004b17cf13"
     },
     "164264ee": {
       "action": "add",
@@ -4968,7 +5076,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:05a99180b8be918b09d06b297305015d39137e52be9e032a812fd0b635ee4a51"
     },
     "90811e14": {
       "action": "add",
@@ -5021,7 +5130,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:608b17743bbbf102008369fb90a5f33b59c891c92e0898894cf5f21d82b46c58"
     },
     "05a37b6b": {
       "action": "add",
@@ -5074,7 +5184,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:370afccc8721f9c9b470a7677fc50fa51d32b08c694bf76cbdad78c8c54df283"
     },
     "2db1e34e": {
       "action": "add",
@@ -5127,7 +5238,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b6db167d5134633ec48087c0c6a016313d0b582a2cecd5e7d9e64c3612cd798b"
     },
     "0c7676ab": {
       "action": "add",
@@ -5181,7 +5293,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:6ffeb8a31379992a15e29da94069e83ce61b5caeb7378f26e76e6a0625a3fc96"
     },
     "1e76c527": {
       "action": "add",
@@ -5234,7 +5347,16 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "KDIGO 12.2 orienta evitar vacinas vivas. Tríplice viral e varicela são vivas atenuadas.",
+        "recurso": "O caso mantém imunossupressão tripla. Herpes-zóster recombinante e influenza inativada são produtos distintos das vacinas vivas.",
+        "fontes_complementares": [
+          "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+          "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2009-Transplant-Recipient-Guideline.pdf"
+        ]
+      },
+      "revisao_registro": "sha256:2f3679998c52eafe23f2cb1b8033e8a9408312e804fdd24af14f2f6151b1daf1"
     },
     "c412e3e1": {
       "action": "add",
@@ -5287,7 +5409,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ca2c4756397ad09afadfd2c0ce308c1b51ca1bd97edc5a3c34fd9d9cc336e271"
     },
     "a7f9c620": {
       "action": "add",
@@ -5340,7 +5463,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:11b7610898d9f0d43bba82f1d4e618a272980359f670e840ce008abd8a5186c9"
     },
     "45907e1a": {
       "action": "add",
@@ -5393,7 +5517,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:25fc3c458a1e229cfcdb33e8b11b667a1a89c0b32fb3f9574b503a6d26e3a767"
     },
     "65d0222d": {
       "action": "add",
@@ -5446,7 +5571,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:28413ad56808d6bc0c497dfb5e9218481d054114b84fbbcb63f967a10e085c18"
     },
     "4e548759": {
       "action": "add",
@@ -5499,7 +5625,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:9e08bc985449d81b2feb134e554e89e02e4c3f0a21f6e80208f62c7634275bc2"
     },
     "04d9af44": {
       "action": "add",
@@ -5552,7 +5679,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d75a8a15e0b189c4e6b423cd2ba7559427aa3c9b0e0834464324f8852ed01f6b"
     },
     "b8adaf19": {
       "action": "add",
@@ -5591,21 +5719,26 @@
         2,
         2,
         2,
-        1,
+        2,
         2
       ],
       "justificativa": "Retenção recorrente atribuída à obstrução prostática é indicação habitual de cirurgia, mesmo com creatinina normal. Trocar o alfabloqueador ou usar tadalafila pode melhorar sintomas, mas não resolve de modo confiável a recorrência. Antimuscarínicos tratam sintomas de armazenamento e podem piorar o esvaziamento com esse resíduo.",
       "verificacao": "ENARE 2026/2027 · Ano adicional em Transplante de Rim – Urologia · Tipo 1, questão 17, p. 6, gabarito A. EAU Male LUTS, Patient selection and treatment algorithm.",
       "duplicidade": "Aborda a indicação de cirurgia prostática e não o manejo das complicações eletrolíticas do procedimento.",
-      "decisao": "Indicar tratamento cirúrgico da obstrução prostática.",
+      "decisao": "Oferecer cirurgia para desobstrução após as retenções repetidas.",
       "reavaliacao": "Resíduo isolado não imporia cirurgia. A recorrência de retenção comprovada sob tratamento adequado e o desejo do paciente fundamentam a indicação.",
       "recurso": "Resíduo isolado não imporia cirurgia. A recorrência de retenção comprovada sob tratamento adequado e o desejo do paciente fundamentam a indicação.",
-      "score": 19,
+      "score": 20,
       "eliminatorios": [],
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A EAU inclui retenção recorrente ou refratária entre as indicações cirúrgicas. O paciente persiste sintomático após tratamento combinado.",
+        "recurso": "A indicação não decorre do resíduo isolado. Três episódios e baixo risco cirúrgico sustentam a escolha sem impor uma técnica específica."
+      },
+      "revisao_registro": "sha256:7b51f00f5569311f6b6df4cb6f4f2bf7dc00af7e909291a929aa06e250d67efe"
     },
     "6750a4d3": {
       "action": "add",
@@ -5658,7 +5791,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f3c0c92565594769ca41d2a9c16f537a166a0c98ddd7098551812f41909fa27c"
     },
     "8b06c0d4": {
       "action": "add",
@@ -5711,7 +5845,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f1cef302be5e567329e39ae51258a97494442333dd6d8e7e35c1da0c108cdbb7"
     },
     "b764e2ab": {
       "action": "add",
@@ -5764,7 +5899,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "KDIGO 6.3 e 6.3.2 e revisão de tratamento da rejeição apoiam corticosteroide como primeira medida no contexto apresentado.",
+        "recurso": "Não há arterite, recorrência, resistência prévia ou componente humoral. Essas condições poderiam mudar o tratamento.",
+        "fontes_complementares": [
+          "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2009-Transplant-Recipient-Guideline.pdf"
+        ]
+      },
+      "revisao_registro": "sha256:80b0cb3f967b58a995c12b17ba65ebfd2027093366c681fa26da83570c2154e3"
     },
     "109a65b4": {
       "action": "add",
@@ -5809,7 +5952,7 @@
       "justificativa": "A válvula obstrui a saída vesical e pode manter pressão elevada, refluxo e dano renal. Com a criança estável e acesso viável, a ablação endoscópica corrige a causa. O refluxo pode melhorar depois da desobstrução. Profilaxia não alivia a obstrução, e a vesicostomia é alternativa quando a ablação não é viável ou a drenagem segue inadequada.",
       "verificacao": "ENARE 2026/2027 · Ano adicional em Transplante de Rim – Urologia · Tipo 1, questão 55, p. 15, gabarito B. EAU Paediatric Urology, Congenital lower urinary tract obstruction, Valve ablation.",
       "duplicidade": "A anomalia obstrutiva bilateral do lactente exige decisão sobre sequência de intervenções.",
-      "decisao": "Realizar ablação endoscópica da válvula uretral.",
+      "decisao": "Realizar ablação endoscópica da válvula de uretra posterior.",
       "reavaliacao": "A vesicostomia seria razoável sem acesso endoscópico. A uretra comporta o instrumental e a infecção foi controlada após drenagem.",
       "recurso": "A vesicostomia seria razoável sem acesso endoscópico. A uretra comporta o instrumental e a infecção foi controlada após drenagem.",
       "score": 20,
@@ -5817,7 +5960,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A EAU prioriza ablação endoscópica após drenagem e estabilização, havendo acesso uretral adequado.",
+        "recurso": "O caso permite o acesso. Desvio temporário pode ser indicado quando a ablação não é viável. Corrigir o refluxo primeiro não remove a causa.",
+        "fontes_complementares": [
+          "https://uroweb.org/guidelines/paediatric-urology/chapter/congenital-lower-urinary-tract-obstruction"
+        ]
+      },
+      "revisao_registro": "sha256:d50201784d2666d321da00f94139cff3a177d58a67f8976ff48c2331e119dc6f"
     },
     "dcadfb1f": {
       "action": "add",
@@ -5870,7 +6021,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b1c29ed36084daf086049bf61e6c50c5b6fb69609d7446c4016e220542c10d78"
     },
     "4fffa80d": {
       "action": "add",
@@ -5923,7 +6075,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c25ed2589dc627124871b8a18e37754e205607635462888559fe0132f3f58052"
     },
     "efcfe58b": {
       "action": "add",
@@ -5976,7 +6129,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:247cd33940f2999552fa6650880410e3ef01ebe9307b3b67c05ab1fd06a12d3b"
     },
     "aedcf2a3": {
       "action": "add",
@@ -6029,7 +6183,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:235b68ef308815d356e6b96c24804f58cbd77ed068c9c046c8c05804c83eb9f2"
     },
     "6b4946b6": {
       "action": "add",
@@ -6082,7 +6237,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a47e028542c6eb616b64e20017a00c03b2067dde9c1500acf3bf21298217d7bb"
     },
     "3880d7a9": {
       "action": "add",
@@ -6127,7 +6283,7 @@
       "justificativa": "Ferritina baixa e saturação reduzida sugerem estoques depletados e pouco ferro disponível para produzir hemoglobina. A epoetina estimula os precursores eritroides, mas eles ainda precisam de ferro. A inflamação isolada costuma preservar ou elevar a ferritina, mesmo com saturação baixa. Cabe investigar e corrigir a deficiência.",
       "verificacao": "ENARE 2026/2027 · Área de Atuação em Nefrologia Pediátrica · Tipo 1, questão 6, p. 4, gabarito D. KDIGO Anemia 2026, tabela 9 e ponto de prática 3.7.1.",
       "duplicidade": "Avalia o efeito da depleção de ferro durante o tratamento já iniciado, com interpretação dos índices hematológicos.",
-      "decisao": "A deficiência de ferro pode limitar a resposta à epoetina.",
+      "decisao": "A depleção dos estoques de ferro limita a resposta à epoetina.",
       "reavaliacao": "Inflamação pode coexistir com carência de ferro. Ferritina e saturação tão baixas indicam depleção, sem exigir que seja a única causa de hiporresponsividade.",
       "recurso": "Inflamação pode coexistir com carência de ferro. Ferritina e saturação tão baixas indicam depleção, sem exigir que seja a única causa de hiporresponsividade.",
       "score": 19,
@@ -6135,7 +6291,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "Na DRC sem diálise, ferritina de 28 ng/mL e saturação de 12% sustentam deficiência sistêmica de ferro. A KDIGO orienta pesquisar causas reversíveis.",
+        "recurso": "Pode haver inflamação concomitante. O padrão laboratorial aponta depleção e não justifica atribuir a resposta exclusivamente à inflamação.",
+        "fontes_complementares": [
+          "https://kdigo.org/wp-content/uploads/2026/01/KDIGO-2026-Anemia-in-CKD-Guideline.pdf"
+        ]
+      },
+      "revisao_registro": "sha256:34b5d86b73864feaec5668b967af02e3d53fa992d73e2c23cea4537f252b90d0"
     },
     "47227aff": {
       "action": "add",
@@ -6188,7 +6352,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:badfe8e747e045cf57ad2048d2c68f27a3668a9957a6c768e50e457fb41820c2"
     },
     "62d6e755": {
       "action": "add",
@@ -6241,7 +6406,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c7d4135b82658882acfa1ac3b46ff223466f94d2c0c4907ec6b02286a74d6fc2"
     },
     "8280bb54": {
       "action": "add",
@@ -6294,7 +6460,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:571ef962429567a1e3be72adf279d2727db28c89ec2879e1a7f175c6250f0e74"
     },
     "b8b9b13c": {
       "action": "add",
@@ -6347,7 +6514,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d887e7df0800863a541194cbe9a5a2446e074a1c88708d6da614469936928948"
     },
     "c3a183dc": {
       "action": "add",
@@ -6383,11 +6551,11 @@
         2,
         2,
         2,
+        1,
         2,
         2,
         2,
-        2,
-        1
+        2
       ],
       "justificativa": "Hemólise microangiopática, plaquetopenia e lesão renal aguda compõem a tríade da síndrome hemolítico-urêmica. A diarreia sugere investigar toxina Shiga, sem definir sozinha a causa. Desidratação pode contribuir para a oligúria, mas não explica a microangiopatia. Glomerulonefrite pós-estreptocócica e lesões mínimas não costumam produzir essa combinação hematológica.",
       "verificacao": "ENARE 2026/2027 · Área de Atuação em Nefrologia Pediátrica · Tipo 1, questão 24, p. 6, gabarito C. MSD Manual, Hemolytic-Uremic Syndrome, sinais e diagnóstico.",
@@ -6400,7 +6568,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "Esquizócitos, plaquetopenia e lesão renal configuram a síndrome. O antecedente de diarreia orienta pesquisa de toxina Shiga.",
+        "recurso": "A hipótese sindrômica não exige afirmar uma causa específica. Perda de volume isolada não explica hemólise microangiopática."
+      },
+      "revisao_registro": "sha256:98f24cc2a82e6922549ef44c0191c1f666ec6b172575776fc810b8fed9844f30"
     },
     "7ccc986a": {
       "action": "add",
@@ -6453,7 +6626,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:9faf850d1fd41951d96fe698818621ce1e77411b0f7389342e9c9e82446681ff"
     },
     "ddbcbe65": {
       "action": "add",
@@ -6506,7 +6680,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:eccc5840ef4f734519bfe71c31b7156081940465aa4637d26a0ebce7937f3cf9"
     },
     "6a83544e": {
       "action": "add",
@@ -6559,7 +6734,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5ce24d4d7fc7259bdf773407b55c3b484493e020287a863e612bd7716da5a30a"
     },
     "fd18eeab": {
       "action": "add",
@@ -6612,7 +6788,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:752baca053c8be44141450b916de8907efd9aef87a4a2e0eb3c7b84ce25dea48"
     },
     "830cf78b": {
       "action": "add",
@@ -6665,7 +6842,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f4d7e29b50170b372a25b7bcda3e0ec51cba9eea3bbe2fe03c10ac0977f596ee"
     },
     "743109dc": {
       "action": "add",
@@ -6718,7 +6896,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:dc26e869505bb334bbc469b194fb6077cc2b8639739743079b2ed0b5271b269c"
     },
     "dc7f7bfe": {
       "action": "add",
@@ -6771,7 +6950,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:612a187f013544a2ad50f169588ab69bb750e1888c06b31c923923a823cf1a6b"
     },
     "2753b679": {
       "action": "add",
@@ -6824,7 +7004,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7783f12951b411bb2cb5b3ab7d74412228b80fd615fac39b8fdc5b0132a8ded2"
     },
     "e38beb9b": {
       "action": "add",
@@ -6878,7 +7059,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:1ea4594187f58fbc0f4cfe37a9593320a9f8cd94e4a31f782b16f16cbe459085"
     },
     "20bfa5bf": {
       "action": "add",
@@ -6931,7 +7113,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b8948c40fd6cd3291f813bb6f6b97e80381a809fcf3d0c0db2956d3542cb6de8"
     },
     "99023fd7": {
       "action": "add",
@@ -6984,7 +7167,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a3cdc95a62353e609f9bd81215548841dad746d162bf8d7224db837cc97197ec"
     },
     "41c31fa3": {
       "action": "add",
@@ -7037,7 +7221,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:3dce838e9b24a3050e0ef379e68472637a082cdcef13394c06ef8b01d5fd5d5f"
     },
     "61154cc3": {
       "action": "add",
@@ -7090,7 +7275,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:bcfef0bc22bb03db776b32df8c21ec0a65d06ce8b829c7370ab6f21130eee969"
     },
     "9383b006": {
       "action": "add",
@@ -7143,7 +7329,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:fdb4eb9058b629f1ba34ce4f29c9fa06654fa10b69154dc8254670c6fe1a9d0f"
     },
     "dd0c2f2d": {
       "action": "add",
@@ -7196,7 +7383,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d2b7845b4cf15c2929d1e5f335ebaee279132a9576b95379d55b1bb587c4c131"
     },
     "407d06e2": {
       "action": "add",
@@ -7249,7 +7437,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b12a2e585312bcf6c2b815603e529cc8c31c36f0b4cd87824e5934f7cccf42ad"
     },
     "d50eaf77": {
       "action": "add",
@@ -7302,7 +7491,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:066e38380ff2f2d7e9c50bb109ba1ca427470ff0d82f91466866504146414cd8"
     },
     "4c890a69": {
       "action": "add",
@@ -7355,7 +7545,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:11c7313acf99fc9052744652074dd1c439ce792b7d0bb9aa7e2c4d41f59da400"
     },
     "6c3abb22": {
       "action": "add",
@@ -7408,7 +7599,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:61bc6649a33e8c93997c0b40c7897f957bc4f8cf5181d292ab806bd36b8408c8"
     },
     "6c193519": {
       "action": "add",
@@ -7461,7 +7653,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f687d4741a0798b23e95746b3db60e1334c94ce99e6567d113d9a6bf8249825e"
     },
     "cd93a3f5": {
       "action": "add",
@@ -7506,7 +7699,7 @@
       "justificativa": "O consenso recomenda coleta mensal até o nono mês e a cada três meses até completar dois anos. A estabilidade não justifica espaçar já no sexto mês nem encerrar após um ano. O seguimento até o terceiro ano se aplica especialmente à pediatria. Intensificar a imunossupressão também pode exigir nova fase de controle mensal.",
       "verificacao": "SES-PE / IAUPE 2026 · Transplante de Rim · Grupo 30, questão 17, p. 5, gabarito B. Segundo consenso, tabelas 5 e 8, recomendação forte B no adulto.",
       "duplicidade": "O item anterior seleciona o exame. Aqui o método já está dado e é necessário programar o intervalo.",
-      "decisao": "Manter a rotina mensal até o mês 9 e trimestral até o mês 24.",
+      "decisao": "Coletas mensais até o 9º mês e trimestrais até o 24º.",
       "reavaliacao": "O enunciado exclui transplante combinado, pediatria e tratamento de rejeição, situações com calendário diferente.",
       "recurso": "O enunciado exclui transplante combinado, pediatria e tratamento de rejeição, situações com calendário diferente.",
       "score": 19,
@@ -7514,7 +7707,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O consenso de 2024 orienta rastreio mensal até o nono mês e a cada três meses até completar dois anos.",
+        "recurso": "O receptor não é pediátrico, não recebeu órgão adicional e não teve intensificação da imunossupressão. A estabilidade não encurta o calendário.",
+        "fontes_complementares": [
+          "https://pubmed.ncbi.nlm.nih.gov/38605438/"
+        ]
+      },
+      "revisao_registro": "sha256:f31c98e51ccafbe3669f20af85cc90c4a28a75f6ffc605776d642ae56dcaf9d9"
     },
     "a2cee6b6": {
       "action": "add",
@@ -7567,7 +7768,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:98d5817f960cfc13eb6c302535f3e7555dac4a11763572d3bba40151bed94130"
     },
     "388a5ef1": {
       "action": "add",
@@ -7621,7 +7823,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:820a2c7ad57169b5ae90562f3e60fcf4197532996639863419f3b5b387be11ed"
     },
     "b0e2c85c": {
       "action": "add",
@@ -7674,7 +7877,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:dd0285455167e76057c92586ca79f5e645987f81eaca6a176827c2bcdfd0e8aa"
     },
     "dd5bada3": {
       "action": "add",
@@ -7727,7 +7931,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c79a38c875e208aa239c3e1fb79509900b561704fa6814c9f6ab49b7cc9095ca"
     },
     "a77f469c": {
       "action": "add",
@@ -7780,7 +7985,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:1005f790f2940c53d3a53dc0d19995ccbb044cd29cd27f9a4d924658a8564dee"
     },
     "a2c6c361": {
       "action": "add",
@@ -7834,7 +8040,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c93e8c873e0ec96bfc2a34bbccdbee9cfd6f7d419cc7bd0f94568b5e92b87ecf"
     },
     "6f470630": {
       "action": "add",
@@ -7887,7 +8094,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c1b44f6e0f9d0fd1f54bd31c6eea551ac594319f98ea2a6d5bed0aec5282ec3d"
     },
     "fd61934b": {
       "action": "add",
@@ -7940,7 +8148,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:feee1b205dc7ac73d64e085c01f52752b1d19bf9e0281c8da8466d2922244c3c"
     },
     "d9e580e7": {
       "action": "add",
@@ -7993,7 +8202,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a82c7c6972a2707243d77deae9df5e3dd60585aaca5aaa95bc18375bcf6142be"
     },
     "671bf3ad": {
       "action": "add",
@@ -8046,7 +8256,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:67f1765236d33494405c87a2e6c1367308fc01f4bd3d9edc53bf7577b0cd40e0"
     },
     "44f285f9": {
       "action": "add",
@@ -8099,7 +8310,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0baa57e91d3ebfe115238040a069511d16e0bca44d578f6184d10b6b9264232d"
     },
     "56dd86ad": {
       "action": "add",
@@ -8152,7 +8364,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:cef0dd46d6e409db098db877ef7bb2530b10667003b9be934b2a2fcb40c7ad86"
     },
     "038bd81a": {
       "action": "add",
@@ -8205,7 +8418,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b49a54db08927d526897e7fd7f3793afdf22baa6dae457ff17d4950a86fc93b3"
     },
     "c8d73d95": {
       "action": "add",
@@ -8258,7 +8472,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c1f48ce8f8db4ba2dfec6bab10a75029fb0499c275e5efcfcc8d62fe0bae5345"
     },
     "8d6b356c": {
       "action": "add",
@@ -8312,7 +8527,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b18143258fe3da3acd955c4d51ad34995576b07077b73305bc91c02e79fa8354"
     },
     "561feee5": {
       "action": "add",
@@ -8365,7 +8581,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ae58124ecefb05407a40c3dca092fc9d4ef56d7a6090d99cb89d8de5268b16a3"
     },
     "7a71446e": {
       "action": "add",
@@ -8419,7 +8636,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ee5986ab079f5db0a4fab12ae6f641e37a966b24e878e2ebbb9a65f01f2448a7"
     },
     "d100f917": {
       "action": "add",
@@ -8472,7 +8690,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:96cbdcf6d2aaf290c53561606eaace950be97940b8082f141904dfc737b570b1"
     },
     "6d682629": {
       "action": "add",
@@ -8525,7 +8744,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c19f3810a2e90ffa42f452a93f30bcb913147b8cd25ff80c01081c891c8da90e"
     },
     "03a8a179": {
       "action": "add",
@@ -8578,7 +8798,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0c3be9ab0c1b2a4f9e9c007743e8ea69542428cc01d258d3eac4dbedb26c336b"
     },
     "2d08f2cf": {
       "action": "add",
@@ -8631,7 +8852,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:105d1367ed8105a208130c410862ae8932efacbebd1e4661bbfa8bdc1b8b5208"
     },
     "668cf038": {
       "action": "add",
@@ -8684,7 +8906,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5994c411dfb4eb89d43be15636d4523bc68d81d9b2273099600dfd7d36795105"
     },
     "df5629e1": {
       "action": "add",
@@ -8738,7 +8961,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:14ed1c7bc8c35b87962289a63bc6b35f4f2b2fdf2b60d8b0cba9302851fff0d0"
     },
     "16bb73e6": {
       "action": "add",
@@ -8791,7 +9015,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:da0d767e73e9586c5f74bcdb2f39a690387fdd2a4d2fef85d45c738253f94a5a"
     },
     "02a64ece": {
       "action": "add",
@@ -8844,7 +9069,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:4dcbf7e94d88aa4d561ff911eb28c2e6c6a039fa8e1b436e29a0884598587ddf"
     },
     "a0bf104a": {
       "action": "add",
@@ -8897,7 +9123,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:90c02533f660af5bb14db2bd275779e2b7571fe3e203edafca8b5da74b022914"
     },
     "2b4521fc": {
       "action": "add",
@@ -8951,7 +9178,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f4ef0e0e52096a1850be9b5770e61b3f54d0a8fa746ca72420873257cf205f6a"
     },
     "7c458cc4": {
       "action": "add",
@@ -9004,7 +9232,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:9477f1cc2d067541df8386b18537cc5ce6c6a25f10db7cb46c2cf982b4fcc870"
     },
     "d058b8d2": {
       "action": "add",
@@ -9057,7 +9286,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A KDIGO 2024 favorece redução acelerada validada. A eficácia foi avaliada com imunossupressão de base.",
+        "recurso": "Negativação do ANCA não rege o desmame. A conclusão independe do estudo ADVOCATE retratado.",
+        "fontes_complementares": [
+          "https://kdigo.org/guidelines/antineutrophilic-cytoplasmic-antibody-anca-associated-vasculitis-aav/"
+        ]
+      },
+      "revisao_registro": "sha256:99d3efc5cd896ac550b87814e3f57e2bcde84771d1ba8c865434f4b842d33087"
     },
     "105dec75": {
       "action": "add",
@@ -9111,7 +9348,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "ACR 2024 recomenda condicionalmente 0,5 mg/kg/dia, máximo 40 mg/dia, com alvo de até 5 mg/dia aos seis meses.",
+        "recurso": "A pergunta identifica a entidade e a resposta clínica. O esquema não é uma obrigação universal aplicável a qualquer evolução.",
+        "fontes_complementares": [
+          "https://rheumatology.org/press-releases/new-acr-guideline-summary-provides-guidance-to-screen-treat-and-manage-lupus-nephritis"
+        ]
+      },
+      "revisao_registro": "sha256:5d72db3d92537dcf55bb84d81b5cfc37e4a3e120126c6318fdb0028b904dfcaa"
     },
     "fefa4887": {
       "action": "add",
@@ -9164,7 +9409,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O ACR orienta rastrear pelo menos a cada 6 a 12 meses e em exacerbações extrarrenais.",
+        "recurso": "Exame basal normal não afasta risco posterior. A pergunta trata de rastreio, não do seguimento de nefrite já conhecida.",
+        "fontes_complementares": [
+          "https://rheumatology.org/press-releases/new-acr-guideline-summary-provides-guidance-to-screen-treat-and-manage-lupus-nephritis"
+        ]
+      },
+      "revisao_registro": "sha256:e775451d837860e02069cbb0db25c7436c2e1771cba4ed0472fc9fd6567d197e"
     },
     "ace23faa": {
       "action": "add",
@@ -9217,7 +9470,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:43e6ac617594962aaed0945fb3adbda56029e85faa013c82e407f0754c4e0aa9"
     },
     "43d3efb0": {
       "action": "add",
@@ -9270,7 +9524,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7f20752975296148aeea3b7c031f34006551ab80c791df6de55e557c4b6f2eba"
     },
     "69b6c70f": {
       "action": "add",
@@ -9323,7 +9578,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:43dd2e743202f1ce845df13fc93477c43e60664ebd16a40f6c4efc817aa49697"
     },
     "9737700b": {
       "action": "add",
@@ -9376,7 +9632,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:51418c2e7740d395ab14ea0b8e6aa40589915b630fd053ec1c1530b86c753f2b"
     },
     "bf69734f": {
       "action": "add",
@@ -9429,7 +9686,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:6c8c438cfe6f3e6fd4553ce9cbea79ecf23c51630f9701ef51c6c8aae3192bb4"
     },
     "bcc34f22": {
       "action": "add",
@@ -9482,7 +9740,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O ponto de prática KDIGO 9.3.1.5 permite considerar retirada se a diálise persiste sem manifestação extrarrenal.",
+        "recurso": "A alternativa propõe discutir riscos e benefícios. Não exige suspensão automática nem negativação do ANCA.",
+        "fontes_complementares": [
+          "https://kdigo.org/guidelines/antineutrophilic-cytoplasmic-antibody-anca-associated-vasculitis-aav/"
+        ]
+      },
+      "revisao_registro": "sha256:ef8cfc62dfdf919365a85f6b39244233db9c524106c881eae784f6f0016e5411"
     },
     "33c7a1b4": {
       "action": "add",
@@ -9535,7 +9801,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A figura de risco de recaída da KDIGO inclui PR3, granulomatose com poliangeíte, doença otorrinolaringológica e recaída prévia.",
+        "recurso": "A comparação de sorotipos mantém os demais fatores constantes. O risco menor com MPO não dispensa manutenção por si só.",
+        "fontes_complementares": [
+          "https://kdigo.org/guidelines/antineutrophilic-cytoplasmic-antibody-anca-associated-vasculitis-aav/"
+        ]
+      },
+      "revisao_registro": "sha256:b8330bf1669a4b986f00289392fb6595ae28478dcb2c6353328341da33cde0a2"
     },
     "0825fb45": {
       "action": "add",
@@ -9580,7 +9854,7 @@
       "justificativa": "Uma imunoglobulina monoclonal pode alterar a regulação da via alternativa sem se depositar de forma detectável. A ausência de cadeias leves não exclui gamopatia nem comprova causa hereditária. Cabe pesquisar a proteína monoclonal e avaliar a relação causal antes de atribuir a lesão a um clone.",
       "verificacao": "SES-PE / IAUPE 2024 · Transplante de Rim · Grupo 27, questão 16, p. 5, gabarito C. Consenso IKMG 2019, seção de glomerulopatia por C3 com gamopatia monoclonal.",
       "duplicidade": "O vizinho identifica a via alternativa. Este caso pede decidir se a ausência de depósitos de imunoglobulina encerra a investigação clonal.",
-      "decisao": "Permite manter a hipótese, pois uma imunoglobulina monoclonal pode desregular o complemento sem depósito evidente.",
+      "decisao": "Mantém a hipótese, pois a proteína monoclonal pode desregular o complemento.",
       "reavaliacao": "Um clone incidental é possível nessa idade. Manter a investigação não equivale a diagnosticar gamopatia de significado renal.",
       "recurso": "Um clone incidental é possível nessa idade. Manter a investigação não equivale a diagnosticar gamopatia de significado renal.",
       "score": 20,
@@ -9588,7 +9862,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O consenso IKMG descreve desregulação do complemento sem imunoglobulina demonstrável no tecido. A ausência de depósitos não encerra a investigação.",
+        "recurso": "Encontrar uma gamopatia não prova causalidade. O resultado da imunofluorescência tampouco estabelece uma causa hereditária."
+      },
+      "revisao_registro": "sha256:3c7334ed7038499a8a6ec48e477873aa3117e0224abbae5d900c3e780fbb25af"
     },
     "d9dbcdae": {
       "action": "add",
@@ -9641,7 +9920,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0211d1d32c02f4b16186c8c9da5a8259d85f4eb17fd49c680af8cf461bab7e54"
     },
     "596ddb6a": {
       "action": "add",
@@ -9694,7 +9974,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:fe5b66ce0305f447ba8778ecd95db31539ca1939ac3d0739d094ebbb51934002"
     },
     "ac06fffb": {
       "action": "add",
@@ -9747,7 +10028,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a722e6be64528182ad24a51a6b61cf303424ce67046fe4a4925c1478073fc156"
     },
     "b2ab2f4c": {
       "action": "add",
@@ -9800,7 +10082,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ddddccb7e728026d5117483aba84a5d555db525835023842c58fe353bebd773a"
     },
     "0dd2877c": {
       "action": "add",
@@ -9853,7 +10136,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:444c94aadf71d658d1c9c3179aa55ddc9e2be1f39a4c811f121bf9d8b960428d"
     },
     "b28e889f": {
       "action": "add",
@@ -9906,7 +10190,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0e68ec2c602a72c31dd0cc51d295f7f5e4da5f530e33a5793499d71e2262e3d0"
     },
     "79e4b57f": {
       "action": "add",
@@ -9960,7 +10245,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:94e40408450383bf97209fabc4ce8932cc9de2d491a11d366b248363afdcfefa"
     },
     "d9be43a9": {
       "action": "add",
@@ -10013,7 +10299,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a1e7adf6fd93309f335e98212f13d227de3c8fce8e5203a725451bd7249ad17e"
     },
     "c1a114a3": {
       "action": "add",
@@ -10066,7 +10353,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b3edf01e8475aaf312669a367bcc6f9a6f72f471b0db71a8ca3e9909fa7d91a3"
     },
     "bfe14345": {
       "action": "add",
@@ -10119,7 +10407,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:191aa9bdefd5f1eb424e75bcd09a0a6a56cd4d6abea07d25cbb4879653224b9d"
     },
     "114573bc": {
       "action": "add",
@@ -10172,7 +10461,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:97829e331b9f5151e215442207563a329061d1fb16ed106a8c55c3b40708ea9e"
     },
     "3dc71562": {
       "action": "add",
@@ -10225,7 +10515,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:82ebf3fdf0afb3e6ae1a06e8c7d74f7deb22abdddb3796496326c15216982e56"
     },
     "cc1dee15": {
       "action": "add",
@@ -10278,7 +10569,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0850984fc27cc3eb9fbfe1f6ff713e0ffdb6070dd2293f25697b9d7620494f98"
     },
     "fb6cd562": {
       "action": "add",
@@ -10331,7 +10623,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:62d492da3b636b69368f2a84f18c6fb6f8d7c6e9b6c680af8be35bf39855f4ee"
     },
     "58c001e9": {
       "action": "add",
@@ -10384,7 +10677,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:35d3a6066669be7e17aac8b190170c7c31012f11db4547044aabe19bd27d3c95"
     },
     "a9923068": {
       "action": "add",
@@ -10437,7 +10731,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5b746526e0977eaad10239dfd7c4afc2f68406e8e30635a084a50dd1e887c99b"
     },
     "6a53ae74": {
       "action": "add",
@@ -10490,7 +10785,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:cae24902c2feb4a16b9873e42f4c616bda6b7391c40ebca95ff33662d7ad2504"
     },
     "4e14f0fa": {
       "action": "add",
@@ -10543,7 +10839,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:576469a5ab591a1c20a4692c50d18e680fd535e61449fefbe4aa6b11e3b8e77f"
     },
     "77bab62e": {
       "action": "add",
@@ -10596,7 +10893,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:17d7a1bd24e03591209915250c015118f33cf031b9ab95a6b1f5687c6d70b986"
     },
     "6ac25336": {
       "action": "add",
@@ -10649,7 +10947,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:065f07cb11932f4530b7e8b10cc06015383b21ea7425a43934fdeb5ad5954cac"
     },
     "b6162e4a": {
       "action": "add",
@@ -10703,7 +11002,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:6e4c4c86e3c26d3c6d673dd93f95d7949b65cfa7141eb9fe5616ce2b0f8e4e3b"
     },
     "9d8a846c": {
       "action": "add",
@@ -10756,7 +11056,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d6f2201e9d5ba96789e09ed3fd96e4fce9c1e969b71dfa37ea5f51e4a7bdae13"
     },
     "0ac29724": {
       "action": "add",
@@ -10809,7 +11110,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:618e29eb5d17499794b4c99894f7de1d0e165d220c4330d4f5af340025b61a11"
     },
     "ad66dbdb": {
       "action": "add",
@@ -10862,7 +11164,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5cccd305334cb53e069f5e00a8233a7c9f89ae9cf0183ed52ed9b832d6ad832e"
     },
     "4f84fb96": {
       "action": "add",
@@ -10915,7 +11218,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a5b945760791411b259012d5bbce77d657c087fb106f8e9a1965856acd14df0c"
     },
     "5e449c35": {
       "action": "add",
@@ -10968,7 +11272,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:541c0ad0f9f2581b27a8a46d8f08516c3663135c9b34621c3809e0e0de9cae70"
     },
     "c94d7424": {
       "action": "add",
@@ -11021,7 +11326,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:bf73b782cd0fd94c5cde11d04b0328513381c786e4d9df8078970c74d5ab34bd"
     },
     "2f2ac8e7": {
       "action": "add",
@@ -11074,7 +11380,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:aa367302a9bc1df1547bf5d31402b7ff7c22fd4424fd801f1af8ddfbffc38569"
     },
     "29032ed0": {
       "action": "add",
@@ -11127,7 +11434,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:9deef64b5306db72aa6f259fe7abc5a4221ce4c6d063bb794c27d26fc5993efc"
     },
     "1c15d25e": {
       "action": "add",
@@ -11180,7 +11488,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:63b8131a22b86948397478c93f5df5bb3b3508b5624f8819ee9db28f1afd990f"
     },
     "5d6d7f34": {
       "action": "add",
@@ -11233,7 +11542,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0963be7d23c749eae57af02579dd97b86bb79d1286da19db2e8e7c1664815571"
     },
     "c4e1688f": {
       "action": "add",
@@ -11286,7 +11596,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:4cf6ba13794755922db55c7feba7c6ae6800f0fcdcd3f5d2197151955517805d"
     },
     "f418b17c": {
       "action": "add",
@@ -11339,7 +11650,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:63dac7c28f917b53fcc812f9a5721857f3e110131c84d3a2e9b2c587000d0bf8"
     },
     "c3069ac9": {
       "action": "add",
@@ -11392,7 +11704,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:744520e59674b57d4bbc599e9adf884128103c969e78a57551642aa70314c970"
     },
     "520b9631": {
       "action": "add",
@@ -11445,7 +11758,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:237257c858a1d2f71f029d20e91da2c4188eaa1ae7cf37949bd1f99f29550abc"
     },
     "c13ee2f2": {
       "action": "add",
@@ -11498,7 +11812,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:3f6a1460b401e6160dad3fabbd8d6903763849a01b6d628168bbd640109f57d1"
     },
     "caba6360": {
       "action": "add",
@@ -11552,7 +11867,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:e6a6bc5d46da3659cdb3d4865a5dbf489a5b8ea8ec812c4b2aeed44a501e0de0"
     },
     "46c254fd": {
       "action": "add",
@@ -11605,7 +11921,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:e4362cf1e5d804b92cf1836eca10f71a7d80fb848f4326ba4ddf9ef248c4dd85"
     },
     "9bbdf2a6": {
       "action": "add",
@@ -11658,7 +11975,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:42db8efa62c11fd9267e327d43d8c1a4c39431331dc43cfe0f208f4cc52e0ebf"
     },
     "67ef8505": {
       "action": "add",
@@ -11711,7 +12029,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f7c6a099242be7933bfb7687a65625304c5d1466378880ac8b6aef7d8397cdc3"
     },
     "36347ed4": {
       "action": "add",
@@ -11764,7 +12083,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0dc56d2897d0f5b47d8d7b87c4f49de3bfd06fd1f6e88720e76a144eb1bafb0b"
     },
     "f310c2c6": {
       "action": "add",
@@ -11817,7 +12137,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:038b83db4577c55ea7bf2f605c08919aaa9f5ddfbc4f87f52c2d3ec0440ed1b8"
     },
     "7395bfe3": {
       "action": "add",
@@ -11870,7 +12191,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d59c3d59edef6d9211aeae2ba59bd23afdbac7357ef9bd2c03e8c0f4bb034afd"
     },
     "db8f73a2": {
       "action": "add",
@@ -11923,7 +12245,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:99bb5442bab534207646432f03e2c647f0eb80846871079b744cac73dd6e1a7d"
     },
     "9ed46175": {
       "action": "add",
@@ -11977,7 +12300,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:5d078805cd276703330b2489109c9c3a6b178ae1dfc868727a8eade4676aff27"
     },
     "70c65097": {
       "action": "add",
@@ -12030,7 +12354,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:921cb254ad0b44591d438589433f9c0e11f3cd4ee3eac9e8cc90e99226c35bdf"
     },
     "bd60a80a": {
       "action": "add",
@@ -12083,7 +12408,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:869a63033551683c41c1f5ca0576775d1d1180512ee2618db9d20f67e8da05dd"
     },
     "1f0f2737": {
       "action": "add",
@@ -12136,7 +12462,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:8a3d23a8bfd852113b4b465e83e02ad79557e6cdad165dfad1e40ef7380d1e92"
     },
     "3c7206fb": {
       "action": "add",
@@ -12178,7 +12505,7 @@
         2,
         2
       ],
-      "justificativa": "Na antidiurese inapropriada por carbamazepina espera-se urina concentrada e sódio urinário acima de 30 mmol/L com dieta habitual. Suspenda o agente e restrinja água, monitorando a resposta. Urina muito diluída aponta para outro mecanismo. Sódio urinário baixo sugere baixo volume efetivo. Não há sintomas graves para salina hipertônica nem congestão para diurético.",
+      "justificativa": "A antidiurese inapropriada por carbamazepina é compatível com osmolalidade urinária acima de 100 mOsm/kg e sódio urinário acima de 30 mmol/L nas condições descritas. Neste caso, cabe suspender o fármaco e iniciar restrição hídrica, monitorando a diurese e o sódio sérico para evitar correção excessiva. Com urina tão concentrada, é importante reavaliar a resposta à restrição. Urina diluída sugere outro mecanismo. A ausência de sintomas e de congestão afasta a indicação inicial de salina a 3% e de diurético de alça.",
       "verificacao": "USP/FUVEST 2026 · Especialidades Clínicas (ECM), questão 42, p. 12, gabarito D. Diretriz europeia, causas de antidiurese inapropriada, diagnóstico e 7.4.3",
       "duplicidade": "Exige reconhecer o perfil urinário e retirar o fármaco, além da restrição hídrica.",
       "decisao": "Osmolalidade de 790 mOsm/kg e sódio de 63 mmol/L, retirar carbamazepina e restringir água.",
@@ -12189,7 +12516,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A diretriz europeia descreve osmolalidade urinária acima de 100 e sódio urinário acima de 30 no contexto adequado. Preconiza suspender precipitantes dispensáveis e restringir líquidos na hiponatremia moderada por SIAD.",
+        "recurso": "A indicação para dor, a possibilidade de suspensão, ausência de diurético e de sintomas delimitam a conduta. Urina concentrada pode limitar a resposta à restrição, exigindo reavaliação.",
+        "fontes_complementares": [
+          "https://pubmed.ncbi.nlm.nih.gov/42841275/"
+        ]
+      },
+      "revisao_registro": "sha256:f3f9af4e32492d3538e006437e1dbfd9c10a8ed062f1479d47cb38c5739da7ac"
     },
     "4679c442": {
       "action": "add",
@@ -12243,7 +12578,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:4818dcb2c6f2a06a67d7e09283d98b47f1b7618daddb80382bbe3238d45b5654"
     },
     "bbf9dd55": {
       "action": "add",
@@ -12296,7 +12632,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:8c35f0187a1f4cf65394cd420f9c7c5cf2423a6a64de89b621dfbcc388e6a759"
     },
     "75055f03": {
       "action": "add",
@@ -12349,7 +12686,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7e7a1d5a9ca91ef0b4fc578091d20dc85342f086fccd766443ef17d8ebbd0661"
     },
     "31caf9ef": {
       "action": "add",
@@ -12402,7 +12740,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O consenso de 2024 recomenda cristaloide isotônico na ressuscitação inicial com hipoperfusão.",
+        "recurso": "O sódio elevado isolado não define a primeira solução. A evolução da osmolalidade orienta etapas seguintes. Não há acidemia grave.",
+        "fontes_complementares": [
+          "https://diabetesjournals.org/care/article/doi/10.2337/dci24-0032/156808/Hyperglycemic-Crises-in-Adults-With-Diabetes-A"
+        ]
+      },
+      "revisao_registro": "sha256:62494bbcd1d9507853103e58e6b429b59eea467202a2383d8bf54230d4e614a8"
     },
     "072cbb07": {
       "action": "add",
@@ -12455,7 +12801,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:2ee67e7f8d33f34748553e6a93b0295e97734b704443d6f14ad1d7d3549893b2"
     },
     "c45ce52b": {
       "action": "add",
@@ -12508,7 +12855,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:3bd5050c4d40dc8426d83a172338d071475fd50433713d75960a84348fc3b31e"
     },
     "ef3233c7": {
       "action": "add",
@@ -12561,7 +12909,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:fa07ea5a0843aef83e9de7dd459b263e58abf74ef9a5cb8d430e459a925801e1"
     },
     "e04c3bb2": {
       "action": "add",
@@ -12614,7 +12963,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:338218b3b4dc51cd9f1c0bef1836c481f5ba893c24b959995857c7e87218d7dc"
     },
     "59e40b5d": {
       "action": "add",
@@ -12667,7 +13017,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:18de43e47fd08273d24fb7e389de402e7ecafc4caa8109599610dcf9355af5de"
     },
     "6ec3faa2": {
       "action": "add",
@@ -12720,7 +13071,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:acef3c651ca5e6f2a8e4f87712ac282d956da143cf49061409a87652c8e77808"
     },
     "2b7e7cd5": {
       "action": "add",
@@ -12774,7 +13126,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:71bc598e2453d0aa62e0eaa20ce02439d0d180a328fef9503b218aa653edd76e"
     },
     "6b60d128": {
       "action": "add",
@@ -12827,7 +13180,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:852effba603944c0c6bc02745c17144850780f23a195e961e92e499fb8979e75"
     },
     "4f511423": {
       "action": "add",
@@ -12880,7 +13234,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:8524336529a1d28bb4de932b5a28f6533ce61a06927b5f7e80cc52c9f32da007"
     },
     "6b1015bd": {
       "action": "add",
@@ -12934,7 +13289,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:143b1de877b7e1677b2df724cac79d5983411af1d6f40e70e0b1f4772f6f4090"
     },
     "07a041b4": {
       "action": "add",
@@ -12987,7 +13343,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:35e0eaf7ea62aadde7763c5bc50ed0f755c19f2e126518d59af024f1b9f69a23"
     },
     "bb20ad41": {
       "action": "add",
@@ -13041,7 +13398,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:be92c8d6d64f3a78bf9b4155a8a8c87098de73110e32610e092bd1d73f6b5b38"
     },
     "fa4d283d": {
       "action": "add",
@@ -13094,7 +13452,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:223ce08d612c4d8e1c27e27f24cda67865ebcb55b9faec31cae51a5604407b2e"
     },
     "f9728026": {
       "action": "add",
@@ -13147,7 +13506,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:215117f54fed15d0f86358e14f0e6b0a91742fefa90d30402b22a9d435ef9eff"
     },
     "c2e447ba": {
       "action": "add",
@@ -13200,7 +13560,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:3073f9accf7f9e93949aaace1703c7f705cf4a698b84303f390169c3062d13e5"
     },
     "088d7106": {
       "action": "add",
@@ -13253,7 +13614,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:85251e859ef14f2d08fc7a72b3087aa6c9f9415adeb7315948830f3b07170e48"
     },
     "ec11bc1c": {
       "action": "add",
@@ -13306,7 +13668,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:2e22c701e11a14a31567dcf8768765e91a1e43370f2ec7e6deb3098d091a49c7"
     },
     "c90ffbfd": {
       "action": "add",
@@ -13359,7 +13722,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:1d67ee0a29d86d242b6f3b5c458f43cb7cf9973f000537a609c9cbf578291f33"
     },
     "938f23d7": {
       "action": "add",
@@ -13412,7 +13776,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:44c1733af3ed6858d6310debd2d4eeb775294506b8eee603908d5ff87fdcf596"
     },
     "7e8b4830": {
       "action": "add",
@@ -13465,7 +13830,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a49c059b49389c8ba973ea6f8384bb49bfa31b486ec81b1295bdbdd23dbcfc7d"
     },
     "77443cc9": {
       "action": "add",
@@ -13518,7 +13884,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:497a091cf5b45a9b4cf5dbc880862504ab8a6be3677464f1f61c6183eebca7d5"
     },
     "d772afe2": {
       "action": "add",
@@ -13571,7 +13938,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:33a388eabac4b486d76a40f9d37aca53c60e92c5bf6a88db5eb6f74c36a2d590"
     },
     "4d72177b": {
       "action": "add",
@@ -13624,7 +13992,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ee21af0fd19d1b3eabf0e37490a578da91a7cb583ad7220320f50dc38bfb5e81"
     },
     "ab2e17a2": {
       "action": "add",
@@ -13677,7 +14046,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:fc00086d3b7d7e66001ab6f854c652cbd06065b93ed2a012e41659624c7b35da"
     },
     "ed5fa33c": {
       "action": "add",
@@ -13730,7 +14100,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d867df963956714f5363aa7cfcb3a00c751f57ddcb36184d9712f484570f6137"
     },
     "2c369268": {
       "action": "add",
@@ -13783,7 +14154,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:2512e55280871cf49f84fb1b74e81aeeb4da5c40c75bc725a0c5f08e148d01db"
     },
     "f9a26f88": {
       "action": "add",
@@ -13836,7 +14208,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:25411286cbd58595ae4d2c555b5594db510b49295e0997757de67a3ab87d52fc"
     },
     "440fb850": {
       "action": "add",
@@ -13889,7 +14262,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:51da1040c4add03b0d19ff5320ab8b0533fcd46539d9e28533e53a44220f74e3"
     },
     "efe02477": {
       "action": "add",
@@ -13942,7 +14316,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f0c18a0d0b6bbf3c20c36bd2b1ae9eebd6c1d4c23abf0b1bd2b7c44be5c92a12"
     },
     "3f9eb950": {
       "action": "add",
@@ -13995,7 +14370,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a95ac781f3f2c899ae4df6052288fefede8e437e43cff58cfd4706de421c42bc"
     },
     "be555752": {
       "action": "add",
@@ -14048,7 +14424,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ce63db7956fba10cd40f390e7aa046f03a136e894767b24be5c28b3016aab7b2"
     },
     "138d0ab1": {
       "action": "add",
@@ -14093,7 +14470,7 @@
       "justificativa": "C4d resulta da clivagem de C4 e permanece ligado ao tecido. A marcação peritubular apoia interação de anticorpos com o endotélio. A classificação de rejeição requer integração com outros critérios. A marcação não demonstra ataque celular nem localiza depósitos no mesângio.",
       "verificacao": "HUB/Cebraspe 2020 · Transplante de Rim, RM007, questão 91, p. 6, gabarito C. Banff, C4d staining without evidence of rejection",
       "duplicidade": "O vizinho exige a classificação completa de rejeição.",
-      "decisao": "Ativação local do complemento compatível com interação de anticorpos",
+      "decisao": "Ativação do complemento nos capilares do enxerto.",
       "reavaliacao": "Acomodação no transplante ABO incompatível ilustra por que o marcador isolado é insuficiente.",
       "recurso": "Acomodação no transplante ABO incompatível ilustra por que o marcador isolado é insuficiente.",
       "score": 20,
@@ -14101,7 +14478,15 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O fragmento documenta ativação local do complemento. O padrão linear pode indicar interação de anticorpos com o endotélio.",
+        "recurso": "A classificação Banff contempla C4d sem evidência de rejeição. A positividade isolada não define rejeição ativa.",
+        "fontes_complementares": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC7105630/"
+        ]
+      },
+      "revisao_registro": "sha256:e026fab33584f292d386e76149ed316aff734c513941721b2aa73c01806583df"
     },
     "5896b488": {
       "action": "add",
@@ -14154,7 +14539,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:507e6c86d18858283c80330845a343135f625f69ad58ac62ac5228b3fed68aa3"
     },
     "ef559376": {
       "action": "add",
@@ -14207,7 +14593,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:a1d2a601f5534f5729b233b6c94ea75e584483d56ea01b08bb6a0755611f0786"
     },
     "c07ab2ce": {
       "action": "add",
@@ -14260,7 +14647,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:420994cc187ae5ceac837bfedbe58e7714d36e0257a3b277f635f443340a4c9d"
     },
     "f2832166": {
       "action": "add",
@@ -14313,7 +14701,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f5046da30f3069335c107717fecc0e577dd7742fa52b3bfa375fc1e71a2076f0"
     },
     "ef2b270e": {
       "action": "add",
@@ -14366,7 +14755,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:24390f9a534e133f388ccfd18c11f325c00d2b2fdde0d25563d8a916c13ed552"
     },
     "74dc7784": {
       "action": "add",
@@ -14419,7 +14809,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:552eb416664fbefef50ba0ad2f939a3aba2c78aa40ab1433171b965db6847bd8"
     },
     "44855bda": {
       "action": "add",
@@ -14473,7 +14864,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f835fed5481967754007d221d5e46450f846475729e01ac23fed593060ecf352"
     },
     "222d998d": {
       "action": "add",
@@ -14526,7 +14918,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:eb9ad0726f8530962952b21248184837942911832a0e27128be2d4f883208d00"
     },
     "c051fb6b": {
       "action": "add",
@@ -14579,7 +14972,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:511a4b838523534c54ca8c586c0d73aa01b09f724515f9315434500f1b95449c"
     },
     "a6c2b5c4": {
       "action": "add",
@@ -14632,7 +15026,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:4eda89662b0077a1833b02af6b24850d955a75d70ce1207ee86091a67f7e0c2c"
     },
     "5ed2360f": {
       "action": "add",
@@ -14685,7 +15080,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:46117f25c502fed0c54a9b23756e552a124c54e5fd0854023f7a2da4d22d2a3f"
     },
     "f429e7b8": {
       "action": "add",
@@ -14738,7 +15134,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c38270e94bdd8d7888d6ee627c40bfaae97e606c6c26b982ff69dc90ec7f31af"
     },
     "6921187d": {
       "action": "add",
@@ -14791,7 +15188,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:8d9da162ddf6c0799c330172f2f7d698d13f046b3eaf3d83121cc213e1f4c80b"
     },
     "eb56c1b4": {
       "action": "add",
@@ -14844,7 +15242,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:86acedcdae65c6ecb8b3bbb384c0391ab05c57e2fd80ffd43889cee3e2acddca"
     },
     "0cfe854d": {
       "action": "add",
@@ -14897,7 +15296,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:20b294dea1ad71b1ec7b24403ec4531ae25626457c0578f30bae10c49cd73b85"
     },
     "71cc237e": {
       "action": "add",
@@ -14950,7 +15350,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:3af612517893e6bddf5cfa2eb4575e261c0575bda89ccbe50d45021f35edc9ce"
     },
     "e91aeb22": {
       "action": "add",
@@ -15003,7 +15404,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c3e4b035c58e86878621b8bb17e8cfc64eb057c7e5d0950d6c1e526a73a5ee88"
     },
     "2428edf7": {
       "action": "add",
@@ -15056,7 +15458,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0097e9a86546d7ff45df2470e6edfa54564314848c9351e5d630e4c290a6cb3b"
     },
     "8d5e9632": {
       "action": "add",
@@ -15109,7 +15512,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c33ef3455ba53ace154dfc0f680b0c50a8148e0aa5254572ce1b141f824f7c25"
     },
     "f9da2867": {
       "action": "add",
@@ -15162,7 +15566,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d7d1e55b8bd08e1400333279352403c3c052f85ce547b4930e8ef536206f0b09"
     },
     "322e1821": {
       "action": "add",
@@ -15215,7 +15620,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0d042e8bfee78da7d9fabc467762af2ba4e554d21e0f9146c300acfc4f99e3bb"
     },
     "33a429f6": {
       "action": "add",
@@ -15268,7 +15674,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b85d0bfdfbd69f00acc4eae5d6ee7e9a0a65bbd414700a99e7f943e4eedc8767"
     },
     "7b81c5ab": {
       "action": "add",
@@ -15321,7 +15728,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:25077e068294556a49e94fda1c8d5bdb25ce2939bf8d45ac9d72135e08302e5f"
     },
     "7ee1d71d": {
       "action": "add",
@@ -15374,7 +15782,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7c27935480ef801d128002d7caccb3a64dae8eea7d52b23a6b8ec4c2bfc959dd"
     },
     "82eb75bf": {
       "action": "add",
@@ -15427,7 +15836,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:2d9ce5b6064d4a36634ecb86d67638603ef8036740df28f549a0ec929289c773"
     },
     "a18e12a2": {
       "action": "add",
@@ -15480,7 +15890,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:89a28e7cca1842d630bf8312d49d07164676af6a6ba95b27617bb48822228694"
     },
     "47b37320": {
       "action": "add",
@@ -15525,7 +15936,7 @@
       "justificativa": "O art. 9º da Lei 9.434/1997 admite doação gratuita em vida a outra pessoa mediante autorização judicial fora das hipóteses familiares previstas. Escritura e testemunhas não suprem essa exigência. A ausência de parentesco não impede por si só a doação renal.",
       "verificacao": "HUB/Cebraspe 2019 · Transplante de Rim, RM006, questão 86, p. 4, gabarito E. Art. 9º, Lei 9.434/1997",
       "duplicidade": "O vizinho discute risco infeccioso do doador.",
-      "decisao": "Obter autorização judicial para a doação",
+      "decisao": "Solicitar autorização judicial para a doação entre amigos.",
       "reavaliacao": "O caso exclui cônjuges e parentes e trata de rim, não de medula óssea.",
       "recurso": "O caso exclui cônjuges e parentes e trata de rim, não de medula óssea.",
       "score": 19,
@@ -15533,7 +15944,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O art. 9º da Lei 9.434/1997 exige autorização judicial para o cenário descrito.",
+        "recurso": "O caso exclui parentesco e vínculo conjugal. Escritura pública ou testemunhas não substituem o requisito. A exceção de medula não se aplica."
+      },
+      "revisao_registro": "sha256:fa7fd081b3205fb4201c36af15fcee5152c0e528f15bf0cee846f7487d2ea47d"
     },
     "d6c6db4f": {
       "action": "add",
@@ -15586,7 +16002,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:6f1fa2c0b134b0ff0252fceba4e9e8b3d3eb4f3d7302f77e675ca61f73d96ad8"
     },
     "ef5e0efa": {
       "action": "add",
@@ -15639,7 +16056,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:ecd95914be61e6dbc81078eaefdbefe6a5b60f9f754fe97705c927a34c053f6a"
     },
     "cbaea718": {
       "action": "add",
@@ -15692,7 +16110,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:1f5fe7fb6ef6e2b5f0749a2a7f7af520269d523afd6f003868967e0181570137"
     },
     "4d032737": {
       "action": "add",
@@ -15728,7 +16147,7 @@
         2,
         2,
         2,
-        2,
+        1,
         2,
         2,
         2,
@@ -15740,12 +16159,20 @@
       "decisao": "Cetoacidose diabética, iniciar cristaloide isotônico e repor potássio antes da insulina",
       "reavaliacao": "A solução salina do gabarito é isotônica. O K⁺ baixo exige explicitar a sequência segura da insulina.",
       "recurso": "A solução salina do gabarito é isotônica. O K⁺ baixo exige explicitar a sequência segura da insulina.",
-      "score": 20,
+      "score": 19,
       "eliminatorios": [],
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "Com K de 3,0, o consenso recomenda repor potássio e adiar insulina até superar 3,5 mmol/L, além de hidratar.",
+        "recurso": "A suspeita clínica é forte, mas precisa de cetonemia para confirmação. A questão distingue a admissão do ajuste após duas horas.",
+        "fontes_complementares": [
+          "https://diabetesjournals.org/care/article/doi/10.2337/dci24-0032/156808/Hyperglycemic-Crises-in-Adults-With-Diabetes-A"
+        ]
+      },
+      "revisao_registro": "sha256:1bca59a679f43cffef5fa188b00bd9caef0e26f9ae62682d16ee88364e60d7cb"
     },
     "7aa34d4e": {
       "action": "add",
@@ -15798,7 +16225,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7ed0758e0eb61948732960638ab665dbf96bd5b6c278bbd1f3c0cafb16485000"
     },
     "2777c29d": {
       "action": "rebuild",
@@ -15808,7 +16236,7 @@
       ],
       "objetivo": "iSGLT2 e Risco de LRA",
       "verificacao": "Menne 2019, DOI 10.1371/journal.pmed.1002983. Denominador do desfecho grave distinguido do total da revisão.",
-      "justificativa": "A revisão incluiu 112 ensaios randomizados. Entre os 30 que informaram LRA como evento adverso grave (n=58.181), os iSGLT2 reduziram as chances desse desfecho (OR 0,64, IC 95% 0,53–0,78, P<0,001). A redução de 36% se refere às chances, não à diferença absoluta de risco. O achado não dispensa avaliar volemia e intercorrências clínicas.",
+      "justificativa": "Os inibidores de SGLT2 reduziram as chances de LRA registrada como evento adverso grave. Dos 112 ensaios randomizados da revisão, 30 relataram esse desfecho em 58.181 participantes (OR 0,64, IC 95% 0,53–0,78). A redução de 36% nas chances é uma medida relativa. Para estimar a redução absoluta, é preciso conhecer o risco basal. O resultado médio não exclui risco individual em situações de hipovolemia.",
       "recurso": "Decisão clínica e posição do gabarito preservadas. Menne 2019, DOI 10.1371/journal.pmed.1002983. Denominador do desfecho grave distinguido do total da revisão.",
       "dimensoes": [
         2,
@@ -15820,14 +16248,22 @@
         2,
         2,
         2,
-        1
+        2
       ],
-      "score": 19,
+      "score": 20,
       "eliminatorios": [],
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A metanálise de Menne reuniu 30 ensaios com este desfecho e 58.181 participantes. OR 0,64 com IC de 0,53 a 0,78. A redução relativa das chances foi de 36%.",
+        "recurso": "A revisão incluiu estudos observacionais e 112 ensaios. O denominador específico e a distinção entre chances e pontos percentuais impedem duas interpretações.",
+        "fontes_complementares": [
+          "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002983"
+        ]
+      },
+      "revisao_registro": "sha256:0ec495ea1591655acc0d5ddf5cee0f0241c696d18c2cd48896fdfe308149b2d7"
     },
     "69e7d3e2": {
       "action": "rebuild",
@@ -15838,7 +16274,7 @@
       ],
       "objetivo": "Cistite não complicada em mulher adulta",
       "verificacao": "IDSA/ESCMID, recomendação 1 para cistite não complicada. Especificada a formulação do esquema de 12 em 12 horas e removida a classificação errônea como DRC/diálise.",
-      "justificativa": "A formulação de nitrofurantoína monoidratada associada a macrocristais por 5 dias é uma opção inicial apropriada para cistite aguda não complicada em mulher não grávida, quando não há suspeita de pielonefrite e a função renal permite seu uso. Fosfomicina dose única e trimetoprima-sulfametoxazol em cenário de baixa resistência local também podem ser alternativas, mas não são necessárias para responder este item. Fluoroquinolonas devem ser poupadas em cistite simples por dano colateral e resistência. Ceftriaxona IV e esquemas prolongados são excesso terapêutico sem sinais de infecção alta ou complicação. O intervalo de 12 horas é específico dessa formulação e não deve ser transferido às cápsulas de macrocristais isolados.",
+      "justificativa": "A diretriz recomenda nitrofurantoína monoidratada associada a macrocristais, 100 mg a cada 12 horas por 5 dias, como uma das primeiras opções para esta paciente. O intervalo depende da formulação e não se aplica às cápsulas de macrocristais de liberação imediata. Poupa-se o ciprofloxacino pelo risco de selecionar bactérias resistentes. Sem sinais de pielonefrite, não se justifica ceftriaxona intravenosa por uma semana. Quando se usa amoxicilina com clavulanato como alternativa, a diretriz propõe 3 a 7 dias.",
       "recurso": "Decisão clínica e posição do gabarito preservadas. IDSA/ESCMID, recomendação 1 para cistite não complicada. Especificada a formulação do esquema de 12 em 12 horas e removida a classificação errônea como DRC/diálise.",
       "dimensoes": [
         2,
@@ -15846,18 +16282,27 @@
         2,
         2,
         2,
+        1,
         2,
         2,
         2,
-        2,
-        1
+        2
       ],
       "score": 19,
       "eliminatorios": [],
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A recomendação 1 aceita nitrofurantoína monoidratada com macrocristais, 100 mg duas vezes ao dia por cinco dias. As recomendações 5 e 6 delimitam fluoroquinolonas e tratamentos alternativos.",
+        "recurso": "A apresentação é especificada no caso. Não extrapolar para macrocristais de liberação imediata. O beta-lactâmico por 14 dias excede o curso da diretriz.",
+        "fontes_complementares": [
+          "https://academic.oup.com/cid/article/52/5/e103/388285",
+          "https://pubmed.ncbi.nlm.nih.gov/22417256/"
+        ]
+      },
+      "revisao_registro": "sha256:9c8c0b22b60c003d4638aea9e625da6ab739d9ee27c28348d7ddd6cb9e4f27bf"
     },
     "98ef1092": {
       "action": "rebuild",
@@ -15869,7 +16314,7 @@
       ],
       "verificacao": "PMID 41337715. A hierarquia parou antes de testar TFGe.",
       "recurso": "A redução de proteinúria foi o resultado primário. A diferença média de TFGe favoreceu o tratamento, mas a sequência de testes formais parou no escore histológico de atividade. O intervalo da TFGe é nominal e não indica ganho mínimo individual. Os dados de 26 semanas não quantificam prevenção de diálise ou morte.",
-      "score": 19,
+      "score": 20,
       "dimensoes": [
         2,
         2,
@@ -15880,13 +16325,18 @@
         2,
         2,
         2,
-        1
+        2
       ],
       "eliminatorios": [],
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O estudo de 124 participantes relatou redução relativa de 68,1% em 26 semanas. A estimativa ajustada de 6,31 com intervalo 0,50–12,12 consta da bula americana.",
+        "recurso": "A hierarquia de testes interrompeu-se antes da TFGe. O intervalo nominal não prova benefício individual nem prevenção de diálise."
+      },
+      "revisao_registro": "sha256:d3b64984165b01d38b6899b9ececb9ca6112f410263b273e3bf867616f44a917"
     },
     "5167e8e1": {
       "action": "add",
@@ -15925,7 +16375,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d526a2de33eacc3e34d3f6a03a5cd1f41b4f7be40680f96f03c7d807dbb1d006"
     },
     "32193b71": {
       "action": "add",
@@ -15966,7 +16417,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:dfb3d144b9fa51735e5964bbdf94a908685b696f084cf090fe7fa35b86021f10"
     },
     "a4b3a791": {
       "action": "add",
@@ -16006,7 +16458,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:682d17535fbc961260585696f36cefdf4168060c74dd9cf5c82e7cd86b7e2f76"
     },
     "95e68a6d": {
       "action": "add",
@@ -16045,7 +16498,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:12baa9c311932337d51488f88f98e20681682dc21a53e899c0b9849d81617234"
     },
     "61965a62": {
       "action": "add",
@@ -16084,7 +16538,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:1543d616c90616a460fcafa19b46a61c824308a6cc59e08483395ff7b26435cc"
     },
     "a328ce1a": {
       "action": "add",
@@ -16123,7 +16578,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b1c80c0462d9b44c2d2010c2e0a483cedb67b8c5916a13f1a06299b764e0b399"
     },
     "56f33154": {
       "action": "add",
@@ -16162,7 +16618,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:c3645be1d498ba352b1b675495285f4f27fee6a03d5d0f250461a0a8a86648c5"
     },
     "09c531cb": {
       "action": "add",
@@ -16201,7 +16658,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0b5c673c7140e531ae6f83b9534c1a88a5f09191f759ba67a34f9bceaa909684"
     },
     "d0ba15a2": {
       "action": "add",
@@ -16244,7 +16702,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:88c5d28655d6dc4e3752e39f5af4ac737b201a7d72bf100f4d4a7729cd4b79ae"
     },
     "a327be46": {
       "action": "add",
@@ -16283,7 +16742,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:de0a50f5071627551f2ccfa49b1ef356ebeea596cf97c77b923a43b8f53eab87"
     },
     "879d7d75": {
       "action": "add",
@@ -16322,7 +16782,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:627dfa435bc4fe5150b7afc57c4d2e1be2c6f94f74e5805d8c0251da02b504ec"
     },
     "e0b88811": {
       "action": "add",
@@ -16338,12 +16799,12 @@
       "refs": [
         "optpress_2025"
       ],
-      "decisao": "A hipertensão prévia não justificou a meta alta de rotina, associada a mais mortes no ensaio.",
+      "decisao": "A meta alta elevou a mortalidade, sem benefício claro nos hipertensos.",
       "justificativa": "A comparação foi entre 80–85 e 65–70 mmHg. A meta alta teve mais mortes e menos dias livres de terapia renal substitutiva, sem benefício demonstrado nos hipertensos prévios. A resposta individual à ressuscitação continua relevante. Valores abaixo de 60 mmHg não foram o alvo de comparação.",
       "proximos": [],
       "duplicidade": "Sem questão idêntica no banco. Foco específico em meta pressórica no idoso com choque séptico.",
       "verificacao": "OPTPRESS 2025 (pressão arterial média no choque séptico), n=518, idade ≥65 anos. Meta de 80–85 vs. 65–70 mmHg aumentou mortalidade em 90 dias (39,3% vs. 28,6%, diferença 10,7 pontos percentuais, IC 95% 2,6–18,9) e reduziu dias livres de suporte renal. Estudo aberto japonês interrompido precocemente por sinal de dano.",
-      "recurso": "Elevar sistematicamente a meta de pressão aumentou a mortalidade nessa população idosa. A comparação foi entre 80–85 e 65–70 mmHg. A meta alta teve mais mortes e menos dias livres de terapia renal substitutiva, sem benefício demonstrado nos hipertensos prévios. A resposta individual à ressuscitação continua relevante. Valores abaixo de 60 mmHg não foram o alvo de comparação.",
+      "recurso": "Não houve benefício demonstrado no subgrupo com hipertensão. A opção rejeita aumentar a meta de rotina e preserva a individualização.",
       "dimensoes": [
         2,
         2,
@@ -16361,7 +16822,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A comparação foi entre 80–85 e 65–70 mmHg. A meta mais alta teve mortalidade maior e menos dias livres de terapia renal substitutiva.",
+        "recurso": "Não houve benefício demonstrado no subgrupo com hipertensão. A opção rejeita aumentar a meta de rotina e preserva a individualização."
+      },
+      "revisao_registro": "sha256:ddc952f75133cac02f3ff8ca4f6c3d40300ce648fda3088ac1f407cbadcf85eb"
     },
     "f9517f23": {
       "action": "add",
@@ -16377,12 +16843,12 @@
       "refs": [
         "bigpak2_2025"
       ],
-      "decisao": "Usar a estratificação clínica e biomarcadores para orientar um conjunto de cuidados hemodinâmicos e metabólicos.",
-      "justificativa": "O protocolo combinou monitoramento hemodinâmico, ajuste individual de volume e perfusão, redução de exposições nefrotóxicas e prevenção de hiperglicemia. O biomarcador identificou alto risco. O ensaio não isolou benefício do teste, de uma dose fixa de fluido ou de uma intervenção iniciada depois do desfecho.",
+      "decisao": "Usar risco clínico e biomarcadores para orientar cuidados preventivos precoces.",
+      "justificativa": "O BigpAK-2 selecionou pacientes de alto risco por critérios clínicos e marcadores de estresse tubular. A equipe monitorou a hemodinâmica, individualizou o ajuste de volume e perfusão, reduziu exposições nefrotóxicas e preveniu hiperglicemia. Aguardar LRA moderada perderia a janela de prevenção. Não se demonstrou benefício do teste isolado nem de um volume fixo de fluido.",
       "proximos": [],
       "duplicidade": "Sem questão idêntica no banco. Foco específico em prevenção de lesão renal após cirurgia de grande porte.",
       "verificacao": "BigpAK-2 2025 (prevenção perioperatória de LRA), n=1.180 randomizados, 1.176 com desfecho disponível. Pacientes de alto risco clínico com biomarcadores de estresse tubular receberam medidas de proteção renal ou cuidado habitual. LRA moderada ou grave em 14,4% vs. 22,3% (OR 0,57, IC 95% 0,40–0,79, P=0,0002).",
-      "recurso": "A intervenção combinada reduziu LRA moderada ou grave em pacientes cirúrgicos selecionados. O protocolo combinou monitoramento hemodinâmico, ajuste individual de volume e perfusão, redução de exposições nefrotóxicas e prevenção de hiperglicemia. O biomarcador identificou alto risco. O ensaio não isolou benefício do teste, de uma dose fixa de fluido ou de uma intervenção iniciada depois do desfecho.",
+      "recurso": "Dosar biomarcadores sem intervenção ou iniciar prevenção após a lesão não reproduz o ensaio. Não há prescrição de volume fixo.",
       "dimensoes": [
         2,
         2,
@@ -16400,7 +16866,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "Risco clínico e estresse tubular identificaram a população. O protocolo combinou cuidados hemodinâmicos, metabólicos e redução de exposições renais.",
+        "recurso": "Dosar biomarcadores sem intervenção ou iniciar prevenção após a lesão não reproduz o ensaio. Não há prescrição de volume fixo."
+      },
+      "revisao_registro": "sha256:5dc820c6863ec193eb83affd2ac0279b983570eb712d029d765f1ecb15c4578d"
     },
     "567090ed": {
       "action": "add",
@@ -16441,7 +16912,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:42a0c45799837b97939fac7ab4f5d5b606f3be4f14e869c711eac1e609d8b1c0"
     },
     "8ab76303": {
       "action": "add",
@@ -16482,7 +16954,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:69332d5db56d54108446231ca8c199447df70053d6fbbcc35829fadbbe4cc627"
     },
     "1c890d47": {
       "action": "add",
@@ -16523,7 +16996,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:182d0d3e49eef31aab66666067743a9fd707380c23913b9106cabe9d7ef4bfcc"
     },
     "ca3375e7": {
       "action": "add",
@@ -16564,7 +17038,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:f6fedaef540723de6a9b9eb9d2ae371d00f8761df4b1e1bd144a09cec0a054c6"
     },
     "9ed7213f": {
       "action": "add",
@@ -16605,7 +17080,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:37bf1780f4685bf7051882d9e4f4a42454d27ef7cf79066309d40d50f5a76c83"
     },
     "1fc1a81c": {
       "action": "add",
@@ -16644,7 +17120,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:95b2db05cf1f44d12e11847f8efc8a6cc84bb6f5fe4a1a1916b860ec216a9716"
     },
     "8a21c4b8": {
       "action": "add",
@@ -16685,7 +17162,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:aebc2031d4769556c0eead8ee0af7ffb0f7d7395d54ee0204898d6b38a43f278"
     },
     "fa8f1d79": {
       "action": "add",
@@ -16727,7 +17205,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:2974dbc7a5d588259bb2138315b060d38084958a42ea9ab45d2eaf0c65b85b41"
     },
     "e439c60b": {
       "action": "add",
@@ -16766,7 +17245,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:126886ac76f32273303e986b49abbf75d79ffa0449fb3bba66b1f775fd20cc96"
     },
     "6868a23d": {
       "action": "add",
@@ -16805,7 +17285,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:45f35b9d2d844409a529f38a905fc5e2195c5a304c1a427e27246b442106a97d"
     },
     "8bc3cddc": {
       "action": "add",
@@ -16821,12 +17302,12 @@
       "refs": [
         "cis_a_rein_2026"
       ],
-      "decisao": "Um doador tratado podia contribuir com enxertos para dois receptores, em quem se avaliava a função tardia.",
-      "justificativa": "A exposição foi atribuída ao doador. O desfecho era a necessidade de hemodiálise do receptor nos primeiros sete dias. Rins de um mesmo doador compartilham a intervenção e características biológicas. Assim, receptores não equivalem a doadores independentes. O ensaio não demonstrou redução da função tardia.",
+      "decisao": "Um mesmo doador podia fornecer rins para dois receptores distintos.",
+      "justificativa": "A randomização ocorreu no doador e a função tardia foi avaliada no receptor pela necessidade de hemodiálise nos sete dias após o transplante. Os dois rins de um doador compartilham a exposição e características biológicas. Por isso, 643 transplantes não representam 643 doadores independentes. O ensaio não demonstrou redução significativa da incidência de função tardia do enxerto.",
       "proximos": [],
       "duplicidade": "Sem questão idêntica no banco. Foco específico em intervenção no doador e função inicial do enxerto.",
       "verificacao": "Cis-A-Rein 2026 (ciclosporina no doador em morte encefálica), n=496 doadores e 643 receptores na análise por intenção de tratar modificada. A função tardia do enxerto ocorreu em 53/312 (17,0%) com ciclosporina vs. 46/331 (13,9%) com placebo (OR não ajustado 1,27, IC 95% 0,83–1,95, P=0,28).",
-      "recurso": "A ciclosporina administrada ao doador não preveniu função tardia do enxerto. A exposição foi atribuída ao doador. O desfecho era a necessidade de hemodiálise do receptor nos primeiros sete dias. Rins de um mesmo doador compartilham a intervenção e características biológicas. Assim, receptores não equivalem a doadores independentes. O ensaio não demonstrou redução da função tardia.",
+      "recurso": "Os 643 transplantes não representam 643 doadores. Um mesmo doador pôde originar dois enxertos. Foi explicitado que a diferença não foi significativa.",
       "dimensoes": [
         2,
         2,
@@ -16844,7 +17325,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "A análise modificada incluiu 258 e 238 doadores, com 331 e 312 receptores. A diálise foi avaliada no receptor em sete dias.",
+        "recurso": "Os 643 transplantes não representam 643 doadores. Um mesmo doador pôde originar dois enxertos. Foi explicitado que a diferença não foi significativa."
+      },
+      "revisao_registro": "sha256:e8fcbfe8a58b7bea29160092ba07655fdcc18c9b13bd9215c4ac7c2436e0177a"
     },
     "6b65e6ad": {
       "action": "add",
@@ -16860,12 +17346,12 @@
       "refs": [
         "push_stones_2026"
       ],
-      "decisao": "O controle recebeu cuidado conforme diretrizes, e o ensaio mediu o ganho adicional do programa de adesão.",
-      "justificativa": "O PUSH avaliou uma intervenção comportamental adicional ao cuidado recomendado em pessoas com diurese baixa. Mediu recorrência sintomática e encontrou pouca separação de volume urinário entre grupos. O resultado não testa a retirada da orientação hídrica.",
+      "decisao": "O grupo controle também recebeu orientações para aumentar a ingestão de água.",
+      "justificativa": "O PUSH mediu o benefício adicional de um programa de adesão. Os dois grupos receberam orientação sobre hidratação e aumentaram o volume urinário. A intervenção não reduziu de forma significativa a recorrência sintomática de cálculos, o desfecho primário. O estudo não avaliou o que aconteceria se a orientação fosse retirada.",
       "proximos": [],
       "duplicidade": "Sem questão idêntica no banco. Foco específico em adesão à hidratação na prevenção de cálculos.",
       "verificacao": "PUSH 2026 (prevenção de recorrência de cálculos urinários), n=1.658, idade ≥12 anos e baixo volume urinário. Prescrição hídrica personalizada, incentivos e orientação comportamental aumentaram modestamente a diurese frente ao cuidado habitual. Em mediana de 738 dias, a recorrência sintomática foi 19% vs. 20% (HR 0,96, IC 95% 0,77–1,20).",
-      "recurso": "Não houve redução demonstrada de recorrência sintomática com o programa adicional de adesão. O PUSH avaliou uma intervenção comportamental adicional ao cuidado recomendado em pessoas com diurese baixa. Mediu recorrência sintomática e encontrou pouca separação de volume urinário entre grupos. O resultado não testa a retirada da orientação hídrica.",
+      "recurso": "A ausência de diferença entre grupos não permite atribuir ausência de efeito à orientação comum aos dois. As alternativas separam controle, elegibilidade e desfecho.",
       "dimensoes": [
         2,
         2,
@@ -16883,7 +17369,12 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "conferencia_final": {
+        "fundamento": "O controle recebeu cuidado conforme diretrizes. Recorrência sintomática foi o desfecho primário. O resultado não avalia retirar a orientação de hidratação.",
+        "recurso": "A ausência de diferença entre grupos não permite atribuir ausência de efeito à orientação comum aos dois. As alternativas separam controle, elegibilidade e desfecho."
+      },
+      "revisao_registro": "sha256:ec6ab5121815239752e7c7cfcce65d3e6ec8c9982e65bfb18f53a16e6c3e4d4b"
     },
     "c11ccd44": {
       "action": "add",
@@ -16924,7 +17415,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:0a829f0c44efb1d7ebb3718de7620aaa7e140121e28c09b8404cee7b3501a6cf"
     },
     "089cb139": {
       "action": "add",
@@ -16963,7 +17455,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:7312bd425a3ba76c80c48c41cc5d5089b38b1c7339c8baf576fd33b9c3180de9"
     },
     "39e571b0": {
       "action": "add",
@@ -17002,7 +17495,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d5dcdb58ac365c4f15984d80a9e515713dddcfd23f20012bd4c9dfa3aab9ebb2"
     },
     "1b66b3a1": {
       "action": "add",
@@ -17042,7 +17536,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:185781c28f2ac78a97ff78af0bb19b90ea15a8ae5ef474645b9fa77be34acacc"
     },
     "e25fb8b4": {
       "action": "add",
@@ -17081,7 +17576,8 @@
       "veredito": "aprovada",
       "evidencia": "VERIFICADA",
       "pendencia": "NENHUMA",
-      "publicacao": "LIBERADA"
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:894887427c42236aee58055426b79231dddd34cb6f2c431de95866af5e58c26e"
     }
   },
   "references": {
@@ -19205,5 +19701,61 @@
     "works": 773,
     "entries": 1092,
     "titled": 57
+  },
+  "conferencia_final": {
+    "data_utc": "2026-12-27",
+    "origem": "b6ba3a1b5c0bcf6de26ed8efe9a35c4567d935d2",
+    "criterio": "O campo revisao_registro identifica o conteúdo da questão e das fontes na consolidação, sem atestar autoria. Os 30 itens com conferencia_final foram reavaliados diretamente. Os 286 restantes mantêm as avaliações de origem e passaram por conferência estrutural.",
+    "itens_reavaliados": [
+      "6b65e6ad",
+      "f9517f23",
+      "2777c29d",
+      "2aa81f68",
+      "8bc3cddc",
+      "0825fb45",
+      "97434010",
+      "e0b88811",
+      "47b37320",
+      "b8adaf19",
+      "109a65b4",
+      "3880d7a9",
+      "c3a183dc",
+      "cd93a3f5",
+      "138d0ab1",
+      "e65434f4",
+      "06448d7d",
+      "de61be09",
+      "1e76c527",
+      "b764e2ab",
+      "d058b8d2",
+      "105dec75",
+      "fefa4887",
+      "bcc34f22",
+      "33c7a1b4",
+      "3c7206fb",
+      "31caf9ef",
+      "4d032737",
+      "69e7d3e2",
+      "98ef1092"
+    ],
+    "itens_ajustados": [
+      "6b65e6ad",
+      "f9517f23",
+      "2777c29d",
+      "2aa81f68",
+      "8bc3cddc",
+      "0825fb45",
+      "97434010",
+      "e0b88811",
+      "47b37320",
+      "b8adaf19",
+      "109a65b4",
+      "3880d7a9",
+      "c3a183dc",
+      "cd93a3f5",
+      "138d0ab1",
+      "3c7206fb",
+      "69e7d3e2"
+    ]
   }
 }
