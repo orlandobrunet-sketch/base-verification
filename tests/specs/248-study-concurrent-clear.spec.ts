@@ -39,8 +39,9 @@ test.afterEach(async ({ context }, info) => {
 async function startStudy(page: Page, bank: ReturnType<typeof authors>) {
   await routeTechnicalQuestionBank(page, bank);
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  const guest = page.locator('[data-portal-route="guest"]');
-  if (await guest.isVisible()) await guest.click();
+  // A segunda aba já é visitante. O botão pode aparecer só durante a restauração.
+  const guest = await page.evaluate(() => localStorage.getItem('nq_guest_mode') === '1');
+  if (!guest) await page.locator('[data-portal-route="guest"]').click();
   await expect(page.locator('#welcomeScreen')).toBeVisible();
   await page.evaluate(() => (window as any)._loadTopics());
   await page.locator('[data-atrium-route="modes"]').click();

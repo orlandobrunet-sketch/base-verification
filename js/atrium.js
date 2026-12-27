@@ -74,6 +74,87 @@
     }
   });
 
+  // A sessão pertence ao estudo. O atalho nunca grava no histórico nem na Jornada.
+  function initStudyResume(screen) {
+    const desk = document.getElementById('directStudy');
+    const resume = document.getElementById('studyDeskResume');
+    if (!desk || !resume) return;
+    const title = resume.querySelector('strong');
+    const detail = resume.querySelector('span');
+    const status = desk.querySelector('[role="status"]');
+    const start = desk.querySelector('[data-action="openDirectedStudy"]');
+    let pending, expiry, preview;
+    const visible = () => study && !desk.hidden && !screen.classList.contains('hidden')
+      && !desk.closest('[inert]') && !document.hidden;
+    function refresh() {
+      clearTimeout(expiry);
+      pending = null;
+      resume.removeAttribute('aria-busy');
+      status.textContent = '';
+      preview = null;
+      if (!visible()) return;
+      const session = window.getStudyResumePreview?.();
+      preview = session;
+      const lostFocus = !session && document.activeElement === resume;
+      resume.hidden = !session;
+      resume.classList.toggle('nq-study-primary', !!session);
+      start.classList.toggle('nq-study-primary', !session);
+      if (!session) {
+        if (lostFocus) start.focus({ preventScroll: true });
+        return;
+      }
+      title.textContent = session.final ? 'Ver última correção' : 'Retomar estudo';
+      detail.textContent = session.final ? 'Confira o resultado da sessão.' :
+        'Questão ' + session.position + ' de ' + session.total;
+      expiry = setTimeout(refresh, session.expiresIn + 1);
+    }
+    resume.addEventListener('click', async () => {
+      if (pending || !visible() || resume.hidden) return;
+      const session = preview;
+      if (!session?.current()) {
+        refresh();
+        status.textContent = 'A sessão mudou. Confira onde continuar.';
+        return;
+      }
+      const ticket = {};
+      pending = ticket;
+      const current = () => pending === ticket && visible() && !document.getElementById('nqDashboard') && session.current();
+      resume.setAttribute('aria-busy', 'true');
+      detail.textContent = 'Carregando questões…';
+      try {
+        await window._loadTopics();
+        if (current() && window.resumeSavedStudyMode()) return;
+      } catch {
+        // Permite tentar novamente e mantém a cópia original em caso de falha.
+      } finally {
+        if (pending === ticket) {
+          const failed = visible() && !document.querySelector('#studyModePage, #studyRevisionHold');
+          const changed = failed && !session.current();
+          refresh();
+          if (failed) status.textContent = changed
+            ? 'A sessão mudou. Confira onde continuar.'
+            : 'Não foi possível retomar. Tente novamente ou escolha outra área.';
+        }
+      }
+    });
+    // Sair para outra tela durante a carga cancela a intenção de retomar.
+    const observer = new MutationObserver(refresh);
+    observer.observe(screen, { attributes: true, attributeFilter: ['class', 'inert'] });
+    window.addEventListener('nq-experience-change', refresh);
+    // O primeiro pageshow pode chegar depois do clique. Só atualize ao voltar do cache.
+    window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('storage', event => {
+      if (event.key === null || event.key === 'nefroquest-study-state') {
+        const cancelled = pending && visible();
+        refresh();
+        if (cancelled) status.textContent = 'A sessão mudou em outra aba. Confira onde continuar.';
+      }
+    });
+    window.NQPilot?.onContextChange?.(refresh);
+    refresh();
+  }
+
   ready(() => {
     const screen = document.getElementById('welcomeScreen');
     if (!screen || screen.dataset.nqUi !== 'lumen') return;
@@ -171,6 +252,7 @@
     syncScreenState();
     syncJourneyState();
     initShowcase(screen);
+    initStudyResume(screen);
   });
 
   // A vitrine alterna a cada 7 s. Só a ação que muda com o slide precisa

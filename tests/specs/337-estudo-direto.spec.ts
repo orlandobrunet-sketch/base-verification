@@ -23,8 +23,7 @@ test('a escolha persiste sem eliminar a Jornada e o painel direto contém só o 
   await expect(page.locator('#nqdTab-ranking, #nqdTab-achievements, #nqdTab-mapa')).toHaveCount(0);
   await page.locator('#nqDashboard [data-action=closeDashboard]:visible').first().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('#directStudy:visible, [data-portal-route=guest]:visible').first().waitFor();
-  if (await page.locator('[data-portal-route=guest]').isVisible()) await page.locator('[data-portal-route=guest]').click();
+  // O retorno deve acontecer sem um segundo clique em Entrar como visitante.
   await expect(page.locator('#directStudy')).toBeVisible();
   await page.locator('#directStudy [data-nq-experience=journey]').click();
   await expect(page.locator('#atriumMain')).toBeVisible();

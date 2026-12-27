@@ -24,6 +24,34 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
 });
 
+test('Só estudo interrompe a música e a Jornada volta em silêncio até um toque', async ({ page }) => {
+  await page.locator('[data-portal-route=guest]').click();
+  const panel = page.locator('#welcomeSoundControls');
+  const open = panel.locator('.nq-audio-button');
+  const music = panel.locator('[data-action=toggleMusic]');
+  const playing = () => page.evaluate(() => (0, eval)('!wmTrack.paused'));
+  await open.click();
+  await page.evaluate(() => (window as any).setMusicVolume(0.27));
+  await music.click();
+  await expect.poll(playing).toBe(true);
+  await open.click();
+
+  await page.locator('#atriumMain [data-nq-experience=study]').click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect.poll(playing).toBe(false);
+  await page.locator('#directStudy [data-nq-experience=journey]').click();
+  await open.click();
+  await expect(music).toHaveAccessibleName('Reproduzir música');
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.locator('.music-vol')).toHaveValue('0.27');
+  await expect.poll(playing).toBe(false);
+  await music.click();
+  await expect.poll(playing).toBe(true);
+  await expect(music).toHaveAccessibleName('Pausar música');
+  await music.click();
+  await expect.poll(playing).toBe(false);
+});
+
 async function answer(page: Page, streak: number, levelUp = false) {
   await injectGameState(page, {
     level: 1, xp: levelUp ? 199 : 0, xpToNext: 200, correctTotal: levelUp ? 9 : 3, streak,
