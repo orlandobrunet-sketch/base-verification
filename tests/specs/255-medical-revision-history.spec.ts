@@ -22,7 +22,7 @@ test.beforeEach(async ({page, context, baseURL}) => {
   await expect(page.locator('#welcomeScreen')).toBeVisible();
   await page.waitForFunction(() => typeof (window as any)._loadTopics === 'function');
   await page.evaluate(() => (window as any)._loadTopics());
-  await page.waitForFunction(() => (window as any).questionBank?.length === 722 &&
+  await page.waitForFunction(() => (window as any).questionBank?.length === 1035 &&
     typeof (window as any).questionRevisionCatalog?.current === 'function');
   expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
 });
@@ -57,6 +57,8 @@ async function openSaved(page: Page) {
   await page.getByRole('button', {name: 'Retomar prova', exact: true}).click();
 }
 for (const {qid, release} of [
+  {qid: '2777c29d', release: '18.16'}, {qid: '11831459', release: '18.16'},
+  {qid: '69e7d3e2', release: '18.16'},
   {qid: '32661acb', release: '17.09'}, {qid: '67035e0e', release: '17.09'},
   {qid: '1a93346d', release: '17.24'}, {qid: '516ec2a6', release: '17.24'},
   {qid: 'e0853fac', release: '17.25'},
@@ -83,6 +85,8 @@ for (const {qid, release} of [
   });
 }
 for (const {qid, release} of [
+  {qid: '2777c29d', release: '18.16'}, {qid: '11831459', release: '18.16'},
+  {qid: '69e7d3e2', release: '18.16'},
   {qid: '32661acb', release: '17.09'}, {qid: 'a4c85d32', release: '17.24'},
   {qid: 'ebea50d5', release: '17.25'},
 ]) {
@@ -110,8 +114,11 @@ test('pending ' + qid + ' requires explicit current-content confirmation before 
   await expect(page.locator('#examResultado')).toContainText('100%');
 });
 }
-test('a card-only legacy save without revision binding is held rather than silently assigned the new summary', async ({page}) => {
-  const fixture = await seed(page, '9f887485', true, false, '17.27');
+for (const {qid, release} of [
+  {qid: '9f887485', release: '17.27'}, {qid: '11831459', release: '18.16'},
+]) {
+test('a card-only legacy save without revision binding is held rather than silently assigned the new summary ' + qid, async ({page}) => {
+  const fixture = await seed(page, qid, true, false, release);
   expect(fixture.current.source).toEqual(fixture.old.sources.exam);
   expect(fixture.current.references).not.toEqual(fixture.old.references);
   await openSaved(page);
@@ -119,3 +126,4 @@ test('a card-only legacy save without revision binding is held rather than silen
   expect(await page.evaluate(() => (0, eval)('_examState'))).toBeNull();
   expect(await page.evaluate(key => localStorage.getItem(key), KEY)).toBe(fixture.raw);
 });
+}

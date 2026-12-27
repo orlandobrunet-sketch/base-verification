@@ -1395,9 +1395,9 @@ const RAPID_QUIZ_QUESTIONS = [
     "qid": "c10be691",
     "cat": "glomerular",
     "diff": "medium",
-    "q": "Avacopan (inibidor de C5aR1) pode reduzir uso de corticoide oral na indução das vasculites ANCA.",
+    "q": "Após a retratação do ADVOCATE, seus resultados deixaram de ser evidência confiável de que a avacopana permite poupar corticoide com eficácia preservada na vasculite associada ao ANCA.",
     "ans": true,
-    "exp": "ADVOCATE trial: avacopan não inferior ao prednisona em remissão e superior em preservação de TFG — aprovado FDA/EMA."
+    "exp": "O NEJM retratou o ensaio em junho de 2026. Desfechos de nove participantes foram reavaliados após o fechamento da base e a revelação dos grupos. A comparação com prednisona perdeu confiabilidade. A retratação não demonstra, por si só, ineficácia do fármaco. DOI 10.1056/NEJMe2608684."
   },
   {
     "qid": "267bf8eb",

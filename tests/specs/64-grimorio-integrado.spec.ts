@@ -47,9 +47,9 @@ test('visitante mantém bloqueios; visão administrativa não grava descobertas'
   await page.keyboard.press('Escape');
   await page.evaluate(() => { (window as any).isAdminUser = () => true; void (window as any).openBibliotecaModal(); });
   await expect(page.locator('#nqdPane-library')).toBeVisible();
-  await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 0/552');
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(552);
-  await expect(page.locator('[data-library-item]:visible')).toHaveCount(596);
+  await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 0/773');
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(773);
+  await expect(page.locator('[data-library-item]:visible')).toHaveCount(1092);
   await expect(page.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
   const guidelines = await page.evaluate(() => (0, eval)(`Object.values(refsDB).filter(r => r.badge === 'GUIDELINE' || /kdigo/i.test((r.label || '') + ' ' + (r.journal || ''))).length`));
   expect(guidelines).toBeGreaterThan(0);
@@ -144,7 +144,12 @@ test('lista compacta mantém um estudo por linha e abre a leitura em popup', asy
 
 test('ações do estudo exibem link e copiam o título sem abrir o resumo', async ({ page }) => {
   await page.locator('[data-portal-route="guest"]').click();
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    // O catálogo completo agora tem links diretos. A busca continua necessária
+    // quando a ficha vem sem um endereço HTTPS utilizável.
+    await (window as any).carregarDadosGrimorio();
+    const refs = (0, eval)('refsDB');
+    refs.teste_sem_https = { label: 'Fonte de teste sem HTTPS', url: 'http://example.invalid/', ano: 2020 };
     (window as any).isAdminUser = () => true;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: async (text: string) => { (window as any).__copiedTitle = text; }
@@ -152,10 +157,13 @@ test('ações do estudo exibem link e copiam o título sem abrir o resumo', asyn
   });
   await page.locator('[data-atrium-route="library"]').click();
   await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state', 'ready');
+  const query = page.locator('#nqDashLibrarySearch');
+  await query.fill('Fonte de teste sem HTTPS');
   const card = page.locator('[data-library-item]:visible').filter({ has: page.getByRole('link', { name: 'Buscar artigo' }) }).first();
   const copy = card.locator('[data-action="_dashCopyTitle"]');
   await expect(copy).toHaveAccessibleName('Copiar título');
   const title = await copy.getAttribute('data-copy-title');
+  expect(title).toBe('Fonte de teste sem HTTPS');
   const search = card.getByRole('link', { name: 'Buscar artigo' });
   await expect(search).toHaveAttribute('href', `https://scholar.google.com/scholar?q=${encodeURIComponent(title!)}`);
   await expect(search).toHaveAttribute('target', '_blank');
@@ -167,10 +175,13 @@ test('ações do estudo exibem link e copiam o título sem abrir o resumo', asyn
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('permission denied'); }; });
   await copy.click();
   await expect(copy).toHaveText('Tentar copiar');
-  const direct = page.locator('[data-library-item]:visible .nqd-library-actions a').filter({ hasText: 'Abrir artigo' }).first();
+  await query.fill(flowOriginal);
+  const real = page.locator('[data-library-item]:visible').filter({ has: page.locator('[data-library-read-key="flow_study"]') });
+  const direct = real.getByRole('link', { name: 'Abrir artigo' });
   await expect(direct).toBeVisible();
   const sourceUrl = await direct.getAttribute('href');
-  expect(await page.evaluate(url => (0, eval)('Object.values(refsDB)').some((ref: any) => ref.url === url), sourceUrl)).toBe(true);
+  expect(sourceUrl).toBe(await page.evaluate(() => (0, eval)('refsDB.flow_study.url')));
+  expect(sourceUrl).toMatch(/^https:\/\//);
 });
 
 const flowOriginal = 'Effects of Semaglutide on Chronic Kidney Disease in Patients with Type 2 Diabetes';

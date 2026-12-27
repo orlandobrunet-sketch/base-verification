@@ -26,7 +26,7 @@
     })();
   </script>
   <title>NefroQuest — Nefrologia para aprender, praticar e se manter atualizado</title>
-  <meta name="description" content="Questões comentadas, revisão adaptativa, 38 diretrizes e 189 artigos resumidos para estudantes de medicina, residentes e nefrologistas.">
+  <meta name="description" content="1.000+ questões comentadas, 40 diretrizes e manuais, 331 artigos resumidos e revisão adaptativa para estudantes de medicina, residentes e nefrologistas.">
   <meta name="theme-color" content="#070a13">
   <meta name="robots" content="index,follow">
 
@@ -41,7 +41,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/landing/assets/nefron-glomerulo.webp" fetchpriority="high">
   <!-- A Home usa ?release= para a chave incluir a versão mesmo no SW anterior, que descarta ?v=. -->
-  <link rel="stylesheet" href="/landing/styles.css?release=17.89">
+  <link rel="stylesheet" href="/landing/styles.css?release=18.51">
 
   <meta property="og:title" content="NefroQuest — Domine a nefrologia. Evolua a cada decisão.">
   <meta property="og:description" content="Da formação à atualização na especialidade: questões, revisão adaptativa, tutor educacional de IA e evidências organizadas.">
@@ -88,7 +88,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.44',
+            release: 'nefroquest@18.51',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -109,7 +109,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.44'.split('@')[1],
+      app_version: 'nefroquest@18.51'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -313,85 +313,275 @@
     <section class="proof" id="prova" aria-label="Números e acesso do NefroQuest">
       <dl class="proof-ledger">
         <div class="proof-item reveal-up">
-          <dt><span data-count="722">722</span></dt>
+          <dt><span data-count="1035" data-suffix="+">1.000+</span></dt>
           <dd>Questões comentadas de múltipla escolha <small>e 350 afirmações de verdadeiro ou falso no Julgamento Rápido</small></dd>
         </div>
         <div class="proof-item reveal-up" style="--i:1">
-          <dt><span data-count="38">38</span></dt>
-          <dd>Diretrizes acompanhadas</dd>
+          <dt><span data-count="40">40</span></dt>
+          <dd>Diretrizes e manuais</dd>
         </div>
         <div class="proof-item reveal-up" style="--i:2">
-          <dt><span data-count="189">189</span></dt>
-          <dd>Artigos resumidos <small>conclusão, contexto e impacto</small></dd>
+          <dt><span data-count="331">331</span></dt>
+          <dd>Artigos científicos resumidos <small>com conclusão, contexto e impacto</small></dd>
         </div>
         <div class="proof-item reveal-up" style="--i:3">
-          <dt><span data-count="407">407</span></dt>
-          <dd>Referências comentadas</dd>
+          <dt><span data-count="631">631</span></dt>
+          <dd>Referências comentadas <small>no Grimório</small></dd>
         </div>
       </dl>
     </section>
 
     <section class="guideline-archive" id="diretrizes" aria-labelledby="guideline-archive-title">
       <div class="guideline-archive__intro">
-        <p class="mono-label reveal-up">Arquivo clínico · 38 diretrizes acompanhadas</p>
+        <p class="mono-label reveal-up">Arquivo clínico · 40 diretrizes e manuais</p>
         <h2 class="reveal-up" id="guideline-archive-title" style="--i:1">A aventura começa em uma <em>biblioteca viva.</em></h2>
-        <p class="reveal-up" style="--i:2">Uma seleção do acervo internacional e nacional que alimenta explicações, revisões e atualizações do NefroQuest.</p>
+        <p class="reveal-up" style="--i:2">Abra uma capa para consultar a publicação ou encontre a diretriz pelo tema.<br><button type="button" class="guideline-index-link" data-guideline-index aria-haspopup="dialog" aria-controls="guideline-index">Ver índice completo <span aria-hidden="true">→</span></button></p>
       </div>
 
       <div class="guideline-flow reveal-up" data-guideline-flow style="--i:3" role="region" aria-label="Seleção de diretrizes do acervo. Mova horizontalmente ou use as setas do teclado para explorar.">
         <div class="guideline-flow__rail" aria-hidden="true"><i></i></div>
         <div class="guideline-track" data-guideline-track role="list">
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO CKD 2024" tabindex="0" role="listitem" style="--cover-accent:#8edce1; --cover-seq:01">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2024</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Chronic Kidney Disease</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">DRC · risco cardiorrenal</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO AKI 2012" tabindex="0" role="listitem" style="--cover-accent:#e1bc62; --cover-seq:02">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2012</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Acute Kidney Injury</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">LRA · classificação</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO AKI/AKD 2026" tabindex="0" role="listitem" style="--cover-accent:#a979cf; --cover-seq:03">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>AKI &amp; AKD</strong><small>Public Review Draft</small><span class="guideline-cover__foot">LRA · doença renal aguda</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO Glomerular 2021" tabindex="0" role="listitem" style="--cover-accent:#80c9bd; --cover-seq:04">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2021</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Glomerular Diseases</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Glomerulopatias</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO Diabetes in CKD 2022" tabindex="0" role="listitem" style="--cover-accent:#d59a5a; --cover-seq:05">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2022</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Diabetes in CKD</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Diabetes · DRC</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO CKD–MBD 2017" tabindex="0" role="listitem" style="--cover-accent:#9b86d6; --cover-seq:06">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2017</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>CKD–MBD Update</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Metabolismo mineral</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO Transplant Care 2009" tabindex="0" role="listitem" style="--cover-accent:#79a9d0; --cover-seq:07">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2009</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Transplant Recipient Care</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Transplante renal</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDOQI HD Adequacy 2015" tabindex="0" role="listitem" style="--cover-accent:#d9bd73; --cover-seq:08">
-            <span class="guideline-cover__meta"><b>KDOQI</b><i>2015</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hemodialysis Adequacy</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Hemodiálise</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDOQI Vascular Access 2020" tabindex="0" role="listitem" style="--cover-accent:#71c4ce; --cover-seq:09">
-            <span class="guideline-cover__meta"><b>KDOQI</b><i>2020</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Vascular Access</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Acesso vascular</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="ESE/ERA Hyponatraemia 2014" tabindex="0" role="listitem" style="--cover-accent:#6fa7d5; --cover-seq:10">
-            <span class="guideline-cover__meta"><b>ESE / ERA</b><i>2014</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hyponatraemia</strong><small>European Clinical Practice Guideline</small><span class="guideline-cover__foot">Distúrbios do sódio</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="ISPD Peritonitis 2022" tabindex="0" role="listitem" style="--cover-accent:#bc78a8; --cover-seq:11">
-            <span class="guideline-cover__meta"><b>ISPD</b><i>2022</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Peritonitis</strong><small>Practice Recommendations</small><span class="guideline-cover__foot">Diálise peritoneal</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="SBN Peritonite na DP 2019" tabindex="0" role="listitem" style="--cover-accent:#75b7a8; --cover-seq:12">
-            <span class="guideline-cover__meta"><b>SBN</b><i>2019</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Peritonite na DP</strong><small>Consenso Nacional</small><span class="guideline-cover__foot">Nefrologia brasileira</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="EAU Urolithiasis 2025" tabindex="0" role="listitem" style="--cover-accent:#c7a25d; --cover-seq:13">
-            <span class="guideline-cover__meta"><b>EAU</b><i>2025</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Urolithiasis</strong><small>Clinical Guideline</small><span class="guideline-cover__foot">Litíase urinária</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="KDIGO IgAN/IgAV 2025" tabindex="0" role="listitem" style="--cover-accent:#b887d5; --cover-seq:14">
-            <span class="guideline-cover__meta"><b>KDIGO</b><i>2025</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>IgAN &amp; IgAV</strong><small>Clinical Practice Guideline</small><span class="guideline-cover__foot">Nefropatia por IgA</span>
-          </div>
-          <div class="guideline-cover" data-guideline-cover data-short-title="ACR Contrast Media 2026" tabindex="0" role="listitem" style="--cover-accent:#8da3cf; --cover-seq:15">
-            <span class="guideline-cover__meta"><b>ACR</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Contrast Media</strong><small>Clinical Manual</small><span class="guideline-cover__foot">Contraste · segurança renal</span>
-          </div>
-          <div class="guideline-cover guideline-cover--more" data-guideline-cover data-short-title="+23 diretrizes no acervo" tabindex="0" role="listitem" style="--cover-accent:#f1cf7a; --cover-seq:38">
-            <span class="guideline-cover__meta"><b>NQ / ARQUIVO</b><i>VIVO</i></span><strong><span>+23</span> diretrizes</strong><small>completam a coleção acompanhada</small><span class="guideline-cover__foot">38 no sistema</span>
-          </div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO DRC 2024" aria-label="KDIGO 2024 · Doença renal crônica (abre em nova aba)" href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#8edce1; --cover-seq:01">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2024</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Chronic Kidney Disease</strong><small>Avaliação e manejo</small><span class="guideline-cover__foot">DRC · prognóstico</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO LRA 2012" aria-label="KDIGO 2012 · Lesão renal aguda (abre em nova aba)" href="https://kdigo.org/guidelines/acute-kidney-injury/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#e1bc62; --cover-seq:02">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2012</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Acute Kidney Injury</strong><small>Diretriz publicada</small><span class="guideline-cover__foot">LRA · classificação</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO Anemia 2026" aria-label="KDIGO 2026 · Anemia na DRC (abre em nova aba)" href="https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf" target="_blank" rel="noopener noreferrer" style="--cover-accent:#a979cf; --cover-seq:03">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Anemia in CKD</strong><small>Edição de 2026</small><span class="guideline-cover__foot">DRC · anemia</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO Glomerulopatias 2021" aria-label="KDIGO 2021 · Doenças glomerulares (abre em nova aba)" href="https://kdigo.org/guidelines/gd/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#80c9bd; --cover-seq:04">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2021</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Glomerular Diseases</strong><small>Base de 2021</small><span class="guideline-cover__foot">Ver atualizações</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO Diabetes 2022" aria-label="KDIGO 2022 · Diabetes na DRC (abre em nova aba)" href="https://kdigo.org/wp-content/uploads/2022/10/KDIGO-2022-Clinical-Practice-Guideline-for-Diabetes-Management-in-CKD.pdf" target="_blank" rel="noopener noreferrer" style="--cover-accent:#d59a5a; --cover-seq:05">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2022</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Diabetes in CKD</strong><small>Diretriz publicada</small><span class="guideline-cover__foot">Diabetes · DRC</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO DMO-DRC 2017" aria-label="KDIGO 2017 · Distúrbio mineral e ósseo na DRC (abre em nova aba)" href="https://kdigo.org/guidelines/ckd-mbd/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#9b86d6; --cover-seq:06">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2017</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>CKD–MBD Update</strong><small>Atualização seletiva</small><span class="guideline-cover__foot">Metabolismo mineral</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO Receptor renal 2009" aria-label="KDIGO 2009 · Cuidados com o receptor de transplante renal (abre em nova aba)" href="https://kdigo.org/guidelines/transplant-recipient/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#79a9d0; --cover-seq:07">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2009</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Transplant Recipient Care</strong><small>Seguimento do receptor</small><span class="guideline-cover__foot">Transplante renal</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDOQI Hemodiálise 2015" aria-label="KDOQI 2015 · Adequação da hemodiálise (abre em nova aba)" href="https://doi.org/10.1053/j.ajkd.2015.07.015" target="_blank" rel="noopener noreferrer" style="--cover-accent:#d9bd73; --cover-seq:08">
+            <span class="guideline-cover__meta"><b>KDOQI</b><i>2015</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hemodialysis Adequacy</strong><small>Atualização de 2015</small><span class="guideline-cover__foot">Hemodiálise</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDOQI Acesso vascular 2019" aria-label="KDOQI 2019 · Acesso vascular (abre em nova aba)" href="https://doi.org/10.1053/j.ajkd.2019.12.001" target="_blank" rel="noopener noreferrer" style="--cover-accent:#71c4ce; --cover-seq:09">
+            <span class="guideline-cover__meta"><b>KDOQI</b><i>2019</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Vascular Access</strong><small>2019 Update</small><span class="guideline-cover__foot">Publicada em 2020</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="ESE Hiponatremia 2014" aria-label="ESE / ESICM / ERA 2014 · Hiponatremia (abre em nova aba)" href="https://www.ese-hormones.org/publications/directory/ese-clinical-guideline-for-the-management-of-hyponatraemia/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#6fa7d5; --cover-seq:10">
+            <span class="guideline-cover__meta"><b>ESE/ESICM/ERA</b><i>2014</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hyponatraemia</strong><small>Diretriz europeia</small><span class="guideline-cover__foot">Com correção</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="ISPD Peritonite 2022" aria-label="ISPD 2022 · Peritonite em diálise peritoneal no adulto (abre em nova aba)" href="https://ispd.org/wp-content/uploads/2025/09/LI-ET-1.pdf" target="_blank" rel="noopener noreferrer" style="--cover-accent:#bc78a8; --cover-seq:11">
+            <span class="guideline-cover__meta"><b>ISPD</b><i>2022</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Peritonitis</strong><small>Prevenção e tratamento</small><span class="guideline-cover__foot">Ver duas correções</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="SBN Hipertensão na diálise 2025" aria-label="SBN 2025 · Hipertensão arterial na diálise (abre em nova aba)" href="https://www.bjnephrology.org/article/i-diretriz-brasileira-de-hipertensao-arterial-na-dialise-da-sociedadebrasileira-de-nefrologia/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#75b7a8; --cover-seq:12">
+            <span class="guideline-cover__meta"><b>SBN</b><i>2025</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hipertensão na diálise</strong><small>Diretriz brasileira</small><span class="guideline-cover__foot">Nefrologia brasileira</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="EAU Litíase 2026" aria-label="EAU 2026 · Litíase urinária (abre em nova aba)" href="https://uroweb.org/guidelines/Urolithiasis" target="_blank" rel="noopener noreferrer" style="--cover-accent:#c7a25d; --cover-seq:13">
+            <span class="guideline-cover__meta"><b>EAU</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Urolithiasis</strong><small>Revisão de 2026</small><span class="guideline-cover__foot">Litíase urinária</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="KDIGO IgA 2025" aria-label="KDIGO 2025 · Nefropatia e vasculite por IgA (abre em nova aba)" href="https://kdigo.org/guidelines/igA-nephropathy/" target="_blank" rel="noopener noreferrer" style="--cover-accent:#b887d5; --cover-seq:14">
+            <span class="guideline-cover__meta"><b>KDIGO</b><i>2025</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>IgAN &amp; IgAV</strong><small>Nefropatia e vasculite</small><span class="guideline-cover__foot">Doenças por IgA</span>
+          </a></div>
+          <div role="listitem"><a class="guideline-cover" data-guideline-cover data-short-title="ACR Contraste 2026" aria-label="ACR 2026 · Manual de meios de contraste (abre em nova aba)" href="https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Contrast-Manual/ACR-Manual-on-Contrast-Media.pdf" target="_blank" rel="noopener noreferrer" style="--cover-accent:#8da3cf; --cover-seq:15">
+            <span class="guideline-cover__meta"><b>ACR</b><i>2026</i></span><span class="guideline-cover__figure" aria-hidden="true"><i></i><i></i><i></i></span><strong>Contrast Media</strong><small>Manual de 2026</small><span class="guideline-cover__foot">Segurança renal</span>
+          </a></div>
+          <div role="listitem"><button type="button" class="guideline-cover guideline-cover--more" data-guideline-cover data-short-title="+25 diretrizes no acervo" data-guideline-index aria-haspopup="dialog" aria-controls="guideline-index" style="--cover-accent:#f1cf7a; --cover-seq:40">
+            <span class="guideline-cover__meta"><b>NQ / ARQUIVO</b><i>2026</i></span><strong><span>+25</span> diretrizes</strong><small>Abrir índice completo</small><span class="guideline-cover__foot">40 publicações</span>
+          </button></div>
         </div>
       </div>
-      <div class="guideline-flow__status reveal-up" style="--i:3"><span>Em foco</span><b data-guideline-active>KDIGO CKD 2024</b><i>cursor ou toque para percorrer</i></div>
+      <div class="guideline-flow__status reveal-up" style="--i:3"><span>Em foco</span><b data-guideline-active>KDIGO DRC 2024</b><i>cursor ou toque para percorrer</i></div>
+      <dialog id="guideline-index" class="guideline-index" aria-labelledby="guideline-index-title">
+        <div class="guideline-index__head">
+          <h3 id="guideline-index-title">Diretrizes e manuais</h3>
+          <form method="dialog"><button type="submit">Fechar</button></form>
+          <input type="search" aria-label="Buscar por tema, sociedade ou ano" placeholder="Tema, sociedade ou ano" autofocus>
+        </div>
+        <div class="guideline-index__body">
+          <p>40 publicações conferidas em <time datetime="2026-12-22">22/12/2026</time>. Os links abrem em nova aba. Minutas e erratas ficam fora da contagem.</p>
+          <p data-guideline-empty hidden>Nenhuma publicação encontrada. Tente outro termo.</p>
+          <div data-guideline-group>
+            <h4>DRC e prática clínica</h4>
+            <ul>
+              <li data-guideline-ref="kdigo_anemia_2026">
+                <a data-guideline-source href="https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2026</span> Anemia na DRC&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_diabetes_in_ckd_guideline">
+                <a data-guideline-source href="https://kdigo.org/wp-content/uploads/2022/10/KDIGO-2022-Clinical-Practice-Guideline-for-Diabetes-Management-in-CKD.pdf" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2022</span> Diabetes na DRC&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>O KDIGO mantém a edição de 2022 como vigente enquanto revisa a minuta de 2026.</p>
+                <div><a href="https://kdigo.org/kdigo-2026-diabetes-and-ckd-guideline-draft-available-for-public-review/?noamp=mobile" target="_blank" rel="noopener noreferrer">Atualização em revisão</a></div>
+              </li>
+              <li data-guideline-ref="kdigo_ckd_mbd_2017">
+                <a data-guideline-source href="https://kdigo.org/guidelines/ckd-mbd/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2017</span> Distúrbio mineral e ósseo na DRC&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Atualização seletiva da diretriz de 2009. Relatórios de conferência posteriores têm escopo distinto.</p>
+              </li>
+              <li data-guideline-ref="kdigo_ckd_2024">
+                <a data-guideline-source href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2024</span> Doença renal crônica&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Edição publicada. A revisão focada em medicamentos ainda está em elaboração.</p>
+                <div><a href="https://kdigo.org/kdigo-announces-update-to-2024-ckd-guideline/" target="_blank" rel="noopener noreferrer">Escopo da revisão</a></div>
+              </li>
+              <li data-guideline-ref="kdigo_hcv_ckd_2022">
+                <a data-guideline-source href="https://kdigo.org/guidelines/hepatitis-c-in-ckd/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2022</span> Hepatite C e DRC&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="aha_acc_hypertension_2025">
+                <a data-guideline-source href="https://www.acc.org/Guidelines/Guidelines/2025/08/14/10/42/High-Blood-Pressure-in-Adults-2025" target="_blank" rel="noopener noreferrer"><span>AHA / ACC · 2025</span> Hipertensão no adulto&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="hypona">
+                <a data-guideline-source href="https://www.ese-hormones.org/publications/directory/ese-clinical-guideline-for-the-management-of-hyponatraemia/" target="_blank" rel="noopener noreferrer"><span>ESE / ESICM / ERA · 2014</span> Hiponatremia&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>A página oficial reúne o documento e a correção de julho de 2014. A nova proposta conjunta ESE/ERA segue em revisão.</p>
+                <div><a href="https://www.ese-hormones.org/publications/guidelines/european-society-of-endocrinology-and-european-renal-association-joint-clinical-guideline-diagnosis-and-treatment-of-hyponatraemia/" target="_blank" rel="noopener noreferrer">Revisão ESE/ERA</a></div>
+              </li>
+              <li data-guideline-ref="kdigo_aki">
+                <a data-guideline-source href="https://kdigo.org/guidelines/acute-kidney-injury/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2012</span> Lesão renal aguda&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>A edição de 2012 permanece a referência publicada. A minuta de 2026 sobre LRA e doença renal aguda ainda está em revisão.</p>
+                <div><a href="https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2012-AKI-Guideline-English.pdf" target="_blank" rel="noopener noreferrer">Diretriz de 2012</a></div>
+              </li>
+              <li data-guideline-ref="acr_manual_iodinated_2026">
+                <a data-guideline-source href="https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Contrast-Manual/ACR-Manual-on-Contrast-Media.pdf" target="_blank" rel="noopener noreferrer"><span>ACR · 2026</span> Manual de meios de contraste&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>O manual de 2026 atualiza o capítulo de lesão renal aguda associada ao contraste. O ano do capítulo sobre fibrose sistêmica nefrogênica pode diferir do ano do manual.</p>
+                <div><a href="https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Contrast-Manual" target="_blank" rel="noopener noreferrer">Portal do ACR</a></div>
+              </li>
+              <li data-guideline-ref="kdoqi_nutrition_2020">
+                <a data-guideline-source href="https://doi.org/10.1053/j.ajkd.2020.05.006" target="_blank" rel="noopener noreferrer"><span>KDOQI · 2020</span> Nutrição na DRC&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_bp_ckd_2021">
+                <a data-guideline-source href="https://kdigo.org/guidelines/blood-pressure-in-ckd/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2021</span> Pressão arterial na DRC&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+            </ul>
+          </div>
+          <div data-guideline-group>
+            <h4>Glomerulopatias e genética</h4>
+            <ul>
+              <li data-guideline-ref="kdigo_adpkd_2025">
+                <a data-guideline-source href="https://kdigo.org/guidelines/autosomal-dominant-polycystic-kidney-disease-adpkd/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2025</span> Doença renal policística autossômica dominante&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_gn">
+                <a data-guideline-source href="https://kdigo.org/guidelines/gd/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2021</span> Doenças glomerulares&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Usar as atualizações específicas para nefrite lúpica e vasculite ANCA de 2024, nefropatia por IgA e síndrome nefrótica pediátrica de 2025.</p>
+              </li>
+              <li data-guideline-ref="kdigo_lupus_nephritis_guideline_2024">
+                <a data-guideline-source href="https://kdigo.org/guidelines/lupus-nephritis/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2024</span> Nefrite lúpica&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_igan_2025">
+                <a data-guideline-source href="https://kdigo.org/guidelines/igA-nephropathy/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2025</span> Nefropatia e vasculite por IgA&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Diretriz publicada em setembro de 2025. Atualiza o capítulo de 2021 dedicado a essas doenças.</p>
+              </li>
+              <li data-guideline-ref="acr_lupus_rastreio_2024">
+                <a data-guideline-source href="https://rheumatology.org/lupus-guideline" target="_blank" rel="noopener noreferrer"><span>ACR Reumatologia · 2024</span> Rastreamento e tratamento da nefrite lúpica&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Diretriz de 2024 do American College of Rheumatology, publicada na íntegra em 2025.</p>
+              </li>
+              <li data-guideline-ref="alport_erknet_era_espn_guideline_2024">
+                <a data-guideline-source href="https://academic.oup.com/ndt/article/40/6/1091/7915083" target="_blank" rel="noopener noreferrer"><span>ERKNet / ERA / ESPN · 2024</span> Síndrome de Alport&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Diretriz de 2024 publicada no volume de 2025.</p>
+              </li>
+              <li data-guideline-ref="kdigo_nephrotic_children_2025">
+                <a data-guideline-source href="https://kdigo.org/guidelines/nephrotic-syndrome-in-children/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2025</span> Síndrome nefrótica na infância&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_anca_2024">
+                <a data-guideline-source href="https://kdigo.org/guidelines/antineutrophilic-cytoplasmic-antibody-anca-associated-vasculitis-aav/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2024</span> Vasculite associada ao ANCA&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Consultar as erratas e o editorial do KDIGO após a retratação do estudo ADVOCATE sobre avacopana.</p>
+              </li>
+            </ul>
+          </div>
+          <div data-guideline-group>
+            <h4>Transplante renal</h4>
+            <ul>
+              <li data-guideline-ref="kdigo_transplant_candidate_2020">
+                <a data-guideline-source href="https://kdigo.org/guidelines/transplant-candidate/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2020</span> Avaliação do candidato a transplante renal&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_tx">
+                <a data-guideline-source href="https://kdigo.org/guidelines/transplant-recipient/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2009</span> Cuidados com o receptor de transplante renal&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_living_donor_2017">
+                <a data-guideline-source href="https://kdigo.org/guidelines/living-kidney-donor/" target="_blank" rel="noopener noreferrer"><span>KDIGO · 2017</span> Doação renal em vida&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="eau_renal_transplant_2026">
+                <a data-guideline-source href="https://uroweb.org/guidelines/renal-transplantation" target="_blank" rel="noopener noreferrer"><span>EAU · 2026</span> Transplante renal&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>A edição de 2026 é uma reimpressão do texto de 2024 com ajustes de formatação.</p>
+                <div><a href="https://uroweb.org/guidelines/renal-transplantation/summary-of-changes" target="_blank" rel="noopener noreferrer">Histórico de versões</a></div>
+              </li>
+            </ul>
+          </div>
+          <div data-guideline-group>
+            <h4>Hemodiálise e acesso vascular</h4>
+            <ul>
+              <li data-guideline-ref="lok_kdoqi_2020">
+                <a data-guideline-source href="https://doi.org/10.1053/j.ajkd.2019.12.001" target="_blank" rel="noopener noreferrer"><span>KDOQI · 2019</span> Acesso vascular&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>A edição se chama 2019 Update e foi publicada em abril de 2020.</p>
+                <div><a href="https://www.kidney.org/professionals/kdoqi/guidelines-and-commentaries/vascular-access" target="_blank" rel="noopener noreferrer">Recursos para a prática</a></div>
+              </li>
+              <li data-guideline-ref="ukka_vascular_access_2025">
+                <a data-guideline-source href="https://doi.org/10.1186/s12882-025-04374-y" target="_blank" rel="noopener noreferrer"><span>UKKA · 2025</span> Acesso vascular para hemodiálise&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="kdigo_dialise">
+                <a data-guideline-source href="https://doi.org/10.1053/j.ajkd.2015.07.015" target="_blank" rel="noopener noreferrer"><span>KDOQI · 2015</span> Adequação da hemodiálise&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Atualização do KDOQI para adequação da hemodiálise. Acesso vascular e nutrição têm documentos próprios.</p>
+                <div><a href="https://www.kidney.org/news-stories/kdoqi-2015-hemodialysis-adequacy-guideline-update" target="_blank" rel="noopener noreferrer">Atualização KDOQI</a></div>
+              </li>
+              <li data-guideline-ref="sbn_hipertensao_dialise_2025">
+                <a data-guideline-source href="https://www.bjnephrology.org/article/i-diretriz-brasileira-de-hipertensao-arterial-na-dialise-da-sociedadebrasileira-de-nefrologia/" target="_blank" rel="noopener noreferrer"><span>SBN · 2025</span> Hipertensão arterial na diálise&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+            </ul>
+          </div>
+          <div data-guideline-group>
+            <h4>Diálise peritoneal</h4>
+            <ul>
+              <li data-guideline-ref="ispd_pd_access_2019">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/crabtree-et-al-2019-creating-and-maintaining-optimal-peritoneal-dialysis-access-in-the-adult-pati.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2019</span> Acesso peritoneal no adulto&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="ispd_aki_pd_2020">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/CULLIS1.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2020</span> Diálise peritoneal na LRA do adulto&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Atualização de 2020 publicada no volume de 2021.</p>
+              </li>
+              <li data-guideline-ref="ispd_membrane_dysfunction_2021">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/2025/09/MORELL1.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2021</span> Disfunção da membrana peritoneal&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="ispd_catheter_infection_2023">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/2025/09/ISPD-Catheter-related-Infection-Recommendations-2023-Update.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2023</span> Infecções relacionadas ao cateter peritoneal&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="ispd_peritonitis_guideline">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/2025/09/LI-ET-1.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2022</span> Peritonite em diálise peritoneal no adulto&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Considerar as correções de 2023 e 2024. A diretriz pediátrica de 2024 tem população distinta.</p>
+                <div><a href="https://journals.sagepub.com/doi/10.1177/08968608231166870" target="_blank" rel="noopener noreferrer">Errata 2023</a> · <a href="https://journals.sagepub.com/doi/abs/10.1177/08968608241251453" target="_blank" rel="noopener noreferrer">Errata 2024</a></div>
+              </li>
+              <li data-guideline-ref="ispd_goal_directed_pd_2020">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/brown-et-al-2020-international-society-for-peritoneal-dialysis-practice-recommendations-prescribing-high-quality-goal.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2020</span> Prescrição de diálise peritoneal orientada por metas&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="ispd_cardio_metabolic_2015">
+                <a data-guideline-source href="https://ispd.org/wp-content/uploads/wang-et-al-2015-ispd-cardiovascular-and-metabolic-guidelines-in-adult-peritoneal-dialysis-patient-_-part-1.pdf" target="_blank" rel="noopener noreferrer"><span>ISPD · 2015</span> Risco cardiovascular e metabólico na DP&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Documento em duas partes. A primeira aborda fatores de risco e a segunda, complicações cardiovasculares.</p>
+                <div><a href="https://ispd.org/wp-content/uploads/wang-et-al-2015-ispd-cardiovascular-and-metabolic-guidelines-in-adult-peritoneal-dialysis-patient-_-part-2.pdf" target="_blank" rel="noopener noreferrer">Parte II</a></div>
+              </li>
+            </ul>
+          </div>
+          <div data-guideline-group>
+            <h4>Urologia e litíase</h4>
+            <ul>
+              <li data-guideline-ref="eau_rcc_guideline_2026">
+                <a data-guideline-source href="https://uroweb.org/guidelines/renal-cell-carcinoma" target="_blank" rel="noopener noreferrer"><span>EAU · 2026</span> Carcinoma de células renais&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="eau_urological_infections_2026">
+                <a data-guideline-source href="https://uroweb.org/guidelines/urological-infections" target="_blank" rel="noopener noreferrer"><span>EAU · 2026</span> Infecções urológicas&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="eau_urolithiasis_2026">
+                <a data-guideline-source href="https://uroweb.org/guidelines/Urolithiasis" target="_blank" rel="noopener noreferrer"><span>EAU · 2026</span> Litíase urinária&nbsp;<i aria-hidden="true">↗</i></a>
+                <div><a href="https://uroweb.org/guidelines/urolithiasis/summary-of-changes" target="_blank" rel="noopener noreferrer">Alterações em 2026</a></div>
+              </li>
+              <li data-guideline-ref="aua_microhematuria_2025">
+                <a data-guideline-source href="https://www.auanet.org/documents/Guidelines/PDF/2025%20Guidelines/MH%20Unabridged%20FINAL.pdf" target="_blank" rel="noopener noreferrer"><span>AUA / SUFU · 2025</span> Micro-hematúria&nbsp;<i aria-hidden="true">↗</i></a>
+                <p>Emenda de 2025 à diretriz de 2020.</p>
+              </li>
+              <li data-guideline-ref="sbn_nefrolitiase_2025">
+                <a data-guideline-source href="https://www.bjnephrology.org/article/diretrizes-brasileiras-para-diagnostico-e-tratamento-clinico-da-nefrolitiase-sociedade-brasileira-de-nefrologia/" target="_blank" rel="noopener noreferrer"><span>SBN · 2025</span> Nefrolitíase no Brasil&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+              <li data-guideline-ref="eau_paediatric_urology_2026">
+                <a data-guideline-source href="https://uroweb.org/guidelines/paediatric-urology" target="_blank" rel="noopener noreferrer"><span>EAU · 2026</span> Urologia pediátrica&nbsp;<i aria-hidden="true">↗</i></a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </dialog>
     </section>
     </div>
 
@@ -451,9 +641,9 @@
             <p>Explicações e referências acompanham as questões para aproximar o treino da linguagem de provas, diretrizes e estudos.</p>
           </div>
           <div class="method-visual method-visual--refs" aria-hidden="true">
-            <span class="evidence-item"><i></i><b>38</b><span><small>Diretrizes</small><em>acompanhadas</em></span></span>
-            <span class="evidence-item"><i></i><b>407</b><span><small>Referências</small><em>comentadas</em></span></span>
-            <span class="evidence-item"><i></i><b>189</b><span><small>Artigos</small><em>resumidos</em></span></span>
+            <span class="evidence-item"><i></i><b>40</b><span><small>Diretrizes</small><em>e manuais</em></span></span>
+            <span class="evidence-item"><i></i><b>631</b><span><small>Referências</small><em>comentadas</em></span></span>
+            <span class="evidence-item"><i></i><b>331</b><span><small>Artigos</small><em>resumidos</em></span></span>
             <span class="evidence-current"><i></i></span>
           </div>
         </article>
@@ -851,6 +1041,6 @@
     <p>© 2026 NefroQuest · Conteúdo para fins educacionais.</p>
   </footer>
 
-  <script src="/landing/script.js?release=17.84"></script>
+  <script src="/landing/script.js?release=18.51"></script>
 </body>
 </html>

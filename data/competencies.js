@@ -5,7 +5,7 @@
 
 const NQ_COMPETENCIES = [
 
-  // ──────────────── ÁCIDO-BASE (54 q) ──────────────────────────────────────
+  // ──────────────── ÁCIDO-BASE ──────────────────────────────────────
   { id:'ab_disturbio_misto', cat:'acido_base', label:'Distúrbios mistos e ânion gap',
     icon:'⚖️',
     keywords:['disturbio misto','anion gap','ag corrigido','delta-delta','delta gap','triplo disturbio','anion gap aumentado','hiato anionico','aniongap'] },
@@ -27,7 +27,7 @@ const NQ_COMPETENCIES = [
     icon:'🩸', fallback:true,
     keywords:['gasometria','paco2','compensacao esperada','compensacao respiratoria','compensacao metabolica','formula de winter','winter','disturbio primario','excesso de base','hipercapnia','hipocapnia','acidose respiratoria','alcalose respiratoria','hco3'] },
 
-  // ──────────────── ELETRÓLITOS (118 q) ─────────────────────────────────────
+  // ──────────────── ELETRÓLITOS ─────────────────────────────────────
   { id:'el_sodio', cat:'eletrólitos', label:'Distúrbios do sódio',
     icon:'🧂',
     keywords:['hiponatremia','hipernatremia','sodio serico','siadh','diabetes insipidus','aquaporina','vasopressina','desmopressina','osmolalidade','mielinolise','correcao de sodio','velocidade de correcao de sodio','desidratacao hipertonica','intoxicacao hidrica','correcao rapida de sodio'] },
@@ -46,7 +46,7 @@ const NQ_COMPETENCIES = [
     icon:'💊', fallback:true,
     keywords:['hipocalcemia','hipercalcemia','calcio serico','hipofosfatemia','hiperfosfatemia','fosfato serico','magnesio','hipomagnesemia','hipermagnesemia','fosfaturia','calciuria','calcio total','calcio ionizado'] },
 
-  // ──────────────── DIÁLISE (95 q) ──────────────────────────────────────────
+  // ──────────────── DIÁLISE ──────────────────────────────────────────
   { id:'di_dp', cat:'dialise', label:'Diálise peritoneal e peritonite',
     icon:'🫙',
     keywords:['dialise peritoneal','dp ','(dp)','peritonite','efluente peritoneal','cateter de tenckhoff','capd','dpac','dpa ','ultrafiltração peritoneal','membrana peritoneal','falha de membrana peritoneal','leucocitos no efluente','ispd','peritoneal'] },
@@ -63,7 +63,7 @@ const NQ_COMPETENCIES = [
     icon:'🩺', fallback:true,
     keywords:['hemodialise','kt/v','reducao de ureia','adequacao da hemodialise','fistula arteriovenosa','acesso vascular','cateter de hemodialise','bioimpedancia','angulo de fase','hdf ','hemodiafiltração','convince','ultrafiltração','fluxo de sangue'] },
 
-  // ──────────────── GLOMERULAR (208 q) ──────────────────────────────────────
+  // ──────────────── GLOMERULAR ──────────────────────────────────────
   { id:'gl_vasculite', cat:'glomerular', label:'Vasculite ANCA e anti-GBM',
     icon:'🔬',
     // 'anca' solto foi REMOVIDA: o classificador usa `includes`, então ela
@@ -139,7 +139,7 @@ const NQ_COMPETENCIES = [
     // um critério que o classificador nunca aplica.
     keywords:[] },
 
-  // ──────────────── DRC (136 q) ─────────────────────────────────────────────
+  // ──────────────── DRC ─────────────────────────────────────────────
   { id:'drc_isglt2_glp1', cat:'drc', label:'iSGLT2 e GLP-1 na DRC',
     icon:'💊',
     keywords:['sglt2','dapagliflozina','empagliflozina','canagliflozina','glp-1','semaglutida','liraglutida','empa-kidney','dapa-ckd','credence','flow estudo','isglt2','sglt-2'] },
@@ -170,7 +170,7 @@ const NQ_COMPETENCIES = [
     icon:'📊', fallback:true,
     keywords:['estadiamento drc','tfg ','taxa de filtracao glomerular','albuminuria','progressao da drc','kdigo drc','categorias g','categorias a','ckd-epi','cria 2','estadio g','estadio a','proteinuria drc'] },
 
-  // ──────────────── LRA (61 q) ──────────────────────────────────────────────
+  // ──────────────── LRA ──────────────────────────────────────────────
   { id:'lra_contraste', cat:'lra', label:'Nefrotoxicidade por contraste e drogas',
     icon:'☠️',
     keywords:['contraste iodado','nefrotoxicidade por contraste','hidratacao pre-contraste','n-acetilcisteina','bicarbonato e contraste','aminoglicosideo','nefrotoxicidade por aminoglicosideo','anfotericina nefrotoxica','cisplatina rim','vancomicina nefrotox'] },
@@ -201,7 +201,7 @@ const NQ_COMPETENCIES = [
     icon:'🔍', fallback:true,
     keywords:['pre-renal','pos-renal','intrinseca','nta ','necrose tubular','nefrite intersticial aguda','nia ','obstrucao urinaria','isquemia renal','sepse e lra','mioglobina','mioglobinuria','rabdomiolise','lra por','criterio de lra','estadiamento de lra'] },
 
-  // ──────────────── TRANSPLANTE (63 q) ──────────────────────────────────────
+  // ──────────────── TRANSPLANTE ──────────────────────────────────────
   { id:'tx_rejeicao', cat:'transplante', label:'Rejeição do enxerto',
     icon:'⚔️',
     keywords:['rejeicao','rejeição hiperaguda','rejeição aguda','rejeição cronica','mediada por anticorpo','dsa ','anticorpo especifico do doador','c4d ','banff','nefropatia cronica do enxerto','disfuncao cronica do enxerto'] },
@@ -223,7 +223,7 @@ const NQ_COMPETENCIES = [
     icon:'🫘', fallback:true,
     keywords:[] },
 
-  // ──────────────── NEFROPATIA DIABÉTICA (46 q) ─────────────────────────────
+  // ──────────────── NEFROPATIA DIABÉTICA ─────────────────────────────
   { id:'nd_isglt2_glp1', cat:'nefropatia_diabetica', label:'iSGLT2 e GLP-1 na nefropatia diabética',
     icon:'💊',
     keywords:['sglt2 diabet','dapagliflozina diabet','empagliflozina diabet','semaglutida diabet','glp-1 diabet','empa-kidney','dapa-ckd','credence','flow estudo','liraglutida diabet','nefroprotecao sglt2'] },
@@ -243,7 +243,7 @@ const NQ_COMPETENCIES = [
     icon:'🔬', fallback:true,
     keywords:['nefropatia diabetica','microalbuminuria diabet','macroalbuminuria','historia natural da nd','hiperfiltração glomerular','hipertrofia glomerular','expansao mesangial','kimmelstiel','estadio da nd'] },
 
-  // ──────────────── GENÉTICA (44 q) ─────────────────────────────────────────
+  // ──────────────── GENÉTICA ─────────────────────────────────────────
   { id:'gen_pkd', cat:'genetica', label:'Doença policística renal',
     icon:'🫐',
     keywords:['polici','pkd ','pkd1','pkd2','adpkd','arpkd','tolvaptan','cisto renal hereditario','rim policistico','hepatica policistica'] },
@@ -260,7 +260,7 @@ const NQ_COMPETENCIES = [
     icon:'🧬', fallback:true,
     keywords:['nefronoftise','bardet-biedl','tuberosa','angiomiolipoma','von hippel','nail-patella','ciliopatia','mutacao genetica','hereditaria','genetica renal','sequenciamento genetico','genotipo renal','variante genetica'] },
 
-  // ──────────────── HIPERTENSÃO (30 q) ──────────────────────────────────────
+  // ──────────────── HIPERTENSÃO ──────────────────────────────────────
   { id:'ha_crise', cat:'hipertensao', label:'Emergência e urgência hipertensiva',
     icon:'🚨',
     keywords:['emergencia hipertensiva','urgencia hipertensiva','hipertensao maligna','crise hipertensiva','nitroprussiato','labetalol ev','nicardipina ev','papiledem','microangiopatia trombotica hipertensiva','encefalopatia hipertensiva'] },
@@ -284,7 +284,7 @@ const NQ_COMPETENCIES = [
     icon:'🎯', fallback:true,
     keywords:['meta de pa','alvo de pa','pas < ','pad < ','mmhg','reducao de pa','bproad','sprint','kdigo pa','controle de pa','pressao arterial alvo','pas abaixo'] },
 
-  // ──────────────── FARMACOLOGIA (37 q) ─────────────────────────────────────
+  // ──────────────── FARMACOLOGIA ─────────────────────────────────────
   { id:'farm_nefrotoxicos', cat:'farmacologia', label:'Agentes nefrotóxicos',
     icon:'☠️',
     keywords:['nefrotoxicidade','nefrotoxica','aminoglicosideo','anfotericina','aines farm','ibuprofeno farm','diclofenac farm','naproxeno','cisplatina','metotrexato renal','litio renal','colistina farm','vancomicina nefrotox','contraste farm'] },
@@ -299,7 +299,7 @@ const NQ_COMPETENCIES = [
     icon:'⚖️', fallback:true,
     keywords:['ajuste de dose','dose em drc','dose em dialise','metformina farm','insulina na drc','anticoagulante na drc','heparina drc','antibiotico em hemodialise','dose pos-hd','monitoramento farmacocinetico','ajuste renal'] },
 
-  // ──────────────── LITÍASE (24 q) ──────────────────────────────────────────
+  // ──────────────── LITÍASE ──────────────────────────────────────────
   { id:'lit_prevencao', cat:'litíase', label:'Prevenção e tratamento da litíase',
     icon:'🚫',
     keywords:['prevencao de calculo','recorrencia de calculo','tiazidico litiase','hidroclorotiazida litiase','citrato de potassio litiase','alopurinol litiase','alcalinizacao urinaria','nostone','dieta para litiase','expulsao do calculo'] },
@@ -308,12 +308,12 @@ const NQ_COMPETENCIES = [
     icon:'💎', fallback:true,
     keywords:['calculo renal','nefrolitiase','oxalato de calcio','fosfato de calcio calculo','acido urico calculo','estruvita','cistinuria','calculo de cistina','composicao do calculo','tomografia calculo','hipercalciuria','hiperuricosuria','colica renal'] },
 
-  // ──────────────── INFECÇÃO (21 q) ─────────────────────────────────────────
+  // ──────────────── INFECÇÃO ─────────────────────────────────────────
   { id:'inf_itu', cat:'infeccao', label:'ITU, pielonefrite e bacteriúria',
     icon:'🦠', fallback:true,
     keywords:['itu ','infeccao urinaria','pielonefrite','cistite','bacteriuria assintomatica','uropatogeno','profilaxia itu','nitrofurantoina','fosfomicina','mrsa dialise','escherichia coli','infeccao do trato urinario'] },
 
-  // ──────────────── NEFROLOGIA GERAL (37 q) ─────────────────────────────────
+  // ──────────────── NEFROLOGIA GERAL ─────────────────────────────────
   { id:'ng_biopsia', cat:'nefrologia_geral', label:'Biópsia renal e histopatologia',
     icon:'🔬',
     keywords:['biopsia renal','tecnica de biopsia','amostras corticais','imunofluorescencia','microscopia eletronica','imunohistoquimica','indicacao de biopsia','complicacao de biopsia','glomérulos na biopsia','microscopia optica biopsia'] },
@@ -331,21 +331,77 @@ const NQ_COMPETENCIES = [
     icon:'🩺', fallback:true,
     keywords:['semiologia renal','historia clinica renal','exame fisico renal','fena ','feua ','cilindro urinario','acantocito','dismorfismo eritrocitario','creatinina urinaria','depuracao de creatinina','proteinuria na semiologia','microalbuminuria semiologia'] },
 
-  // ──────────────── UTI (17 q) ──────────────────────────────────────────────
-  // 'Distúrbios eletrolíticos no paciente crítico' foi REMOVIDO. Distúrbio
-  // hidroeletrolítico é distúrbio hidroeletrolítico: já tem categoria própria
-  // (sódio, potássio, cálcio/fósforo/magnésio, metabolismo mineral) e não
-  // precisa de um recorte separado por cenário. Além disso o tema nunca teve
-  // conteúdo: as 17 questões de UTI são todas de LRA e terapia renal
-  // substitutiva, que é o que o fallback abaixo descreve com precisão.
+  // ──────────────── UTI ──────────────────────────────────────────────
   { id:'uti_lra', cat:'uti', label:'LRA e TRS no paciente crítico',
     icon:'🏥', fallback:true,
     keywords:[] },
 
-  // ──────────────── ONCOLOGIA RENAL (8 q) ───────────────────────────────────
+  // ──────────────── ONCOLOGIA RENAL ───────────────────────────────────
   { id:'onco_renal', cat:'oncologia_renal', label:'Neoplasias renais e rim no mieloma',
     icon:'🎗️', fallback:true,
     keywords:['rim do mieloma','cast nephropathy','mieloma multiplo rim','paraproteina','cadeia leve','bence-jones','carcinoma de celulas renais','tumor de wilms','nefrectomia','doenca paraproteinemica'] },
+
+  // Refinamentos para os registros que ainda cairiam na categoria geral.
+  // Mantêm a ordem e os identificadores anteriores. Nenhum histórico é regravado.
+  { id:'di_acesso', cat:'dialise', label:'Acesso vascular para hemodiálise',
+    icon:'🩸', refinement:true,
+    keywords:['isquemia da mao','fluxo do acesso','cateter de hemodialise','acesso vascular','mao fria durante a hemodialise','braco do acesso','enxerto arteriovenoso'] },
+
+  { id:'di_tecnica', cat:'dialise', label:'Dose e modalidades de terapia dialítica',
+    icon:'⚙️', refinement:true,
+    keywords:['hemodiafiltracao','hdf ','terapia renal substitutiva continua','terapia continua','dose entregue','dialise incremental'] },
+
+  { id:'drc_avaliacao', cat:'drc', label:'Estimativa da filtração glomerular',
+    icon:'🔬', refinement:true,
+    keywords:['cistatina','ckd-epi','estimativas de filtracao','estimativa da filtracao'] },
+
+  { id:'tx_doacao', cat:'transplante', label:'Doação e preservação do órgão',
+    icon:'🤝', refinement:true,
+    keywords:['doador vivo','doacao renal','potencial doador','doacao programada','doacao em vida','perfusao normotermica','perfusao hipotermica','morte encefalica','oferta de um rim','central de transplantes'] },
+
+  { id:'tx_urologia', cat:'transplante', label:'Aspectos urológicos e vasculares do transplante',
+    icon:'🩻', refinement:true,
+    keywords:['hidronefrose','anuria ','multiplas arterias','complicacao vascular','dilatacao do sistema coletor','dilatacao persistente do sistema coletor','arterial do enxerto','abaulamento na regiao do enxerto','jato fraco'] },
+
+  { id:'tx_lista', cat:'transplante', label:'Avaliação do candidato e lista de espera',
+    icon:'🗂️', refinement:true,
+    keywords:['pre-transplante','candidatos priorizados','lista de transplante','lista de espera','avaliacao do candidato','antes da inscricao','fila de transplante','lista renal'] },
+
+  { id:'tx_compatibilidade', cat:'transplante', label:'Compatibilidade e risco imunológico',
+    icon:'🧬', refinement:true,
+    keywords:['histocompatibilidade','prova cruzada','crossmatch','alorreconhecimento','painel de anticorpos','receptora sensibilizada','avaliacao imunologica'] },
+
+  { id:'farm_anticoagulacao', cat:'farmacologia', label:'Anticoagulação em nefrologia',
+    icon:'🩸', refinement:true,
+    keywords:['anticoagulante','anticoagulacao','apixabana','dabigatrana'] },
+
+  { id:'inf_alta', cat:'infeccao', label:'Infecção renal e pielonefrite',
+    icon:'🦠', refinement:true,
+    keywords:['pielonefrite','gas no parenquima','infeccao renal','dor lombar febril','inflamacao renal destrutiva'] },
+
+  { id:'inf_baixa', cat:'infeccao', label:'Infecção urinária baixa e bacteriúria',
+    icon:'🦠', refinement:true,
+    keywords:['bacteriuria assintomatica','cistite','infeccao urinaria baixa','disuria','urocultura positiva'] },
+
+  { id:'ng_urologia', cat:'nefrologia_geral', label:'Avaliação urológica e distúrbios da micção',
+    icon:'🔍', refinement:true,
+    keywords:['jato urinario','retencao urinaria','escapes urinarios','perdas urinarias','incapacidade subita de urinar','sintomas urinarios','refluxo vesicoureteral','dilatacao ureteral','laceracao renal'] },
+
+  { id:'ng_urina', cat:'nefrologia_geral', label:'Urina e proteinúria',
+    icon:'🧪', refinement:true,
+    keywords:['proteinuria ortostatica','sedimento urinario','sedimento apos','sangue na fita','fita e urocultura','coleta urinaria','fita reagente'] },
+
+  { id:'uti_choque', cat:'uti', label:'Choque e avaliação hemodinâmica',
+    icon:'❤️', refinement:true,
+    keywords:['choque septico','hipoperfusao','meta pressorica','noradrenalina'] },
+
+  { id:'onco_massas', cat:'oncologia_renal', label:'Massas e lesões císticas',
+    icon:'🔎', refinement:true,
+    keywords:['angiomiolipoma','carcinoma de celulas renais','massa renal','massa em rim','massa cistica','lesao cistica','bosniak','tumor papilifero'] },
+
+  { id:'onco_monoclonal', cat:'oncologia_renal', label:'Mieloma e proteínas monoclonais',
+    icon:'🧬', refinement:true,
+    keywords:['mieloma','cadeias leves','componente monoclonal','gamopatia monoclonal'] },
 
 ];
 
@@ -398,9 +454,15 @@ function _nqMatchComps(text, cat) {
   // letra morta. Custava 12 keywords, entre elas as duas de hipotensão
   // intradialítica e as três de rejeição do enxerto.
   var specific = NQ_COMPETENCIES.filter(function(c) {
-    return c.cat === cat && !c.fallback && c.keywords.some(function(kw) { return _nqCasa(text, kw); });
+    return c.cat === cat && !c.fallback && !c.refinement && c.keywords.some(function(kw) { return _nqCasa(text, kw); });
   });
   if (specific.length > 0) return specific.map(function(c) { return c.id; });
+  // Só refina quando nenhuma competência específica já foi identificada.
+  // Uma resposta antes genérica continua gerando uma única atribuição.
+  var refinement = NQ_COMPETENCIES.find(function(c) {
+    return c.cat === cat && c.refinement && c.keywords.some(function(kw) { return _nqCasa(text, kw); });
+  });
+  if (refinement) return [refinement.id];
   var fb = NQ_COMPETENCIES.find(function(c) { return c.cat === cat && c.fallback; });
   return fb ? [fb.id] : [];
 }

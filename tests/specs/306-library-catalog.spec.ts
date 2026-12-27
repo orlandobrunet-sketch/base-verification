@@ -185,7 +185,7 @@ const localizedDiscoveries = [
     original: 'Timing of Initiation of Renal-Replacement Therapy in Acute Kidney Injury',
     legacy: articles[58].titulo, url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2000741' },
   { name: 'KDIGO IgA 2025', work: 'work:kdigo_igan_igav_2025', key: 'kdigo_igan_igav_2025', refs: ['kdigo_igan_igav_2025'], scrolls: [],
-    locked: ['kdigo_igan_2025'], display: 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA',
+    locked: ['kdigo_igan_2025', '__art_326'], display: 'KDIGO 2025 — Manejo da nefropatia e da vasculite por IgA',
     original: 'KDIGO 2025 Clinical Practice Guideline for the Management of Immunoglobulin A Nephropathy (IgAN) and Immunoglobulin A Vasculitis (IgAV)',
     legacy: references.kdigo_igan_igav_2025.label, lockedLegacy: references.kdigo_igan_2025.label,
     summary: references.kdigo_igan_igav_2025.resumo, url: 'https://kdigo.org/wp-content/uploads/2024/08/KDIGO-2025-IgAN-IgAV-Guideline.pdf' },
@@ -400,8 +400,8 @@ test('three grouped publications preserve independent reading and favorites', as
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(552);
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(596);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(773);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(1092);
 
   const reader = page.locator('.bib-resumo-modal');
   for (const pair of pairs) {

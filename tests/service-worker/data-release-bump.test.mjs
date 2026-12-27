@@ -229,3 +229,29 @@ test('a matching local release cannot override a conflicting published manifest 
   for (const command of ['--check', '1.1']) assert.throws(() => release(command), /Manifesto da base incompatível/);
   assert.equal(JSON.parse(read('version.json')).version, '1.0');
 });
+
+test('o Julgamento Rápido usa a mesma revisão na página e no pré-cache', t => {
+  const {write, read, commit, release, seal} = fixture(t);
+  const path = 'data/rapid-quiz.js';
+  write(path, 'const RAPID_QUIZ_QUESTIONS=[];');
+  write('jogar/index.html', read('jogar/index.html') + '<script src="' + path + '?rev=1.0"></script>');
+  write('sw.js', read('sw.js').replace('const STATIC_ASSETS = [', "const STATIC_ASSETS = ['/data/rapid-quiz.js',"));
+  release('--sync');
+  commit('Julgamento Rápido');
+  const offline = seal();
+  write(path, 'const RAPID_QUIZ_QUESTIONS=[{}];');
+  assert.throws(() => release('--check'), /versão técnica precisa avançar/);
+  release('1.1');
+  release('--check');
+  assert.ok(read('jogar/index.html').includes(path + '?rev=1.1'));
+  assert.ok(read('sw.js').includes("'/data/rapid-quiz.js': '1.1'"));
+  assert.equal(seal(), offline);
+  const valid = read('jogar/index.html');
+  write('jogar/index.html', valid.replace('rapid-quiz.js?rev=', 'rapid-quiz.js?release='));
+  assert.throws(() => release('--check'), /Parâmetro de versão incompatível/);
+  write('jogar/index.html', valid);
+  commit('Atualização do Julgamento');
+  release('1.2');
+  release('--check');
+  assert.ok(read('jogar/index.html').includes(path + '?rev=1.1'));
+});
