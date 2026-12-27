@@ -58,6 +58,9 @@ export async function injectGameState(page: Page, overrides: Record<string, unkn
   // A identidade da fixture precisa existir quando loadGame fixa o dono do
   // progresso; trocá-la depois de continuar é uma mudança de conta real.
   if (options.authUser !== undefined) {
+    // O evento inicial de autenticação não pode remover a identidade simulada
+    // entre a restauração do progresso e a leitura do dono desta jornada.
+    await page.waitForFunction(() => performance.getEntriesByName('nq:auth-ready', 'mark').length > 0);
     await page.evaluate(user => { (window as any).authUser = user; }, options.authUser);
   }
   if (options.asGuest) {

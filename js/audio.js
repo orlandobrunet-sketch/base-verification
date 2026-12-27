@@ -245,6 +245,8 @@ function playSound(name) {
 }
 window.addEventListener('nq-experience-change', () => {
   if (window.NQExperience?.study) {
+    // Voltar à Jornada requer novo toque, sem apagar a preferência de volume.
+    _musicRequested = false;
     stopWelcomeMusic();
     stopBgMusic();
     Object.values(SFX).forEach(track => track.pause());
@@ -271,6 +273,7 @@ function toggleSound() {
   updateAudioIcons();
 }
 function toggleMusic() {
+  if (window.NQExperience?.study) return;
   const failed = welcomeMusicState === 'failed' || bgMusicState === 'failed';
   if (!_musicRequested || failed) {
     musicEnabled = true; _musicRequested = true; _audioSave('nefroquest-music', 'on'); _saveAudioPreferencesVersion();
