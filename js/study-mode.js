@@ -1223,6 +1223,34 @@
       } catch(e) { return false; }
     }
 
+    // Lê somente para apresentar a escolha. Não migra nem descarta sessões ao abrir o Átrio.
+    function getStudyResumePreview() {
+      try {
+        const binding = _studyCaptureBinding();
+        const storage = window.nqProgressStorage ? window.nqProgressStorage(binding) : _studyProgressStorage();
+        const raw = storage.getItem(STUDY_SAVE_KEY);
+        const saved = _loadStudyState(false, raw);
+        if (!saved || saved.revisionHold || saved.index >= saved.questions.length) return null;
+        const expiresAt = saved.savedAt + STUDY_TTL_MS;
+        const expiresIn = expiresAt - Date.now();
+        if (expiresIn < 0 || expiresIn > STUDY_TTL_MS) return null;
+        const { questions, presentations, presentationVersion, index } = saved;
+        if (presentationVersion !== undefined && (presentationVersion !== 1 ||
+            !Array.isArray(presentations) || presentations.length !== questions.length ||
+            presentations.some((entry, i) => !entry?.question || entry.id !== questions[i]))) return null;
+        return {
+          position: index + 1, total: questions.length, expiresIn,
+          final: index === questions.length - 1 && !!presentations?.[index]?.answer,
+          current() {
+            try {
+              return _studyBindingCurrent(binding) && Date.now() <= expiresAt && storage.getItem(STUDY_SAVE_KEY) === raw;
+            } catch { return false; }
+          }
+        };
+      } catch { return null; }
+    }
+    window.getStudyResumePreview = getStudyResumePreview;
+
     function resumeSavedStudyMode() {
       if (!_studyProgressBinding) _studyProgressBinding = _studyCaptureBinding();
       if (!_studyBindingCurrent()) return false;

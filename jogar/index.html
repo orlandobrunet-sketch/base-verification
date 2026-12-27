@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.56',
+          release: 'nefroquest@18.57',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,7 +277,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.54">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.57">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.56">
@@ -412,7 +412,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.56'.split('@')[1],
+      app_version: 'nefroquest@18.57'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -976,12 +976,17 @@
           <h1>Só estudo</h1>
           <button class="nq-experience-link" type="button" data-nq-experience="journey">Mudar para Jornada</button>
         </header>
-        <button class="nq-study-primary" type="button" data-action="openDirectedStudy">
+        <button id="studyDeskResume" class="nq-study-entry" type="button" hidden>
+          <strong>Retomar estudo</strong><span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <p class="nq-study-feedback" role="status"></p>
+        <button class="nq-study-entry nq-study-primary" type="button" data-action="openDirectedStudy">
           <strong>Estudo direcionado</strong><span>Escolha uma área e responda até 20 questões.</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
         </button>
         <nav aria-label="Meu estudo">
-          <button type="button" data-action="openDashboard"><strong>Visão geral</strong><span>Retomar sessões, revisar e acompanhar o histórico</span></button>
+          <button type="button" data-action="openDashboard"><strong>Visão geral</strong><span>Revisar questões e acompanhar o histórico</span></button>
           <button type="button" data-action="openDashboard" data-args='[{"tab":"skills"}]'><strong>Competências</strong><span>Acertos por área e temas para praticar</span></button>
           <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'><strong>Biblioteca</strong><span>Resumos, referências e favoritos</span></button>
         </nav>
@@ -2160,13 +2165,13 @@
   <script defer src="js/utils.js?v=18.52"></script>
   <script defer src="js/audio.js?v=18.54"></script>
   <script defer src="js/leaderboard.js?v=18.54"></script>
-  <script defer src="js/study-mode.js?v=18.54"></script>
+  <script defer src="js/study-mode.js?v=18.57"></script>
   <script defer src="js/game.js?v=18.54"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
   <script defer src="js/portal.js?v=18.05"></script>
-  <script defer src="js/atrium.js?v=18.54"></script>
+  <script defer src="js/atrium.js?v=18.57"></script>
   <script defer src="js/paywall.js?v=18.18"></script>
   <script defer src="js/account.js?v=18.18"></script>
   <script defer src="js/boss.js?v=18.08"></script>
