@@ -33,6 +33,7 @@ export default defineConfig({
         '**/136-question-revisions.spec.ts',
         '**/191-navegacao-modos.spec.ts',
         '**/246-skills-atlas.spec.ts',
+        '**/337-estudo-direto.spec.ts',
       ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,
