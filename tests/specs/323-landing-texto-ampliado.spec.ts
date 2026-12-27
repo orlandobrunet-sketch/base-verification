@@ -118,9 +118,15 @@ test('o número de questões e o sinal de mais permanecem na mesma linha', async
         texto.selectNodeContents(el);
         const linhas = [...texto.getClientRects()];
         const coluna = el.parentElement!.getBoundingClientRect();
-        return linhas.length === 1 && linhas[0].right <= coluna.right + 1 &&
-          linhas[0].left >= 0 && linhas[0].right <= document.documentElement.clientWidth + 1;
-      }), { message: width + 'px a ' + tamanho + '%', timeout: 2000 }).toBe(true);
+        const tela = document.documentElement.clientWidth;
+        if (linhas.length === 1 && linhas[0].width > 0 && linhas[0].left >= 0 &&
+          linhas[0].left >= coluna.left - 1 && linhas[0].right <= Math.min(tela, coluna.right) + 1) return null;
+        return {
+          tela, coluna: [coluna.left, coluna.right],
+          texto: linhas.map(l => [l.left, l.right, l.top, l.bottom]),
+          fonte: getComputedStyle(el).font, conteudo: el.textContent,
+        };
+      }), { message: width + 'px a ' + tamanho + '%', timeout: 2000 }).toBeNull();
     }
   }
 });
