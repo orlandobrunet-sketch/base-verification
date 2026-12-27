@@ -452,10 +452,10 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
     }
     function _toggleBibFav(key) {
       if (!window.NQLibraryCatalog) return;
-      let favs = _getBibFavorites();
-      if (window.NQLibraryCatalog?.isRetiredReference?.(key) && !favs.has(key)) return;
-      if (window.NQLibraryCatalog) favs = window.NQLibraryCatalog.toggleFavorite(key, favs, _bibArticleData());
-      else if (favs.has(key)) { favs.delete(key); } else { favs.add(key); }
+      const item = _bibVisibleItems.find(it => it._bibKey === key);
+      if (!item || !_bibEnsureProgressBinding()) return;
+      const favs = window.NQLibraryCatalog.togglePublicationFavorite(item, _getBibFavorites(), _bibArticleData());
+      if (!favs) return;
       try { localStorage.setItem(BIB_FAV_KEY, JSON.stringify([...favs])); } catch(e) {}
       const searchEl = document.getElementById('bibSearch');
       _bibRenderList(searchEl ? searchEl.value : '');
@@ -568,16 +568,16 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
             autores:    '',
             jornal:     isUnlocked ? (r.journal || '') : '',
             ano:        isUnlocked ? (r.ano || '') : '',
-            tipo:       isUnlocked ? (r.badge || 'REF') : 'REF',
+            tipo:       isUnlocked ? (r.badge || 'Artigo') : 'Artigo',
             tipoColor:  r.badgeColor || '#64748b',
             impacto:    isUnlocked ? (r.impacto || '') : '',
             url:        isUnlocked ? (r.url || '') : '',
             icon:       isUnlocked ? (r.icon || '📖') : '🔒',
             locked:     !isUnlocked,
             _lockType:  'ref',
-            resumo:     r.resumo || '',
-            conclusao:  r.conclusao || '',
-            curiosidade: r.curiosidade || '',
+            resumo:     isUnlocked ? (r.resumo || '') : '',
+            conclusao:  isUnlocked ? (r.conclusao || '') : '',
+            curiosidade: isUnlocked ? (r.curiosidade || '') : '',
           });
         });
       }
@@ -646,13 +646,10 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
         if (a.locked !== b.locked) return a.locked ? 1 : -1;
         return (a.displayTitle || a.label).localeCompare(b.displayTitle || b.label, 'pt', { sensitivity: 'base' });
       };
-      // Preserve a precedência dos rótulos publicados na seleção de variantes.
-      deduped.sort(byAccessAndTitle);
-      const contents = window.NQLibraryCatalog
-        ? window.NQLibraryCatalog.collapseLibraryItems(deduped, { articles: _bibArticleData(), favorites: _getBibFavorites() })
-        : deduped;
-      // Os títulos localizados só são atribuídos à variante selecionada.
-      return contents.sort(byAccessAndTitle);
+      const contents = window.NQLibraryCatalog.collapseLibraryItems(deduped, {
+        articles: _bibArticleData(), favorites: _getBibFavorites()
+      });
+      return window.NQLibraryCatalog.publicationItems(contents).sort(byAccessAndTitle);
     }
 
     /* O acervo vem de refs.js e articles.js, carregados sob demanda. Sem eles,
@@ -686,7 +683,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
 
       const filtered = q
         ? [...unlockedItems, ...historicalItems].filter(it =>
-            [it.label, it.displayTitle, it.originalTitle, ...(it.aliasTitles || [])].some(title => title?.toLowerCase().includes(q)) ||
+            [it.label, it.displayTitle, it.originalTitle, ...(it.aliasTitles || []), ...(it.publicationSearch || [])].some(title => String(title || '').toLowerCase().includes(q)) ||
             it.autores.toLowerCase().includes(q) ||
             it.jornal.toLowerCase().includes(q) ||
             it.tipo.toLowerCase().includes(q) ||
@@ -699,7 +696,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
       if (!list) return;
 
       if (count) {
-        const workCount = values => window.NQLibraryCatalog ? window.NQLibraryCatalog.groupLibraryItems(values.filter(item => !item.retired)).length : values.length;
+        const workCount = values => values.filter(item => !item.retired).length;
         count.textContent = q
           ? `${workCount(filtered)} resultado${workCount(filtered) !== 1 ? 's' : ''}`
           : `${workCount(unlockedItems)}/${workCount(items)} obras com conteúdo descoberto`;
@@ -715,16 +712,8 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
 </div>`
         : '';
 
-      // Refs bloqueadas: card único de resumo (não lista individual)
-      // Usa o total real de refsDB menos as já desbloqueadas para exibir a contagem correta
-      const _totalRefsReal = (typeof refsDB === 'object' && refsDB) ? Object.keys(refsDB).filter(key => !window.NQLibraryCatalog?.isRetiredReference?.(key)).length : 0;
       const catalogue = window.NQLibraryCatalog;
-      const visibleWorkKeys = new Set(catalogue ? [...unlockedItems, ...lockedArts].map(item => catalogue.workKey(item)) : []);
-      const pairedLockedRefs = catalogue ? lockedRefs.filter(item => {
-        const key = catalogue.workKey(item);
-        return key.startsWith('work:') && visibleWorkKeys.has(key);
-      }) : [];
-      const _lockedRefsCount = _totalRefsReal - unlockedItems.filter(it => it._lockType === 'ref').length - pairedLockedRefs.length;
+      const _lockedRefsCount = lockedRefs.length;
       const hintCard = (!q && _lockedRefsCount > 0)
         ? `<div class="bib-card bib-hint-card">
   <div class="bib-card-top">
@@ -736,20 +725,21 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
         : '';
 
       // Visíveis: desbloqueados + artigos bloqueados individualmente
-      let visibleItems = q ? filtered : [...unlockedItems, ...pairedLockedRefs, ...lockedArts, ...historicalItems];
+      let visibleItems = q ? filtered : [...unlockedItems, ...lockedArts, ...historicalItems];
 
-      if (_bibActiveFilter === 'legendary') {
-        visibleItems = visibleItems.filter(it => it.raridade === 'legendary' || it.raridade === 'lendário' || it.raridade === 'lendária');
-      } else if (_bibActiveFilter === 'epic') {
-        visibleItems = visibleItems.filter(it => it.raridade === 'epic' || it.raridade === 'épico' || it.raridade === 'épica');
-      } else if (_bibActiveFilter === 'rare') {
-        visibleItems = visibleItems.filter(it => it.raridade === 'rare' || it.raridade === 'raro' || it.raridade === 'uncommon' || it.raridade === 'incomum');
+      const raritiesByFilter = {
+        legendary: ['legendary', 'lendário', 'lendária'],
+        epic: ['epic', 'épico', 'épica'],
+        rare: ['rare', 'raro', 'uncommon', 'incomum'],
+      };
+      const rarities = Object.hasOwn(raritiesByFilter, _bibActiveFilter) && raritiesByFilter[_bibActiveFilter];
+      if (rarities) {
+        visibleItems = visibleItems.filter(it => (it.rarities || [it.raridade]).some(value => rarities.includes(value)));
       } else if (_bibActiveFilter === 'guideline') {
         visibleItems = visibleItems.filter(it => it.tipo === 'GUIDELINE' || (it.label && it.label.toLowerCase().includes('kdigo')) || (it.jornal && it.jornal.toLowerCase().includes('kdigo')));
       } else if (_bibActiveFilter === 'favorites') {
-        const favs = _getBibFavorites();
-        visibleItems = items.filter(it => catalogue ? catalogue.favoriteFor(it._bibKey, favs, _bibArticleData()) : favs.has(it._bibKey));
-        if (q) visibleItems = visibleItems.filter(it => [it._catalogueTitle, it.label, it.displayTitle, it.originalTitle, ...(it.aliasTitles || []), it.autores, it.jornal].some(value => String(value || '').toLowerCase().includes(q)));
+        visibleItems = items.filter(it => it.favorite);
+        if (q) visibleItems = visibleItems.filter(it => [it._catalogueTitle, it.label, it.displayTitle, it.originalTitle, ...(it.aliasTitles || []), ...(it.publicationSearch || []), it.autores, it.jornal].some(value => String(value || '').toLowerCase().includes(q)));
       }
 
       _bibVisibleItems = visibleItems;
@@ -764,14 +754,14 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
 
       const cards = visibleItems.map(it => {
         if (it.locked) {
-          const saved = catalogue ? catalogue.favoriteFor(it._bibKey, _getBibFavorites(), _bibArticleData()) : _getBibFavorites().has(it._bibKey);
+          const saved = it.favorite;
           return `<div class="bib-card bib-card-locked">
   <div class="bib-card-top">
     <span class="bib-card-icon">🔒</span>
-    <span class="bib-card-label">${it.retired || saved ? escapeHtml(it.displayTitle || it._catalogueTitle || it.label) : it._lockType === 'ref' ? 'Fonte clínica bloqueada' : 'Artigo bloqueado'}</span>
+    <span class="bib-card-label">${it.retired || saved ? escapeHtml(it.displayTitle || it._catalogueTitle || it.label) : 'Artigo bloqueado'}</span>
     <span class="bib-badge" style="background:#0e749022;color:#0e7490;border:1px solid #0e749055;">${it.retired ? 'HISTÓRICO' : 'ARTIGO'}</span>
   </div>
-  <div class="bib-unlock-hint">${it.retired ? escapeHtml(it.unlockHint) : it._lockType === 'ref' ? 'Acerte uma questão que cite esta fonte para liberar o resumo' : 'Abra mais baús para revelar este artigo no Grimório'}</div>
+  <div class="bib-unlock-hint">${it.retired ? escapeHtml(it.unlockHint) : it._lockType === 'ref' ? 'Acerte uma questão que cite esta publicação' : 'Abra mais baús para revelar este artigo no Grimório'}</div>
   ${saved ? `<div class="bib-card-actions"><button class="bib-resumo-btn" disabled aria-disabled="true">🔒 Resumo bloqueado</button><button class="bib-fav-btn active" data-action="_toggleBibFav" data-arg="${escapeHtml(it._bibKey)}" title="Remover dos favoritos" aria-label="Remover dos favoritos">★</button></div>` : ''}
 </div>`;
         }
@@ -786,10 +776,10 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
           it.ano    ? escapeHtml(String(it.ano)) : '',
         ].filter(Boolean);
         const itemIdx = visibleItems.indexOf(it);
-        const isFav = catalogue ? catalogue.favoriteFor(it._bibKey, _getBibFavorites(), _bibArticleData()) : _getBibFavorites().has(it._bibKey);
+        const isFav = it.favorite;
         let cardStyle = '';
         let rarityLabel = '';
-        if (it._lockType === 'article') {
+        if (it.raridade) {
           const rarity = (it.raridade || 'comum').toLowerCase();
           const rInfo = rarityColors[rarity] || rarityColors.comum;
           cardStyle = `background:${rInfo.bg};border-color:${rInfo.border};box-shadow:0 0 10px ${rInfo.border};`;
@@ -803,7 +793,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
   </div>
   ${authors ? `<div class="bib-card-authors">${escapeHtml(authors)}</div>` : ''}
   ${metaParts.length ? `<div class="bib-card-meta">${metaParts.map(p => `<span>${p}</span>`).join('')}</div>` : ''}
-  ${(catalogue?.relatedSources?.(it) || []).map(link => `<div class="bib-card-meta"><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a></div>`).join('')}
+  ${(it.publicationLinks || catalogue?.relatedSources?.(it) || []).map(link => `<div class="bib-card-meta"><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a></div>`).join('')}
   ${it.impacto ? `<div class="bib-card-impacto">${escapeHtml(it.impacto)}</div>` : ''}
   <div class="bib-card-actions">
     <button class="bib-resumo-btn" data-action="openBibResumo" data-pass-this="1" data-item-idx="${itemIdx}">📝 Resumo rápido</button>
@@ -811,12 +801,8 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
   </div>
 </div>`;
       });
-      const html = new Map(visibleItems.map((item, index) => [item._bibKey, cards[index]]));
-      const grouped = catalogue ? catalogue.groupLibraryItems(visibleItems).map(work => `
-        <section class="bib-work${work.variants.length > 1 ? ' has-variants' : ''}" data-bib-work="${escapeHtml(work.key)}">
-          ${work.variants.length > 1 ? '<p class="bib-work-heading">Mesma publicação · resumos com acessos separados</p>' : ''}
-          ${work.variants.map(item => html.get(item._bibKey)).join('')}
-        </section>`).join('') : cards.join('');
+      const grouped = visibleItems.map((item, index) => `
+        <section class="bib-work" data-bib-work="${escapeHtml(item.workKey)}">${cards[index]}</section>`).join('');
       list.innerHTML = infoBanner + grouped + hintCard;
     }
 
@@ -906,11 +892,12 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
       const badge = String(it.badge || '');
       const type = String(it.tipo || '');
       const sourceType = (badge || type).trim();
+      const badgeLabel = badge === 'GUIDELINE' ? 'Diretriz' : badge;
       const validType = sourceType && sourceType.length <= 160 && !/[\u0000-\u001f\u007f]/.test(sourceType);
       const accent = String(it.badgeColor || it.tipoColor || '').trim();
       const validAccent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent);
       const metadata = [
-        badge ? `<span class="nqreader-badge">${escapeHtml(badge)}</span>` : '',
+        badge ? `<span class="nqreader-badge">${escapeHtml(badgeLabel)}</span>` : '',
         rarityLabel ? `<span class="nqreader-rarity">${rarityLabel}</span>` : '',
         type && type !== badge ? `<span class="nqreader-type">${escapeHtml(type)}</span>` : '',
       ].filter(Boolean).join('');
@@ -936,6 +923,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
               ${it.autores || it.jornal ? `<p class="nqreader-reference">${it.autores ? escapeHtml(it.autores) : ''}${it.autores && it.jornal ? '<br>' : ''}${it.jornal ? '<em>' + escapeHtml(it.jornal) + '</em>' : ''}</p>` : ''}
             </header>
             <div class="nqreader-sections">${bodyHtml}</div>
+            ${it.notes?.length ? `<details class="nqreader-notes"><summary>Mais sobre a publicação</summary>${it.notes.map(note => `<p>${escapeHtml(note)}</p>`).join('')}</details>` : ''}
           </div>
           <footer class="nqnarr-footer">
             <span class="nqreader-footer-seal" aria-hidden="true"><span>✧</span> ${rarityLabel ? rarityLabel + ' · ' : ''}Acervo científico</span>

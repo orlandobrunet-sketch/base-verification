@@ -1478,15 +1478,15 @@
       Object.entries(refsDB).forEach(([key, ref]) => {
         if (!activeReference(key)) return;
         const rawType = String(ref.tipo || '').trim();
-        const type = /^refer[eê]ncia$/i.test(rawType) || !rawType ? 'Fonte clínica' : rawType;
+        const type = /^refer[eê]ncia$/i.test(rawType) || !rawType ? 'Artigo' : rawType;
         const themes = linkedThemes.has(key) ? [...linkedThemes.get(key)] : [];
         items.push({
           key,
           kind: 'source',
-          kindLabel: 'Fonte clínica',
           unlocked: unlockedRefs.has(key),
           discovered: discoveredRefs.has(key),
-          unlockHint: !bank.length ? 'O banco de questões não está disponível para conferir o desbloqueio desta fonte.' : reachableRefKeys.has(key) ? 'Acerte uma questão que cite esta fonte para liberar o resumo.' : 'Esta fonte não está vinculada às questões do banco atual. Não há desbloqueio disponível por questão neste momento.',
+          questionAccess: bank.length ? reachableRefKeys.has(key) : null,
+          unlockHint: !bank.length ? 'O banco de questões não está disponível para conferir o acesso por questão.' : reachableRefKeys.has(key) ? 'Acerte uma questão que cite esta publicação para liberar o resumo.' : 'Esta publicação não está vinculada às questões do banco atual.',
           type,
           title: ref.label || key,
           source: ref.journal || '',
@@ -1516,10 +1516,8 @@
         items.push({
           key,
           kind: 'scroll',
-          kindLabel: 'Pergaminho',
           unlocked: unlockedArticles.has(index),
           discovered: discoveredArticles.has(index),
-          unlockHint: rarity === 'lendário' ? 'Pergaminho lendário: exclusivo de baús da jornada.' : 'Recompensa possível de um baú da jornada.',
           type: 'Artigo',
           title: article.titulo || 'Artigo',
           source: article.jornal || article.autores || '',
@@ -1544,18 +1542,11 @@
     if (catalogue) items.push(...catalogue.historicalReferenceItems({ unlockedRefs: storedRefs, favorites }));
     const articleData = typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles) ? nefroArticles : [];
     const contents = catalogue ? catalogue.collapseLibraryItems(items, { articles: articleData, favorites }) : items;
-    // Um pergaminho de baú não tem questões próprias; herda os temas das
-    // fontes da mesma publicação, pelo vínculo editorial já declarado.
-    if (catalogue) catalogue.groupLibraryItems(contents).forEach(work => {
-      const shared = [...new Set(work.variants.flatMap(item => item.themes || []))];
-      if (shared.length) work.variants.forEach(item => {
-        if (item.kind === 'scroll' && !(item.themes || []).length) item.themes = shared;
-      });
-    });
-    const works = catalogue ? catalogue.groupLibraryItems(contents) : contents.map(item => ({ key: item.key, variants: [item] }));
-    _libraryCache = { items: contents, favorites, unlockedRefs, unlockedArticles, discoveredRefs, discoveredArticles, totalRefs, totalArticles, adminView,
-      totalWorks: works.filter(work => work.variants.some(item => !item.retired)).length, discoveredWorks: works.filter(work => work.variants.some(item => !item.retired && item.discovered)).length,
-      favoriteWorks: works.filter(work => work.variants.some(item => item.favorite)).length };
+    const works = catalogue ? catalogue.publicationItems(contents) : contents;
+    _libraryCache = { items: works, favorites, unlockedRefs, unlockedArticles, discoveredRefs, discoveredArticles, totalRefs, totalArticles, adminView,
+      totalWorks: works.filter(item => !item.retired).length,
+      discoveredWorks: works.filter(item => !item.retired && item.discovered).length,
+      favoriteWorks: works.filter(item => item.favorite).length };
     return _libraryCache;
   }
 
@@ -1618,7 +1609,11 @@
   // Conservar o título bibliográfico na busca, na cópia e na leitura.
   function _libraryListTitle(text) {
     const chapter = /^(\d{1,2})\.\s+(?=.+Standards of Care in Diabetes)/i.exec(text);
-    if (chapter) return { name: text.slice(chapter[0].length).replace(/:\s*Standards of Care in Diabetes.*$/i, ''), note: 'ADA · Cap. ' + chapter[1] };
+    if (chapter) {
+      const name = text.slice(chapter[0].length).replace(/:\s*Standards of Care in Diabetes.*$/i, '');
+      const edition = text.match(/\b(20\d{2})$/)?.[1];
+      return { name: edition ? name + ' · ' + edition : name, note: 'ADA · Cap. ' + chapter[1], edition };
+    }
     if (/^2026 ACC\/AHA\/.+ Guideline on the Primary Prevention of Cardiovascular Disease:/i.test(text))
       return { name: 'Prevenção primária de doenças cardiovasculares', note: 'ACC/AHA' };
     const title = text.length > 105 ? text.split(/: (?:A Report|A Scientific Statement|An Official|Executive Summary)\b/i)[0] : text;
@@ -1641,14 +1636,22 @@
       const publicationUrl = item.publicationUrl || item.url;
       const authors = item.authors || item.bibliographicAuthors;
       const rarityLabel = directStudy() ? '' : _libraryRarityLabel(item.rarity);
-      const kindLabel = directStudy() && item.kind === 'scroll' ? 'Artigo' : item.kindLabel;
       const listTitle = _libraryListTitle(displayTitle);
       const themes = Array.isArray(item.themes) ? item.themes : [];
       const theme = themes.join(' · ');
-      const stateLabel = item.badge || item.type || item.kindLabel;
+      const stateLabel = item.badge === 'GUIDELINE' ? 'Diretriz' : item.badge || item.type || 'Artigo';
+      let unlockHint = item.unlockHint;
+      if (!item.unlocked && !item.retired) {
+        if (item.questionAccess && item.rarities?.length) {
+          unlockHint = directStudy() ? 'Acerte uma questão que cite esta publicação para liberar o resumo.'
+            : 'Acerte uma questão que cite esta publicação ou encontre-a em um baú.';
+        } else if (item.kind === 'scroll' || (item.questionAccess === false && item.rarities?.length)) {
+          unlockHint = directStudy() ? 'Disponível como recompensa na Jornada.' : 'Encontre esta publicação em um baú da Jornada.';
+        }
+      }
       const meta = [
         listTitle.note, item.source,
-        item.year ? String(item.year) : '',
+        item.year && listTitle.edition !== String(item.year) ? String(item.year) : '',
       ].filter(Boolean);
       const accentStyle = item.badgeColor ? ` style="--library-accent:${item.badgeColor}"` : '';
       const guideline = item.badge === 'GUIDELINE' || /kdigo/i.test(`${item.title} ${item.source}`);
@@ -1656,6 +1659,7 @@
         listTitle.name, item.title,
         item.displayTitle,
         item.originalTitle,
+        ...(item.publicationSearch || []),
         ...(item.aliasTitles || []),
         item.source,
         item.authors,
@@ -1670,13 +1674,13 @@
       if (!item.unlocked) return `
         <article class="nqd-library-locked-item" data-library-entry data-library-retired="${item.retired ? 'true' : 'false'}" data-library-historical-owned="${item.historicalOwned ? 'true' : 'false'}" data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="false" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}" hidden>
           <div class="nqd-library-locked-mark" aria-hidden="true">${_svg('lock')}</div>
-          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `${directStudy() ? 'Bloqueado' : 'A descobrir'} · ${_escape(kindLabel)}`}</small>${_libraryTitleMarkup(displayTitle, '')}${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(directStudy() && !item.retired && item.kind === 'scroll' ? 'Disponível como recompensa na Jornada.' : item.unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
+          <div class="nqd-library-locked-copy" data-library-guideline="${guideline}"><small>${item.retired ? 'Referência retirada · Histórico' : `${directStudy() ? 'Bloqueado' : 'A descobrir'} · ${_escape(stateLabel)}`}</small>${_libraryTitleMarkup(displayTitle, '')}${meta.length ? `<p>${_escape(meta.join(' · '))}</p>` : ''}<p class="nqd-library-unlock-hint">${_escape(unlockHint)}</p><div class="nqd-library-actions"><button type="button" class="nqd-action nqd-library-read-locked" data-library-read-key="${_escape(item.key)}" disabled aria-disabled="true"><span>Resumo bloqueado</span>${_svg('lock')}</button>${item.favorite ? `<button type="button" class="nqd-action is-active" data-action="_dashToggleFavorite" data-pass-this="1" data-library-key="${_escape(item.key)}" aria-pressed="true" aria-label="Remover dos favoritos"><span>★ Salvo</span></button>` : ''}</div></div>
         </article>`;
       return `
       <article class="nqd-library-item" data-library-entry data-library-item data-library-kind="${_escape(item.kind)}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" data-library-rarity="${_escape(item.rarity)}" data-library-theme="${_escape(theme)}" data-library-favorite="${item.favorite ? 'true' : 'false'}" data-library-discovered="${item.discovered ? 'true' : 'false'}" data-library-title="${_escape(displayTitle)}" data-search="${_escape(searchable)}"${accentStyle}>
         <div class="nqd-library-main" data-library-guideline="${guideline}">
           <div>
-            <div class="nqd-library-kicker"><span class="nqd-library-insignia" aria-hidden="true">${_svg(item.kind === 'scroll' ? 'library' : 'publication')}</span><span class="nqd-state">${_escape(stateLabel)}</span><span class="nqd-library-provenance">${_escape(kindLabel)}</span>${rarityLabel ? `<span class="nqd-library-rarity">${_escape(rarityLabel)}</span>` : ''}</div>
+            <div class="nqd-library-kicker"><span class="nqd-library-insignia" aria-hidden="true">${_svg(item.kind === 'scroll' ? 'library' : 'publication')}</span><span class="nqd-state">${_escape(stateLabel)}</span>${rarityLabel ? `<span class="nqd-library-rarity">${_escape(rarityLabel)}</span>` : ''}</div>
               ${_libraryTitleMarkup(displayTitle, ` class="nqd-library-title" id="${titleId}"`)}
             ${authors ? `<p class="nqd-library-authors">${_escape(authors)}</p>` : ''}
             ${meta.length ? `<p class="nqd-library-publication">${_escape(meta.join(' · '))}</p>` : ''}
@@ -1689,22 +1693,16 @@
           <button type="button" class="nqd-action" data-action="_dashToggleArticle" data-pass-this="1" data-library-read-key="${_escape(item.key)}" aria-haspopup="dialog"><span>Ler resumo</span>${_svg('arrow')}</button>
           <button type="button" class="nqd-action" data-action="_dashCopyTitle" data-pass-this="1" data-copy-title="${_escape(copyTitle)}"${item.originalTitle ? ' title="Copiar título original da publicação"' : ''}>Copiar título</button>
           <a class="nqd-action" href="${_escape(publicationUrl || `https://scholar.google.com/scholar?q=${encodeURIComponent(copyTitle)}`)}" target="_blank" rel="noopener noreferrer" title="${publicationUrl ? 'Abrir publicação em nova aba' : 'Buscar o título no Google Scholar'}">${publicationUrl ? 'Abrir artigo' : 'Buscar artigo'} ↗</a>
-          ${(window.NQLibraryCatalog?.relatedSources?.(item) || []).map(link => `<a class="nqd-action" href="${_escape(link.url)}" target="_blank" rel="noopener noreferrer">${_escape(link.label)} ↗</a>`).join('')}
+          ${(item.publicationLinks || window.NQLibraryCatalog?.relatedSources?.(item) || []).map(link => `<a class="nqd-action" href="${_escape(link.url)}" target="_blank" rel="noopener noreferrer">${_escape(link.label)} ↗</a>`).join('')}
         </div>
       </article>
     `;
     });
-    if (!window.NQLibraryCatalog) return cards.join('');
-    const html = new Map(items.map((item, index) => [item.key, cards[index]]));
-    return window.NQLibraryCatalog.groupLibraryItems(items).map(work => {
-      const first = work.variants[0];
-      const title = _escape(first.displayTitle || first.title);
+    return items.map((item, index) => {
+      const title = _escape(item.displayTitle || item.title);
       return `
-      <section class="nqd-library-work${work.variants.length > 1 ? ' has-variants' : ''}" data-library-work="${_escape(work.key)}" data-library-title="${title}" data-library-year="${_escape(first.year)}" data-library-type="${_escape(first.type)}" aria-label="${title}">
-          ${work.variants.length > 1 ? `<div class="nqd-library-work-heading" role="group" aria-label="Leituras da publicação">
-            ${work.variants.map((item, i) => `<button type="button" data-variant="${i}" aria-pressed="false">${_escape(item.kind === 'scroll' ? 'Artigo' : item.kindLabel)}${work.variants.filter(v => v.kind === item.kind).length > 1 ? ' ' + (i + 1) : ''}</button>`).join('')}
-          </div>` : ''}
-        <div class="nqd-library-work-variants">${work.variants.map(item => html.get(item.key)).join('')}</div>
+      <section class="nqd-library-work" data-library-work="${_escape(item.workKey)}" data-library-title="${title}" data-library-year="${_escape(item.year)}" data-library-type="${_escape(item.type)}" aria-label="${title}">
+        ${cards[index]}
       </section>`;
     }).join('');
   }
@@ -2176,15 +2174,6 @@
       if (grimoireArt.complete && !grimoireArt.naturalWidth) hideFailedArt();
     }
 
-    root.querySelector('#nqDashLibraryList')?.addEventListener('click', event => {
-      const choice = event.target.closest('[data-variant]');
-      if (!choice) return;
-      const work = choice.closest('[data-library-work]');
-      work.dataset.variant = choice.dataset.variant;
-      const entries = [...work.querySelectorAll('[data-library-entry]')];
-      const eligible = entries.filter(item => item.dataset.matchesView === 'true');
-      _selectLibraryVariant(work, entries, eligible);
-    });
     const libraryTabs = [...root.querySelectorAll('[data-library-collection]')];
     libraryTabs.forEach((button, index) => {
       button.addEventListener('click', () => _setLibraryCollection(root, button));
@@ -2370,26 +2359,6 @@
     button.innerHTML = `<span>${blocked ? 'Resumo bloqueado' : 'Ler resumo'}</span>${_svg(blocked ? 'lock' : 'arrow')}`;
   }
 
-  function _selectLibraryVariant(work, entries, eligible) {
-    const picker = work.querySelector('.nqd-library-work-heading');
-    if (!picker) return;
-    const requested = entries[Number(work.dataset.variant)];
-    const chosen = eligible.includes(requested) ? requested
-      : eligible.find(item => item.dataset.libraryFavorite === 'true' && item.querySelector('[data-library-read-key]:enabled'))
-        || eligible.find(item => item.querySelector('[data-library-read-key]:enabled')) || eligible[0];
-    if (picker.hidden !== (eligible.length < 2)) picker.hidden = eligible.length < 2;
-    picker.querySelectorAll('button').forEach((button, i) => {
-      const entry = entries[i];
-      const visible = eligible.includes(entry);
-      const active = entry === chosen;
-      if (entry.hidden === active) entry.hidden = !active;
-      if (button.hidden === visible) button.hidden = !visible;
-      if (button.getAttribute('aria-pressed') !== String(active)) button.setAttribute('aria-pressed', String(active));
-      const locked = String(!!entry.querySelector('[data-library-read-key]:disabled'));
-      if (button.dataset.locked !== locked) button.dataset.locked = locked;
-    });
-  }
-
   function _applyLibraryView(root) {
     if (!root) return;
     window.clearTimeout(root._nqdQueryTimer);
@@ -2411,9 +2380,7 @@
     const allCount = root.querySelector('#nqDashLibraryTab-all [data-library-count]');
     if (allCount) allCount.textContent = String(library.totalWorks);
     const favoriteCount = root.querySelector('#nqDashLibraryTab-favorites [data-library-count]');
-    if (favoriteCount) favoriteCount.textContent = String(window.NQLibraryCatalog
-      ? window.NQLibraryCatalog.groupLibraryItems(library.items.filter(item => item.favorite)).length
-      : library.items.filter(item => item.favorite).length);
+    if (favoriteCount) favoriteCount.textContent = String(library.items.filter(item => item.favorite).length);
     const title = item => item.dataset.libraryTitle || '';
     const year = item => {
       const parsed = Number.parseInt(item.dataset.libraryYear, 10);
@@ -2436,7 +2403,7 @@
     const workElements = [...list.children].filter(item => item.hasAttribute('data-library-work'));
     const sortable = workElements.length ? workElements : items;
     let visible = 0, historicalVisible = 0;
-    items.forEach(item => {
+    const applyFilter = (item, index) => {
       const inCollection = collection !== 'favorites' || item.dataset.libraryFavorite === 'true';
       const haystack = item.dataset.search || '';
       const matches = !query || haystack.includes(query)
@@ -2444,43 +2411,26 @@
       const discovered = item.dataset.libraryRetired === 'true' ? item.dataset.libraryHistoricalOwned === 'true' : item.dataset.libraryDiscovered === 'true';
       const matchesDiscovery = collection === 'favorites' || discovery === 'all'
         || (discovery === 'unlocked' ? discovered : !discovered);
-      const matchesFilter = collection === 'favorites' || filter === 'all'
-        || (filter.startsWith('rarity:') && item.dataset.libraryRarity === filter.slice(7))
-        || (filter.startsWith('theme:') && (item.dataset.libraryTheme || '').split(' · ').includes(filter.slice(6)));
       const read = item.querySelector('[data-library-read-key]');
-      if (read) _syncLibraryReadAction(read, _libraryReadBlocked(models.get(read.dataset.libraryReadKey), root));
+      const model = read && models.get(read.dataset.libraryReadKey);
+      if (read) _syncLibraryReadAction(read, _libraryReadBlocked(model, root));
+      const matchesFilter = collection === 'favorites' || filter === 'all'
+        || (filter.startsWith('rarity:') && (model?.rarities || [item.dataset.libraryRarity]).includes(filter.slice(7)))
+        || (filter.startsWith('theme:') && (item.dataset.libraryTheme || '').split(' · ').includes(filter.slice(6)));
       const hidden = !(inCollection && matches && matchesFilter && matchesDiscovery);
-      if (workElements.length) {
-        if (item.dataset.matchesView !== String(!hidden)) item.dataset.matchesView = String(!hidden);
-      } else if (item.hidden !== hidden) item.hidden = hidden;
-      if (!item.hidden && !workElements.length) {
+      const work = workElements[index];
+      if (work && work.hidden !== hidden) work.hidden = hidden;
+      if (item.hidden !== hidden) item.hidden = hidden;
+      if (!hidden) {
         if (item.dataset.libraryRetired === 'true') historicalVisible += 1;
         else visible += 1;
       }
-    });
-    // No WebKit, alternar a visibilidade de centenas de leituras conectadas
-    // recalcula o catálogo a cada obra. Recoloque os mesmos nós de uma só vez.
-    // Não desmonte o elemento que tem o foco, por exemplo ao favoritar.
+    };
+    // Aplica a busca fora do DOM sem desmontar uma ficha que tenha o foco.
     const anchor = list.contains(document.activeElement) ? null : document.createComment('library');
     if (anchor) list.replaceWith(anchor);
     try {
-      workElements.forEach(work => {
-        const variants = [...work.querySelectorAll('[data-library-entry]')];
-        const selected = variants.filter(item => item.dataset.matchesView === 'true');
-        if (variants.length === 1 && variants[0].hidden === !!selected.length) variants[0].hidden = !selected.length;
-        const hidden = selected.length === 0;
-        if (work.hidden !== hidden) work.hidden = hidden;
-        const representative = [...selected].sort(compare)[0] || variants[0];
-        if (representative) ['libraryTitle', 'libraryYear', 'libraryType'].forEach(key => {
-          const value = representative.dataset[key] || '';
-          if (work.dataset[key] !== value) work.dataset[key] = value;
-        });
-        if (variants.length > 1) _selectLibraryVariant(work, variants, selected);
-        if (!work.hidden) {
-          if (selected.every(item => item.dataset.libraryRetired === 'true')) historicalVisible += 1;
-          else visible += 1;
-        }
-      });
+      items.forEach(applyFilter);
       const orderedItems = [...sortable].sort(compare);
       if (orderedItems.some((item, index) => item !== sortable[index])) orderedItems.forEach(item => list.appendChild(item));
     } finally {
@@ -2881,9 +2831,9 @@
     _showResumoModal({
       label: item.displayTitle || item.title, originalTitle: item.originalTitle,
       autores: item.authors || item.bibliographicAuthors, jornal: item.source, ano: item.year,
-      resumo: item.summary, conclusao: item.conclusion,
+      resumo: item.summary, conclusao: item.conclusion, notes: item.notes,
       curiosidade: item.curiosity, impacto: item.impact,
-      badge: item.badge, tipo: item.type, rarity: item.rarity, badgeColor: item.badgeColor,
+      badge: item.badge, tipo: item.type, rarity: directStudy() ? '' : item.rarity, badgeColor: item.badgeColor,
     }, element);
   }
 
@@ -2891,14 +2841,12 @@
     if (!window.NQLibraryCatalog) return;
     const key = element && element.dataset ? element.dataset.libraryKey : '';
     const model = key && _libraryItem(key);
-    let favorites = new Set(_readArray('nq-bib-favorites'));
-    const wasFavorite = window.NQLibraryCatalog ? window.NQLibraryCatalog.favoriteFor(key, favorites, _libraryArticleData()) : favorites.has(key);
-    if (!model || (!model.unlocked && !wasFavorite)) return;
-    if (window.NQLibraryCatalog) favorites = window.NQLibraryCatalog.toggleFavorite(key, favorites, _libraryArticleData());
-    else if (favorites.has(key)) favorites.delete(key);
-    else favorites.add(key);
+    if (!model) return;
+    const saved = new Set(_readArray('nq-bib-favorites'));
+    const favorites = window.NQLibraryCatalog.togglePublicationFavorite(model, saved, _libraryArticleData());
+    if (!favorites) return;
     try { localStorage.setItem('nq-bib-favorites', JSON.stringify([...favorites])); } catch (error) { return; }
-    const isFavorite = window.NQLibraryCatalog ? window.NQLibraryCatalog.favoriteFor(key, favorites, _libraryArticleData()) : favorites.has(key);
+    const isFavorite = favorites.has(model.key);
     const article = element.closest('[data-library-entry]');
     const focusWasInside = !!(article && article.contains(document.activeElement));
     const removedLockedFavorite = !model.unlocked && !isFavorite;
@@ -2917,9 +2865,6 @@
       if (item) item.favorite = isFavorite;
     }
     const pane = document.querySelector('#nqdPane-library');
-    const count = pane ? pane.querySelectorAll('[data-library-item][data-library-favorite="true"]').length : favorites.size;
-    const favoriteTabCount = document.querySelector('[data-library-collection="favorites"] [data-library-count]');
-    if (favoriteTabCount) favoriteTabCount.textContent = String(count);
     if (pane) {
       _applyLibraryView(pane);
       if (focusWasInside && (removedLockedFavorite || (article && article.hidden))) {

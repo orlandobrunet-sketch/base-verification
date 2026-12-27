@@ -130,7 +130,7 @@ test('Biblioteca no Só estudo filtra obras, limpa o acesso e preserva a busca @
   await expect(search).toHaveValue('Chronic Kidney Disease and Risk Management');
   await expect(count).toContainText('nesta busca');
   await expect(empty).toBeHidden();
-  const work = pane.locator('[data-library-work].has-variants:not([hidden])').first();
+  const work = pane.locator('[data-library-work]:not([hidden])').first();
   await expect(work.locator('[data-library-entry]:not([hidden])')).toHaveCount(1);
   await expect(work.locator('[data-library-entry]:not([hidden]) [data-library-read-key]')).toBeDisabled();
   await page.locator('#nqDashboard [data-action=closeDashboard]:visible').first().click();
@@ -169,7 +169,7 @@ test('o painel recomenda uma ação e exibe diretamente o ranking e as conquista
   await page.locator('#nqdTab-achievements').click();
   await expect(page.locator('#nqdPane-achievements')).not.toContainText('Sua galeria de troféus');
 });
-test('uma publicação aparece uma vez e permite trocar a leitura e ver a referência original', async ({page}) => {
+test('uma ficha por publicação, com edição e referência original @webkit-rotas', async ({page}) => {
   await guest(page);
   await page.evaluate(async () => {
     (window as any).isAdminUser = () => true;
@@ -177,17 +177,24 @@ test('uma publicação aparece uma vez e permite trocar a leitura e ver a refer�
   });
   const search = page.locator('#nqDashLibrarySearch');
   await search.fill('Chronic Kidney Disease and Risk Management');
-  const work = page.locator('[data-library-work].has-variants:not([hidden])').first();
+  const work = page.locator('[data-library-work]:not([hidden])').first();
   const entry = work.locator('[data-library-entry]:not([hidden])');
   await expect(entry).toHaveCount(1);
-  await expect(entry.locator('h3')).toHaveText(/^Chronic Kidney Disease and Risk Management/);
+  await expect(entry.locator('h3')).toHaveText('Chronic Kidney Disease and Risk Management · 2027');
   const reader = entry.locator('[data-library-read-key]');
-  const key = await reader.getAttribute('data-library-read-key');
-  await work.locator('[data-variant][aria-pressed=false]').first().click();
-  await expect(reader).not.toHaveAttribute('data-library-read-key', key!);
-  await expect(entry).toHaveCount(1);
+  await expect(work.locator('[data-variant]')).toHaveCount(0);
+  await expect(work).not.toContainText('Fonte clínica');
+  await expect(work.locator('[data-library-entry]')).toHaveCount(1);
+  await reader.click();
+  const modal = page.locator('.bib-resumo-modal');
+  await expect(modal.locator('.nqreader-resumo')).toBeVisible();
+  await expect(modal.locator('.nqreader-notes')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(reader).toBeFocused();
   await entry.locator('.nqd-library-full-title summary').click();
   await expect(entry.locator('.nqd-library-full-title p')).toContainText('Standards of Care in Diabetes');
+  await search.fill('Older Adults: Standards of Care in Diabetes');
+  await expect(page.locator('[data-library-entry]:not([hidden]) h3')).toHaveText(['Older Adults · 2027', 'Older Adults · 2026']);
   await search.fill('Guideline on the Primary Prevention of Cardiovascular');
   await expect(page.locator('[data-library-work]:not([hidden]) [data-library-entry]:not([hidden]) h3').first()).toHaveText('Prevenção primária de doenças cardiovasculares');
 });

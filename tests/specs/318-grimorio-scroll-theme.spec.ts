@@ -46,8 +46,9 @@ test('Pergaminho DAPA-CKD continua visível ao filtrar pelo tema da publicação
   const themeOption = await page.locator('#nqDashLibraryFilter option[value^="theme:"]').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   // A fonte DAPA-CKD é citada por uma questão de um único eixo.
-  const dapaTheme = await page.locator('[data-library-entry][data-library-kind="source"]').filter({ hasText: DAPA_TITLE }).first().getAttribute('data-library-theme');
-  expect(dapaTheme).toBeTruthy();
+  await expect(page.locator('[data-library-work="work:dapa_ckd"] [data-library-entry]')).toHaveCount(1);
+  const dapaTheme = await scroll(page).getAttribute('data-library-theme');
+  expect(dapaTheme).toMatch(/DRC|renal crônica/i);
   expect(themeOption).toContain(`theme:${dapaTheme}`);
   await page.locator('#nqDashLibraryFilter').selectOption(`theme:${dapaTheme}`);
   await expect(scroll(page).first()).toBeVisible();
@@ -61,7 +62,7 @@ test('Pergaminho DAPA-CKD continua visível ao filtrar pelo tema da publicação
   const other = themeOption.find(value => value !== `theme:${dapaTheme}`);
   expect(other).toBeTruthy();
   await page.locator('#nqDashLibraryFilter').selectOption(other!);
-  await expect(scroll(page)).toHaveCount(await scroll(page).count());
+  await expect(scroll(page)).toHaveCount(1);
   for (const el of await scroll(page).all()) await expect(el).toBeHidden();
 });
 

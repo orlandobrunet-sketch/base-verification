@@ -106,13 +106,13 @@ test('oferece o inventário faltante sem resumo bloqueado nem novas descobertas'
   const before = await page.evaluate(() => [localStorage.getItem('nq-unlocked-refs'), localStorage.getItem('unlockedArticles')]);
   await page.getByRole('tab', {name: 'Grimório', exact: true}).click();
   const library = page.locator('#nqdPane-library');
-  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/773');
-  await expect(library.locator('[data-library-work]:visible')).toHaveCount(773);
-  await expect(library.locator('[data-library-entry]')).toHaveCount(1092);
-  await expect(library.locator('[data-library-entry]:visible')).toHaveCount(773);
+  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/771');
+  await expect(library.locator('[data-library-work]:visible')).toHaveCount(771);
+  await expect(library.locator('[data-library-entry]')).toHaveCount(771);
+  await expect(library.locator('[data-library-entry]:visible')).toHaveCount(771);
   const locked = library.locator('.nqd-library-locked-item');
-  await expect(locked).toHaveCount(1092 - 4);
-  await expect(locked.getByRole('button', {name: 'Resumo bloqueado', exact: true, includeHidden: true})).toHaveCount(1092 - 4);
+  await expect(locked).toHaveCount(771 - 4);
+  await expect(locked.getByRole('button', {name: 'Resumo bloqueado', exact: true, includeHidden: true})).toHaveCount(771 - 4);
   await expect(locked.locator('button:enabled, .nqd-library-impact')).toHaveCount(0);
   await expect(library.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
   // Além das fontes, entram os artigos que o catálogo marca como diretriz.
@@ -137,10 +137,10 @@ test('mantém acesso administrativo separado das descobertas pessoais e conserva
   const before = await page.evaluate(() => [localStorage.getItem('nq-unlocked-refs'), localStorage.getItem('unlockedArticles')]);
   await page.getByRole('tab', {name: 'Grimório', exact: true}).click();
   const library = page.locator('#nqdPane-library');
-  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/773');
-  await expect(library.locator('[data-library-work]:visible')).toHaveCount(773);
-  await expect(library.locator('[data-library-item]')).toHaveCount(1092);
-  await expect(library.locator('[data-library-item]:visible')).toHaveCount(773);
+  await expect(library.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 4/771');
+  await expect(library.locator('[data-library-work]:visible')).toHaveCount(771);
+  await expect(library.locator('[data-library-item]')).toHaveCount(771);
+  await expect(library.locator('[data-library-item]:visible')).toHaveCount(771);
   await page.locator('[data-library-filter-toggle]').click();
   await library.locator('#nqDashLibraryFilter').selectOption('theme:DRC');
   const filtered = await library.locator('[data-library-item]:visible').count();
@@ -184,6 +184,11 @@ test('320px e texto a 200% preservam controles, títulos e coleções sem rolage
   const pane = page.locator('#nqdPane-library');
   expect(await pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(page.locator('.nqd-library-locked-item:visible').first()).toBeVisible();
+  // A borda da ficha pode esconder um estouro mesmo quando o painel ainda cabe.
+  const overflow = await pane.locator('.nqd-library-locked-copy :is(small, h3)').evaluateAll(nodes =>
+    nodes.filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+      .map(el => el.textContent?.slice(0, 50)));
+  expect(overflow).toEqual([]);
   await page.getByRole('tab', {name: 'Favoritos', exact: false}).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', {name: 'Todos', exact: false})).toBeFocused();

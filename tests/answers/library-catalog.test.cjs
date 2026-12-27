@@ -225,8 +225,8 @@ test('verified work map groups the current catalog while preserving every nonide
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
   assert.equal(raw.length, 1094);
   assert.equal(collapsed.length, 1092);
-  assert.equal(catalog.works.length, 313);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 773);
+  assert.equal(catalog.works.length, 315);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 771);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -236,6 +236,67 @@ test('verified work map groups the current catalog while preserving every nonide
   assert.equal(JSON.stringify(raw), before);
   assert.equal(Object.isFrozen(catalog.works), true);
   assert.equal(catalog.works.every(work => Object.isFrozen(work) && Object.isFrozen(work.members)), true);
+});
+
+test('each verified publication yields one card, one favorite and only readable paragraphs', () => {
+  const fields = ['summary', 'conclusion', 'impact', 'curiosity'];
+  const paragraphs = v => [...fields.map(f => v[f]), ...(v.notes || [])].filter(Boolean)
+    .map(text => text.normalize('NFC').trim().replace(/\s+/g, ' ')).filter(Boolean);
+  const raw = contents().map(v => ({ ...v, unlocked: true, discovered: false }));
+  const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: ['__art_22', 'dapa', 'other'] });
+  const before = JSON.stringify(collapsed);
+  const works = catalog.groupLibraryItems(collapsed);
+  const cards = catalog.publicationItems(collapsed);
+  assert.equal(cards.length, 771);
+  assert.equal(new Set(cards.map(item => item.workKey)).size, cards.length);
+  for (const [i, card] of cards.entries()) {
+    const work = works[i];
+    assert.equal(card.workKey, work.key);
+    assert.equal(card.discovered, false, 'preview is not discovery');
+    assert.deepEqual(new Set(paragraphs(card)), new Set(work.variants.flatMap(paragraphs)), work.key);
+    if (work.variants.length > 1) {
+      const main = new Set(fields.map(f => card[f]).filter(Boolean));
+      for (const extra of card.notes) assert.equal(main.has(extra), false, work.key);
+      assert.equal(new Set(card.notes).size, card.notes.length);
+    }
+  }
+  assert.equal(cards.filter(card => card.favorite).length, 1);
+  assert.equal(cards.find(card => card.key === 'evolve_trial').workKey, 'work:evolve_2012');
+  assert.equal(cards.find(card => card.key === 'tarshish_nephrotic_ISKDC').workKey, 'work:iskdc_1978');
+  // A synthesis also covering PROTECT is a different resource from DUPLEX alone.
+  assert.notEqual(cards.find(card => card.key === 'duplex_fsgs').workKey, cards.find(card => card.key === '__art_36').workKey);
+  const ada = cards.find(card => card.key === 'ada_ckd_2027');
+  assert.deepEqual(ada.notes, []);
+  const dapa = cards.find(card => card.key === 'dapa');
+  assert.equal(dapa.favorite, true);
+  assert.ok(dapa.notes.includes(articles[14].resumo));
+  const saved = new Set(['__art_22', 'dapa', 'other']);
+  assert.deepEqual([...catalog.togglePublicationFavorite(dapa, saved, articles)], ['other']);
+  assert.deepEqual([...saved], ['__art_22', 'dapa', 'other']);
+  assert.equal(JSON.stringify(collapsed), before);
+});
+
+test('a shared title never promotes a locked summary, a bookmark or a different publication to read access', () => {
+  const records = contents().filter(v => ['dapa', '__art_14'].includes(v.key));
+  const [ref, scroll] = records;
+  ref.themes = ['DRC'];
+  for (const openKey of ['', 'dapa', '__art_14']) {
+    const input = records.map(v => ({ ...v, unlocked: v.key === openKey, discovered: v.key === openKey }));
+    const [card] = catalog.publicationItems(catalog.collapseLibraryItems(input, { articles, favorites: ['__art_22'] }));
+    assert.equal(card.favorite, true);
+    assert.equal(card.discovered, !!openKey);
+    assert.equal(card.unlocked, !!openKey);
+    assert.deepEqual(card.themes, ['DRC']);
+    assert.equal(card.notes?.length || 0, 0);
+    if (openKey) assert.equal(card.summary, openKey === 'dapa' ? ref.summary : scroll.summary);
+    else assert.equal(catalog.togglePublicationFavorite(card, new Set(), articles), null);
+    for (const v of input.filter(v => !v.unlocked)) {
+      assert.equal(card.publicationSearch.includes(v.impact), false);
+      assert.equal(card.publicationSearch.includes(v.summary), false);
+    }
+  }
+  const changed = [{ ...ref, url: 'https://example.invalid/different' }, scroll];
+  assert.equal(catalog.publicationItems(catalog.collapseLibraryItems(changed, { articles })).length, 2);
 });
 
 test('FIDELIO localization follows either scroll index while its source keeps separate access', () => {

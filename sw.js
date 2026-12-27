@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.58
-const CACHE = 'nefroquest-v18.58';
+// NefroQuest Service Worker — v18.59
+const CACHE = 'nefroquest-v18.59';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -260,14 +260,14 @@ const ASSET_VERSIONS = {
   '/js/question-revisions.js': '18.52',
   '/data/rapid-quiz.js': '18.51',
   '/data/competencies.js': '18.51',
-  '/style.css': '18.20',
+  '/style.css': '18.59',
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
   '/styles/lumen/atrium.css': '18.58',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
-  '/styles/lumen/dashboard.css': '18.56',
+  '/styles/lumen/dashboard.css': '18.59',
   '/styles/lumen/charselect.css': '17.85',
   '/styles/lumen/modes.css': '17.84',
   '/styles/lumen/exam.css': '17.84',
@@ -279,8 +279,8 @@ const ASSET_VERSIONS = {
   '/styles/lumen/ranking.css': '18.54',
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '18.34',
-  '/js/library-catalog.js': '18.51',
-  '/js/utils.js': '18.52',
+  '/js/library-catalog.js': '18.59',
+  '/js/utils.js': '18.59',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '18.52',
@@ -304,7 +304,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.54',
   '/styles/lumen/skills.css': '18.54',
-  '/js/dashboard.js': '18.58',
+  '/js/dashboard.js': '18.59',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -393,7 +393,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'e61d142674993aae903f03eb5cb48734cf143cced817556a6f5973a207f5dbc1';
+const GAME_HTML_SHA256 = '4bf0fc317b443c8565043511069504bd6067e1b60a9d6c25decd4f3f1066b1fb';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
