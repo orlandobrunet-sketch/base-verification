@@ -168,7 +168,19 @@ test('Competências apresenta um único título e mantém a área do diagrama op
   }
 });
 
-test('Grimório amplia a arte original sem deformar e mantém leitura e busca após falha da imagem', async ({ page }) => {
+const grimoireCopy = (header: Locator) => header.evaluate(element => element.textContent!.replace(/\s+/g, ' ').trim());
+
+async function checkSmallGrimoire(page: Page, copy: string) {
+  const header = page.locator('.nqd-grimoire-header');
+  await expect(page.locator('.nqd-grimoire-art')).not.toBeVisible();
+  expect(await grimoireCopy(header)).toBe(copy);
+  for (const selector of ['h1', '.nqd-grimoire-rule', '.nqd-library-summary']) await readable(header.locator(selector));
+  await readable(page.getByRole('searchbox', { name: 'Buscar no Grimório', exact: true }), true);
+}
+
+// As duas renderizações completas do acervo com texto a 200% disputavam os mesmos
+// 20 s. Cada cenário mantém o catálogo real, a navegação e o rastreamento da CI.
+test('Grimório amplia a arte original sem deformar e mantém leitura e busca em tela estreita', async ({ page }) => {
   await scale(page, 1440, 16); await dashboard(page, 'library'); const before = await progress(page);
   const image = page.locator('.nqd-grimoire-art'), header = page.locator('.nqd-grimoire-header');
   await expect(image).toHaveAttribute('src', '/assets/images/grimoire-banner-1711.webp');
@@ -183,24 +195,28 @@ test('Grimório amplia a arte original sem deformar e mantém leitura e busca ap
       spansBanner: width >= banner.width && height >= banner.height - 2,
     };
   })).toEqual({ decoded: true, original: [2172, 724], fit: 'cover', spansBanner: true });
-  const headerCopy = () => header.evaluate(element => element.textContent!.replace(/\s+/g, ' ').trim());
-  const copy = await headerCopy();
+  const copy = await grimoireCopy(header);
   await scale(page, 320, 32);
-  await expect(image).not.toBeVisible();
-  expect(await headerCopy()).toBe(copy);
-  for (const selector of ['h1', '.nqd-grimoire-rule', '.nqd-library-summary']) await readable(header.locator(selector));
-  await readable(page.getByRole('searchbox', { name: 'Buscar no Grimório', exact: true }), true);
+  await checkSmallGrimoire(page, copy);
   expect(await progress(page)).toEqual(before);
+});
 
+test('Grimório mantém leitura e busca quando a imagem falha na reabertura', async ({ page }) => {
+  await scale(page, 320, 32);
+  await dashboard(page, 'library');
+  const before = await progress(page);
+  const image = page.locator('.nqd-grimoire-art'), header = page.locator('.nqd-grimoire-header');
+  await image.evaluate((element: HTMLImageElement) => element.decode());
+  await expect(header).not.toHaveClass(/has-no-art/);
+  const copy = await grimoireCopy(header);
   await page.locator('#nqDashboard [data-action="closeDashboard"]:visible').first().click();
   await page.route('**/assets/images/grimoire-banner-1711.webp', route => route.abort());
   await scale(page, 1440, 16); await dashboard(page, 'library');
   await expect(header).toHaveClass(/has-no-art/);
   await expect(image).toHaveAttribute('hidden');
-  expect(await headerCopy()).toBe(copy);
+  expect(await grimoireCopy(header)).toBe(copy);
   await scale(page, 320, 32);
-  for (const selector of ['h1', '.nqd-grimoire-rule', '.nqd-library-summary']) await readable(header.locator(selector));
-  await readable(page.getByRole('searchbox', { name: 'Buscar no Grimório', exact: true }), true);
+  await checkSmallGrimoire(page, copy);
   expect(await progress(page)).toEqual(before);
 });
 
