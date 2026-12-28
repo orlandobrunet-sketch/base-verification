@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.66
-const CACHE = 'nefroquest-v18.66';
+// NefroQuest Service Worker — v18.67
+const CACHE = 'nefroquest-v18.67';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -292,9 +292,9 @@ const ASSET_VERSIONS = {
   '/js/study-mode.js': '18.64',
   '/js/game.js': '18.64',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.65',
+  '/js/auth.js': '18.67',
   '/js/portal.js': '18.61',
-  '/js/atrium.js': '18.66',
+  '/js/atrium.js': '18.67',
   '/js/experience-picker.js': '18.60',
   '/js/paywall.js': '18.61',
   '/js/account.js': '18.61',
@@ -397,7 +397,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '8a56661b34c99d6b057cecd28b21f1dc0c6058e219f23dbc3654a054782454a5';
+const GAME_HTML_SHA256 = '80899a33f71bb80ad27dd392a69ba3b3d021cdd2e5eca89c08dc410cafc2dfac';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

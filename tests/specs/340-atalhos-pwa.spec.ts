@@ -63,8 +63,16 @@ async function prepareGoogle(page: Page) {
       const user = {id: 'fixture', user_metadata: {nickname: 'Atalho'}, app_metadata: {provider:'google'}};
       const session = location.search.includes('code=simulado') || location.hash.includes('access_token=simulado') ? {user} : null;
       return { auth: {
-        onAuthStateChange() {},
-        getSession: async () => ({data: {session}}),
+        onAuthStateChange(callback: (event: string, data: unknown) => Promise<void>) {
+          (window as any).sendAuthEvent = (event: string, id = user.id) =>
+            callback(event, event === 'SIGNED_OUT' ? null : {user: {...user, id}});
+        },
+        getSession: async () => {
+          if (location.search.includes('espera=1')) {
+            await new Promise<void>(resolve => { (window as any).resolveSession = resolve; });
+          }
+          return {data: {session}};
+        },
         signInWithOAuth: async () => ({error: null}),
       }};
     }};
@@ -227,4 +235,65 @@ test('login, recuperação e retorno do pagamento prevalecem sobre o atalho', as
     expect(new URL(page.url()).search).toBe('?origem=teste');
     expect(new URL(page.url()).hash).toBe(flow.includes('otp_expired') ? '' : '#portalMain');
   }
+});
+
+for (const event of ['PASSWORD_RECOVERY', 'SIGNED_OUT']) {
+  for (const order of ['antes', 'depois']) {
+    test(event + ' ' + order + ' da sessão inicial cancela o convite e mantém a rota de conta', async ({ page }) => {
+      await prepareGoogle(page);
+      await page.goto('/jogar/?code=simulado&espera=1');
+      await page.waitForFunction(() => typeof (window as any).resolveSession === 'function');
+      const invite = page.locator('#rapidShortcut');
+      const load = () => page.evaluate(() => (window as any).resolveSession());
+      if (order === 'depois') {
+        await load();
+        await expect(invite).toBeVisible();
+      }
+      await page.evaluate(event => (window as any).sendAuthEvent(event), event);
+      if (order === 'antes') await load();
+      await page.clock.fastForward(15000);
+      await expect(page.locator(event === 'SIGNED_OUT' ? '#landingScreen' : '#updatePasswordModal')).toBeVisible();
+      await expect(invite).toHaveJSProperty('hidden', true);
+      await expect(page.locator('#nqExperienceDescription')).not.toContainText('Julgamento');
+      await expect(page.locator(unexpected)).toHaveCount(0);
+      expect(await page.evaluate(() => sessionStorage.getItem('nq-rapid-google'))).toBeNull();
+    });
+  }
+}
+
+test('renovar a mesma conta mantém o convite e mudar de conta o encerra', async ({page}) => {
+  await prepareGoogle(page);
+  await page.goto('/jogar/?code=simulado');
+  const invite = page.locator('#rapidShortcut');
+  await expect(invite).toBeVisible();
+  await page.evaluate(() => (window as any).sendAuthEvent('TOKEN_REFRESHED'));
+  await expect(invite).toBeVisible();
+  await page.evaluate(() => (window as any).sendAuthEvent('SIGNED_IN', 'outro-leitor'));
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(invite).toHaveJSProperty('hidden', true);
+  await expect(page.locator('#nqExperienceDescription')).not.toContainText('Julgamento');
+  await expect(page.locator(unexpected)).toHaveCount(0);
+});
+
+test('uma saída durante a renovação da mesma conta encerra o convite @webkit-rotas', async ({page}) => {
+  await prepareGoogle(page);
+  await page.goto('/jogar/?code=simulado');
+  const invite = page.locator('#rapidShortcut');
+  await expect(invite).toBeVisible();
+  await page.evaluate(async () => {
+    const app = window as any;
+    app.NQ_DURABLE_PROGRESS = true;
+    let release!: (ok: boolean) => void;
+    const pending = new Promise<boolean>(resolve => { release = resolve; });
+    app._prepareProgressOwnerAsync = (id: string | null) => id ? pending : Promise.resolve(true);
+    const refresh = app.sendAuthEvent('TOKEN_REFRESHED');
+    await app.sendAuthEvent('SIGNED_OUT');
+    release(true);
+    await refresh;
+  });
+  await expect(page.locator('#landingScreen')).toBeVisible();
+  await expect(invite).toHaveJSProperty('hidden', true);
+  await expect(page.locator('#nqExperienceDescription')).not.toContainText('Julgamento');
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).authUser)).toBeNull();
 });
