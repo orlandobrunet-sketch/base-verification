@@ -193,9 +193,12 @@ html:has(#nqModePicker[open]) { overflow: hidden; }
   #nqModeHint { padding: .55rem; font-size: .94rem; }
 }
 @media (max-height: 660px) and (max-width: 41rem) {
-  #nqModePicker [data-mode-option] { padding: .6rem 33% .6rem .9rem; }
-  #nqModePicker header { padding-block: .75rem; }
-  #nqModePicker .nq-choice-name { font-size: 1.45rem; }
-  #nqModePicker .nq-choice-summary { font-size: .94rem; margin: .25rem 0 .6rem; line-height: 1.27; }
-  #nqModeHint { padding: .5rem .8rem; }
+  #nqModePicker [data-mode-option] { padding: .55rem 28% .55rem .9rem; }
+  #nqModePicker[open] [data-mode-option] .nq-choice-art {
+    mask-image: linear-gradient(90deg, transparent, #0001 34%, #0004 57%, #000e 75%, black);
+  }
+  #nqModePicker header { padding-block: .6rem; }
+  #nqModePicker .nq-choice-name { font-size: 1.4rem; }
+  #nqModePicker .nq-choice-summary { font-size: .94rem; margin: .25rem 0 .45rem; line-height: 1.27; }
+  #nqModeHint { padding: .5rem .8rem; line-height: 1.25; }
 }
