@@ -38,6 +38,22 @@ test.afterEach(async ({ page }, info) => {
   expect(audit).toEqual({ errors: [], nonGET: [], sockets: 0 });
 });
 
+test('o exemplo do Oráculo apresenta o contexto, o mecanismo, a monitorização e a fonte', async ({ page }) => {
+  const demo = page.locator('#oraculo .chat');
+  await scrollTo(page, '#oraculo .chat');
+  await expect(demo.locator('.chat-question')).toContainText('hiponatremia hipovolêmica assintomática');
+  const replies = demo.locator('.chat-bubble.show');
+  await expect(replies).toHaveCount(2);
+  await expect(replies.first()).toContainText('liberação não osmótica de ADH');
+  await expect(replies.last()).toContainText('salina isotônica (NaCl 0,9%)');
+  await expect(replies.last()).toContainText('monitore a diurese e a natremia pelo risco de sobrecorreção');
+  const source = replies.last().getByRole('link', {name: /Spasovski.*2014.*7\.4\.4/});
+  await expect(source).toHaveAttribute('href', 'https://academic.oup.com/ejendo/article/170/3/G1/6668028');
+  await expect(source).toHaveAttribute('target', '_blank');
+  await expect(source).toHaveAttribute('rel', /\bnoopener\b/);
+  expect(await demo.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
 test('atividade ambiental e corrente SVG acompanham a região visível', async ({ page }) => {
   await expect.poll(() => running(page, '.oracle-core')).toBe(0);
   await expect.poll(() => running(page, '.route')).toBe(0);
