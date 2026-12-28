@@ -13,6 +13,28 @@ test.describe('Imagens da Home', { tag: '@webkit-rotas' }, () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
+  test('Sobre o projeto identifica o autor e oferece o site ao abrir o rodapé', async ({page}) => {
+    await page.goto('/');
+    const footer = page.locator('footer.footer');
+    const toggle = footer.locator('summary', {hasText:'Sobre o projeto'});
+    const site = footer.getByRole('link', {name:'drorlandobrunet.com.br', exact:true});
+    const href = 'https://drorlandobrunet.com.br/';
+    const metadata = await page.locator('script[type="application/ld+json"]').first().textContent();
+    const {creator} = JSON.parse(metadata!);
+    expect(creator).toMatchObject({name:'Orlando Brunet Filho', jobTitle:'Médico nefrologista', url:href});
+    await expect(footer.locator('a[href="' + href + '"]')).toBeHidden();
+    await page.evaluate(() => window.scrollTo({top:document.body.scrollHeight, behavior:'instant'}));
+    await toggle.press('Enter');
+    await expect(footer.getByText(creator.name, {exact:true})).toBeVisible();
+    await expect(footer).toContainText('Médico nefrologista · CRM-PR 43652');
+    await expect(footer).toContainText('Nefrologia · RQE 34658');
+    await expect(footer).toContainText('Clínica Médica · RQE 33894');
+    await expect(site).toHaveAttribute('href', href);
+    await expect(site).toBeInViewport({ratio:.95});
+    await toggle.click();
+    await expect(footer.getByText(creator.name, {exact:true})).toBeHidden();
+  });
+
   test('Explorar amplia a cena, aceita teclado e volta à Home sem perder a etapa', async ({ page }) => {
     await page.goto('/');
     const link = page.getByRole('link', { name: 'Explorar o néfron' });
