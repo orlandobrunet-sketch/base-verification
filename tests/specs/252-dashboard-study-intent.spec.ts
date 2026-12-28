@@ -160,6 +160,39 @@ async function snapshot(page: Page) {
   }, RETRY_ERROR);
 }
 
+test('a troca de perfil cancela a escolha de área durante o download', async ({ page }) => {
+  const fixture = await prepare(page);
+  try {
+    fixture.begin(false);
+    await beginIntent(page, 'area');
+    await expect.poll(() => fixture.stats().held).toBe(1);
+    await page.evaluate(() => { (window as any).authUser = { id: 'fixture-other' }; });
+    fixture.release();
+    await fixture.settle();
+    expect(await snapshot(page)).toMatchObject({
+      selectorCount: 0, studyCount: 0, selectedAxes: [], studyRaw: null,
+    });
+  } finally { await fixture.dispose(); }
+});
+
+test('sair e voltar à aba deixa somente a nova escolha concluir o download', async ({ page }) => {
+  const fixture = await prepare(page);
+  try {
+    fixture.begin(false);
+    await beginIntent(page, 'area');
+    await expect.poll(() => fixture.stats().held).toBe(1);
+    await page.locator('#nqDashboard [data-dash-tab="overview"]').click();
+    await page.locator('#nqDashboard [data-dash-tab="skills"]').click();
+    await beginIntent(page, 'explore');
+    fixture.release();
+    await fixture.settle();
+    await expect(page.locator('.study-mode-popup')).toBeVisible();
+    expect(await snapshot(page)).toMatchObject({
+      selectorCount: 1, studyCount: 0, studyRaw: null,
+    });
+  } finally { await fixture.dispose(); }
+});
+
 const scenarios: { id: Scenario; title: string }[] = [
   { id: 'close', title: 'fechar cancela a abertura após o download terminar' },
   { id: 'reopen', title: 'fechar e reabrir preserva o novo Painel' },

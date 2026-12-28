@@ -112,6 +112,98 @@ test('voltar do Estudo direcionado restaura o acesso aos modos pelo teclado', as
   await expect(modes).toBeFocused();
   await expect(panel).toBeHidden();
 });
+async function holdStudyCatalog(page: Page) {
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let loading = false;
+  await page.route('**/data/question-revision-history.js*', async route => {
+    loading = true;
+    await wait;
+    await route.continue();
+  });
+  return { release, pending: () => expect.poll(() => loading).toBe(true) };
+}
+test('clique duplo na área durante o carregamento abre uma única sessão', async ({ page }) => {
+  const catalog = await holdStudyCatalog(page);
+  await guest(page, true);
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  const area = page.locator('#nqdPane-mapa .nqd-map-area [data-action=_dashTrainCategories]').first();
+  try {
+    await area.click();
+    await catalog.pending();
+    await area.dispatchEvent('click');
+    await expect(page.locator('#studyModePage')).toHaveCount(0);
+  } finally {
+    catalog.release();
+  }
+  await expect(page.locator('#studyOptions button').first()).toBeVisible();
+  await expect(page.locator('[data-study-confirm-start]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pausar e voltar' }).click();
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
+});
+test('Retomar na Visão geral exige nova escolha se outra aba trocou a sessão', async ({ page, context }) => {
+  const area = (tab: Page, index: number) =>
+    tab.locator('#nqdPane-mapa .nqd-map-area [data-action=_dashTrainCategories]').nth(index);
+  const pause = async (tab: Page) => {
+    await tab.getByRole('button', { name: 'Pausar e voltar' }).click();
+    await expect(tab.locator('#nqdPane-mapa')).toBeVisible();
+  };
+  await guest(page, true);
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await area(page, 0).click();
+  await page.locator('#studyOptions button').first().click();
+  await pause(page);
+  await page.locator('.nqd-directed .nqd-back').click();
+  await page.locator('#directStudy nav button:has-text("Visão geral")').click();
+  const recommendation = page.locator('#nqdPane-overview .nqd-next-action');
+  const resume = recommendation.locator('[data-action=_dashContinueStudy]');
+  await expect(recommendation).toContainText('Retomar 19 questões restantes');
+
+  const other = await context.newPage();
+  await other.goto('/jogar/');
+  await other.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await area(other, 1).click();
+  await other.locator('[data-study-confirm-start]').click();
+  await expect(other.locator('#studyOptions button').first()).toBeVisible();
+  const question = await other.locator('#studyQuestionArea').innerText();
+  await pause(other);
+  const saved = () => page.evaluate(() => localStorage.getItem('nefroquest-study-state'));
+  const replacement = await saved();
+  expect(replacement).toBeTruthy();
+  await page.bringToFront();
+  await resume.click();
+  await expect(recommendation).toContainText('Retomar 20 questões restantes');
+  await expect(recommendation.getByRole('status')).toContainText('A sessão mudou');
+  await expect(page.locator('#studyModePage')).toHaveCount(0);
+  expect(await saved()).toBe(replacement);
+  await expect(resume).toBeFocused();
+  await resume.click();
+  await expect(page.locator('#studyOptions button').first()).toBeVisible();
+  expect(await page.locator('#studyQuestionArea').innerText()).toBe(question);
+});
+test('Retomar confere novamente a sessão se outra aba a remove durante o download', async ({ page, context }) => {
+  await guest(page, true);
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await page.locator('#nqdPane-mapa .nqd-map-area [data-action=_dashTrainCategories]').first().click();
+  await page.getByRole('button', { name: 'Pausar e voltar' }).click();
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
+  const other = await context.newPage();
+  const catalog = await holdStudyCatalog(other);
+  await other.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await other.locator('#directStudy nav button:has-text("Visão geral")').click();
+  const recommendation = other.locator('#nqdPane-overview .nqd-next-action');
+  try {
+    await recommendation.locator('[data-action=_dashContinueStudy]').click();
+    await catalog.pending();
+    await page.evaluate(() => localStorage.removeItem('nefroquest-study-state'));
+  } finally {
+    catalog.release();
+  }
+  await expect(recommendation.getByRole('status')).toContainText('A sessão mudou');
+  await expect(recommendation.locator('[data-action=openDirectedStudy]')).toBeFocused();
+  await expect(other.locator('#studyModePage')).toHaveCount(0);
+  expect(await other.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBeNull();
+});
 test('estudar uma área fora do painel, acertar, descobrir e voltar à escolha de áreas', async ({ page }) => {
   await guest(page, true);
   await page.locator('#directStudy .nq-study-primary').click();
