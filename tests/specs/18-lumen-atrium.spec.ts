@@ -80,6 +80,10 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
   test('carrega a página real e preserva os contratos funcionais', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Seu domínio deixa rastros.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Onde continuar?' })).toBeVisible();
+    const atrium = page.locator('#atriumMain');
+    await expect(atrium.locator('.nql-atrium__continuum')).toHaveCount(0);
+    await expect(atrium.getByText(/^(Decidir|Reter|Dominar)$/)).toHaveCount(0);
+    await expect(atrium.locator('[data-choose-mode]')).toHaveAccessibleName('Ir para o Modo Estudo');
     for (const selector of ['#atriumTitle', '#atriumRoutesTitle']) {
       const lines = await page.locator(selector).evaluate((heading) =>
         Array.from(heading.children).map((line) => ({
@@ -309,13 +313,15 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
     const desktopRhythm = await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo(0, 0);
-      const ledeElement = document.querySelector('.nql-atrium__lede button') as HTMLElement;
+      const ledeElement = document.querySelector('#atriumMain [data-choose-mode]') as HTMLElement;
+      const trigger = ledeElement.getBoundingClientRect();
+      const title = document.querySelector('#atriumTitle')!.getBoundingClientRect();
       const shellElement = document.querySelector('.nql-atrium__resume-shell') as HTMLElement;
       const routesElement = document.querySelector('.nql-atrium__routes') as HTMLElement;
       const range = document.createRange();
-      // Meça apenas o texto “Trocar modo”. O SVG gera um retângulo próprio.
+      // Meça apenas o texto “Ir para o Modo Estudo”. O SVG gera um retângulo próprio.
       const label = Array.from(ledeElement.childNodes).find(node =>
-        node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === 'Trocar modo');
+        node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === 'Ir para o Modo Estudo');
       if (!label) throw new Error('Faltou o rótulo do seletor de modo');
       range.selectNodeContents(label);
       const ledeRects = Array.from(range.getClientRects());
@@ -326,6 +332,9 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
         .map((path) => path.getAttribute('d'));
       return {
         ledeLines: ledeRects.length,
+        titleRight: title.right,
+        triggerLeft: trigger.left,
+        besideTitle: trigger.top < title.bottom && trigger.bottom > title.top,
         ledeTextRight: Math.max(...ledeRects.map((rect) => rect.right)),
         routesLeft: routes.left,
         shellWidth: shell.width,
@@ -337,6 +346,8 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
       };
     });
     expect(desktopRhythm.ledeLines).toBe(1);
+    expect(desktopRhythm.besideTitle).toBe(true);
+    expect(desktopRhythm.triggerLeft).toBeGreaterThanOrEqual(desktopRhythm.titleRight - 1);
     expect(desktopRhythm.ledeTextRight).toBeLessThanOrEqual(desktopRhythm.routesLeft - 16);
     expect(desktopRhythm.shellWidth).toBeGreaterThanOrEqual(680);
     expect(desktopRhythm.shellWidth).toBeLessThanOrEqual(705);
@@ -489,11 +500,11 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
     await page.mouse.move((box?.x || 0) + (box?.width || 0) / 2, (box?.y || 0) + (box?.height || 0) / 2);
     await page.mouse.down();
     expect(await layoutMetrics(page)).toEqual(baseline);
-    const activeScale = await primary.evaluate((element) => {
+    // O primeiro quadro após pointerdown ainda pode estar no começo da transição.
+    await expect.poll(() => primary.evaluate((element) => {
       const transform = getComputedStyle(element).transform;
       return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
-    });
-    expect(activeScale).toBeLessThan(1);
+    })).toBeLessThan(1);
     await page.mouse.up();
 
     const shiftTotal = await page.evaluate(() =>

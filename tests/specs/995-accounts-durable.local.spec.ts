@@ -1,4 +1,3 @@
-import {openPilotChoice} from '../helpers/pilot';
 import {confirmCharacterStart} from '../helpers/cinema';
 import {test,expect,type Page} from '@playwright/test';
 import {routeTechnicalQuestionBank} from '../helpers/technical-question-bank';
@@ -106,9 +105,23 @@ test('global source lease prevents second account tab from replacing live A',asy
    const from=()=>{let columns='';const result=()=>Promise.resolve({data:columns.includes('game_progress')?{game_progress:null,game_progress_version:0}:{is_premium:false},error:null});const chain:any={select(c:string){columns=c;return chain},eq(){return chain},update(){return chain},upsert(){return chain},order(){return chain},limit(){return chain},single:result,maybeSingle:result,then(a:any,b:any){return result().then(a,b)}};return chain};
    w.supabase={createClient:()=>({from,rpc:async()=>({data:null,error:null}),auth:{getSession:async()=>({data:{session:{user}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};
   });
-  await second.goto('/jogar/',{waitUntil:'load'});await expect(second.locator('#welcomeScreen')).toBeVisible();
-  await openPilotChoice(second,'easy');await second.locator('#diffConfirmBtn').click();await expect(second.locator('#charSelectModal')).not.toHaveClass(/show/);
-  await second.waitForTimeout(300);await expect(second.locator('#mainApp')).toBeHidden();expect(await second.evaluate(()=>!!(window as any).NQNormalProgress?.writable)).toBe(false);
+  await second.goto('/jogar/',{waitUntil:'load'});
+  // B já é detida no Portal. Aguardar a resposta da sessão evita medir o estado inicial.
+  expect(before.source).toBeNull();
+  expect(before.a.owner).toBe('00000000-0000-4000-8000-000000009951');
+  await expect(second.locator('.nq-toast')).toContainText('feche as outras abas do NefroQuest e recarregue esta página');
+  await expect(second.locator('#landingScreen')).toBeVisible();
+  await expect(second.locator('#welcomeScreen')).toBeHidden();
+  expect(await second.evaluate(()=>(window as any).authUser)).toBeFalsy();
+  await second.locator('#landingScreen [data-portal-route="guest"]').click();
+  await expect(second.getByText(/Há uma sessão anterior neste aparelho/)).toBeVisible();
+  await expect(second.locator('#landingScreen')).toBeVisible();
+  await expect(second.locator('#welcomeScreen')).toBeHidden();
+  await expect(second.locator('#charSelectModal')).not.toHaveClass(/show/);
+  await expect(second.locator('#mainApp')).toBeHidden();
+  expect(await second.evaluate(()=>localStorage.getItem('nq_guest_mode'))).toBeNull();
+  expect(await second.evaluate(()=>!!(window as any).NQNormalProgress?.writable)).toBe(false);
+  expect(await page.evaluate(()=>!!(window as any).NQNormalProgress?.writable)).toBe(true);
   expect(await page.evaluate(()=>({a:(window as any).NQNormalProgress.envelope(),source:localStorage.getItem('nefroquest-save-v7')}))).toEqual(before);
  }finally{await second.close();}
 });

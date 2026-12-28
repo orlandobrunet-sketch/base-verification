@@ -70,8 +70,14 @@
       const previous = authUser;
       const ownerChanged = (previous?.id || null) !== (user?.id || null);
       authUser = user;
+      if (user && _guestMode) {
+        _guestMode = false;
+        _guestHookShown = false;
+        try { localStorage.removeItem('nq_guest_mode'); } catch { /* Sessão só nesta aba. */ }
+      }
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged || signedOut) {
+        window.NQModePicker?.cancel();
         if (previous || signedOut) _cancelRapidShortcut();
         window._closeDifficultySelector?.(false);
         // Uma saída em outra aba pode chegar enquanto ainda aguardamos o cadastro.
@@ -98,6 +104,7 @@
       window._refreshChamberAccess?.(previous, user);
     }
     function _showSignedOutPortal() {
+      window.NQModePicker?.cancel();
       document.getElementById('welcomeScreen')?.classList.add('hidden');
       document.getElementById('mainApp')?.classList.add('hidden');
       document.getElementById('landingScreen')?.classList.remove('hidden');
@@ -160,8 +167,39 @@
       }
     }
 
+    // O SDK de uma aba antiga pode estar indisponível. Nesse caso ela não
+    // recebe o login da outra aba e não pode ler o estudo do novo titular.
+    // Não alterar o armazenamento compartilhado nem invalidar um login em curso.
+    function retireStaleVisitor() {
+      if (!_guestMode || authUser || window.NQ_DURABLE_PROGRESS!==true ||
+          window._authLogoutPending || window._guestProgressState?.()==='available') return;
+      _guestMode = false;
+      _guestHookShown = false;
+      _cancelRapidShortcut();
+      document.getElementById('guestHookDialog')?.remove();
+      window._closeDifficultySelector?.(false);
+      window._closeAccountOnOwnerChange?.();
+      window._retireStudyOnOwnerChange?.();
+      window._resetDashboardContext?.();
+      window._resetAchievementContext?.();
+      window._stopLocalJourney?.();
+      _invalidatePremiumCache();
+      _showSignedOutPortal();
+      updateWelcomeUserBadge();
+    }
+    // Rode antes de atualizar o gráfico e o botão de retomada.
+    window.addEventListener('storage', event => {
+      if (event.key === null || event.key === CANONICAL_SAVE_KEY || event.key === SAVE_KEY ||
+          event.key === 'nefroquest-study-state' || event.key === 'nefroquest-detailed-stats' ||
+          event.key?.startsWith('nefroquest-owner-authority-v1:')) retireStaleVisitor();
+    }, true);
+    window.addEventListener('pageshow', retireStaleVisitor);
+    window.addEventListener('focus', retireStaleVisitor);
+    document.addEventListener('visibilitychange', retireStaleVisitor);
+
     (function initSupaAuth() {
-      try { _guestMode = localStorage.getItem('nq_guest_mode') === '1'; }
+      try { _guestMode = localStorage.getItem('nq_guest_mode') === '1' &&
+        (window.NQ_DURABLE_PROGRESS!==true || window._guestProgressState?.()==='available'); }
       catch { _guestMode = false; }
       if (typeof supabase === 'undefined') {
         _track('error_supabase_missing');
@@ -190,6 +228,7 @@
           : typeof window._prepareProgressOwner !== 'function' || window._prepareProgressOwner(candidateUser?.id || null);
         if (_authSessionEpoch!==prepareEpoch || _authSessionEventGeneration!==eventGeneration) return;
         if (window.NQ_DURABLE_PROGRESS===true && !progressReady) {
+          _guestMode=false;
           _setAuthSessionUser(null, event === 'SIGNED_OUT');window._stopLocalJourney?.();updateWelcomeUserBadge();_showSignedOutPortal();_finishAuthStartup();_consumeLoginIntent();return;
         }
         if ((authUser?.id || null) !== (candidateUser?.id || null) || event === 'SIGNED_OUT') {
@@ -206,11 +245,6 @@
         if (!authUser) _explicitSessionOwner = null;
         if (authUser) _markExplicitLoginIntent(false);
         if (authUser) {
-          if (_guestMode) {
-            _guestMode = false;
-            _guestHookShown = false;
-            localStorage.removeItem('nq_guest_mode');
-          }
           _loadPremiumFromDB();
           if (progressReady) _loadProgressFromCloud();
           checkFirstTimeOnboarding();
@@ -241,6 +275,7 @@
           : typeof window._prepareProgressOwner !== 'function' || window._prepareProgressOwner(candidateUser?.id || null);
         if (_authSessionEpoch!==prepareEpoch || _authSessionEventGeneration!==initialEventGeneration) return;
         if (window.NQ_DURABLE_PROGRESS===true && !progressReady) {
+          _guestMode=false;
           _setAuthSessionUser(null);window._stopLocalJourney?.();updateWelcomeUserBadge();_showSignedOutPortal();_finishAuthStartup();return;
         }
         _setAuthSessionUser(candidateUser);
@@ -283,7 +318,8 @@
     }
 
     function _needsNickname() {
-      if (!authUser?.id || _nicknamePrompt || window._accountNickname?.(authUser)) return false;
+      // A sugestão do ranking só pertence ao jogo. A edição em Minha Conta continua disponível.
+      if (window.NQExperience?.study || !authUser?.id || _nicknamePrompt || window._accountNickname?.(authUser)) return false;
       // A resposta de uma conta não decide por outra que use o mesmo navegador.
       try { if (localStorage.getItem(NICK_ASKED_KEY) === authUser.id) return false; } catch {}
       return true;
@@ -303,6 +339,7 @@
       }, 900);
     }
     window._maybePromptNickname = _maybePromptNickname;
+    window.addEventListener('nq-experience-change', _maybePromptNickname);
 
     function _showNicknameModal(firstTime) {
       if (!authUser?.id || _nicknamePrompt) return;
@@ -417,6 +454,21 @@
     }
     window._saveNicknameFromModal = _saveNicknameFromModal;
 
+    // A sessão pode ser restaurada antes de o seletor terminar de carregar.
+    function offerStudyModes() {
+      // Primeiro o portal libera o foco e a rota de acesso consome o retorno.
+      // Uma troca de conta ou um pedido de redefinição pode ocorrer nesse intervalo.
+      const epoch = _authSessionEpoch;
+      queueMicrotask(() => {
+        if (epoch !== _authSessionEpoch || (!authUser && !_guestMode)) return;
+        if (!authUser && (_expiredAuthLink || new URLSearchParams(location.search).get('auth') === 'login')) return;
+        if (window._paymentHasPriority?.()) return;
+        window.NQModePicker?.offer();
+      });
+    }
+    window.addEventListener('nq-progress-dialog-closed', offerStudyModes);
+    document.addEventListener('DOMContentLoaded', offerStudyModes, { once: true });
+
     function updateWelcomeUserBadge(event) {
       // Itens de admin só aparecem para admin LOGADO. Recalculado sempre —
       // senão, ao sair (ou entrar como visitante) os menus de admin ficavam
@@ -455,6 +507,7 @@
         document.querySelectorAll('[id$="ProfileEmail"]').forEach(el => { el.textContent = ''; });
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.remove('visible'));
       }
+      offerStudyModes();
     }
 
     function openAuthModal() {
@@ -467,6 +520,7 @@
       window._clearPendingPlan?.();
       window._cancelWaitingPaymentReturn?.();
       _hideAuthModal();
+      offerStudyModes();
     }
     function _clearRegistrationFields() {
       for (const id of ['authDisplayName', 'authSpecialty', 'authEmailReg', 'authPasswordReg', 'authPasswordConfirm']) {
@@ -490,7 +544,9 @@
       if (authUser) queueMicrotask(() => {
         const welcome = document.getElementById('welcomeScreen');
         if (!modal.classList.contains('show') && welcome && !welcome.classList.contains('hidden')) {
-          document.getElementById('atriumMain')?.focus({ preventScroll: true });
+          if (!document.querySelector('dialog[open]')) {
+            document.getElementById(window.NQExperience?.study ? 'directStudy' : 'atriumMain')?.focus({ preventScroll: true });
+          }
         }
       });
     }
@@ -1050,6 +1106,24 @@
     }
 
     function playAsGuest() {
+      if (window.NQ_DURABLE_PROGRESS===true) {
+        const state=window._guestProgressState?.();
+        if (state==='handoff') {
+          // Mesmo sem iniciar o jogo, o estudo precisa de um marcador próprio
+          // antes de gravar estatísticas nas chaves compartilhadas.
+          const epoch=_authSessionEpoch;
+          return _ensureNormalAuthority().then(ok=>{
+            if (ok && epoch===_authSessionEpoch && window._guestProgressState()==='available') _enterVisitor();
+          });
+        }
+        if (state!=='available') {
+          _toast('Há uma sessão anterior neste aparelho. Entre na conta e saia dela antes de usar o modo visitante.', 'warning',6000);
+          return;
+        }
+      }
+      _enterVisitor();
+    }
+    function _enterVisitor() {
       _guestMode = true;
       try { localStorage.setItem('nq_guest_mode', '1'); }
       catch {
@@ -1144,9 +1218,11 @@
         _updatePasswordReturnFocus.focus({ preventScroll: true });
       }
       _updatePasswordReturnFocus = null;
+      offerStudyModes();
     }
 
     function showUpdatePasswordModal() {
+      window.NQModePicker?.cancel();
       _closeNicknamePrompt();
       let modal = document.getElementById('updatePasswordModal');
       if (modal?.getAttribute('aria-hidden') === 'false') return;

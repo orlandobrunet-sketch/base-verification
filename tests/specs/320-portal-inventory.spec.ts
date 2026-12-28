@@ -108,7 +108,54 @@ test('descrições de compartilhamento do jogo não somam os formatos', async ({
   for (const selector of ['meta[property="og:description"]', 'meta[name="twitter:description"]']) {
     const content = await page.locator(selector).getAttribute('content') || '';
     expect(content, selector).toContain('1.000+ questões de múltipla escolha');
+    expect(content, selector).toContain('Modo Estudo');
+    expect(content, selector).toContain('Modo Jogo');
     expect(content, selector).not.toContain(String(inventory.choice));
     expect(content, selector).not.toMatch(/\+\s*1\.?000/);
   }
+});
+
+test('a instalação mostra imagens reais dos dois modos nos dois formatos', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  expect(['localhost', '127.0.0.1']).toContain(new URL(origin).hostname);
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort());
+  await page.goto('/version.json');
+  const preview = await page.evaluate(async () => {
+    const manifest = await fetch('/manifest.json').then(r => r.json());
+    const shots = [];
+    for (const {src, sizes, label, form_factor} of manifest.screenshots) {
+      const img = new Image();
+      img.src = new URL(src, location.origin).href;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const {data} = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let bright = 0, opaque = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i+3] < 250) continue;
+        opaque++;
+        if (data[i] + data[i+1] + data[i+2] >= 480) bright++;
+      }
+      shots.push({src, sizes, label, form_factor, dimensions: canvas.width + 'x' + canvas.height,
+        filled: opaque / (data.length / 4), highlights: bright / opaque});
+    }
+    return {description: manifest.description, shots, shortcuts: manifest.shortcuts};
+  });
+  for (const shot of preview.shots) {
+    expect(shot.dimensions, shot.src).toBe(shot.sizes);
+    expect(shot.filled, shot.src).toBeGreaterThan(.95);
+    expect(shot.highlights, shot.src).toBeGreaterThan(.005);
+  }
+  for (const mode of ['Modo Estudo', 'Modo Jogo']) {
+    expect(preview.description).toContain(mode);
+    for (const form of ['narrow', 'wide']) {
+      expect(preview.shots.some(s => s.label.includes(mode) && s.form_factor === form)).toBe(true);
+    }
+  }
+  expect(new Set(preview.shots.map(s => s.src)).size).toBe(preview.shots.length);
+  expect(preview.shortcuts).toContainEqual(expect.objectContaining({name: 'Modo Estudo', url: '/jogar/?mode=study'}));
 });

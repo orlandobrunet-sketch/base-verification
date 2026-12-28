@@ -1,8 +1,9 @@
 // Native Guest routes and local progress; no product/controller, RNG or clock replacement.
 import { answerCouncil, chamberAccount, grantChamberFixture } from '../helpers/chamber';
+import { chooseInitialMode } from '../helpers/select-mode';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
-test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'no-preference'}});
+test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'no-preference'},storageState:{cookies:[],origins:[]}});
 const auditByPage=new WeakMap();
 const progressKeys=['nq-acidbase-progress','nefroquest-save-v7','nefroquest-stats','nefroquest-detailed-stats','nefroquest-sr-data','unlockedArticles','nq-unlocked-refs'];
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -93,7 +94,9 @@ test.beforeEach(async({page,context,baseURL})=>{
   const font=['https://fonts.googleapis.com','https://fonts.gstatic.com'].includes(url.origin)&&['font','stylesheet'].includes(r.resourceType());
   return r.method()==='GET'&&(url.origin===origin||font)?route.continue():route.abort();});
  await context.routeWebSocket('**/*',socket=>{audit.sockets++;socket.close();});
- await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.locator('[data-portal-route="guest"]').click();await expect(page.locator('#welcomeScreen')).toBeVisible();
+ await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.locator('[data-portal-route="guest"]').click();
+ await chooseInitialMode(page,'journey');
+ await expect(page.locator('#welcomeScreen')).toBeVisible();
  expect(await page.evaluate(()=>window.authUser)).toBeNull();
  // A permissão pertence ao perfil de teste, mesmo quando a etapa só existe no desktop.
  await grantChamberFixture(page);

@@ -12,7 +12,8 @@ jobs:
   webkit:
     name: WebKit mobile (Playwright)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # A bateria inclui o primeiro acesso e a troca de conta em duas abas.
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: tests

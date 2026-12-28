@@ -1,3 +1,4 @@
+import { chooseInitialMode } from '../helpers/select-mode';
 import { test, expect } from '@playwright/test';
 import { routeTechnicalQuestionBank } from '../helpers/technical-question-bank';
 import { characterIntro, desktopCinemaEligible } from '../helpers/cinema';
@@ -66,6 +67,7 @@ for (const path of ['/', '/jogar/']) {
     if (game) {
       await expect(page.locator('#nqDeferredFonts')).toHaveAttribute('media','all');
       await page.locator('[data-portal-route="guest"]').click();
+      await chooseInitialMode(page, 'journey');
       await page.locator('#welcomeScreen [data-action="startNewFromWelcome"]').click();
       await page.locator('#diffSelectorOverlay .difficulty-card[data-diff-key="easy"]').click();
       await page.locator('#diffConfirmBtn').click();
