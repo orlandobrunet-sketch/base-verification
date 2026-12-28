@@ -127,7 +127,7 @@ test('dados do Portal ficam durante a tentativa e são apagados ao fechar', asyn
   await expect(page.locator('#authPassword')).toHaveValue('');
 });
 
-test('convite do visitante mostra o nível alcançado e abre diretamente o cadastro', async ({ page }) => {
+test('convite de fim do treino abre diretamente o cadastro', async ({ page }) => {
   await controlledAuth(page);
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
   await waitAuth(page);
@@ -138,7 +138,7 @@ test('convite do visitante mostra o nível alcançado e abre diretamente o cadas
     game.state.level = 3;
     game._showGuestHook();
   });
-  const invite = page.getByRole('dialog', { name: 'Nível 3 desbloqueado!' });
+  const invite = page.getByRole('dialog', { name: 'Treino concluído' });
   await expect(invite).toBeVisible();
   await expect(page.locator('#guestHookSignup')).toBeFocused();
   await page.locator('#guestHookSignup').click();

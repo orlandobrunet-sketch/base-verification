@@ -250,10 +250,11 @@ test.describe('preços em português', () => {
   });
 });
 
-test('portal explica as duas franquias gratuitas', async ({ page }) => {
+test('portal apresenta o acesso de visitante em uma única linha', async ({ page }) => {
   await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-portal-route="guest"]')).toContainText('Com conta grátis, são 50');
+  await expect(page.locator('[data-portal-route="guest"]')).toHaveText('Experimentar sem login');
+  await expect(page.locator('[data-portal-route="guest"]')).toHaveAccessibleName('Experimentar sem login');
 });
 
 for (const viewport of [{ width: 1366, height: 768 }, NOTEBOOK]) {

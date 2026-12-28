@@ -241,6 +241,15 @@ for (const character of classes) {
     await startNormalCharacter(page, character, 'easy');
     const results: any[] = [];
     for (let ordinal = 1; ordinal <= 21; ordinal++) {
+      if (ordinal === 21) {
+        // Confere primeiro o limite. Em seguida isola a regra da classe
+        // sem o modo visitante e sem envolver uma conta remota.
+        await page.waitForFunction(() => !(0,eval)('_loadingNextQuestion'));
+        await page.evaluate(() => (window as any).renderQuestion());
+        await expect(page.locator('#guestHookDialog')).toBeVisible();
+        await page.locator('#guestHookContinue').click();
+        await page.evaluate(() => { (0,eval)('_guestMode = false'); });
+      }
       if (ordinal > 1) await advanceTechnical(page);
       await changeState(page, { lives: 50, maxLives: 50 });
       results.push(await answerTechnical(page, character !== 'aquaria'));

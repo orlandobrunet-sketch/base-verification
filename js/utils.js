@@ -187,6 +187,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
     }
 
     function _track(event, params = {}) {
+      if (window.NQGuestJourney?.active) return;
       try {
         if (typeof gtag === 'function') {
           // Mensagens de rede podem carregar e-mail, consulta e parâmetros de autenticação.

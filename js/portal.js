@@ -62,7 +62,7 @@
     var routeCopy = {
       google: 'Acesso rápido com sua conta Google',
       email: 'Entre para sincronizar seus estudos',
-      guest: '15 questões sem conta; com conta grátis, são 50'
+      guest: 'Experimentar sem login'
     };
 
     function setRoute(route) {

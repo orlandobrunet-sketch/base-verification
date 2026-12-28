@@ -918,7 +918,7 @@
         exitProgressSandbox();
         return;
       }
-      // Convidados usam _showGuestHook (hook suave em 15 questões), não o paywall global
+      // Convidados usam _showGuestHook (convite após a prática), não o paywall global
       let normalQuestionsAnswered = 0;
       try {
         normalQuestionsAnswered = Number(JSON.parse(localStorage.getItem('nefroquest-stats') || '{}').questionsAnsweredAllTime) || 0;
@@ -961,6 +961,7 @@
       const initialize = () => {
         state.questionOrigin = 'campaign';
         state.journeyAnswerOrdinal = 0;
+        state.guestJourneyAnswers = 0;
         state.pilotLastAnswer = null;
         state.pilotJourneyAccounted = false;
         window._reloadJourneyCollections?.();
