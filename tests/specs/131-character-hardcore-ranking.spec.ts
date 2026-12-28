@@ -1,7 +1,7 @@
 import { characterIntro, confirmCharacterStart } from '../helpers/cinema';
 import { test, expect, type Page } from '@playwright/test';
 import {
-  answerTechnical, attachPilotFailureDiagnostics, installBackendRecorder,
+  answerTechnical, attachPilotFailureDiagnostics, changeState, installBackendRecorder,
   normalBytes, openPilotChoice, PILOT_KEY, pilotState, resumeNormalCharacter,
   seedLegacyPilot, setupPilotPage, startNormalCharacter, type Difficulty, type PilotClass,
 } from '../helpers/pilot';
@@ -259,3 +259,18 @@ for (const character of classes) {
     });
   }
 }
+
+test('Hardcore do visitante preserva o limite depois de recarregar, sem bônus de classe', async ({ page }) => {
+  await beginChosenJourney(page, 'nephros', 'hardcore');
+  await changeState(page, { guestJourneyAnswers: 19 });
+  await answerTechnical(page, true);
+  await expect.poll(async () => (await savedNormal(page))?.guestJourneyAnswers).toBe(20);
+  await resumeNormalCharacter(page);
+  await expect(page.locator('#nextBtn')).toBeVisible();
+  await page.locator('#nextBtn').click();
+  await expect(page.locator('#guestHookDialog')).toBeVisible();
+  await page.locator('#guestHookContinue').click();
+  await expect(page.locator('#feedback')).toBeVisible();
+  await page.locator('#nextBtn').click();
+  await expect(page.locator('#guestHookDialog')).toBeVisible();
+});

@@ -72,7 +72,6 @@
       authUser = user;
       if (user && _guestMode) {
         _guestMode = false;
-        _guestHookShown = false;
         try { localStorage.removeItem('nq_guest_mode'); } catch { /* Sessão só nesta aba. */ }
       }
       if (!user) _explicitLogoutMarker = null;
@@ -94,6 +93,7 @@
         document.getElementById('guestHookDialog')?.remove();
       }
       if (ownerChanged) {
+        window.dispatchEvent(new Event('nq-account-changed'));
         window._closeAccountOnOwnerChange?.();
         window._retireStudyOnOwnerChange?.();
         window._resetDashboardContext?.();
@@ -128,7 +128,6 @@
       // accepted session and live controls; a newer owner's data must survive.
       window._stopLocalJourney?.();
       _guestMode = false;
-      _guestHookShown = false;
       _invalidatePremiumCache();
       _invalidateStatsCache();
       updateWelcomeUserBadge();
@@ -145,9 +144,7 @@
       configurable: true
     });
     let _guestMode = false;
-    let _guestHookShown = false;
-    let _guestQuestionCount = 0;
-    const GUEST_FREE_LIMIT = 15;
+    const GUEST_FREE_LIMIT = 20;
     let _authSessionHandler = null;
     let _authFormRevision = 0;
     let _pendingConfirmation = null;
@@ -174,7 +171,6 @@
       if (!_guestMode || authUser || window.NQ_DURABLE_PROGRESS!==true ||
           window._authLogoutPending || window._guestProgressState?.()==='available') return;
       _guestMode = false;
-      _guestHookShown = false;
       _cancelRapidShortcut();
       document.getElementById('guestHookDialog')?.remove();
       window._closeDifficultySelector?.(false);
@@ -505,6 +501,7 @@
         document.querySelectorAll('[id$="ProfileEmail"]').forEach(el => { el.textContent = ''; });
         document.querySelectorAll('.profile-btn').forEach(b => b.classList.remove('visible'));
       }
+      window.NQGuestJourney?.refresh();
       offerStudyModes();
     }
 
@@ -1087,7 +1084,6 @@
       if (authUser && (authUser.id !== owner || _authSessionEpoch !== logoutEpoch)) return false;
       _setAuthSessionUser(null, true);
       _guestMode = false;
-      _guestHookShown = false;
       localStorage.removeItem('nq_guest_mode');
       localStorage.removeItem(PREMIUM_KEY);
       localStorage.removeItem('nefroquest-premium-sig');
@@ -1136,35 +1132,23 @@
     }
 
     function _showGuestHook() {
-      if (!_guestMode || _guestHookShown || authUser) return;
-      _guestHookShown = true;
+      if (!_guestMode || authUser || document.getElementById('guestHookDialog')) return;
       const overlay = document.createElement('div');
       overlay.id = 'guestHookDialog';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
       overlay.setAttribute('aria-labelledby', 'guestHookTitle');
       overlay.className = 'nq-overlay';
-      overlay.style.cssText = 'background:rgba(0,0,0,0.88);z-index:10001;backdrop-filter:blur(6px);padding:20px;';
       overlay.innerHTML = `
-        <div style="background:linear-gradient(180deg,#12192e,#0b1428);border:2px solid rgba(255,215,0,0.5);border-radius:16px;padding:28px 24px;max-width:400px;width:100%;text-align:center;box-shadow:0 0 60px rgba(255,215,0,0.15);">
-          <div style="font-size:2rem;margin-bottom:8px;">🏆</div>
-          <h2 id="guestHookTitle" class="nq-modal-heading" style="font-size:1.2rem;margin-bottom:6px;"></h2>
-          <p style="color:var(--txt-dim);font-size:0.85rem;margin-bottom:20px;line-height:1.6;">Crie uma conta gratuita para salvar seu XP, equipamentos e sequência — e aparecer no ranking.</p>
-          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;text-align:left;">
-            <div style="color:#c8d8f0;font-size:0.82rem;">✅ Progresso salvo em qualquer dispositivo</div>
-            <div style="color:#c8d8f0;font-size:0.82rem;">✅ Aparecer no ranking global</div>
-            <div style="color:#c8d8f0;font-size:0.82rem;">✅ Streak e conquistas permanentes</div>
-          </div>
-          <button id="guestHookSignup" style="width:100%;padding:13px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;border-radius:10px;color:#1a0e00;font-weight:900;font-size:0.95rem;cursor:pointer;font-family:'Cinzel',serif;letter-spacing:1px;margin-bottom:10px;">🔑 Criar conta — é grátis</button>
-          <button id="guestHookContinue" style="width:100%;padding:11px;background:transparent;border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:var(--txt-dim);font-size:0.82rem;cursor:pointer;">Continuar sem salvar</button>
-        </div>
-      `;
-      overlay.querySelector('#guestHookTitle').textContent = 'Nível ' + state.level + ' desbloqueado!';
+        <div class="nqg-end">
+          <h2 id="guestHookTitle">Treino concluído</h2>
+          <p>Crie sua conta para continuar a Jornada.</p>
+          <button id="guestHookSignup" type="button">Criar conta</button>
+          <button id="guestHookBack" type="button">Voltar ao início</button>
+          <button id="guestHookContinue" type="button">Rever a explicação</button>
+        </div>`;
       document.body.appendChild(overlay);
-      const close = () => {
-        releaseFocus();
-        overlay.remove();
-      };
+      const close = () => { releaseFocus(); overlay.remove(); };
       const releaseFocus = manageDialogFocus(overlay, close);
       document.getElementById('guestHookSignup').onclick = () => {
         close();
@@ -1172,6 +1156,7 @@
         switchAuthTab('cadastrar');
       };
       document.getElementById('guestHookContinue').onclick = close;
+      document.getElementById('guestHookBack').onclick = () => { close(); goToWelcomeFromGame(); };
     }
 
     // ===== REDEFINIÇÃO DE SENHA =====

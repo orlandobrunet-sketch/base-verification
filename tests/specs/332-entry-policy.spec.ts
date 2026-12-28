@@ -1,7 +1,7 @@
 import { chooseInitialMode } from '../helpers/select-mode';
 import { test, expect } from '@playwright/test';
 import { routeTechnicalQuestionBank } from '../helpers/technical-question-bank';
-import { characterIntro, desktopCinemaEligible } from '../helpers/cinema';
+import { characterIntro } from '../helpers/cinema';
 const { entryPolicy } = require('../helpers/entry-policy.cjs');
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -73,10 +73,7 @@ for (const path of ['/', '/jogar/']) {
       await page.locator('#diffConfirmBtn').click();
       await page.locator('#charSelectModal [data-action="selectCharacter"][data-arg="nephros"]').click();
       await (await characterIntro(page)).start.click();
-      if (await desktopCinemaEligible(page)) {
-        await expect(page.locator('#nqEntryCinema[open]')).toBeVisible();
-        await page.keyboard.press('Escape');
-      }
+      await expect(page.locator('#nqEntryCinema[open]')).toHaveCount(0);
       await page.locator('#options .option').first().click();
       await expect.poll(() => page.evaluate(() => (window as any).dataLayer
         .filter((e:any) => e[0] === 'event' && ['game_started', 'question_answered'].includes(e[1]))
