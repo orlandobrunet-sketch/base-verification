@@ -59,6 +59,13 @@
     delete window.__nqShortcut;
     try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
   }
+  if (rapid || pendingGoogle) {
+    window._cancelRapidInvite = () => {
+      const visible = rapid;
+      dismissRapid();
+      if (visible) syncShortcut();
+    };
+  }
   function syncShortcut() {
     const invite = document.getElementById('rapidShortcut');
     if (invite) invite.hidden = !rapid;

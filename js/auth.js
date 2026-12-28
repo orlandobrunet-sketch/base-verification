@@ -60,12 +60,19 @@
       if (candidateUser) _explicitSessionOwner = candidateUser.id;
       return true;
     }
+    function _cancelRapidShortcut() {
+      if (window._cancelRapidInvite) return window._cancelRapidInvite();
+      // A conta pode mudar antes de o Átrio consumir o atalho.
+      if (window.__nqShortcut === 'pending-google' || window.__nqShortcut === 'rapidquiz') delete window.__nqShortcut;
+      try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
+    }
     function _setAuthSessionUser(user, signedOut = false) {
       const previous = authUser;
       const ownerChanged = (previous?.id || null) !== (user?.id || null);
       authUser = user;
       if (!user) _explicitLogoutMarker = null;
       if (ownerChanged || signedOut) {
+        if (previous || signedOut) _cancelRapidShortcut();
         window._closeDifficultySelector?.(false);
         // Uma saída em outra aba pode chegar enquanto ainda aguardamos o cadastro.
         // A renovação da mesma sessão deve preservar o que a pessoa está digitando.
@@ -165,6 +172,7 @@
 
       _authSessionHandler = async (event, session) => {
         const eventGeneration=++_authSessionEventGeneration;
+        if (event === 'PASSWORD_RECOVERY') _cancelRapidShortcut();
         const candidateUser = session?.user ?? null;
         if (!_acceptSessionUser(candidateUser, event)) {
           _setAuthSessionUser(null);
