@@ -27,26 +27,45 @@
   const key = 'nq-experience-v1';
   const entry = new URL(location.href);
   const mode = entry.searchParams.get('modo');
-  const fromHome = mode === 'jogo' || mode === 'estudo';
+  const explicitMode = mode === 'jogo' || mode === 'estudo';
   const shortcut = window.__nqShortcut;
   const pendingGoogle = shortcut === 'pending-google';
   if (!pendingGoogle) delete window.__nqShortcut;
   let rapid = shortcut === 'rapidquiz';
   let study = mode === 'estudo' || shortcut === 'study';
+  let hasPreference = false;
   function remember() {
+    hasPreference = true;
     try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
   }
-  if (fromHome || (shortcut && !pendingGoogle)) {
+  function readPreference() {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved !== 'study' && saved !== 'journey') return false;
+      hasPreference = true;
+      study = saved === 'study';
+      return true;
+    } catch { return false; }
+  }
+  if (explicitMode || (shortcut && !pendingGoogle)) {
     // Consumir só a escolha explícita. Login, pagamento e fragmento continuam intactos.
     remember();
-    if (fromHome) {
+    if (explicitMode) {
       entry.searchParams.delete('modo');
       try { history.replaceState(history.state, '', entry); } catch { /* Histórico indisponível. */ }
     }
-  } else {
-    try { study = localStorage.getItem(key) === 'study'; } catch { /* Somente nesta aba. */ }
-  }
-  window.NQExperience = Object.freeze({ get study() { return study; } });
+  } else readPreference();
+  // A outra aba pode ter concluído o primeiro acesso enquanto o Portal estava aberto.
+  // Leia a escolha na entrada. Nunca substitua uma decisão ou uma atividade nesta aba.
+  window.addEventListener('storage', event => {
+    if (event.key !== key || event.storageArea !== localStorage || !window.NQExperience.needsChoice) return;
+    if (document.getElementById('landingScreen')?.classList.contains('hidden')) return;
+    if (readPreference()) syncExperience();
+  });
+  window.NQExperience = Object.freeze({
+    get study() { return study; },
+    get needsChoice() { return !hasPreference && !rapid && !pendingGoogle; }
+  });
   if (pendingGoogle) {
     window.addEventListener('nq-shortcut-ready', () => {
       rapid = !study && window.__nqShortcut === 'rapidquiz';
@@ -71,10 +90,12 @@
     if (invite) invite.hidden = !rapid;
     invite?.dispatchEvent(new Event('nq-rapid-change'));
     const description = document.getElementById('nqExperienceDescription');
-    if (description) description.textContent = study
+    if (description) description.textContent = window.NQExperience.needsChoice
+      ? 'Entre na sua conta ou experimente como visitante. Depois, escolha entre Modo Jogo e Modo Estudo.'
+      : study
       ? 'Questões comentadas, revisões e resumos por tema, sem o jogo.'
       : rapid ? 'Julgamento Rápido · Entre e escolha quando iniciar. O tempo só começa na primeira afirmação.'
-        : 'Escolha um guardião e avance no jogo respondendo questões de nefrologia.';
+        : 'Entre para continuar no Modo Jogo. Você pode mudar para o Modo Estudo quando quiser.';
   }
   function syncExperience() {
     document.documentElement.dataset.experience = study ? 'study' : 'journey';
@@ -91,29 +112,34 @@
       link.textContent = study ? 'Ir para o estudo' : 'Ir para sua jornada';
     }
     const title = document.getElementById('portalTitle');
+    // O Portal mantém a leitura limpa inclusive ao voltar com uma preferência salva.
+    // Só o convite explícito para o jogo antecipa os retratos dos guardiões.
+    const calm = study || (!rapid && mode !== 'jogo');
+    document.documentElement.dataset.portal = calm ? 'study' : 'journey';
     if (title) {
-      title.querySelector('span').textContent = study ? 'Estude' : 'Os rins';
-      title.querySelector('em').textContent = study ? 'no seu ritmo.' : 'precisam de você.';
+      title.querySelector('span').textContent = calm ? 'Estude' : 'Os rins';
+      title.querySelector('em').textContent = calm ? 'no seu ritmo.' : 'precisam de você.';
     }
-    document.querySelectorAll('[data-current-mode]').forEach(label => {
-      label.textContent = study ? 'Só estudo' : 'Modo Jogo';
-    });
     window.dispatchEvent(new Event('nq-experience-change'));
   }
   syncExperience();
   document.addEventListener('nq-select-mode', event => {
     if (event.detail !== 'study' && event.detail !== 'journey') return;
-    const atDesk = event.target.closest('#welcomeScreen');
+    const screen = document.getElementById('welcomeScreen');
+    if (!screen.contains(event.target) || screen.classList.contains('hidden')) return;
     const changed = study !== (event.detail === 'study');
     study = event.detail === 'study';
+    const first = window.NQExperience.needsChoice;
     remember();
-    if (!changed) return;
-    dismissRapid();
-    if (atDesk) window.closeGameModesPopup?.();
+    if (!changed && !first) return;
+    if (changed) {
+      dismissRapid();
+      window.closeGameModesPopup?.();
+    }
     syncExperience();
-    const main = document.getElementById(atDesk ? (study ? 'directStudy' : 'atriumMain') : 'portalMain');
+    const main = document.getElementById(study ? 'directStudy' : 'atriumMain');
     main.focus({ preventScroll: true });
-    (atDesk || document.getElementById('landingScreen')).scrollTop = 0;
+    screen.scrollTop = 0;
   });
   // Sem suporte ao diálogo nativo ou sem o arquivo do seletor, mantenha a troca direta.
   document.addEventListener('DOMContentLoaded', () => {

@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.69
-const CACHE = 'nefroquest-v18.69';
+// NefroQuest Service Worker — v18.70
+const CACHE = 'nefroquest-v18.70';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -212,7 +212,7 @@ const STATIC_ASSETS = [
 // bump-release:asset-versions:início
 const ASSET_VERSIONS = {
   '/js/owner-authority.js': '17.90',
-  '/js/normal-authority.js': '18.32',
+  '/js/normal-authority.js': '18.70',
   '/js/cloud-authority.js': '17.90',
   '/js/legacy-cloud-decision.js': '17.37',
   '/js/auxiliary-progress.js': '17.37',
@@ -266,8 +266,8 @@ const ASSET_VERSIONS = {
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
-  '/styles/lumen/atrium.css': '18.65',
-  '/styles/lumen/experience-picker.css': '18.60',
+  '/styles/lumen/atrium.css': '18.70',
+  '/styles/lumen/experience-picker.css': '18.70',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
   '/styles/lumen/dashboard.css': '18.59',
@@ -290,13 +290,13 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
   '/js/study-mode.js': '18.68',
-  '/js/game.js': '18.64',
+  '/js/game.js': '18.70',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.68',
+  '/js/auth.js': '18.70',
   '/js/portal.js': '18.61',
-  '/js/atrium.js': '18.67',
-  '/js/experience-picker.js': '18.60',
-  '/js/paywall.js': '18.61',
+  '/js/atrium.js': '18.70',
+  '/js/experience-picker.js': '18.70',
+  '/js/paywall.js': '18.70',
   '/js/account.js': '18.61',
   '/js/boss.js': '18.08',
   '/js/exam.js': '17.34',
@@ -308,11 +308,11 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.61',
   '/styles/lumen/skills.css': '18.54',
-  '/js/dashboard.js': '18.68',
+  '/js/dashboard.js': '18.70',
 };
 const ASSET_SHA256 = {
   '/js/owner-authority.js': 'd9a95faf4e7b068c5f1a7452fada63e12ac3f087d7ae8f7cb5f73a633d09c819',
-  '/js/normal-authority.js': '080511fa831d0dfe393b9fc87cac29df04e1adfa7e332242411f7976d341e98c',
+  '/js/normal-authority.js': 'f3f40a71767edc20fd425cbe237a57bc95a64f112c1d0edc6ec9fc5ee3fbcde3',
   '/js/cloud-authority.js': '9cb9d49aff73a965f8fcbfb4b7068dd40e33ff296f3610a113cbc5eb4c3a36c9',
   '/js/legacy-cloud-decision.js': 'cbda163b81f300e8de898aa35d7935dbcb4fe22f61988aebbd544aaec3533085',
   '/js/auxiliary-progress.js': '7bc5f163577fe11a562acb4b08715ef59d53dc88d3607018bc1c468a3bd89ce5',
@@ -362,8 +362,8 @@ const ASSET_SHA256 = {
   '/styles/lumen/tokens.css': '4c213bfbdb39bb309bf052e7ca8ca199be1ac4841253b2566f1e9795387c5d83',
   '/styles/lumen/shell.css': '4aec071a167ec716849b968c686d23a487445b312f399ded1ba0e74882743e97',
   '/styles/lumen/portal.css': '5e36261d6e570202f0367e98693a146d40ebf073c412a373f3766320106d793f',
-  '/styles/lumen/atrium.css': 'd83d4c560fadf5c11436a27100ca94e82b9f3b8f1818188e449dd69313fb4cb1',
-  '/styles/lumen/experience-picker.css': '612b8f1e0465a1d1a722d84e8b4581f47461b96f4cb13b0d7a92f6a61658ea58',
+  '/styles/lumen/atrium.css': '1fcd535fe88abc2e9299b56929b80d4b848a8a078eb996d72341e3b6ef7f5594',
+  '/styles/lumen/experience-picker.css': 'f16d1504da420e550b2c5d319e9e524b9959d0b1e537aea7ba0384e9bd1ada03',
   '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
   '/styles/lumen/difficulty.css': '6103ff6e11e09dd61b7698bad19c7ec7583584917234552fdf1546835e73a728',
   '/styles/lumen/dashboard.css': '5d1fdab0409c719080f3297c53088000cf7abc109fdb5b88b737c7ef04426b30',
@@ -385,13 +385,13 @@ const ASSET_SHA256 = {
   '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
   '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
   '/js/study-mode.js': '4f58249b27b95ae8407326ef89eca833e80a17645a01cde5b34a66b32d2a4086',
-  '/js/game.js': 'c35e28ab0be79d140a61825b9ad5e77acb56d3327f73b432e569913046bc7b9f',
+  '/js/game.js': 'f2b9ef70154006018aeb0e0c26e252da0c59b46561196a7d3a424afe708caf28',
   '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
-  '/js/auth.js': '25f9c8930b2d0f479882b95a5fad5fc42da5323d4d670e59aa17d03c54d1a0aa',
+  '/js/auth.js': 'b74af9e8a2207a4cab7ca79d4c5621bd57bfa8277fc0c198a0da99fedff25a44',
   '/js/portal.js': '5eba1cfc1d7e6968027f2d8d68ec9e1e3f21693d51783dc6b1cafcff3cb0e7ad',
-  '/js/atrium.js': 'c6c4f370786455cb525c1ce86fb7d6c67545fe4a4085c5ea5f34ba2ba195892f',
-  '/js/experience-picker.js': '7ce29a6b0b112ba61cb4bb558a6a58a163cf2e22a9bab5d51d3e4dfce72d83af',
-  '/js/paywall.js': 'fc747723f152838bf2decf9d026f2eb93da922e0dacaa9ba6cc5478808064e78',
+  '/js/atrium.js': 'da3136efe9f98e009c004ab536e0d61cf430a9dc2c052fc6d5aaa078de4c8ded',
+  '/js/experience-picker.js': '7bea12af010353bbf053735651bbbdb2f9b17a9fcf5c24fc025e3b96bc589c10',
+  '/js/paywall.js': 'cd92f4b7b53ca1db4b5c701309f3743c5dc56592d39586326b11a75f6069c902',
   '/js/account.js': 'dcaf50a07bcbb5e7b2a7860d406eb22a96073f5934f7c5d068d2d7bcc747bf34',
   '/js/boss.js': '69518d40393a26a10f01aeae1093db68748f7044da35352f2d1c12192175f458',
   '/js/exam.js': '5772d86445d89cbe32c80e965940df1985951907d24a691c9f435b023d2f2ccf',
@@ -403,7 +403,7 @@ const ASSET_SHA256 = {
   '/js/equipment-preview.js': '1a4ac081a575301599792e8ff33df70bb3f88211db7924c8dc8c0b1abe4d6dcd',
   '/js/dashboard-skills.js': '45cde281ad2b76fab0fd692c54b4db349dd02cf738e0a12292a8be05164ce32d',
   '/styles/lumen/skills.css': '9ff4899ad1b4e6e7e9526bdba1e6e72e6bf5727cfed0bed5acd19f6382657a5e',
-  '/js/dashboard.js': '57bb95607e41035f12166b8ea89c16ac2e13eab1f979623b2af67bc3b7329b82',
+  '/js/dashboard.js': '442d5c36824ba4c35e16d0d67481f2e32a2fdc52dfeb4dc841a16f64464e4fbf',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -492,7 +492,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '4a737a76a589bf7cb160280d1e175a58266b2ba7dd63fefa7267f0f4c9830534';
+const GAME_HTML_SHA256 = 'b3bdc4129ab2927d32953f3f3d815d4e52293a7fbb17f47786cdb37a0581cc51';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

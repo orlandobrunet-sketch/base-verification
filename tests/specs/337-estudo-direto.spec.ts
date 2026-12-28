@@ -1,8 +1,9 @@
-import { selectMode } from '../helpers/select-mode';
+import { muteFirstVisit, chooseInitialMode, selectMode } from '../helpers/select-mode';
 import { test, expect, type Page } from '@playwright/test';
 
-test.use({ serviceWorkers: 'block' });
+test.use({ serviceWorkers: 'block', storageState: {cookies: [], origins: []} });
 test.beforeEach(async ({ context, page, baseURL }) => {
+  await muteFirstVisit(context);
   const site = new URL(baseURL!);
   expect(['localhost', '127.0.0.1']).toContain(site.hostname);
   await context.route('**/*', route => new URL(route.request().url()).origin === site.origin
@@ -12,9 +13,8 @@ test.beforeEach(async ({ context, page, baseURL }) => {
   await page.locator('[data-portal-route=guest]').waitFor();
 });
 async function guest(page: Page, study = false) {
-  if (study) await selectMode(page, 'study');
   await page.locator('[data-portal-route=guest]').click();
-  await page.locator(study ? '#directStudy' : '#atriumMain').waitFor();
+  await chooseInitialMode(page, study ? 'study' : 'journey');
 }
 test('a prévia usa os pontos reais do painel e mantém a amostra incompleta aberta', async ({page}) => {
   await guest(page, true);
@@ -52,23 +52,22 @@ test('a prova abre direto e Voltar devolve o foco sem escolher um guardião @web
   await expect(page.locator('#atriumMain')).toBeHidden();
 });
 
-test('a Home oferece as duas formas de estudar e o Átrio permite trocar @webkit-rotas', async ({page}) => {
+test('o link de estudo da Home leva ao Portal, a escolha vem após entrar e o Átrio permite trocar @webkit-rotas', async ({page}) => {
   await page.goto('/');
-  const direct = page.getByRole('link', { name: 'Só estudo', exact:true });
-  await expect(direct).toHaveAttribute('href', 'https://nefroquest.com/jogar/?modo=estudo');
+  const direct = page.locator('[data-cta=hero-study]');
+  await expect(direct).toHaveAccessibleName('Modo Estudo');
+  await expect(direct).toHaveAttribute('href', '/jogar/');
   await direct.click();
-  const dialog = page.getByRole('dialog', { name: 'Como você quer estudar?' });
-  const study = dialog.getByRole('link', {name:'Só estudo', exact:true});
-  await expect(study).toHaveAttribute('href','/jogar/?modo=estudo');
-  await study.click();
   await expect(page).toHaveURL(/\/jogar\/$/);
-  await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Só estudo');
-  await page.locator('[data-portal-route=guest]').click();
-  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
+  await expect(page.locator('#landingScreen [data-current-mode], #landingScreen [data-choose-mode]')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('nq-experience-v1'))).toBeNull();
+  await guest(page, true);
   await selectMode(page, 'journey');
   await expect(page.locator('#atriumMain')).toBeFocused();
   await page.reload();
   await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
   await selectMode(page, 'study');
   await expect(page.locator('#directStudy')).toBeVisible();
 });
@@ -82,6 +81,9 @@ test('o modo é consumido uma vez e mantém os demais parâmetros', async ({ pag
   await expect(page).toHaveURL(/\/jogar\/\?origem=teste$/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-experience','journey');
+  await page.locator('[data-portal-route=guest]').click();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
 });
 
 test('a escolha persiste sem eliminar a Jornada e o painel direto contém só o estudo', async ({ page }) => {
@@ -94,6 +96,7 @@ test('a escolha persiste sem eliminar a Jornada e o painel direto contém só o 
   await page.reload({ waitUntil: 'domcontentloaded' });
   // O retorno deve acontecer sem um segundo clique em Entrar como visitante.
   await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
   await selectMode(page, 'journey');
   await expect(page.locator('#atriumMain')).toBeVisible();
   await expect(page.locator('#directStudy')).toBeHidden();
@@ -234,7 +237,7 @@ test('estudar uma área fora do painel, acertar, descobrir e voltar à escolha d
   await expect(page.locator('#nqDashLibraryTab-favorites [data-library-count]')).toHaveText('1');
   await expect(page.locator('[data-library-item]:visible [data-library-key][aria-pressed=true]')).toHaveAttribute('data-library-key', key!);
 });
-test('Biblioteca no Só estudo filtra obras, limpa o acesso e preserva a busca @webkit-rotas', async ({ page }) => {
+test('Biblioteca no Modo Estudo filtra obras, limpa o acesso e preserva a busca @webkit-rotas', async ({ page }) => {
   await guest(page, true);
   await page.locator('#directStudy nav button:has-text("Biblioteca")').click();
   const pane = page.locator('#nqdPane-library');
@@ -365,7 +368,7 @@ test('busca pelas legendas da Biblioteca mantém os filtros e o bloqueio dos res
   await expect(access).toHaveValue('locked');
 });
 
-test('o convite do Oráculo para visitante em Só estudo mantém o foco no estudo', async ({ page }) => {
+test('o convite do Oráculo para visitante no Modo Estudo mantém o foco no estudo', async ({ page }) => {
   await guest(page, true);
   await page.locator('#directStudy [data-action=openDirectedStudy]').click();
   await page.locator('#nqdPane-mapa [data-action="_dashTrainCategories"]').first().click();

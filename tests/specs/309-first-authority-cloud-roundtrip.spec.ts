@@ -77,6 +77,8 @@ async function device(browser: Browser, account: SharedAccount, mobile: boolean,
   const context = await browser.newContext({
     ...(mobile ? phone : { viewport: { width: 1280, height: 800 } }),
     baseURL: origin, serviceWorkers: 'block', reducedMotion: 'reduce',
+    // Este servidor local usa outra porta, fora da origem do projeto Playwright.
+    storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: 'nq-experience-v1', value: 'journey' }] }] },
   });
   const errors: string[] = [];
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)));

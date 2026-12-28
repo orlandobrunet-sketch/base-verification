@@ -165,20 +165,25 @@ test('Saved journey has modest external breathing room without enlarging card or
    const c=card.getBoundingClientRect(),m=metrics.getBoundingClientRect();
    const title=root.querySelector('#atriumTitle')!,range=document.createRange();range.selectNodeContents(title);
    const titleBounds=journey.getBoundingClientRect();
+   const trigger=root.querySelector('#atriumMain [data-choose-mode]')!.getBoundingClientRect();
+   const titleRect=title.getBoundingClientRect();
    return{leftOffset:journey.getBoundingClientRect().top-main.getBoundingClientRect().top-parseFloat(getComputedStyle(main).paddingTop),
      outsideGap:m.top-c.bottom,cardPaddingBottom:getComputedStyle(card).paddingBottom,
      metricsMarginTop:getComputedStyle(metrics).marginTop,rootFont:getComputedStyle(document.documentElement).fontSize,
     titleFits:[...range.getClientRects()].every(r=>r.left>=titleBounds.left-1&&r.right<=titleBounds.right+1),
-    finalStepBottom:root.querySelector('.nql-atrium__continuum')!.getBoundingClientRect().bottom,
+    metricsBottom:m.bottom,
+    triggerFits:trigger.left>=titleBounds.left-1&&trigger.right<=titleBounds.right+1&&
+      (trigger.left>=titleRect.right-1||trigger.top>=titleRect.bottom-1),
     header:root.querySelector('.nql-atrium__topbar')!.getBoundingClientRect().toJSON(),
     overflow:root.scrollWidth>root.clientWidth+1,
-    clipped:[...root.querySelectorAll('header .nql-brand,header button,header [role="button"],.nql-atrium__primary')].some(el=>el.scrollWidth>el.clientWidth+1)};
+    clipped:[...root.querySelectorAll('header .nql-brand,header button,header [role="button"],.nql-atrium__primary,#atriumMain [data-choose-mode]')].some(el=>el.scrollWidth>el.clientWidth+1)};
   });
    await info.attach(`atrium-layout-${width}-${height}-${font}`,{contentType:'application/json',body:JSON.stringify({width,height,font,...layout})});
    expect(layout.leftOffset).toBeCloseTo(12,0);expect(layout.outsideGap).toBeGreaterThanOrEqual(font===32?40:18);
   expect(layout.cardPaddingBottom).toBe('4px');expect(layout.titleFits).toBe(true);
   expect(layout.header.x).toBe(0);expect(layout.header.width).toBe(width);
   expect(layout.overflow).toBe(false);expect(layout.clipped).toBe(false);
-  if(width>=1280&&font===16)expect(layout.finalStepBottom).toBeLessThan(height);
+  expect(layout.triggerFits).toBe(true);
+  if(width>=1280&&font===16)expect(layout.metricsBottom).toBeLessThan(height);
  }
 });

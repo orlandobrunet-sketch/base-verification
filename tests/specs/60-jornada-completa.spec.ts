@@ -1,4 +1,5 @@
 import { characterIntro, confirmCharacterStart } from '../helpers/cinema';
+import { chooseInitialMode } from '../helpers/select-mode';
 import { test, expect, type Page } from '@playwright/test';
 
 // This journey deliberately uses a null-session SDK double, including after reload.
@@ -99,6 +100,7 @@ async function percorrer(
   await aoChegar?.('portal');
 
   await page.locator('[data-portal-route="guest"]').click();
+  if (portalAberto) await chooseInitialMode(page, 'journey');
   await expect(page.locator(PASSOS.atrio)).toBeVisible({ timeout: 20000 });
   await aoChegar?.('atrio');
 
@@ -131,10 +133,11 @@ async function percorrer(
   await aoChegar?.('jogo');
 }
 
-test.describe('A jornada completa, do portal à retomada', () => {
+test.describe('Primeiro acesso pela Home', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test('Home responde à dúvida do visitante e o CTA leva à primeira questão', async ({ page, baseURL }) => {
     test.setTimeout(180000);
-    const portalPublico = 'https://nefroquest.com/jogar/';
     const portalDoTeste = new URL('/jogar/', baseURL).href;
     await page.goto('/');
     const ajuda = page.locator('#duvidas details').filter({
@@ -150,15 +153,17 @@ test.describe('A jornada completa, do portal à retomada', () => {
     await expect(pergunta).toBeFocused();
 
     const comecar = page.getByRole('link', { name: 'Começar agora', exact: true }).first();
-    await expect(comecar).toHaveAttribute('href', portalPublico);
+    await expect(comecar).toHaveAttribute('href', '/jogar/');
     await comecar.click();
-    const dialog = page.getByRole('dialog', { name: 'Como você quer estudar?' });
-    await dialog.getByRole('link', { name: 'Modo Jogo' }).click();
     await expect(page).toHaveURL(portalDoTeste);
+    await expect(page.locator('#nqModePicker')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('nq-experience-v1'))).toBeNull();
     await percorrer(page, undefined, true);
     await expect(page.locator('#options .option')).toHaveCount(4);
   });
+});
 
+test.describe('A jornada completa, do portal à retomada', () => {
   for (const [nome, largura] of [['desktop', 1280], ['celular', 390]] as const) {
     test(`chega ao jogo pelo caminho do usuário — ${nome}`, async ({ page }) => {
       test.setTimeout(180000);

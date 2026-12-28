@@ -59,6 +59,7 @@ const CHAVES_DE_APARELHO: Record<string, string> = {
   'nefroquest-sfx-vol': '0.3',
   'nefroquest-audio-preferences-version': '15.91',
   'nq_notif_enabled': '1',
+  'nq-experience-v1': 'study',
   'pwa-dismissed': '1',
   'nq-sw-version': '14.78',
   'nq-public-version': '2.0',

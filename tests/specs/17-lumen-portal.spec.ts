@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { chooseInitialMode } from '../helpers/select-mode';
 
 const portalPath = '/jogar/';
+test.use({ storageState: {cookies: [], origins: []} });
 
 test.describe('Página 1 — Portal de Acesso Lúmen', () => {
   test.beforeEach(async ({ page }) => {
@@ -11,7 +13,24 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await expect(page.locator('#landingScreen')).toBeVisible();
   });
 
+  test('a preferência pelo jogo mantém a entrada limpa e só retoma o Átrio depois do acesso', async ({page}) => {
+    await page.evaluate(() => localStorage.setItem('nq-experience-v1', 'journey'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Estude no seu ritmo.' })).toBeVisible();
+    await expect(page.locator('#nqExperienceDescription')).toContainText('continuar no Modo Jogo');
+    await expect(page.locator('#portalHeroes')).toBeHidden();
+    await expect(page.locator('#atriumMain')).toBeHidden();
+    await page.locator('[data-portal-route="guest"]').click();
+    await expect(page.locator('#atriumMain')).toBeVisible();
+    await expect(page.locator('#nqModePicker')).toBeHidden();
+  });
+
   test('alterna os três retratos em conjunto e mantém o Portal utilizável se um falhar', async ({ page }) => {
+    await page.goto(portalPath + '?modo=jogo', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Heróis da jornada' }).getByRole('listitem')).toHaveCount(3);
+    await expect(page.locator('.nq-guest-game')).toBeVisible();
+    await expect(page.locator('.nq-guest-study')).toBeHidden();
     const control = page.getByRole('button', { name: 'Ver nível 1', exact: true });
     const pictures = page.locator('#portalHeroes img');
     const levels = () => pictures.evaluateAll(imgs => imgs.map(img =>
@@ -43,18 +62,16 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await expect(page.locator('#charSelectModal')).not.toBeVisible();
   });
 
-  test('carrega a página real sem expor a landing legada', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Heróis da jornada' }).getByRole('listitem')).toHaveCount(3);
+  test('o primeiro acesso apresenta o Portal sem antecipar a escolha de modo ou exibir a landing legada', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Estude no seu ritmo.' })).toBeVisible();
+    await expect(page.locator('#portalHeroes')).toBeHidden();
+    await expect(page.locator('#nqExperienceDescription')).toContainText('Depois, escolha entre Modo Jogo e Modo Estudo.');
+    await expect(page.locator('.nq-guest-game')).toBeHidden();
+    await expect(page.locator('.nq-guest-study')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
-    const trigger = page.getByRole('button', { name: 'Trocar modo' });
-    await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Modo Jogo');
-    await trigger.click();
-    const experience = page.getByRole('dialog', { name: 'Como você quer estudar?' });
-    await expect(experience.getByRole('button', { name: 'Modo Jogo' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(experience.getByRole('button', { name: 'Só estudo' })).toHaveAttribute('aria-pressed', 'false');
-    await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
+    await expect(page.locator('#landingScreen [data-current-mode], #landingScreen [data-choose-mode]')).toHaveCount(0);
+    await expect(page.locator('#nqModePicker')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('nq-experience-v1'))).toBeNull();
     const titleLines = await page.locator('#portalTitle').evaluate((title) =>
       Array.from(title.children).map((line) => ({
         top: line.getBoundingClientRect().top,
@@ -269,7 +286,9 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
   });
 
   test('mantém o modo visitante e seu limite explícito', async ({ page }) => {
+    await expect(page.locator('[data-portal-route="guest"]')).toContainText('15 questões');
     await page.locator('[data-portal-route="guest"]').click();
+    await chooseInitialMode(page, 'journey');
     await expect(page.locator('#landingScreen')).toBeHidden();
     await expect(page.locator('#welcomeScreen')).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('nq_guest_mode'))).toBe('1');
@@ -291,6 +310,7 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate(() => typeof (window as typeof window & { playAsGuest?: () => void }).playAsGuest)).toBe('function');
     await page.locator('[data-portal-route="guest"]').click();
+    await chooseInitialMode(page, 'journey');
     await expect(page.locator('#landingScreen')).toBeHidden();
     await expect(page.locator('#welcomeScreen')).toBeVisible();
   });
@@ -475,11 +495,10 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     );
     expect(dividerAnimation).toBe('none');
     await expect(page.getByRole('heading', { name: 'Acesse sua conta', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Trocar modo' }).click();
-    const study = page.getByRole('button', { name: 'Só estudo', exact: true });
-    await study.click();
-    await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Só estudo');
-    await expect(page.locator('#nqExperienceDescription')).toContainText('sem o jogo');
+    await page.locator('[data-portal-route="guest"]').click();
+    await expect(page.locator('#nqModePicker[open]')).toHaveCSS('animation-name', 'none');
+    await chooseInitialMode(page, 'study');
+    await expect(page.locator('#directStudy')).toHaveAccessibleName('Modo Estudo');
   });
 
   test('não apresenta violações axe sérias ou críticas', async ({ page }) => {
@@ -506,7 +525,9 @@ test('o Portal exibe os guardiões sem baixar o chefe da arena oculta', async ({
     if (request.resourceType() === 'image') images.push(url.pathname);
     return route.continue();
   });
-  await page.goto(portalPath, { waitUntil: 'load' });
+  await page.goto(portalPath + '?modo=jogo', { waitUntil: 'load' });
+  await expect(page.getByRole('heading', { name: 'Os rins precisam de você.' })).toBeVisible();
+  await expect(page.locator('#landingScreen [data-current-mode], #landingScreen [data-choose-mode]')).toHaveCount(0);
   await expect(page.locator('#landingScreen')).toBeVisible();
   await expect(page.locator('#nqBossArena')).toBeHidden();
   const guardians = page.locator('#portalHeroes img');

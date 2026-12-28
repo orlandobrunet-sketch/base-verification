@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.BASE_URL || 'http://localhost:5500';
+const { hostname, origin } = new URL(baseURL);
+
 /**
  * NefroQuest Playwright Config
  *
@@ -33,7 +36,13 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: process.env.PLAYWRIGHT_HTML_OUTPUT_DIR || 'report' }]
   ],
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:5500',
+    baseURL,
+    // Nos testes locais de funcionalidades internas, a pessoa já escolheu o
+    // jogo. Os percursos de primeiro acesso abrem um contexto vazio.
+    storageState: ['localhost', '127.0.0.1'].includes(hostname) ? {
+      cookies: [],
+      origins: [{ origin, localStorage: [{ name: 'nq-experience-v1', value: 'journey' }] }],
+    } : undefined,
     headless: true,
     viewport: { width: 1280, height: 800 },
     screenshot: 'only-on-failure',

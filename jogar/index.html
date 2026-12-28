@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-portal="study">
 <head>
  <meta charset="UTF-8">
   <script>
@@ -148,13 +148,13 @@
   <meta name="apple-mobile-web-app-title" content="NefroQuest">
   <!-- iOS Splash Screens -->
   <!-- SEO & Open Graph -->
-  <meta name="description" content="Domine a Nefrologia através de um RPG épico de perguntas. Suba de nível, colete equipamentos e derrote o Arqui-Nefromante!">
+  <meta name="description" content="Estude nefrologia com questões comentadas, revisões e resumos. Escolha o Modo Jogo para evoluir com seu personagem ou o Modo Estudo para praticar por tema.">
   <meta name="keywords" content="nefrologia, questões, medicina, RPG, educação médica, rim, diálise, nefrologia quiz">
   <meta name="author" content="NefroQuest">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://nefroquest.com">
   <meta property="og:title" content="NefroQuest 2.0 — Domine a Nefrologia">
-  <meta property="og:description" content="Aprenda nefrologia jogando um RPG épico. 1.000+ questões de múltipla escolha, Julgamento Rápido, personagens únicos e ranking global.">
+  <meta property="og:description" content="Estude nefrologia com 1.000+ questões de múltipla escolha. Evolua com seu personagem no Modo Jogo ou pratique por tema no Modo Estudo.">
   <meta property="og:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
   <meta property="og:image:width" content="192">
   <meta property="og:image:height" content="192">
@@ -162,7 +162,7 @@
   <meta property="og:site_name" content="NefroQuest">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NefroQuest 2.0">
-  <meta name="twitter:description" content="Aprenda nefrologia jogando um RPG épico. 1.000+ questões de múltipla escolha.">
+  <meta name="twitter:description" content="Estude nefrologia com 1.000+ questões de múltipla escolha. Evolua com seu personagem no Modo Jogo ou pratique por tema no Modo Estudo.">
   <meta name="twitter:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -209,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.69',
+          release: 'nefroquest@18.70',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -304,8 +304,8 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.65">
-  <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.60">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.70">
+  <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.70">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
   <link rel="stylesheet" href="styles/lumen/dashboard.css?v=18.59">
@@ -447,7 +447,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.69'.split('@')[1],
+      app_version: 'nefroquest@18.70'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -518,11 +518,8 @@
 
       <div class="nql-portal__main" id="portalMain" role="main" aria-labelledby="portalTitle" tabindex="-1">
         <section class="nql-portal__story" aria-labelledby="portalTitle">
-          <h1 id="portalTitle"><span>Os rins</span><em>precisam de você.</em></h1>
-          <p class="nql-portal__lede" id="nqExperienceDescription">Escolha um guardião e avance no jogo respondendo questões de nefrologia.</p>
-          <div class="nq-experience"><span data-current-mode>Modo Jogo</span><button class="nq-experience-link" type="button" data-choose-mode disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
-          </button></div>
+          <h1 id="portalTitle"><span>Estude</span><em>no seu ritmo.</em></h1>
+          <p class="nql-portal__lede" id="nqExperienceDescription">Entre na sua conta ou experimente como visitante. Depois, escolha entre Modo Jogo e Modo Estudo.</p>
           <ul id="portalHeroes" class="nql-portal__heroes" aria-label="Heróis da jornada">
             <li data-guardian="glomerulus"><img src="assets/classes-cinema/guerreiro_glomerular/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dr. Glomerulus</strong><small>Guerreiro Glomerular</small></li>
             <li data-guardian="aquaria"><img src="assets/classes-cinema/maga_metabolica/nivel_10.webp" width="768" height="768" alt="" decoding="async"><strong>Dra. Aquaria</strong><small>Maga Metabólica</small></li>
@@ -1008,9 +1005,9 @@
 
       <main class="nq-study-desk" id="directStudy" aria-labelledby="studyDeskTitle" tabindex="-1" hidden>
         <header>
-          <h1 id="studyDeskTitle">Só estudo</h1>
+          <h1 id="studyDeskTitle">Modo Estudo</h1>
           <button class="nq-experience-link" type="button" data-choose-mode disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5L12 2Zm0 4v10m-4-6h8"/></svg>Ir para o Modo Jogo
           </button>
         </header>
         <div class="nq-study-layout">
@@ -1051,11 +1048,13 @@
       </main>
       <div class="nql-atrium__main" id="atriumMain" role="main" aria-labelledby="atriumTitle" tabindex="-1">
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
-          <p class="nql-atrium__eyebrow">Átrio da jornada · seu ponto de retorno</p>
-          <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
-          <div class="nql-atrium__lede"><div class="nq-experience"><span data-current-mode>Modo Jogo</span><button class="nq-experience-link" type="button" data-choose-mode disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
-          </button></div></div>
+          <p class="nql-atrium__eyebrow"><span>Modo Jogo</span> · Átrio da jornada</p>
+          <div class="nql-atrium__lede">
+            <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
+            <button class="nq-experience-link" type="button" data-choose-mode disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/></svg>Ir para o Modo Estudo
+            </button>
+          </div>
 
           <div id="rapidShortcut" hidden>
             <button type="button" data-action="showStandaloneMinigame" aria-describedby="rapidTiming" disabled>Iniciar Julgamento Rápido</button>
@@ -1152,13 +1151,6 @@
             <div class="welcome-stat"><span class="ws-val" id="wsBestScore">0</span><span class="ws-lbl">Recorde</span></div>
             <div class="welcome-stat"><span class="ws-val" id="wsGamesPlayed">0</span><span class="ws-lbl">Jornadas</span></div>
             <div class="welcome-stat"><span class="ws-val" id="wsBestLevel">0</span><span class="ws-lbl">Maior nível</span></div>
-          </div>
-
-          <div class="nql-atrium__continuum" aria-label="Ciclo da jornada: decidir, reter e dominar">
-            <span class="nql-atrium__continuum-line" aria-hidden="true"><i></i></span>
-            <div class="nql-atrium__continuum-step is-current"><span aria-hidden="true"></span><strong>Decidir</strong><small>prática ativa</small></div>
-            <div class="nql-atrium__continuum-step"><span aria-hidden="true"></span><strong>Reter</strong><small>revisão espaçada</small></div>
-            <div class="nql-atrium__continuum-step"><span aria-hidden="true"></span><strong>Dominar</strong><small>evolução visível</small></div>
           </div>
 
         </section>
@@ -2197,7 +2189,7 @@
   <script defer src="data/competencies.js?release=18.51"></script>
 
   <script defer src="js/owner-authority.js?v=17.90"></script>
-  <script defer src="js/normal-authority.js?v=18.32"></script>
+  <script defer src="js/normal-authority.js?v=18.70"></script>
   <script defer src="js/cloud-authority.js?v=17.90"></script>
   <script defer src="js/legacy-cloud-decision.js?v=17.37"></script>
   <script defer src="js/auxiliary-progress.js?v=17.37"></script>
@@ -2232,14 +2224,14 @@
   <script defer src="js/audio.js?v=18.57"></script>
   <script defer src="js/leaderboard.js?v=18.54"></script>
   <script defer src="js/study-mode.js?v=18.68"></script>
-  <script defer src="js/game.js?v=18.64"></script>
+  <script defer src="js/game.js?v=18.70"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.68"></script>
+  <script defer src="js/auth.js?v=18.70"></script>
   <script defer src="js/portal.js?v=18.61"></script>
-  <script defer src="js/atrium.js?v=18.67"></script>
-  <script defer src="js/experience-picker.js?v=18.60"></script>
-  <script defer src="js/paywall.js?v=18.61"></script>
+  <script defer src="js/atrium.js?v=18.70"></script>
+  <script defer src="js/experience-picker.js?v=18.70"></script>
+  <script defer src="js/paywall.js?v=18.70"></script>
   <script defer src="js/account.js?v=18.61"></script>
   <script defer src="js/boss.js?v=18.08"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>
@@ -2271,7 +2263,7 @@
   <script defer src="js/changelog.js?v=18.65"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=18.61"></script>
-  <script defer src="js/dashboard.js?v=18.68"></script>
+  <script defer src="js/dashboard.js?v=18.70"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { selectMode } from '../helpers/select-mode';
+import { muteFirstVisit, selectMode } from '../helpers/select-mode';
 
-test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+test.use({ serviceWorkers: 'block', storageState: {cookies: [], origins: []}, contextOptions: { reducedMotion: 'reduce' } });
 test.beforeEach(async ({ context, page, baseURL }) => {
+  await muteFirstVisit(context);
   const site = new URL(baseURL!);
   expect(['localhost', '127.0.0.1']).toContain(site.hostname);
   await context.route('**/*', route => route.request().method() === 'GET' &&
@@ -13,9 +14,9 @@ test.beforeEach(async ({ context, page, baseURL }) => {
 });
 
 const guest = '[data-portal-route=guest]';
-const unexpected = '.study-mode-popup, #rapidQuizPage';
+const unexpected = '.study-mode-popup, #rapidQuizPage, #nqModePicker[open]';
 
-test('Portal, Só estudo e Átrio têm um único conteúdo principal nomeado e acessível por teclado', async ({ page }) => {
+test('Portal, Modo Estudo e Átrio têm um único conteúdo principal nomeado e acessível por teclado', async ({ page }) => {
   async function checkMain(id: string, name: string) {
     const main = page.getByRole('main');
     await expect(main).toHaveCount(1);
@@ -34,8 +35,11 @@ test('Portal, Só estudo e Átrio têm um único conteúdo principal nomeado e a
 
   await page.goto('/jogar/?modo=estudo');
   await checkMain('portalMain', 'Estude no seu ritmo.');
+  await expect(page.locator('#portalHeroes')).toBeHidden();
+  await expect(page.locator('#nqExperienceDescription')).toContainText('sem o jogo');
   await page.locator(guest).click();
-  await checkMain('directStudy', 'Só estudo');
+  await checkMain('directStudy', 'Modo Estudo');
+  await expect(page.locator(unexpected)).toHaveCount(0);
   await selectMode(page, 'journey');
   await checkMain('atriumMain', 'Seu domínio deixa rastros.');
 });
@@ -46,13 +50,16 @@ test('o primeiro acesso pelo atalho Estudo chega à mesa sem seletor atrás do P
   await page.evaluate(() => (window as any)._loadTopics());
   await page.clock.fastForward(15000);
   await expect(page.locator(unexpected)).toHaveCount(0);
-  await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Só estudo');
+  await expect(page.locator('#landingScreen [data-current-mode], #landingScreen [data-choose-mode]')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-experience', 'study');
   await expect(page).toHaveURL(/\/jogar\/\?origem=atalho#portalMain$/);
   await page.locator(guest).click();
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect(page.locator(unexpected)).toHaveCount(0);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-experience', 'study');
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator(unexpected)).toHaveCount(0);
 });
 
 // Só a página local simula a ida e a volta. Nenhum provedor recebe chamadas.
@@ -99,12 +106,15 @@ test('o Google preserva o convite uma vez na mesma aba sem iniciar o relógio', 
   await expect(invite).toBeHidden();
 });
 
-test('trocar de modo antes do retorno do Google descarta o convite', async ({page}) => {
+test('abrir um link do Modo Estudo antes do retorno do Google descarta o convite', async ({page}) => {
   await prepareGoogle(page);
-  await selectMode(page, 'study');
+  await page.goto('/jogar/?modo=estudo');
+  await expect(page.locator('html')).toHaveAttribute('data-experience', 'study');
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-rapid-google'))).toBeNull();
   await page.goto('/jogar/?code=simulado');
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await expect(page.locator(unexpected)).toHaveCount(0);
 });
 
 test('o retorno do Google por fragmento preserva o convite com o relógio parado', async ({page}) => {
@@ -156,7 +166,8 @@ test('o relógio do Julgamento só começa após entrar e escolher iniciar @webk
   await page.waitForURL('**/jogar/**');
   await page.clock.fastForward(15000);
   await expect(page.locator(unexpected)).toHaveCount(0);
-  await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Modo Jogo');
+  await expect(page.locator('#landingScreen [data-current-mode], #landingScreen [data-choose-mode]')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-experience', 'journey');
   await expect(page.locator('#nqExperienceDescription')).toContainText('Julgamento Rápido');
   await expect(page).toHaveURL(/\/jogar\/\?origem=instalado#portalMain$/);
   await page.locator(guest).click();
@@ -198,12 +209,14 @@ test('dispensar ou trocar de modo na mesa cancela o convite e a recarga não o r
   await expect(page.locator(unexpected)).toHaveCount(0);
 });
 
-test('a escolha no Portal ou pela Home prevalece sobre o convite', async ({ page }) => {
+test('o modo explícito de um link legado prevalece sobre o convite antes e depois da entrada', async ({ page }) => {
   await page.goto('/jogar/?mode=rapidquiz');
-  await selectMode(page, 'study');
+  await expect(page.locator('#nqExperienceDescription')).toContainText('Julgamento Rápido');
+  await page.goto('/jogar/?modo=estudo');
   await page.locator(guest).click();
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await expect(page.locator(unexpected)).toHaveCount(0);
   await page.goto('/jogar/?mode=rapidquiz&modo=estudo');
   await expect(page.locator('#directStudy')).toBeVisible();
   await expect(page.locator('#rapidShortcut')).toBeHidden();
