@@ -35,18 +35,25 @@ const test = base.extend<{ releaseServer: {
   url: string;
   rede: (ativa: boolean) => void;
   publicar: (versaoNova: string) => void;
+  pedidos: string[];
   imagemPendente: Promise<void>;
   liberarImagem: () => void;
 } }>({
   releaseServer: async ({}, use) => {
     // A produção usa LF, inclusive no digest do documento.
     const substituicoes = new Map<string, string>([[HTML, lerArquivo(HTML).replace(/\r\n/g, '\n')]]);
+    const estaticos = lerArquivo(SW).split('const STATIC_ASSETS = [')[1].split('];')[0];
+    for (const [, path] of estaticos.matchAll(/'\/((?!assets\/)[^']+\.(?:js|css))'/g)) {
+      substituicoes.set(path, lerArquivo(path).replace(/\r\n/g, '\n'));
+    }
+    const pedidos: string[] = [];
     let online = true;
     const origem = createLocalServer(substituicoes);
     let iniciou!: () => void, liberarImagem!: () => void;
     const imagemPendente = new Promise<void>(resolve => { iniciou = resolve; });
     const aguardar = new Promise<void>(resolve => { liberarImagem = resolve; });
     const servidor = createServer(async (req, res) => {
+      pedidos.push(req.url || '');
       if (!online) { res.destroy(); return; }
       if (req.url !== '/assets/images/teste-lento.webp') {
         origem.emit('request', req, res);
@@ -67,13 +74,16 @@ const test = base.extend<{ releaseServer: {
       if (!endereco || typeof endereco === 'string') throw new Error('Servidor local indisponível');
       await use({
         url: `http://127.0.0.1:${endereco.port}/jogar/`,
-        imagemPendente, liberarImagem,
+        pedidos, imagemPendente, liberarImagem,
         rede(ativa) { online = ativa; },
         publicar(versaoNova) {
+          pedidos.length = 0;
           substituicoes.set(ALVO, `${MARCA_NOVA}\n${lerArquivo(ALVO)}`);
           substituicoes.set(HTML, lerArquivo(HTML).replace(/(js\/changelog\.js\?v=)[0-9.]+/, `$1${versaoNova}`));
+          const script = createHash('sha256').update(substituicoes.get(ALVO)!).digest('hex');
           const digest = createHash('sha256').update(substituicoes.get(HTML)!).digest('hex');
           substituicoes.set(SW, lerArquivo(SW)
+            .replace(/('\/js\/changelog\.js': ')[0-9a-f]{64}/, `$1${script}`)
             .replace(/const GAME_HTML_SHA256 = '[0-9a-f]+';/, `const GAME_HTML_SHA256 = '${digest}';`)
             .replace(/const CACHE = 'nefroquest-v[0-9.]+';/, `const CACHE = 'nefroquest-v${versaoNova}';`)
             .replace(/('\/js\/changelog\.js': ')[0-9.]+/, `$1${versaoNova}`));
@@ -175,6 +185,10 @@ test.describe('Upgrade de release não mistura versões', () => {
       const registro = await navigator.serviceWorker.getRegistration();
       return atual?.state === 'activated' && atual !== (window as any).__anterior && atual === registro?.active;
     })).toBe(true);
+    expect(releaseServer.pedidos).toContain('/js/changelog.js?v=99.99');
+    for (const path of ['/js/atrium.js?', '/styles/lumen/atrium.css?']) {
+      expect(releaseServer.pedidos.filter(url => url.startsWith(path))).toEqual([]);
+    }
     expect(await outra.evaluate(() => localStorage.getItem('nq-swap-sentinel'))).toBe('preservado');
     releaseServer.liberarImagem();
     expect(await outra.evaluate(() => (window as any).__imagem)).toBeGreaterThan(0);

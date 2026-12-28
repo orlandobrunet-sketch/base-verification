@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.68
-const CACHE = 'nefroquest-v18.68';
+// NefroQuest Service Worker — v18.69
+const CACHE = 'nefroquest-v18.69';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -310,6 +310,101 @@ const ASSET_VERSIONS = {
   '/styles/lumen/skills.css': '18.54',
   '/js/dashboard.js': '18.68',
 };
+const ASSET_SHA256 = {
+  '/js/owner-authority.js': 'd9a95faf4e7b068c5f1a7452fada63e12ac3f087d7ae8f7cb5f73a633d09c819',
+  '/js/normal-authority.js': '080511fa831d0dfe393b9fc87cac29df04e1adfa7e332242411f7976d341e98c',
+  '/js/cloud-authority.js': '9cb9d49aff73a965f8fcbfb4b7068dd40e33ff296f3610a113cbc5eb4c3a36c9',
+  '/js/legacy-cloud-decision.js': 'cbda163b81f300e8de898aa35d7935dbcb4fe22f61988aebbd544aaec3533085',
+  '/js/auxiliary-progress.js': '7bc5f163577fe11a562acb4b08715ef59d53dc88d3607018bc1c468a3bd89ce5',
+  '/js/authority-cloud-decision.js': '94161a22feaf0aecb68f83266fe84fec5229a6c041c5554e04b6d30cdc663d75',
+  '/js/progression.js': '3ef4d48c6280eae7da19ac970508ba3d87b26ed36c205ba3a55854187e9a6edd',
+  '/js/chamber-expansion.js': 'df91cd998b831d2257a29e12efbb8e6071c5917593e94ef183cd3c32685b4b17',
+  '/styles/lumen/chamber-expansion.css': '7add9404b8c5d2e008470f590c6d04a599fd60d076d5052a01a258e0c01fd339',
+  '/styles/lumen/chamber-entrance.css': '2841772b4082946aa5160bceefde7dc93598d03a832b4ffa7128ab91c7132c4d',
+  '/js/chamber-workspace.js': '2148c6f5d6dff50ea46f2977ec492e8629677820fb2e5c620846aeec896b91a1',
+  '/js/chamber-flashcards.js': '747578bb8f7b08f39bf7805531daf574e50526248f89d36e0a3f54f7d88482ea',
+  '/js/chamber-clinical-review.js': '1002b5c0b555c40b2399931ea3fd10a2e4ca89d3ccae67015743f0b38075eeb6',
+  '/js/chamber-instruments.js': 'c673701084300e4499c75a6e9d2b29ae1db0da384cce4f535fdfbb410e9719eb',
+  '/styles/lumen/chamber-flashcards.css': '2737a2b47355fe2ca972caa215e1588a3c03abe7e5abfc5d49d5f539a26cc83f',
+  '/styles/lumen/chamber-workspace.css': '285c1c36ff800cbf3d4629edfe0bfb28aed0dbd6a5569748cf8e58093a0b8baf',
+  '/js/chamber-art.js': 'f06011b53536d9d9a4c9c5ab3219c49f045472e2ef5432f2542a039c9d5dce94',
+  '/styles/lumen/chamber-desktop.css': '1f9a9f8f933a31c9a14ed4cb95deb5a3d8c38f9a0cb65513620ded226dfef877',
+  '/js/cinema-poison-portraits.js': 'c21674788bd8edeb60a3f8426863b23d18656bbd76eaed911a585bbde76dc0d7',
+  '/js/cinema-movie-art.js': 'fcfa6ffe495512f8a8ff448e68591826a86771e5458d4ad4d8fe32bff6d23931',
+  '/js/cinema-movie-sound.js': '294e3fef93c18fc4191503b2bdfda9801f12ec3698c82889f97286c91690fc67',
+  '/js/cinema-character-prologue.js': '3be2878be70e33ae6b94e0e12f8e433274dc2b181ec8384e41eb0181aae699b7',
+  '/js/cinema-equipment-seals.js': '35d76cca656b6b5eeb6f869d18562f5d143d35c96f4faee666eb125db9bfb44d',
+  '/js/cinema-victory-epilogue.js': '34ae3f25a2e703065d65240a928c611ce961fb8452bb42c54abe3d55c1494141',
+  '/styles/lumen/cinemamotion.css': '65630548a6c0cb4db4381597071aee0a7cbd547f87ea4a47bb4db9d57d231c43',
+  '/styles/lumen/bossfinishing.css': '3120c32e815550cbfbecc9cfc9be4ea5d95368d2f199d2ce97e627bc9a294733',
+  '/js/cinema-boss-art-states.js': '337219ff843ee9d4f8ac2abd7958b340d88459997564fef5805dc1462ff1fd93',
+  '/js/cinema-boss-static-adapter.js': 'bdc9285e109b52413b1e4f89e7764cf1de6d799c2614e72d04237d2f1f5fca83',
+  '/js/cinema-cinematic-intro.js': 'aa7f549fcfa0a93db1edaabf150197535882233690add1c3189f4061788d3429',
+  '/js/cinema-entry-bridge.js': '32be933f3b0c9df45b25445264b7f44bea2c9dd9e363d79c5ea613e271c96305',
+  '/js/cinema-entry-cinema.js': '9d259afc2124751368182e50902317c0b3301aa79efba751ff7ad4594d56efe8',
+  '/js/cinema-entry-seen.js': 'e0e2780d179a275ad9b91c48b0975e4a157d38e0f42c3aecf7a53b3ab2f9a17d',
+  '/js/cinema-entry-source-config.js': '015851be0889c7a07f53b5d0d1cb0395f64c7c58adf5ccfc2c700fe05382dd99',
+  '/js/cinema-intro-bridge.js': '1ef9199d31678b3fed9190fb16c3c96655822afee7ad73ccc7e68ad749c21f8c',
+  '/js/cinema-intro-source-config.js': '3513830fd3eda3801491c073bc2d534d0f87b67a23878d8a40e06092fb6e5e06',
+  '/js/cinema-victory-bridge.js': '7dd0c460dc74bb22bce6f18b65d05ab4624975a55ef19ba61af0184cac07d1d2',
+  '/js/cinema-victory-source-config.js': 'c75a3c1fe2b3c90f4b98d2cbd7a878fd1f297461a1dac571fca38557d7bd90f1',
+  '/styles/lumen/cinemaboss.css': '940c07db602b2c4cbb6f841df7ab2549f2b89362d079fb49c2585857910c4c77',
+  '/styles/lumen/cinemaentry.css': 'b21cbbc5303777837f7db74c5fa479d3c1ec908d2f4967e0d3f359b343923089',
+  '/styles/lumen/cinemaframe.css': 'b1811e13473139a77ed11605ed50f7079843b750210cd6d5d852efe34948ad9d',
+  '/styles/lumen/cinemalayout.css': '8cb0f9d8c77cde964ed07f5d84578c4892529d3b9953dd88b94b0bf02849ef04',
+  '/styles/lumen/cinemavictory.css': '7facf90d52a9e1a8c1c24846902ac03d1c79a93efcc5703b97770a3493a45d77',
+  '/data/refs.js': 'eb9f7f229807b0cfa0908199289c85b97f204dbae9f401b0b1874ef823c5694b',
+  '/data/articles.js': 'fac6bea162f62de6b7ae7e35650e5e5d60fc5f2e022e9de5c0fc038015e761cf',
+  '/data/question-source-positions.js': '0497808008e7118e1913ba0805fa5b32b0e7cb4e15ceb969bced4f39fff8ac2d',
+  '/data/rapid-quiz.js': '93bf905c3a15e7ff8c35ec3d8199cefeea0b369c9b0a974e5941ef4b7f043034',
+  '/data/competencies.js': '4f43e0a7a3487a4c2f398869d53ec75467d1076936d00f3b1b10b031ca5b7671',
+  '/style.css': 'cfeb2c194b39c23b362ce82757e548e9fca034e8982fcdf056b6da5f045133f0',
+  '/styles/lumen/tokens.css': '4c213bfbdb39bb309bf052e7ca8ca199be1ac4841253b2566f1e9795387c5d83',
+  '/styles/lumen/shell.css': '4aec071a167ec716849b968c686d23a487445b312f399ded1ba0e74882743e97',
+  '/styles/lumen/portal.css': '5e36261d6e570202f0367e98693a146d40ebf073c412a373f3766320106d793f',
+  '/styles/lumen/atrium.css': 'd83d4c560fadf5c11436a27100ca94e82b9f3b8f1818188e449dd69313fb4cb1',
+  '/styles/lumen/experience-picker.css': '612b8f1e0465a1d1a722d84e8b4581f47461b96f4cb13b0d7a92f6a61658ea58',
+  '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
+  '/styles/lumen/difficulty.css': '6103ff6e11e09dd61b7698bad19c7ec7583584917234552fdf1546835e73a728',
+  '/styles/lumen/dashboard.css': '5d1fdab0409c719080f3297c53088000cf7abc109fdb5b88b737c7ef04426b30',
+  '/styles/lumen/charselect.css': '4b0015e54a454cccbe6352f6d20b030a65d724171a6db150ad6c39f16e0a44f0',
+  '/styles/lumen/modes.css': 'd3b44d3d29995274d06ecf17552b5e917ee930f1a84b02ef1ec5bbeec8475805',
+  '/styles/lumen/exam.css': '68012561aef0aed4a1ef286c674227e69e2b1f52a4cb87e02c70452da92f2d34',
+  '/styles/lumen/forge.css': '3629421c6195f5e513f93e53d22a4a602afe6f3a4102b06b667a85792d2dece7',
+  '/styles/lumen/header.css': '49cb1a8f4255c1c5b08982e2f070142e0a70991dbad47d4f626b04acc0b39e94',
+  '/styles/lumen/equipment.css': 'ad848abb1da0bcc2cc793c3fd2bd5a93d3059f0c12266bc8fe517c86d02c7822',
+  '/styles/lumen/boss.css': 'c5d25c9b615556dfae4356d869a1c7fd2272a2c243640a30dbf759279187f1a5',
+  '/styles/lumen/ritual.css': 'b8b89c899f7ed8d2057694daca1b4692f26161934a064994178ddea55206f932',
+  '/styles/lumen/ranking.css': '383d8fd8db2f98258a3dbde91c0019aa73b50a5be190e23b1ead980e53ee280c',
+  '/styles/lumen/achievements.css': '667c83fa9ed33b4863844ad83be75e9589cd6fa4a992d91fefb21d12048349f8',
+  '/styles/lumen/oracle.css': '2d65c7b99dfc7ec9ff004506a58feae2576ea85cabed45b30c405994df50b8aa',
+  '/js/library-catalog.js': 'fc0ad80daf0ecc2ecc33dbe1a002574a3de728102e5fdead39f1149363f001d6',
+  '/js/utils.js': 'b9f3c713a9f87c992d78f430677b6e00a4fd37d3abfdfa22b221788c892c345b',
+  '/js/pilot.js': '03ca2a1ecdd9d9121048782d2f837dbf19ee5dbbb189cb44f5a540c5c1cef385',
+  '/js/character-benefits.js': '96448f50cf6c392ca5fe95ffc6335af20f2bbf140ebd5b247a790c74d7db29cf',
+  '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
+  '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
+  '/js/study-mode.js': '4f58249b27b95ae8407326ef89eca833e80a17645a01cde5b34a66b32d2a4086',
+  '/js/game.js': 'c35e28ab0be79d140a61825b9ad5e77acb56d3327f73b432e569913046bc7b9f',
+  '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
+  '/js/auth.js': '25f9c8930b2d0f479882b95a5fad5fc42da5323d4d670e59aa17d03c54d1a0aa',
+  '/js/portal.js': '5eba1cfc1d7e6968027f2d8d68ec9e1e3f21693d51783dc6b1cafcff3cb0e7ad',
+  '/js/atrium.js': 'c6c4f370786455cb525c1ce86fb7d6c67545fe4a4085c5ea5f34ba2ba195892f',
+  '/js/experience-picker.js': '7ce29a6b0b112ba61cb4bb558a6a58a163cf2e22a9bab5d51d3e4dfce72d83af',
+  '/js/paywall.js': 'fc747723f152838bf2decf9d026f2eb93da922e0dacaa9ba6cc5478808064e78',
+  '/js/account.js': 'dcaf50a07bcbb5e7b2a7860d406eb22a96073f5934f7c5d068d2d7bcc747bf34',
+  '/js/boss.js': '69518d40393a26a10f01aeae1093db68748f7044da35352f2d1c12192175f458',
+  '/js/exam.js': '5772d86445d89cbe32c80e965940df1985951907d24a691c9f435b023d2f2ccf',
+  '/js/admin.js': '600c2cb8ed28355fa7974c7a00ea669f356b4f3ec356e9ed3ff685ea7bc3a5d4',
+  '/js/minigame.js': 'b8b83a8737522c99fb0cec1866aa0a7f46d13de558df05d3ce1371e75ab19ec0',
+  '/js/minigame-acidbase.js': 'df820b555a0314c4a836b7a11ba891f344022e6b164593a338959e1080cb1686',
+  '/js/achievements.js': '48c37ec849a3d4838965888d98aeb9e32f71fc5efb7c1b853d58f9dc60214b6e',
+  '/js/changelog.js': '97ce70dec2f5cf24b6cf803acb8bfc9ef1f0f1bd69304885204d98e1a84db7bd',
+  '/js/equipment-preview.js': '1a4ac081a575301599792e8ff33df70bb3f88211db7924c8dc8c0b1abe4d6dcd',
+  '/js/dashboard-skills.js': '45cde281ad2b76fab0fd692c54b4db349dd02cf738e0a12292a8be05164ce32d',
+  '/styles/lumen/skills.css': '9ff4899ad1b4e6e7e9526bdba1e6e72e6bf5727cfed0bed5acd19f6382657a5e',
+  '/js/dashboard.js': '57bb95607e41035f12166b8ea89c16ac2e13eab1f979623b2af67bc3b7329b82',
+};
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
   '/assets/chamber/patients/aldric.webp': 'a9ed18b164e9b5ce5ac9c2fc42b17a80e80186c7cc105600ee2156aa72053836',
@@ -397,7 +492,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'a0fb3947451c4fc0c50af98dac0f1c016fdbd28bf210bacf1b61355a9abdc787';
+const GAME_HTML_SHA256 = '4a737a76a589bf7cb160280d1e175a58266b2ba7dd63fefa7267f0f4c9830534';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
@@ -711,7 +806,7 @@ async function canonicalizeVersionedAssetEntries(cache) {
   }));
 }
 
-async function previousMediaCache() {
+async function previousApplicationCache() {
   try {
     const name = (await caches.keys()).reverse().find(key =>
       key !== CACHE && /^nefroquest-v\d+\.\d+$/.test(key));
@@ -719,8 +814,52 @@ async function previousMediaCache() {
   } catch { /* a instalação pode continuar pela rede */ }
 }
 
-async function precacheMedia(cache, paths) {
-  const previous = await previousMediaCache();
+// A chave local não inclui a versão. Mesmo com a URL certa, uma prévia
+// ou uma cópia incompleta pode conter bytes de outra publicação.
+async function verifiedAsset(response, path, url) {
+  if (response?.url !== new URL(url, location.origin).href) return false;
+  const expected = path.endsWith('.css')
+    ? /^text\/css(?:;|$)/i
+    : /^(?:application|text)\/(?:x-)?(?:java|ecma)script(?:;|$)/i;
+  return expected.test(response.headers.get('content-type') || '')
+    && verifiedOfflineResponse(response, ASSET_SHA256[path]);
+}
+
+async function precacheApplication(cache, paths, previous) {
+  async function save(path) {
+    const version = ASSET_VERSIONS[path];
+    const url = version && `${path}?${assetVersionParameter(path)}=${version}`;
+    if (!previous || !url || !ASSET_SHA256[path]) {
+      const response = url ? await fetch(url) : await fetch(path, { cache: 'no-store' });
+      if (response.ok) await cache.put(path, response);
+      return;
+    }
+
+    let saved;
+    try {
+      const copy = await previous.match(path);
+      if (await verifiedAsset(copy, path, url)) saved = copy;
+    } catch { /* O cache anterior é opcional. */ }
+    if (!saved) {
+      // Não reutilize a mesma cópia rejeitada por meio do cache HTTP.
+      saved = await fetch(url, { cache: 'no-store', redirect: 'error' });
+      if (!await verifiedAsset(saved, path, url)) return;
+    }
+    await cache.put(path, saved);
+  }
+
+  // Só a atualização materializa os arquivos para conferência. Limite a
+  // memória nessa etapa sem enfileirar as requisições da primeira instalação.
+  if (!previous) return Promise.allSettled(paths.map(save));
+  async function copyNext() {
+    while (paths.length) {
+      try { await save(paths.pop()); } catch { /* Disponível pela rede ao abrir. */ }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(8, paths.length)}, copyNext));
+}
+
+async function precacheMedia(cache, paths, previous) {
   // Em atualizações, uma mídia opcional ausente não deve prender a instalação.
   // O prazo é só para a rede. Continue verificando as cópias locais mesmo depois dele.
   const signal = previous ? AbortSignal.timeout?.(12000) : undefined;
@@ -751,7 +890,7 @@ async function precacheMedia(cache, paths) {
 // aposentar o cache dele, preserve apenas o HTML exato da release atual.
 async function preserveGamePage(cache, openingGame = false) {
   try {
-    const previous = await previousMediaCache();
+    const previous = await previousApplicationCache();
     const page = await previous?.match('/jogar/');
     // Na primeira visita a navegação ainda não passa por este worker.
     // Prepare só a página do jogo, sem repetir o download para quem entrou
@@ -804,15 +943,9 @@ self.addEventListener('install', e => {
   e.waitUntil(installOfflineReady.then(async () => {
     const cache = await caches.open(CACHE).catch(() => null);
     const assets = STATIC_ASSETS.filter(path => !offlinePaths.has(path));
-    const media = cache && precacheMedia(cache, assets.filter(path => MEDIA_SHA256[path]));
-    if (cache) await Promise.allSettled(assets.filter(path => !MEDIA_SHA256[path]).map(async path => {
-      const version = ASSET_VERSIONS[path];
-      const parameter = assetVersionParameter(path);
-      const response = version
-        ? await fetch(`${path}?${parameter}=${version}`)
-        : await fetch(path, { cache: 'no-store' });
-      if (response.ok) await cache.put(path, response);
-    }));
+    const previous = cache && await previousApplicationCache();
+    const media = cache && precacheMedia(cache, assets.filter(path => MEDIA_SHA256[path]), previous);
+    if (cache) await precacheApplication(cache, assets.filter(path => !MEDIA_SHA256[path]), previous);
     await media;
     await self.skipWaiting();
   }));
