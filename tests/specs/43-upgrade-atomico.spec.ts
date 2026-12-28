@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -30,10 +31,30 @@ const MARCA_NOVA = 'window.__NQ_MARCA_DE_RELEASE__ = "v-nova";';
 
 const lerArquivo = (relativo: string) => fs.readFileSync(path.join(RAIZ, relativo), 'utf8');
 
-const test = base.extend<{ releaseServer: { url: string; publicar: (versaoNova: string) => void } }>({
+const test = base.extend<{ releaseServer: {
+  url: string;
+  publicar: (versaoNova: string) => void;
+  imagemPendente: Promise<void>;
+  liberarImagem: () => void;
+} }>({
   releaseServer: async ({}, use) => {
     const substituicoes = new Map<string, string>();
-    const servidor = createLocalServer(substituicoes);
+    const origem = createLocalServer(substituicoes);
+    let iniciou!: () => void, liberarImagem!: () => void;
+    const imagemPendente = new Promise<void>(resolve => { iniciou = resolve; });
+    const aguardar = new Promise<void>(resolve => { liberarImagem = resolve; });
+    const servidor = createServer(async (req, res) => {
+      if (req.url !== '/assets/images/teste-lento.webp') {
+        origem.emit('request', req, res);
+        return;
+      }
+      const arte = fs.readFileSync(path.join(RAIZ, 'assets/images/oraculo-nefrons.webp'));
+      res.writeHead(200, { 'Content-Type': 'image/webp', 'Content-Length': arte.length });
+      res.write(arte.subarray(0, 16));
+      iniciou();
+      await aguardar;
+      res.end(arte.subarray(16));
+    });
     const ouvindo = once(servidor, 'listening');
     servidor.listen(0, '127.0.0.1');
     await ouvindo;
@@ -42,6 +63,7 @@ const test = base.extend<{ releaseServer: { url: string; publicar: (versaoNova: 
       if (!endereco || typeof endereco === 'string') throw new Error('Servidor local indisponível');
       await use({
         url: `http://127.0.0.1:${endereco.port}/jogar/`,
+        imagemPendente, liberarImagem,
         publicar(versaoNova) {
           substituicoes.set(ALVO, `${MARCA_NOVA}\n${lerArquivo(ALVO)}`);
           substituicoes.set(HTML, lerArquivo(HTML).replace(/(js\/changelog\.js\?v=)[0-9.]+/, `$1${versaoNova}`));
@@ -53,6 +75,7 @@ const test = base.extend<{ releaseServer: { url: string; publicar: (versaoNova: 
         },
       });
     } finally {
+      liberarImagem();
       const encerrado = once(servidor, 'close');
       servidor.close();
       servidor.closeAllConnections();
@@ -115,6 +138,18 @@ test.describe('Upgrade de release não mistura versões', () => {
     await esperarServiceWorkerControlando(page);
     await page.evaluate(() => localStorage.setItem('nq-swap-sentinel', 'preservado'));
 
+    // A aba antiga continua baixando arte opcional. O worker deve trocar antes
+    // do último byte, sem cancelar a resposta nem recarregar essa aba.
+    const outra = await context.newPage();
+    await outra.goto(new URL('/version.json', releaseServer.url).href);
+    await esperarServiceWorkerControlando(outra);
+    await outra.evaluate(() => {
+      (window as any).__anterior = navigator.serviceWorker.controller;
+      const img = new Image();
+      img.src = '/assets/images/teste-lento.webp';
+      (window as any).__imagem = img.decode().then(() => img.naturalWidth, () => 0);
+    });
+    await releaseServer.imagemPendente;
     releaseServer.publicar('99.99');
     const resposta = await page.reload({ waitUntil: 'load' });
     expect(resposta?.fromServiceWorker()).toBe(true);
@@ -129,6 +164,15 @@ test.describe('Upgrade de release não mistura versões', () => {
         || r.installing || r.waiting) return [];
       return (await caches.keys()).filter(k => k.startsWith('nefroquest-v'));
     }), { timeout: 20_000 }).toEqual(['nefroquest-v99.99']);
+
+    await expect.poll(() => outra.evaluate(async () => {
+      const atual = navigator.serviceWorker.controller;
+      const registro = await navigator.serviceWorker.getRegistration();
+      return atual?.state === 'activated' && atual !== (window as any).__anterior && atual === registro?.active;
+    })).toBe(true);
+    expect(await outra.evaluate(() => localStorage.getItem('nq-swap-sentinel'))).toBe('preservado');
+    releaseServer.liberarImagem();
+    expect(await outra.evaluate(() => (window as any).__imagem)).toBeGreaterThan(0);
 
     await context.setOffline(true);
     try {

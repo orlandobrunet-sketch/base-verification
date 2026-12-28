@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.62
-const CACHE = 'nefroquest-v18.62';
+// NefroQuest Service Worker — v18.63
+const CACHE = 'nefroquest-v18.63';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -397,7 +397,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '796a6e76a2ef285e9eeb1707648ea2c771f45666cc848a6722424ea82ec45432';
+const GAME_HTML_SHA256 = 'c52eff43b927e2f32ba36d47a74e243852761b8f923a6fd8db0ca6f7b35a9018';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
@@ -721,6 +721,9 @@ async function previousMediaCache() {
 
 async function precacheMedia(cache, paths) {
   const previous = await previousMediaCache();
+  // Em atualizações, uma mídia opcional ausente não deve prender a instalação.
+  // O prazo é só para a rede. Continue verificando as cópias locais mesmo depois dele.
+  const signal = previous ? AbortSignal.timeout?.(12000) : undefined;
   // Limita a memória usada por clone(), verificação e gravação simultâneas.
   async function copyNext() {
     while (paths.length) {
@@ -734,8 +737,9 @@ async function precacheMedia(cache, paths) {
           }
         } catch { /* arquivo antigo ilegível, recarregue-o */ }
       }
+      if (signal?.aborted) continue;
       try {
-        const fresh = await fetch(path, { cache: 'no-store', redirect: 'error' });
+        const fresh = await fetch(path, { cache: 'no-store', redirect: 'error', signal });
         if (await verifiedOfflineResponse(fresh, MEDIA_SHA256[path])) await cache.put(path, fresh);
       } catch { /* a mídia opcional continua disponível sob demanda */ }
     }
@@ -825,9 +829,23 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('message', e => {
-  if (e.data?.type === 'SKIP_WAITING' && installOfflineReady) {
+  if (e.data?.type !== 'SKIP_WAITING') return;
+  if (installOfflineReady) {
     // A mensagem não contorna a verificação de prontidão da instalação.
     e.waitUntil(installOfflineReady.then(() => self.skipWaiting()).catch(() => {}));
+    return;
+  }
+  // Após o navegador reiniciar o worker em espera, a promessa em memória sumiu.
+  // Só retome a ativação desta instalação com o pacote atual ainda íntegro.
+  const worker = self.serviceWorker;
+  if (worker?.state === 'installed' && worker === self.registration.waiting) {
+    e.waitUntil((async () => {
+      const bundle = await readOfflineBundle(currentOfflineId);
+      if (!bundle) return;
+      const valid = await Promise.all(bundle.entries.map((entry, i) =>
+        verifiedOfflineResponse(entry, OFFLINE_FILES[i][1])));
+      if (valid.every(Boolean) && worker === self.registration.waiting) await self.skipWaiting();
+    })().catch(() => {}));
   }
 });
 
@@ -849,6 +867,11 @@ self.addEventListener('fetch', e => {
   // Filmes usam respostas HTTP Range (206), que Cache.put nao aceita.
   // Deixe o navegador transmitir e buscar trechos sem interceptar a midia.
   if (url.pathname.startsWith('/assets/cinema/') && url.pathname.endsWith('.mp4')) return;
+
+  // Uma imagem decorativa pendente em outra aba pode reter o worker antigo
+  // até o fim da resposta. Deixe o cache HTTP cuidar das imagens sob demanda.
+  if (e.request.mode !== 'navigate' && url.pathname.startsWith('/assets/')
+      && /\.(?:webp|jpe?g|png)$/i.test(url.pathname) && !STATIC_ASSETS.includes(url.pathname)) return;
 
   // HTML e navegação → network-first com fallback para offline.html
   const isNav = e.request.mode === 'navigate'
