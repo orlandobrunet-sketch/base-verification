@@ -31,6 +31,7 @@ function portal() {
       addEventListener: noop, getAttribute: noop, removeAttribute: noop,
     };
   }
+  const events = new EventTarget();
   const app = vm.createContext({
     navigator: { onLine: true },
     URL, URLSearchParams, location: new URL('https://example.test/jogar/'),
@@ -38,7 +39,11 @@ function portal() {
       readyState: 'loading', addEventListener: noop, querySelectorAll: () => [],
       getElementById: id => fields[id], documentElement: { classList: { remove: noop } },
     },
-    addEventListener: noop, queueMicrotask, supabase: { createClient: () => ({ auth }) },
+    Event,
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
+    queueMicrotask, supabase: { createClient: () => ({ auth }) },
     localStorage: { removeItem: noop }, PREMIUM_KEY: 'premium', WHITELIST_KEY: 'whitelist',
     _invalidatePremiumCache: noop, _invalidateStatsCache: noop, CANONICAL_SAVE_KEY: 'save',
     setTimeout(fn) { tasks.add(fn); return fn; }, clearTimeout: fn => tasks.delete(fn),
@@ -88,15 +93,20 @@ test('signing out cancels only a payment return waiting for login', async () => 
 
 test('only a current shared logout marker cancels the payment login without an SDK event', async () => {
   const { app, signIn, visible } = portal();
+  const owners = [];
+  app.addEventListener('nq-account-changed', () => owners.push(app.authUser?.id ?? null));
   await signIn();
+  assert.deepEqual(owners, ['player']);
   app.openAuthModal();
   vm.runInContext('_paymentReturnState = { waitingForLogin: true }', app);
   const marker = JSON.stringify({ saveOwner: 'player', save: null, resetReason: 'logout' });
   app.localStorage.getItem = key => key === app.CANONICAL_SAVE_KEY ? marker : null;
   assert.equal(app._retireAuthFromSharedLogout('player', marker + ' '), false);
+  assert.deepEqual(owners, ['player']);
   assert.equal(visible.has('show'), true);
   assert.equal(vm.runInContext('_paymentReturnState.waitingForLogin', app), true);
   assert.equal(app._retireAuthFromSharedLogout('player', marker), true);
+  assert.deepEqual(owners, ['player', null]);
   assert.equal(app.authUser, null);
   assert.equal(visible.has('show'), false);
   assert.equal(vm.runInContext('_paymentReturnState', app), null);
