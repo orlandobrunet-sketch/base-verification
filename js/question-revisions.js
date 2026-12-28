@@ -323,6 +323,17 @@
     const scope = constructionDigestScope(), iterator = catalogSteps(snapshot, scope.digest, true);
     const now = () => root.performance?.now() ?? Date.now();
     const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+    // Navegadores sem scheduler.yield podem acrescentar um intervalo de tela
+    // a cada timer encadeado. O canal é local e só sinaliza a próxima fatia.
+    let channel = null;
+    if (root.window && typeof root.scheduler?.yield !== 'function' && typeof root.MessageChannel === 'function') {
+      try { channel = new root.MessageChannel(); } catch { /* Usar timers. */ }
+    }
+    const resumeTask = () => new Promise(resolve => {
+      channel.port1.onmessage = resolve;
+      channel.port2.postMessage(null);
+    });
+    const budget = channel ? 12 : 8;
     try {
       // A timer is a real task boundary; a resolved promise would not let the
       // browser handle input or paint while the catalog is being checked.
@@ -331,16 +342,20 @@
       while (true) {
         const step = iterator.next();
         if (step.done) return step.value;
-        if (now() - started >= 8) {
+        if (now() - started >= budget) {
           // As continuações prioritárias de scheduler.yield() podem adiar
           // todos os timers até o fim. A cada três fatias, devolva a vez
           // também à fila normal, inclusive em navegadores com scheduler.
-          if (++slices % 3 && typeof root.scheduler?.yield === 'function') await root.scheduler.yield();
+          if (++slices % 3 === 0) await pause();
+          else if (channel) await resumeTask();
+          else if (typeof root.scheduler?.yield === 'function') await root.scheduler.yield();
           else await pause();
           started = now();
         }
       }
     } finally {
+      channel?.port1.close();
+      channel?.port2.close();
       try { iterator.return(); } finally { scope.clear(); }
     }
   }

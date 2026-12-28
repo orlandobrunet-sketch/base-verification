@@ -261,3 +261,46 @@ test('FGF23 retains its competency and previous wording after removing the title
   assert.equal(current.opts[current.ans], 'Elevação do FGF23');
   assert.equal(previous.opts[previous.ans].length, 59);
 });
+
+test('no scheduler: independent browser tasks yield to timers and release ports after success and failure', async () => {
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../../js/question-revisions.js'), 'utf8');
+  let clock = 0, normal = 0, messages = 0, closed = 0;
+  class Channel {
+    port1 = { close: () => { closed++; } };
+    port2 = {
+      postMessage: data => {
+        assert.equal(data, null);
+        messages++;
+        setImmediate(() => this.port1.onmessage());
+      },
+      close: () => { closed++; },
+    };
+  }
+  const env = {
+    window: {}, MessageChannel: Channel, NQAnswers: answers,
+    performance: { now: () => (clock += 15) },
+    setTimeout: callback => setImmediate(() => { normal++; callback(); }),
+  };
+  runInNewContext(source, env);
+  const api = env.window.NQQuestionRevisions;
+  const input = fixture('technical-channel');
+  const invalid = fixture('technical-reject');
+  invalid.authors[0].exp = 'Unexpected change';
+  const [success, failure] = await Promise.allSettled([
+    api.createCatalogAsync(input), api.createCatalogAsync(invalid)
+  ]);
+  assert.equal(success.status, 'fulfilled');
+  assert.equal(failure.status, 'rejected');
+  assert(messages >= 2);
+  assert(normal >= 3);
+  assert.equal(closed, 4);
+  for (const profile of Object.keys(input.sources)) {
+    assert(success.value.current('technical-channel', profile));
+  }
+  env.MessageChannel = class { constructor() { throw new Error('Unavailable'); } };
+  const fallback = await api.createCatalogAsync(input);
+  assert(fallback.current('technical-channel', 'study'));
+  assert.equal(closed, 4);
+});

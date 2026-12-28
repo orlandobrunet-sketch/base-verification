@@ -88,6 +88,33 @@
       var query = new URLSearchParams(location.search);
       var callback = query.has('code') || query.has('token_hash') || query.has('error') ||
         /(?:^#|&)(?:access_token|refresh_token|error)=/.test(location.hash);
+      // Consuma só o atalho instalado, antes que autenticação e pagamento limpem o retorno.
+      var shortcut = query.get('mode');
+      var googleAt = 0;
+      try {
+        googleAt = Number(sessionStorage.getItem('nq-rapid-google'));
+        sessionStorage.removeItem('nq-rapid-google');
+      } catch (e) {}
+      var googleAge = Date.now() - googleAt;
+      var returningFromGoogle = googleAt > 0 && googleAge >= 0 && googleAge < 10 * 60 * 1000 &&
+        !query.has('mode') && (query.has('code') || /(?:^#|&)access_token=/.test(location.hash));
+      if (returningFromGoogle || shortcut === 'study' || shortcut === 'rapidquiz') {
+        var fragment = new URLSearchParams(location.hash.slice(1));
+        var otherRoute = ['modo', 'boss', 'plan', 'auth', 'type', 'error', 'error_code', 'error_description',
+          'token_hash', 'payment', 'payment_id', 'preference_id',
+          'collection_id', 'collection_status', 'status', 'external_reference', 'merchant_order_id']
+          .some(function (key) { return query.has(key) || fragment.has(key); });
+        if (returningFromGoogle) {
+          if (!otherRoute) window.__nqShortcut = 'pending-google';
+        } else {
+          if (!otherRoute && !callback && !query.has('access_token') && !query.has('refresh_token') && !fragment.has('code')) {
+            window.__nqShortcut = shortcut;
+          }
+          query.delete('mode');
+          var rest = query.toString();
+          try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) {}
+        }
+      }
       var returning = false;
       try { returning = !!localStorage.getItem('sb-wviutasgroltjuyxpevc-auth-token'); } catch (e) {}
       if (!callback && !returning) return;
@@ -182,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.64',
+          release: 'nefroquest@18.65',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,7 +304,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.61">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.65">
   <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.60">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
@@ -420,7 +447,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.64'.split('@')[1],
+      app_version: 'nefroquest@18.65'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -1031,6 +1058,12 @@
           <div class="nql-atrium__lede"><div class="nq-experience"><span data-current-mode>Modo Jogo</span><button class="nq-experience-link" type="button" data-choose-mode disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
           </button></div></div>
+
+          <div id="rapidShortcut" hidden>
+            <button type="button" data-action="showStandaloneMinigame" aria-describedby="rapidTiming" disabled>Iniciar Julgamento Rápido</button>
+            <button type="button" class="nq-experience-link" data-dismiss-rapid>Agora não</button>
+            <span id="rapidTiming">10 afirmações · 12 segundos por resposta</span>
+          </div>
 
           <div class="nql-atrium__resume-shell">
             <article id="welcomeSavedInfo" class="welcome-saved-info nql-atrium__saved" style="display:none;" aria-labelledby="wsSavedChar">
@@ -2194,7 +2227,7 @@
   <script>window.NQ_REQUIRES_QUESTION_REVISIONS = true;</script>
   <script defer src="data/question-source-positions.js?release=18.51"></script>
   <script defer src="data/question-revision-manifest.js?release=18.51"></script>
-  <script defer src="js/question-revisions.js?v=18.52"></script>
+  <script defer src="js/question-revisions.js?v=18.65"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=18.59"></script>
   <script defer src="js/utils.js?v=18.61"></script>
@@ -2204,9 +2237,9 @@
   <script defer src="js/game.js?v=18.64"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.64"></script>
+  <script defer src="js/auth.js?v=18.65"></script>
   <script defer src="js/portal.js?v=18.61"></script>
-  <script defer src="js/atrium.js?v=18.61"></script>
+  <script defer src="js/atrium.js?v=18.65"></script>
   <script defer src="js/experience-picker.js?v=18.60"></script>
   <script defer src="js/paywall.js?v=18.61"></script>
   <script defer src="js/account.js?v=18.61"></script>
@@ -2237,10 +2270,10 @@
   <script defer src="js/cinema-entry-cinema.js?v=17.64"></script>
   <script defer src="js/cinema-entry-bridge.js?v=16.91"></script>
   <script defer src="js/achievements.js?v=18.64"></script>
-  <script defer src="js/changelog.js?v=17.88"></script>
+  <script defer src="js/changelog.js?v=18.65"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
   <script defer src="js/dashboard-skills.js?v=18.61"></script>
-  <script defer src="js/dashboard.js?v=18.64"></script>
+  <script defer src="js/dashboard.js?v=18.65"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

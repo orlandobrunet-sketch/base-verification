@@ -1852,11 +1852,11 @@
     // Sair da aba cancela a intenção de estudar, mesmo que a pessoa volte
     // antes de o catálogo terminar de carregar. O carregamento é compartilhado.
     if (_activeTab !== tabId) {
+      if (_activeTab === 'library') _rememberLibraryReading(root);
       root.querySelector('.nqd-main')?.scrollTo(0, 0);
       root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
       root._finishReviewLoad?.();
     }
-    if (_activeTab === 'library' && tabId !== 'library') _rememberLibraryReading(root);
     const enteringLibrary = tabId === 'library' && _activeTab !== 'library';
     _activeTab = tabId;
     const tabButtons = [...root.querySelectorAll('[data-dash-tab]')];
