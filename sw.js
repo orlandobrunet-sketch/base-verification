@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.65
-const CACHE = 'nefroquest-v18.65';
+// NefroQuest Service Worker — v18.66
+const CACHE = 'nefroquest-v18.66';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -294,7 +294,7 @@ const ASSET_VERSIONS = {
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.65',
   '/js/portal.js': '18.61',
-  '/js/atrium.js': '18.65',
+  '/js/atrium.js': '18.66',
   '/js/experience-picker.js': '18.60',
   '/js/paywall.js': '18.61',
   '/js/account.js': '18.61',
@@ -397,7 +397,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '0cb30e2d58b43f96ece69dffb34606dc7d25a524519269c66539b1ac9ccdcf8d';
+const GAME_HTML_SHA256 = '8a56661b34c99d6b057cecd28b21f1dc0c6058e219f23dbc3654a054782454a5';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
@@ -749,11 +749,17 @@ async function precacheMedia(cache, paths) {
 
 // A navegação da atualização foi atendida pelo worker anterior. Antes de
 // aposentar o cache dele, preserve apenas o HTML exato da release atual.
-async function preserveGamePage(cache) {
+async function preserveGamePage(cache, openingGame = false) {
   try {
     const previous = await previousMediaCache();
     const page = await previous?.match('/jogar/');
-    if (!page) return;
+    // Na primeira visita a navegação ainda não passa por este worker.
+    // Prepare só a página do jogo, sem repetir o download para quem entrou
+    // diretamente no Estudo Offline.
+    if (!page && !openingGame) {
+      const tabs = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
+      if (!tabs.some(tab => new URL(tab.url).pathname === '/jogar/')) return;
+    }
     const keys = new Set((await cache.keys()).map(request => request.url));
     if (STATIC_ASSETS.some(path => /\.(?:css|js)$/.test(path) && !keys.has(location.origin + path))) return;
 
@@ -773,6 +779,17 @@ async function preserveGamePage(cache) {
     });
     if (await valid(fresh)) await cache.put('/jogar/', fresh);
   } catch (_) { /* O Estudo Offline continua disponível. */ }
+}
+
+// Ao voltar à rede pelo atalho, a resposta original inclui a consulta.
+// Reponha apenas a página limpa da versão ativa, sem atrasar a navegação.
+async function repairGamePage() {
+  try {
+    const cache = await caches.open(CACHE);
+    if (!await cache.match('/jogar/') && await readOfflineBundle(currentOfflineId)) {
+      await preserveGamePage(cache, true);
+    }
+  } catch { /* A página online continua utilizável se não houver espaço local. */ }
 }
 
 let installOfflineReady;
@@ -849,6 +866,39 @@ self.addEventListener('message', e => {
   }
 });
 
+// Um retorno de conta ou pagamento precisa da rede, mesmo com a tela inicial
+// já salva. A confirmação por e-mail tem sua própria tela de espera em /confirmar/.
+function needsConnection(url) {
+  return ['code', 'token_hash', 'access_token', 'refresh_token', 'type', 'error',
+    'error_code', 'error_description', 'auth', 'plan', 'payment', 'payment_id',
+    'preference_id', 'collection_id', 'collection_status', 'status', 'external_reference',
+    'merchant_order_id'].some(key => url.searchParams.has(key));
+}
+
+function offlineEntry(requiresNetwork) {
+  // Nenhum parâmetro do pedido é copiado para o HTML. A recarga é manual.
+  const message = requiresNetwork
+    ? 'Reconecte-se e tente abrir este link novamente.'
+    : 'Esta tela ainda não está disponível sem internet. Seu progresso foi preservado.';
+  return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sem conexão · NefroQuest</title>
+    <style>
+      body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0b121c;color:#ede8d9;font:1.08rem/1.5 system-ui}
+      main{max-width:24rem;padding:1.5rem}b{color:#a5dbdf}h1{margin:1.2rem 0 0;font:600 2.25rem Georgia}
+      p{margin:.6rem 0 1.5rem;color:#cad7df}button,a{display:inline-block;padding:.85rem 1rem}
+      button{border:none;border-radius:.4rem;font:inherit;font-weight:650;color:#151927;background:#efd285;cursor:pointer}
+      a{color:#a5dbdf;text-underline-offset:.2em} :focus-visible{outline:3px solid #fff;outline-offset:3px}
+    </style><main><b>NefroQuest</b><h1>Sem conexão</h1><p>${message}</p>
+    <button type="button" onclick="location.reload()">Tentar novamente</button>
+    ${requiresNetwork ? '' : '<a href="/offline.html">Estudo Offline</a>'}</main></html>`, {
+    status: 503, headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
 
@@ -879,20 +929,26 @@ self.addEventListener('fetch', e => {
     || url.pathname === '/';
 
   if (isNav) {
-    // Cache sob a pathname canônica (sem query string) para evitar cachear
-    // versões com ?payment=approved, ?code=... etc. como entradas separadas.
+    // A chave canônica sozinha não remove a URL original de Response.url.
+    // Só grave documentos recebidos na rota limpa, sem parâmetros ou desvios.
+    const appEntry = ['/', '/index.html', '/jogar/', '/jogar', '/jogar/index.html'].includes(url.pathname);
+    const requiresNetwork = appEntry && needsConnection(url);
     const canonicalKey = new Request(url.pathname, { method: 'GET', credentials: 'same-origin' });
     e.respondWith(
       fetch(e.request, { cache: 'no-store' })
         .then(async res => {
-          if (res.ok) {
+          if (res.ok && !url.search && !res.redirected && res.url === canonicalKey.url) {
             await rememberApplicationAsset(canonicalKey, res);
+          } else if (url.pathname === '/jogar/' && url.search && !requiresNetwork && res.ok && !res.redirected) {
+            e.waitUntil(repairGamePage());
           }
           return res;
         })
           .catch(async () => {
-            const cached = await caches.match(canonicalKey);
+            if (requiresNetwork) return offlineEntry(true);
+            const cached = await caches.match(canonicalKey).catch(() => null);
             if (cached) return cached;
+            if (appEntry) return offlineEntry(false);
             if (url.pathname === '/confirmar/') {
               // O pré-cache pode ter falhado. Não passe um link de conta ao Estudo Offline.
               return new Response('Sem conexão. Reconecte-se e abra o link do e-mail novamente.', {

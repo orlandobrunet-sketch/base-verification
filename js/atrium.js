@@ -77,10 +77,7 @@
     desk.hidden = !study;
     original.hidden = study;
     syncShortcut();
-    const name = desk.querySelector('h1');
-    name.id = 'studyDeskTitle';
     const screen = document.getElementById('welcomeScreen');
-    screen.querySelector('.nql-atrium')?.setAttribute('aria-labelledby', study ? name.id : 'atriumTitle');
     const link = screen.querySelector('.nql-skip-link');
     if (link) {
       link.href = study ? '/jogar/#directStudy' : '/jogar/#atriumMain';
