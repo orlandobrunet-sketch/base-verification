@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync} from 'node:fs';
@@ -307,4 +308,16 @@ test('duas prévias com a mesma URL não compartilham a identidade de pacotes of
   assert.equal(read('offline.html'), updated);
   assert.equal(seal(), verified);
   release('--check');
+});
+
+test('o mapa sela o código por conteúdo, mesmo quando a URL da prévia é idêntica', t => {
+  const {read, write, release} = fixture(t);
+  const digest = () => createHash('sha256').update(read('js/game.js').replace(/\r\n/g, '\n')).digest('hex');
+  const before = digest();
+  assert(read('sw.js').includes(before));
+  write('js/game.js', read('js/game.js') + '\r\n// local preview\r\n');
+  release('--sync');
+  assert(!read('sw.js').includes(before));
+  assert(read('sw.js').includes(digest()));
+  assert(read('jogar/index.html').includes('js/game.js?v=1.0'));
 });

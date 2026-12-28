@@ -241,7 +241,7 @@ test('optional network media share an update deadline without discarding verifie
     calls.push([path, signal]);
     return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
   };
-  const copy = sandbox.precacheMedia(current, paths.slice());
+  const copy = sandbox.precacheMedia(current, paths.slice(), previous);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 6);
   assert.ok(calls.every(([,signal]) => signal === controller.signal));
@@ -291,4 +291,65 @@ test('the game follows a pending install from another tab and avoids redundant r
   reg.dispatchEvent(new Event('updatefound'));
   installed();
   assert.equal(messages.length, 3);
+});
+
+test('installation reuses only the exact, readable, versioned JS and CSS from a previous update', async () => {
+  const {sandbox, stores, network, lifecycle} = worker();
+  const previous = 'nefroquest-v1.00';
+  stores.set(previous, new Map());
+  const {version, current} = vm.runInNewContext('({version:ASSET_VERSIONS, current:CACHE})', sandbox);
+  const js = '/js/atrium.js', css = '/styles/lumen/atrium.css';
+  const body = path => read(path).toString().replace(/\r\n/g, '\n');
+  function resource(path, options = {}) {
+    const headers = {'Content-Type': options.type || (path === css ? 'text/css' : 'application/javascript; charset=utf-8')};
+    const url = origin + path + '?v=' + version[path];
+    return Object.defineProperties(new Response(options.content ?? body(path), {headers, status: options.status || 200}), {
+      url: {value: options.url ?? url}, redirected: {value: !!options.redirected},
+    });
+  }
+  const reject = new Map([
+    ['/js/auth.js', {content:'old'}],
+    ['/js/changelog.js', {url:origin + '/js/changelog.js?v=0.00'}],
+    ['/js/dashboard.js', {type:'text/html'}],
+    ['/js/study-mode.js', {redirected:true}],
+    ['/js/game.js', {status:206}],
+    ['/js/achievements.js', {url:''}],
+  ]);
+  const open = sandbox.caches.open;
+  const fetch = sandbox.fetch;
+  const retries = new Map();
+  sandbox.fetch = async (url, options) => {
+    const response = await fetch(url, options);
+    const path = url.split('?')[0];
+    if (reject.has(path)) {
+      retries.set(path, options);
+      if (path === '/js/auth.js') return resource(path, {content:'stale HTTP response'});
+      if (path === '/js/game.js') return resource(path, {type:'text/html'});
+      return resource(path);
+    }
+    return response;
+  };
+  sandbox.caches.open = async name => name === previous ? {
+    match: async path => {
+      if (path === js || path === css) return resource(path);
+      if (path === '/js/owner-authority.js') throw Error('unreadable cache');
+      if (reject.has(path)) return resource(path, reject.get(path));
+    },
+  } : open(name);
+  await lifecycle('install');
+  for (const path of [js, css]) {
+    assert(!network.includes(path), path);
+    assert.equal(await stores.get(current).get(path).text(), body(path));
+  }
+  for (const path of [...reject.keys(), '/js/owner-authority.js']) {
+    assert(network.includes(path), path);
+  }
+  for (const path of reject.keys()) {
+    assert.equal(retries.get(path)?.cache, 'no-store', path);
+    assert.equal(retries.get(path)?.redirect, 'error', path);
+    const stored = stores.get(current).get(path);
+    if (['/js/auth.js', '/js/game.js'].includes(path)) assert(!stored, path);
+    else assert.equal(await stored.text(), body(path), path);
+  }
+  assert.equal(vm.runInNewContext('Object.keys(ASSET_SHA256).some(path => offlinePaths.has(path))', sandbox), false);
 });

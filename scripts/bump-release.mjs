@@ -176,7 +176,7 @@ function blocoEntre(texto, ini, fim) {
   return { i: i + ini.length, f, conteudo: normalizar(texto.slice(i + ini.length, f)).trim() };
 }
 
-function mapaDesejado(htmlTexto, swTexto) {
+function mapaDesejado(htmlTexto, swTexto, offline) {
   const lista = blocoEntre(swTexto, 'const STATIC_ASSETS = [', '];');
   if (!lista) throw new Error('STATIC_ASSETS não encontrado em sw.js');
   const estaticos = [...lista.conteudo.matchAll(/'(\/[^']+)'/g)].map(m => m[1]);
@@ -185,6 +185,14 @@ function mapaDesejado(htmlTexto, swTexto) {
     .filter(c => versoes.has(c.replace(/^\//, '')))
     .map(c => `  '${c}': '${versoes.get(c.replace(/^\//, ''))}',`);
   const mapa = linhas.length ? `const ASSET_VERSIONS = {\n${linhas.join('\n')}\n};` : 'const ASSET_VERSIONS = {};';
+  // Scripts e folhas de estilo têm uma URL versionada. Verifique também os
+  // bytes antes de reaproveitá-los entre versões. O pacote offline é indivisível.
+  const codigo = estaticos
+    .filter(c => versoes.has(c.slice(1)) && !offline.has(c) && /\.(?:css|js)$/.test(c))
+    .map(c => {
+      const hash = createHash('sha256').update(normalizar(ler(c.slice(1)))).digest('hex');
+      return `  '${c}': '${hash}',`;
+    });
   // Somente binários estáticos sem buster. HTML, scripts e o pacote de
   // Estudo Offline seguem suas próprias regras de versão e integridade.
   const midias = estaticos
@@ -194,7 +202,7 @@ function mapaDesejado(htmlTexto, swTexto) {
       return `  '${c}': '${hash}',`;
     });
   const jogo = createHash('sha256').update(normalizar(htmlTexto)).digest('hex');
-  return mapa + `\nconst MEDIA_SHA256 = {\n${midias.join('\n')}\n};\nconst GAME_HTML_SHA256 = '${jogo}';`;
+  return mapa + `\nconst ASSET_SHA256 = {\n${codigo.join('\n')}\n};\nconst MEDIA_SHA256 = {\n${midias.join('\n')}\n};\nconst GAME_HTML_SHA256 = '${jogo}';`;
 }
 
 /** Caminhos do STATIC_ASSETS do sw.js, sem a barra inicial. */
@@ -226,7 +234,8 @@ function offlineIntegrity() {
     ? html.replace(marker, tag)
     : html.replace(/([ \t]*)(<script\b)/i, '$1' + tag + '\n$1$2');
   const rows = [['/offline.html', hash(document)], ...files].map(row => '  ' + JSON.stringify(row) + ',');
-  return { document, manifest: 'const OFFLINE_FILES = [\n' + rows.join('\n') + '\n];' };
+  const paths = new Set(urls.map(url => url.split('?')[0]));
+  return { document, paths, manifest: 'const OFFLINE_FILES = [\n' + rows.join('\n') + '\n];' };
 }
 
 function escreverOfflineIntegrity() {
@@ -240,8 +249,8 @@ function escreverOfflineIntegrity() {
 
 const swAtual = ler('sw.js');
 const mapaAtual = blocoEntre(swAtual, MARCA_INI, MARCA_FIM);
-const mapaEsperado = mapaDesejado(html, swAtual);
 const offlineEsperado = offlineIntegrity();
+const mapaEsperado = mapaDesejado(html, swAtual, offlineEsperado.paths);
 const offlineDerivou = ler('offline.html') !== offlineEsperado.document
   || blocoEntre(swAtual, OFFLINE_INI, OFFLINE_FIM)?.conteudo !== offlineEsperado.manifest;
 if (offlineDerivou) console.log('\n⚠  Digest do pacote de Estudo Offline desatualizado.');
@@ -375,7 +384,7 @@ for (const file of DATA_CONSUMERS) {
   const swFinal = ler('sw.js');
   const b = blocoEntre(swFinal, MARCA_INI, MARCA_FIM);
   if (!b) { console.error('marcadores de ASSET_VERSIONS não encontrados em sw.js'); process.exit(1); }
-  const mapa = mapaDesejado(ler('jogar/index.html'), swFinal);
+  const mapa = mapaDesejado(ler('jogar/index.html'), swFinal, offlineEsperado.paths);
   escrever('sw.js', swFinal.slice(0, b.i) + `\n${mapa}\n` + swFinal.slice(b.f));
 }
 
