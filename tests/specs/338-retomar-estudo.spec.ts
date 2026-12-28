@@ -243,3 +243,32 @@ test('Biblioteca lenta permite trocar de aba e descarta a resposta se mudar o le
   await expect(page.locator('#nqDashboard')).toHaveCount(0);
   await expect(page.locator('#directStudy')).toBeVisible();
 });
+
+test('Biblioteca restaura o ponto de leitura ao voltar de Competências e limpa a posição ao mudar de perfil @webkit-rotas', async ({ page }) => {
+  const main = page.locator('#nqDashboard .nqd-main');
+  const search = page.locator('#nqDashLibrarySearch');
+  const pos = () => main.evaluate(el => el.scrollTop);
+  const open = async () => {
+    await page.locator('#directStudy nav button:has-text("Biblioteca")').click();
+    await expect(search).toBeVisible();
+  };
+  await open();
+  await search.fill('20');
+  const work = page.locator('#nqdPane-library [data-library-work]:visible').nth(16);
+  await expect(work).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await work.scrollIntoViewIfNeeded();
+  const before = await pos();
+  expect(before).toBeGreaterThan(300);
+  await page.locator('#nqdTab-skills').click();
+  await expect(page.locator('#nqdPane-skills')).toBeVisible();
+  await expect.poll(pos).toBe(0);
+  await page.locator('#nqdTab-library').click();
+  await expect(search).toHaveValue('20');
+  await expect.poll(pos).toBeCloseTo(before, 0);
+  await page.evaluate(() => { (window as any).authUser = { id: 'novo-leitor' }; });
+  await expect(page.locator('#nqDashboard')).toHaveCount(0);
+  await open();
+  await expect(search).toHaveValue('');
+  await expect.poll(pos).toBe(0);
+});

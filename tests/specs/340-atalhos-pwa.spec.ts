@@ -1,0 +1,204 @@
+import { test, expect, type Page } from '@playwright/test';
+import { selectMode } from '../helpers/select-mode';
+
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+test.beforeEach(async ({ context, page, baseURL }) => {
+  const site = new URL(baseURL!);
+  expect(['localhost', '127.0.0.1']).toContain(site.hostname);
+  await context.route('**/*', route => route.request().method() === 'GET' &&
+    new URL(route.request().url()).origin === site.origin ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+  await page.clock.install();
+});
+
+const guest = '[data-portal-route=guest]';
+const unexpected = '.study-mode-popup, #rapidQuizPage';
+
+test('o primeiro acesso pelo atalho Estudo chega à mesa sem seletor atrás do Portal', async ({ page }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(URLSearchParams.prototype, 'size'); });
+  await page.goto('/jogar/?mode=study&origem=atalho#portalMain');
+  await page.evaluate(() => (window as any)._loadTopics());
+  await page.clock.fastForward(15000);
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Só estudo');
+  await expect(page).toHaveURL(/\/jogar\/\?origem=atalho#portalMain$/);
+  await page.locator(guest).click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-experience', 'study');
+});
+
+// Só a página local simula a ida e a volta. Nenhum provedor recebe chamadas.
+async function prepareGoogle(page: Page) {
+  await page.route('**/assets/vendor/supabase-js-*/supabase.js*', route => route.abort());
+  await page.addInitScript(() => {
+    (window as any).supabase = {createClient() {
+      const user = {id: 'fixture', user_metadata: {nickname: 'Atalho'}, app_metadata: {provider:'google'}};
+      const session = location.search.includes('code=simulado') || location.hash.includes('access_token=simulado') ? {user} : null;
+      return { auth: {
+        onAuthStateChange() {},
+        getSession: async () => ({data: {session}}),
+        signInWithOAuth: async () => ({error: null}),
+      }};
+    }};
+  });
+  await page.goto('/jogar/?mode=rapidquiz');
+  await page.locator('[data-portal-route=google]').click();
+  await expect(page.locator('#portalRouteStatus')).toContainText('Abrindo acesso');
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-rapid-google'))).toMatch(/^\d+$/);
+}
+
+test('o Google preserva o convite uma vez na mesma aba sem iniciar o relógio', async ({page}) => {
+  await prepareGoogle(page);
+  await page.goto('/?code=simulado&origem=atalho#portalMain');
+  await page.waitForURL('**/jogar/**');
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  const invite = page.locator('#rapidShortcut');
+  await expect(invite).toBeVisible();
+  await expect(invite.locator('[data-action]')).toBeEnabled();
+  await expect(page.locator('[data-showcase-go][aria-label="Julgamento Rápido"]')).toBeHidden();
+  await page.clock.fastForward(15000);
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(invite).toBeHidden();
+});
+
+test('trocar de modo antes do retorno do Google descarta o convite', async ({page}) => {
+  await prepareGoogle(page);
+  await selectMode(page, 'study');
+  await page.goto('/jogar/?code=simulado');
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+});
+
+test('o retorno do Google por fragmento preserva o convite com o relógio parado', async ({page}) => {
+  await prepareGoogle(page);
+  await page.goto('/#access_token=simulado');
+  await page.waitForURL('**/jogar/**');
+  await expect(page.locator('#rapidShortcut')).toBeVisible();
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Agora não', exact: true }).click();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('nq-rapid-google'))).toBeNull();
+});
+
+for (const flow of ['?code=simulado&type=recovery', '#access_token=simulado&type=signup',
+  '#access_token=simulado&type=magiclink', '?code=simulado&payment=failed']) {
+  test('o convite do Google respeita o retorno de ' + flow.split('=').pop(), async ({page}) => {
+    await prepareGoogle(page);
+    await page.goto('/' + flow);
+    await page.waitForURL('**/jogar/**');
+    await expect(page.locator('html')).not.toHaveClass(/nq-auth-pending/);
+    await expect(page.locator('#rapidShortcut')).toBeHidden();
+    await expect(page.locator(unexpected)).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('nq-rapid-google'))).toBeNull();
+  });
+}
+
+test('recarregar o portal sem retorno OAuth cancela a intenção do Google', async ({page}) => {
+  await prepareGoogle(page);
+  await page.reload();
+  await expect(page.locator(guest)).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await page.goto('/jogar/?code=simulado');
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+});
+
+test('um retorno do Google sem sessão não reaproveita o convite ao entrar como visitante', async ({page}) => {
+  await prepareGoogle(page);
+  await page.goto('/jogar/?code=invalido');
+  await page.locator(guest).click();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await expect(page.locator(unexpected)).toHaveCount(0);
+});
+
+test('o relógio do Julgamento só começa após entrar e escolher iniciar @webkit-rotas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nq-experience-v1', 'study'));
+  await page.goto('/?mode=rapidquiz&origem=instalado#portalMain');
+  await page.waitForURL('**/jogar/**');
+  await page.clock.fastForward(15000);
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await expect(page.locator('#landingScreen [data-current-mode]')).toHaveText('Modo Jogo');
+  await expect(page.locator('#nqExperienceDescription')).toContainText('Julgamento Rápido');
+  await expect(page).toHaveURL(/\/jogar\/\?origem=instalado#portalMain$/);
+  await page.locator(guest).click();
+  const start = page.getByRole('button', {name: 'Iniciar Julgamento Rápido'});
+  await expect(start).toBeInViewport();
+  await page.clock.fastForward(15000);
+  await expect(page.locator(unexpected)).toHaveCount(0);
+  await start.click();
+  await expect(page.locator('#mgQuestao')).toHaveText('Afirmação 1 de 10');
+  await expect(page.locator('#mgTrue')).toBeEnabled();
+  await page.locator('#mgSair').click();
+  await expect(page.locator('#rapidQuizPage')).toHaveCount(0);
+  await expect(start).toBeFocused();
+});
+
+test('dispensar ou trocar de modo na mesa cancela o convite e a recarga não o repete', async ({ page }) => {
+  await page.goto('/jogar/?mode=rapidquiz');
+  await page.locator(guest).click();
+  const skip = page.getByRole('button', { name: 'Agora não', exact: true });
+  const rapidDot = page.locator('[data-showcase-go][aria-label="Julgamento Rápido"]');
+  await expect(rapidDot).toHaveCount(1);
+  await expect(rapidDot).toBeHidden();
+  await skip.click();
+  await expect(skip).toBeHidden();
+  await expect(rapidDot).toBeVisible();
+  await expect(page.locator('#atriumMain')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await page.goto('/jogar/?mode=rapidquiz');
+  await expect(skip).toBeVisible();
+  await selectMode(page, 'study');
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await selectMode(page, 'journey');
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(skip).toBeHidden();
+  await expect(rapidDot).toBeVisible();
+  await page.clock.fastForward(15000);
+  await expect(page.locator(unexpected)).toHaveCount(0);
+});
+
+test('a escolha no Portal ou pela Home prevalece sobre o convite', async ({ page }) => {
+  await page.goto('/jogar/?mode=rapidquiz');
+  await selectMode(page, 'study');
+  await page.locator(guest).click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await page.goto('/jogar/?mode=rapidquiz&modo=estudo');
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#rapidShortcut')).toBeHidden();
+  await expect(page.locator(unexpected)).toHaveCount(0);
+});
+
+test('sem as afirmações o convite avisa da falha e permite seguir no Átrio', async ({page}) => {
+  await page.route('**/data/rapid-quiz.js*', route => route.abort());
+  await page.goto('/jogar/?mode=rapidquiz');
+  await page.locator(guest).click();
+  await expect(page.locator('#rapidTiming')).toContainText('O desafio não carregou');
+  await expect(page.getByRole('button', {name:'Iniciar Julgamento Rápido'})).toBeDisabled();
+  await page.getByRole('button', {name:'Agora não', exact:true}).click();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator(unexpected)).toHaveCount(0);
+});
+
+test('login, recuperação e retorno do pagamento prevalecem sobre o atalho', async ({page}) => {
+  for (const flow of ['&auth=login#portalMain', '#error_code=otp_expired', '&payment=failed#portalMain']) {
+    await page.goto('/jogar/?origem=teste&mode=study' + flow);
+    if (flow.includes('payment')) {
+      await expect(page.getByRole('dialog', { name:'Retorno do pagamento' })).toContainText('O checkout foi encerrado.');
+    } else {
+      await expect(page.locator('#authModal')).toBeVisible();
+    }
+    await page.clock.fastForward(15000);
+    await expect(page.locator('html')).toHaveAttribute('data-experience', 'journey');
+    await expect(page.locator(unexpected)).toHaveCount(0);
+    expect(new URL(page.url()).search).toBe('?origem=teste');
+    expect(new URL(page.url()).hash).toBe(flow.includes('otp_expired') ? '' : '#portalMain');
+  }
+});

@@ -36,6 +36,7 @@ export default defineConfig({
         '**/337-estudo-direto.spec.ts',
         '**/338-retomar-estudo.spec.ts',
         '**/339-escolha-de-modo.spec.ts',
+        '**/340-atalhos-pwa.spec.ts',
       ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,

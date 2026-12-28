@@ -47,9 +47,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Modo de Estudo",
+      "name": "Só estudo",
       "short_name": "Estudo",
-      "description": "Abrir seletor de eixos do modo de estudo",
+      "description": "Abrir questões, revisões e resumos sem o jogo",
       "url": "/jogar/?mode=study",
       "icons": [
         {
@@ -62,7 +62,7 @@
     {
       "name": "Julgamento Rápido",
       "short_name": "Julgamento",
-      "description": "Iniciar o minigame de Verdadeiro ou Falso",
+      "description": "Abrir o desafio de verdadeiro ou falso e começar quando quiser",
       "url": "/jogar/?mode=rapidquiz",
       "icons": [
         {

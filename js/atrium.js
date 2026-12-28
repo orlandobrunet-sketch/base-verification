@@ -28,19 +28,47 @@
   const entry = new URL(location.href);
   const mode = entry.searchParams.get('modo');
   const fromHome = mode === 'jogo' || mode === 'estudo';
-  let study = mode === 'estudo';
+  const shortcut = window.__nqShortcut;
+  const pendingGoogle = shortcut === 'pending-google';
+  if (!pendingGoogle) delete window.__nqShortcut;
+  let rapid = shortcut === 'rapidquiz';
+  let study = mode === 'estudo' || shortcut === 'study';
   function remember() {
     try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
   }
-  if (fromHome) {
+  if (fromHome || (shortcut && !pendingGoogle)) {
     // Consumir só a escolha explícita. Login, pagamento e fragmento continuam intactos.
     remember();
-    entry.searchParams.delete('modo');
-    try { history.replaceState(history.state, '', entry); } catch { /* Histórico indisponível. */ }
+    if (fromHome) {
+      entry.searchParams.delete('modo');
+      try { history.replaceState(history.state, '', entry); } catch { /* Histórico indisponível. */ }
+    }
   } else {
     try { study = localStorage.getItem(key) === 'study'; } catch { /* Somente nesta aba. */ }
   }
   window.NQExperience = Object.freeze({ get study() { return study; } });
+  if (pendingGoogle) {
+    window.addEventListener('nq-shortcut-ready', () => {
+      rapid = !study && window.__nqShortcut === 'rapidquiz';
+      delete window.__nqShortcut;
+      syncShortcut();
+    }, { once: true });
+  }
+  function dismissRapid() {
+    rapid = false;
+    delete window.__nqShortcut;
+    try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
+  }
+  function syncShortcut() {
+    const invite = document.getElementById('rapidShortcut');
+    if (invite) invite.hidden = !rapid;
+    invite?.dispatchEvent(new Event('nq-rapid-change'));
+    const description = document.getElementById('nqExperienceDescription');
+    if (description) description.textContent = study
+      ? 'Questões comentadas, revisões e resumos por tema, sem o jogo.'
+      : rapid ? 'Julgamento Rápido · Entre e escolha quando iniciar. O tempo só começa na primeira afirmação.'
+        : 'Escolha um guardião e avance no jogo respondendo questões de nefrologia.';
+  }
   function syncExperience() {
     document.documentElement.dataset.experience = study ? 'study' : 'journey';
     const original = document.getElementById('atriumMain');
@@ -48,6 +76,7 @@
     if (!desk || !original) return;
     desk.hidden = !study;
     original.hidden = study;
+    syncShortcut();
     const name = desk.querySelector('h1');
     name.id = 'studyDeskTitle';
     const screen = document.getElementById('welcomeScreen');
@@ -62,10 +91,6 @@
       title.querySelector('span').textContent = study ? 'Estude' : 'Os rins';
       title.querySelector('em').textContent = study ? 'no seu ritmo.' : 'precisam de você.';
     }
-    const description = document.getElementById('nqExperienceDescription');
-    if (description) description.textContent = study
-      ? 'Questões comentadas, revisões e resumos por tema, sem o jogo.'
-      : 'Escolha um guardião e avance no jogo respondendo questões de nefrologia.';
     document.querySelectorAll('[data-current-mode]').forEach(label => {
       label.textContent = study ? 'Só estudo' : 'Modo Jogo';
     });
@@ -79,6 +104,7 @@
     study = event.detail === 'study';
     remember();
     if (!changed) return;
+    dismissRapid();
     if (atDesk) window.closeGameModesPopup?.();
     syncExperience();
     const main = document.getElementById(atDesk ? (study ? 'directStudy' : 'atriumMain') : 'portalMain');
@@ -89,6 +115,22 @@
   document.addEventListener('DOMContentLoaded', () => {
     // Aguarde os dois scripts antes de liberar a alternativa direta.
     document.querySelectorAll('[data-choose-mode]').forEach(button => { button.disabled = false; });
+    if (!rapid && !pendingGoogle) return;
+    const invite = document.getElementById('rapidShortcut');
+    if (!invite) return;
+    const start = invite.querySelector('[data-action]');
+    start.disabled = typeof window.showStandaloneMinigame !== 'function' ||
+      typeof RAPID_QUIZ_QUESTIONS === 'undefined' || !RAPID_QUIZ_QUESTIONS.length;
+    if (start.disabled) {
+      document.getElementById('rapidTiming').textContent = 'O desafio não carregou. Tente abrir o atalho novamente mais tarde.';
+    }
+    // Ao sair do desafio, devolver o foco ao botão inclusive em navegadores de toque.
+    start.addEventListener('click', () => start.focus({ preventScroll: true }));
+    invite.querySelector('[data-dismiss-rapid]').addEventListener('click', () => {
+      dismissRapid();
+      syncShortcut();
+      document.getElementById('atriumMain').focus({ preventScroll: true });
+    });
   }, { once: true });
   document.addEventListener('click', event => {
     const button = event.target.closest?.('[data-choose-mode]');
@@ -388,7 +430,8 @@
       slides = [];
       dots = [];
       allSlides.forEach((slide, i) => {
-        const excluded = slide.dataset.showcaseSlide === 'balance' && !allowed;
+        const excluded = (slide.dataset.showcaseSlide === 'balance' && !allowed) ||
+          (slide.dataset.showcaseSlide === 'rapid' && rapid);
         allDots[i].hidden = excluded;
         if (excluded) {
           slide.hidden = true;
@@ -407,6 +450,8 @@
     }
     window.addEventListener('nq-chamber-access', refreshModes);
     window.addEventListener('nq-experience-change', schedule);
+    // Evite oferecer o Julgamento duas vezes. Ao dispensar o convite, a vitrine volta ao normal.
+    if (rapid || pendingGoogle) document.getElementById('rapidShortcut')?.addEventListener('nq-rapid-change', refreshModes);
     refreshModes();
     syncToggle();
   }

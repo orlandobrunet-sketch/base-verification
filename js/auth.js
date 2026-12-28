@@ -141,10 +141,15 @@
     let _expiredAuthLink = [location.search, location.hash].some(part =>
       new URLSearchParams(part.slice(1)).get('error_code') === 'otp_expired');
 
-    function _finishAuthStartup() {
+    function _finishAuthStartup(recovery = false) {
       window.nqMarkOnce?.('auth-ready');
       clearTimeout(window.__nqAuthStartupTimer);
       document.documentElement.classList.remove('nq-auth-pending');
+      if (window.__nqShortcut === 'pending-google') {
+        // A sessão pode ficar pronta antes ou depois de atrium.js. Nunca retomar em recuperação.
+        window.__nqShortcut = !recovery && authUser?.app_metadata?.provider === 'google' ? 'rapidquiz' : null;
+        window.dispatchEvent(new Event('nq-shortcut-ready'));
+      }
     }
 
     (function initSupaAuth() {
@@ -184,7 +189,7 @@
         }
         if (event === 'PASSWORD_RECOVERY') {
           _setAuthSessionUser(candidateUser);
-          _finishAuthStartup();
+          _finishAuthStartup(true);
           showUpdatePasswordModal();
           return;
         }
@@ -800,17 +805,23 @@
       if (routeStatus) routeStatus.textContent = 'Abrindo acesso seguro com Google…';
       try {
         _markExplicitLoginIntent(true);
+        // Apenas a intenção de ver o convite nesta aba. A autenticação segue o retorno habitual.
+        if (document.getElementById('rapidShortcut')?.hidden === false) {
+          try { sessionStorage.setItem('nq-rapid-google', String(Date.now())); } catch {}
+        }
         const { error } = await _supaClient.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: AUTH_REDIRECT_URL }
         });
         if (error) {
+          try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
           _markExplicitLoginIntent(false);
           openAuthModal();
           _setAuthMsg('Não foi possível abrir o Google agora. Tente novamente.', 'error');
           if (routeStatus) routeStatus.textContent = 'Google indisponível agora · tente novamente';
         }
       } catch {
+        try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
         _markExplicitLoginIntent(false);
         openAuthModal();
         _setAuthMsg('Não foi possível abrir o Google agora. Verifique sua conexão e tente novamente.', 'error');
