@@ -12,6 +12,13 @@
   var finaleVisible = false;
   var scrollTicking = false;
 
+  // Ao expandir no fim da página, mantenha o link do autor ao alcance do toque.
+  var credit = document.querySelector('.footer-credit');
+  if (credit) credit.addEventListener('toggle', function () {
+    if (!credit.open || credit.getBoundingClientRect().bottom <= window.innerHeight) return;
+    credit.scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
+  });
+
   // O menu pode ocupar duas linhas quando o visitante amplia o texto.
   // Seu tamanho real mantém o atlas e os destinos das âncoras abaixo dele.
   if (nav) {
