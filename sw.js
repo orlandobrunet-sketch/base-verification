@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.70
-const CACHE = 'nefroquest-v18.70';
+// NefroQuest Service Worker — v18.71
+const CACHE = 'nefroquest-v18.71';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -492,7 +492,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'b3bdc4129ab2927d32953f3f3d815d4e52293a7fbb17f47786cdb37a0581cc51';
+const GAME_HTML_SHA256 = '3bbaff1406cdfee13fc9edc33bcb0bb0304aa946e83de8126f7b2a0d244ec595';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
