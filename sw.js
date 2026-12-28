@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.63
-const CACHE = 'nefroquest-v18.63';
+// NefroQuest Service Worker — v18.64
+const CACHE = 'nefroquest-v18.64';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -289,10 +289,10 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
-  '/js/study-mode.js': '18.61',
-  '/js/game.js': '18.61',
+  '/js/study-mode.js': '18.64',
+  '/js/game.js': '18.64',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.32',
+  '/js/auth.js': '18.64',
   '/js/portal.js': '18.61',
   '/js/atrium.js': '18.61',
   '/js/experience-picker.js': '18.60',
@@ -303,12 +303,12 @@ const ASSET_VERSIONS = {
   '/js/admin.js': '18.31',
   '/js/minigame.js': '18.32',
   '/js/minigame-acidbase.js': '18.54',
-  '/js/achievements.js': '17.34',
+  '/js/achievements.js': '18.64',
   '/js/changelog.js': '17.88',
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.61',
   '/styles/lumen/skills.css': '18.54',
-  '/js/dashboard.js': '18.61',
+  '/js/dashboard.js': '18.64',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -397,7 +397,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'c52eff43b927e2f32ba36d47a74e243852761b8f923a6fd8db0ca6f7b35a9018';
+const GAME_HTML_SHA256 = '514d2e5e0309fc8cb5c5f68285985a9cf8d5a0555f564d9c143381695badac92';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

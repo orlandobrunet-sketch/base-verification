@@ -406,10 +406,11 @@ function _nqAchievementProgressStorage() {
       document.querySelectorAll('.achievements-popup').forEach(el => el.remove());
     }
 
-    window.NQPilot?.onContextChange(() => {
+    window._resetAchievementContext = () => {
       closeAchievementsModal({ restoreFocus: false });
       document.getElementById('nqAchievementCelebrations')?.remove();
-    });
+    };
+    window.NQPilot?.onContextChange(window._resetAchievementContext);
 
 
     // Ícones vetoriais aprovados para o acervo; não altera critérios de conquista.
@@ -435,26 +436,25 @@ function _nqAchievementProgressStorage() {
       detail.textContent = button.dataset.badgeLabel || '';
     };
 
+    // Só a vitrine depende do acesso. Preservamos as regras de conquista e o histórico.
+    function getVisibleAchievements() {
+      return window.canEnterChamber?.() ? ACHIEVEMENTS_LIST
+        : ACHIEVEMENTS_LIST.filter(item => item.id !== 'acid_base_master');
+    }
+
+    window.addEventListener?.('nq-chamber-access', () => {
+      const modal = document.querySelector('.achievements-popup');
+      if (modal && !!modal.querySelector('[data-achievement-id="acid_base_master"]') !== !!window.canEnterChamber?.()) {
+        closeAchievementsModal();
+      }
+    });
+
     function showAchievementsModal() {
       closeAchievementsModal();
 
-      /* Só conta o que ainda existe.
-       *
-       * O array salvo guarda identificadores conquistados um dia, e algumas
-       * conquistas foram removidas de propósito — 'speed_demon' premiava
-       * responder rápido, 'night_scholar' e 'marathon_runner' premiavam virar
-       * noite. Elas saíram da lista, mas continuam no save de quem as ganhou.
-       *
-       * As LINHAS do modal já eram imunes, porque são geradas a partir da lista
-       * atual. O CONTADOR não era: `unlocked.length` incluía os removidos e
-       * exibia coisas como "14/12" — mais conquistas do que existem.
-       *
-       * A Central já filtrava assim; aqui o filtro faltava. Filtrar na
-       * exibição, e não no save, é deliberado: ninguém perde registro do que
-       * conquistou, e nada é apagado do histórico de quem jogou. */
-      const _idsAtuais = new Set(ACHIEVEMENTS_LIST.map(a => a.id));
-      const unlocked = getUnlockedAchievements().filter(id => _idsAtuais.has(id));
-
+      const achievements = getVisibleAchievements();
+      const visibleIds = new Set(achievements.map(item => item.id));
+      const unlocked = new Set(getUnlockedAchievements().filter(id => visibleIds.has(id)));
 
       const badgesHTML = BADGES.map((badge, index) => {
         const reached = state.correctTotal >= badge.required;
@@ -466,8 +466,8 @@ function _nqAchievementProgressStorage() {
           </button><strong>${badge.required}</strong><span>acertos</span><span class="nqach-milestone-state">${reached ? '✓ Conquistado' : 'A conquistar'}</span><small>${escapeHtml(badge.name)}</small>
         </li>`;
       }).join('');
-      const rowsHTML = ACHIEVEMENTS_LIST.map(achievement => {
-        const achieved = unlocked.includes(achievement.id);
+      const rowsHTML = achievements.map(achievement => {
+        const achieved = unlocked.has(achievement.id);
         return `<li class="nqach-achievement${achieved ? ' unlocked' : ''}" data-achievement-id="${achievement.id}">
           <div class="nqach-emblem">${NQ_ACHIEVEMENT_ICONS[achievement.id] || ''}</div>
           <div class="nqach-goal"><h3>${escapeHtml(achievement.name)}</h3><p>${escapeHtml(achievement.description)}</p>
@@ -480,7 +480,7 @@ function _nqAchievementProgressStorage() {
       modal.innerHTML = `<section class="nqnarr-card nqach-card">
         <div class="nqnarr-reading" role="region" tabindex="0" aria-label="Marcos e requisitos das conquistas">
           <header class="nqach-intro"><div><p class="nqnarr-chapter">Trajetória do Guardião</p><h2>Conquistas</h2></div>
-            <p class="nqach-count"><strong>${unlocked.length} de ${ACHIEVEMENTS_LIST.length}</strong><span>desbloqueadas</span></p>
+            <p class="nqach-count"><strong>${unlocked.size} de ${achievements.length}</strong><span>desbloqueadas</span></p>
           </header>
           <section class="nqach-journey"><h3>Marcos da jornada</h3><ol class="nqach-milestones">${badgesHTML}</ol><p class="nqach-marco-detail" role="status" hidden></p></section>
           <section class="nqach-collection"><h3>Seu acervo de conquistas</h3><ul class="nqach-achievement-list">${rowsHTML}</ul></section>

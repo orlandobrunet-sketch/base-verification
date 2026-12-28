@@ -1,3 +1,4 @@
+import { chamberAccount, grantChamberFixture } from '../helpers/chamber';
 import {test, expect, type Page} from '@playwright/test';
 import {saveBase} from '../helpers/fixtures';
 
@@ -12,6 +13,10 @@ const snapshot=(page:Page)=>page.evaluate(keys=>Object.fromEntries(keys.map(k=>[
 async function open(page:Page, mode:'none'|'few'|'all'='few'){
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});
  await page.evaluate(()=>(window as any)._loadTopics());
+ if (mode === 'all') {
+   await page.waitForFunction(() => performance.getEntriesByName('nq:auth-ready', 'mark').length > 0);
+   await grantChamberFixture(page);
+ }
  await page.evaluate(({save,mode})=>{
   localStorage.clear();localStorage.setItem('nefroquest-save',JSON.stringify(save));
   const all=(0,eval)('ACHIEVEMENTS_LIST').map((a:any)=>a.id);
@@ -20,7 +25,7 @@ async function open(page:Page, mode:'none'|'few'|'all'='few'){
   localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({totalQuestions:99,totalCorrect:0,totalWrong:99,byTopic:{},byCategory:{},questionHistory:[],dailyActivity:{},bestStreak:0}));
   (window as any).isAdminUser=()=>false;document.getElementById('landingScreen')?.classList.add('hidden');
   return (window as any).openDashboard();
- },{save:saveBase({correctTotal:mode==='none'?0:mode==='all'?100:47}),mode});
+ },{save:{...saveBase({correctTotal:mode==='none'?0:mode==='all'?100:47}),saveOwner:mode==='all'?chamberAccount.id:null},mode});
  await expect(page.locator('#nqDashboard')).toHaveAttribute('data-dashboard-state','ready');
  await page.getByRole('tab',{name:'Conquistas',exact:true}).click();
  await page.evaluate(()=>document.fonts.ready);
@@ -29,17 +34,18 @@ async function open(page:Page, mode:'none'|'few'|'all'='few'){
 
 for(const [mode,count,shelf] of [['none',0,0],['few',2,4],['all',12,17]] as const){
  test(`${mode}: vitrine e contagem seguem aquisições reais sem gravar ou celebrar`,async({page})=>{
+  const total = mode === 'all' ? 12 : 11;
   const pane=await open(page,mode),before=await snapshot(page);
-  await expect(pane.locator('.nqd-achievement')).toHaveCount(12);
+  await expect(pane.locator('.nqd-achievement')).toHaveCount(total);
   await expect(pane.locator('.nqd-achievement.is-unlocked')).toHaveCount(count);
   await expect(pane.locator('.nqd-trophy-showcase li')).toHaveCount(shelf);
-  await expect(pane.locator('.nqd-achievement-summary')).toHaveAttribute('aria-label',`${count} de 12 conquistas especiais conquistadas`);
+  await expect(pane.locator('.nqd-achievement-summary')).toHaveAttribute('aria-label',`${count} de ${total} conquistas especiais conquistadas`);
   if(mode==='none')await expect(pane.locator('.nqd-trophy-empty')).toBeVisible();
-  const requirements=await page.evaluate(()=>(0,eval)('ACHIEVEMENTS_LIST').map((a:any)=>({id:a.id,description:a.description})));
+  const requirements=await page.evaluate(full=>(0,eval)('ACHIEVEMENTS_LIST').filter((a:any)=>full||a.id!=='acid_base_master').map((a:any)=>({id:a.id,description:a.description})),mode==='all');
   for(const item of requirements)await expect(pane.locator(`[data-achievement-id="${item.id}"] .nqd-achievement-copy`)).toHaveText(item.description);
   await pane.getByRole('button',{name:'Conquistadas',exact:true}).click();await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(count);
-  await pane.getByRole('button',{name:'A conquistar',exact:true}).click();await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12-count);
-  await pane.getByRole('button',{name:'Todas',exact:true}).click();await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12);
+  await pane.getByRole('button',{name:'A conquistar',exact:true}).click();await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(total-count);
+  await pane.getByRole('button',{name:'Todas',exact:true}).click();await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(total);
   await page.getByRole('tab',{name:'Visão geral',exact:true}).click();await page.getByRole('tab',{name:'Conquistas',exact:true}).click();
   expect(await snapshot(page)).toEqual(before);await expect(page.locator('#nqAchievementCelebrations')).toHaveCount(0);
  });

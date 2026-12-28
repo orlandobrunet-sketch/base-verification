@@ -599,7 +599,7 @@ test.describe('Central de Comando do aprendizado', () => {
     await page.getByRole('tab', { name: 'Conquistas', exact: true }).click();
     const pane = page.getByRole('tabpanel', { name: 'Conquistas', exact: true });
     await expect(pane.locator('details, summary, .nqd-achievement-detail')).toHaveCount(0);
-    const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').map((item: any) => ({ id: item.id, description: item.description })));
+    const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').filter((item: any) => item.id !== 'acid_base_master').map((item: any) => ({ id: item.id, description: item.description })));
     await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(requirements.length);
     // Verifica cada vínculo e texto visível em uma leitura, sem duas idas
     // ao navegador por conquista. A ordenação da coleção pode variar.
@@ -857,9 +857,9 @@ test.describe('Central de Comando do aprendizado', () => {
     await expect(achievements.locator('.nqd-achievement-mark img[src="assets/achievements/campeao.webp"]')).toHaveCount(1);
     await expect(achievements.locator('.nqd-achievement-filter[aria-pressed="true"]')).toHaveText('Todas');
     await expect(achievements.getByRole('button', { name: 'Objetivos', exact: true })).toHaveCount(0);
-    await expect(achievements.locator('.nqd-achievement:visible')).toHaveCount(12);
+    await expect(achievements.locator('.nqd-achievement:visible')).toHaveCount(11);
     const artwork = achievements.locator('.nqd-achievement-mark img');
-    await expect(artwork).toHaveCount(12);
+    await expect(artwork).toHaveCount(11);
     // Todas precisam ser de fato servidas e decodificadas, inclusive as que
     // só aparecem após mudar o filtro. Um <img> quebrado não é uma arte.
     for (const img of await artwork.all()) {
@@ -869,7 +869,7 @@ test.describe('Central de Comando do aprendizado', () => {
       )).toBe(true);
     }
     const artSources = await artwork.evaluateAll(images => images.map(image => image.getAttribute('src')));
-    expect(new Set(artSources).size).toBe(12);
+    expect(new Set(artSources).size).toBe(11);
     // Aquisição real determina a cor; porcentagem e filtro não concedem selos.
     const filtros = await achievements.locator('.nqd-achievement').evaluateAll(cards => cards.map(card => ({
       locked: card.classList.contains('is-locked'),
@@ -892,7 +892,7 @@ test.describe('Central de Comando do aprendizado', () => {
     expect(visibleStatuses.every(status => status === 'unlocked')).toBe(true);
     await expect(achievements.locator('#nqdAchievementFilterStatus')).toHaveText('1 conquista exibida.');
     await achievements.getByRole('button', { name: 'Todas', exact: true }).click();
-    await expect(achievements.locator('.nqd-achievement:visible')).toHaveCount(12);
+    await expect(achievements.locator('.nqd-achievement:visible')).toHaveCount(11);
     expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), preservedKeys)).toEqual(before);
   });
 
@@ -912,7 +912,7 @@ test.describe('Central de Comando do aprendizado', () => {
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(button).toBeFocused();
       expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(name === 'Todas' ? 12 : 1);
+      await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(name === 'Todas' ? 11 : 1);
     }
     await pane.getByRole('button', { name: 'Todas', exact: true }).click();
     const longCard = pane.locator('[data-achievement-id="grimoire_master"]');
