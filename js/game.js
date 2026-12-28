@@ -534,6 +534,21 @@
       return !_saveCleanupBlocked;
     }
     window._prepareProgressOwner = _prepareProgressOwner;
+    // Ausência de sessão não equivale a Sair. Preserve as fontes de uma conta
+    // ativa até que ela volte ou outra conta autenticada conclua a troca.
+    window._guestProgressState = function() {
+      if (window.NQ_DURABLE_PROGRESS!==true) return 'available';
+      if (authUser || window._authLogoutPending || _saveCleanupBlocked) return 'blocked';
+      try {
+        const raw=localStorage.getItem(CANONICAL_SAVE_KEY);
+        if (raw===null && window.NQNormalAuthority.unmarkedOwner(localStorage)!==null) return 'blocked';
+        const record=JSON.parse(raw ?? localStorage.getItem(SAVE_KEY));
+        if (record?.saveOwner!=null) {
+          return record.save===null && record.resetReason==='logout' && raw!==null ? 'handoff' : 'blocked';
+        }
+        return 'available';
+      } catch {return 'blocked';}
+    };
     // Uma sessão encerrada sem "Sair" (expirou, ou saiu em outra aba) deixa a
     // jornada protegida da conta anterior presa às fontes compartilhadas. Abrir
     // a autoridade dessa conta repete a retirada do "Sair": a cópia dela fica
@@ -545,6 +560,10 @@
       const generation=_authSessionEpoch;
       let instance=null;
       try {
+        if (window._normalAuthorityRelease) {
+          await window._normalAuthorityRelease;
+          if (generation !== _authSessionEpoch) return;
+        }
         if (window.NQ_REQUIRES_QUESTION_REVISIONS && !Array.isArray(window.NQQuestionRevisionHistory)) {
           await _loadQuestionHistory();
           if (generation !== _authSessionEpoch) return;
@@ -562,17 +581,32 @@
         // A progress pause does not invalidate a token refresh for the same account.
         return true;
       }
-      if (window.NQ_DURABLE_PROGRESS===true && !window._authLogoutPending && !window.NQNormalProgress &&
-          window.NQNormalAuthority?.peek?.({storage:localStorage,owner:_currentSaveOwner()}).exists) {
-        if (!await _ensureNormalAuthority()) return false;
+      if (window.NQ_DURABLE_PROGRESS===true && !window._authLogoutPending && !window.NQNormalProgress) {
+        const current = _currentSaveOwner();
+        if (current===null && owner===null) {
+          const guest=window._guestProgressState();
+          if (guest!=='available') return guest==='handoff';
+        }
+        const preview = window.NQNormalAuthority?.peek?.({storage:localStorage,owner:current});
+        // Antes de o SDK restaurar a sessão, current ainda é null. Reabrir o
+        // visitante já arquivado disputaria as fontes que a conta recebeu.
+        // A validação da conta e a proteção na troca de titular seguem abaixo.
+        const archivedGuest = current === null && preview?.exists && window.NQNormalAuthority.guestHandedOff?.(localStorage);
+        if (preview?.exists && !archivedGuest && !await _ensureNormalAuthority()) return false;
       }
       const record=_canonicalSaveRecord();
-      const previous=authUser?.id || (typeof record?.saveOwner==='string' ? record.saveOwner : null);
+      let unmarked=null;
+      if (window.NQ_DURABLE_PROGRESS===true && !record && !authUser && !window.NQNormalProgress) {
+        unmarked=window.NQNormalAuthority?.unmarkedOwner?.(localStorage);
+        if (unmarked===false) return false;
+      }
+      const previous=authUser?.id || (typeof record?.saveOwner==='string' ? record.saveOwner : unmarked);
       if (window.NQ_DURABLE_PROGRESS===true && !window._authLogoutPending && !window.NQNormalProgress &&
           previous && previous!==owner) {
         const generation=_authSessionEpoch;
         await _retireUnclosedOwner(previous);
         if (generation!==_authSessionEpoch) return false;
+        if (unmarked && _canonicalSaveRecord()?.saveOwner!==unmarked) return false;
       }
       return _prepareProgressOwner(owner);
     };
@@ -672,6 +706,7 @@
 
     function _showGuestSaveRecovery(raw) {
       if (document.getElementById('nqSaveRecovery')) return;
+      window.NQModePicker?.cancel();
       const claimOwner = _currentSaveOwner();
       const dialog = document.createElement('div');
       dialog.id = 'nqSaveRecovery';
@@ -740,6 +775,7 @@
         if (dialog.isConnected) return;
         cleanup.disconnect();
         backgrounds.forEach(({el,inert}) => {if (el.isConnected) el.inert = inert;});
+        window.dispatchEvent(new Event('nq-progress-dialog-closed'));
       });
       cleanup.observe(document.body,{childList:true});
       dialog.querySelector('button').focus();
@@ -1841,6 +1877,10 @@
       const generation = _authSessionEpoch;
       const current = () => owner === _currentSaveOwner() && generation === _authSessionEpoch;
       try {
+        if (window._normalAuthorityRelease) {
+          await window._normalAuthorityRelease;
+          if (!current()) return false;
+        }
         const previous = window.NQNormalProgress;
         if (previous) {
           window.NQNormalProgress = null;
@@ -1869,7 +1909,9 @@
             _legacyTabIssue = {owner, generation};
             _renderLegacyTabRecovery();
           }
-          _toast('Não foi possível recuperar a jornada. As cópias do progresso foram preservadas.', 'warning', 6000);
+          _toast(error?.code === 'LEASE_UNAVAILABLE'
+            ? 'Não foi possível abrir a jornada nesta aba. Feche as outras abas do NefroQuest e recarregue. Seu progresso foi preservado.'
+            : 'Não foi possível recuperar a jornada. As cópias do progresso foram preservadas.', 'warning', 6000);
         }
         return false;
       }
@@ -2028,7 +2070,17 @@
       if (!isCharacterPilot() && window.NQNormalProgress) {
         try {
           if (reason === 'reset') window.NQNormalProgress.reset();
-          else { const old=window.NQNormalProgress;old.retireLegacySources();window.NQNormalProgress=null;old.release(); }
+          else {
+            const old=window.NQNormalProgress;
+            old.retireLegacySources();
+            window.NQNormalProgress=null;
+            // No Firefox a liberação da trava desta aba pode terminar depois
+            // que o SDK já iniciou a abertura da próxima conta.
+            const releasing=old.release();
+            window._normalAuthorityRelease=releasing;
+            const done=()=>{if(window._normalAuthorityRelease===releasing)window._normalAuthorityRelease=null;};
+            releasing.then(done,done);
+          }
         } catch(error) {_toast('Não foi possível confirmar a limpeza do progresso.', 'warning');return false;}
       }
       if (isCharacterPilot() && reason === 'reset') {
@@ -2124,6 +2176,7 @@
       'nefroquest-sfx-vol',
       'nefroquest-audio-preferences-version',
       'nq_notif_enabled',
+      'nq-experience-v1',
       'pwa-dismissed',
       // Qual versão do app este navegador tem em cache. Apagar no logout faria
       // a próxima sessão achar que é uma instalação nova e disparar a rotina de
@@ -2427,7 +2480,11 @@
     function _closeCloudProgressConflict(restoreFocus = true) {
       _cloudConflictFocus?.(restoreFocus);
       _cloudConflictFocus = null;
-      document.getElementById('cloudProgressConflict')?.remove();
+      const dialog = document.getElementById('cloudProgressConflict');
+      if (dialog) {
+        dialog.remove();
+        window.dispatchEvent(new Event('nq-progress-dialog-closed'));
+      }
     }
     function _closeArchivedAuthorityBranches(restoreFocus=true) {
       const release=_archiveDialogFocus;_archiveDialogFocus=null;
@@ -2612,6 +2669,7 @@
       const conflict = _cloudConflict;
       if (!conflict || !_cloudBindingCurrent(conflict.binding)) return;
       window._closeDifficultySelector?.(false);
+      window.NQModePicker?.cancel();
       _closeCloudProgressConflict(false);
       const dialog = document.createElement('div');
       dialog.id = 'cloudProgressConflict';
@@ -9946,9 +10004,11 @@
 
     // Atualiza o box da jornada ao voltar à aba (mobile bfcache / visibilidade)
     window.addEventListener('pageshow', function(e) {
+      // O login já leu a nuvem. Uma segunda leitura no carregamento inicial
+      // reabria um conflito recém-fechado enquanto a escolha de modo aparecia.
       const ws = document.getElementById('welcomeScreen');
       if (ws && !ws.classList.contains('hidden')) refreshWelcomeSave();
-      if (authUser) _loadProgressFromCloud().catch(() => {});
+      if (e.persisted && authUser) _loadProgressFromCloud().catch(() => {});
     });
     document.addEventListener('visibilitychange', function() {
       if (!document.hidden) {

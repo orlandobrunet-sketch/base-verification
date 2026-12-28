@@ -121,6 +121,16 @@
       get inTransaction(){return !!transaction;}
     });
   }
+  // O arquivo conserva a prova da saída mesmo depois que outra conta recebe
+  // as chaves compartilhadas. Isso não autoriza gravar nem apagar essas chaves.
+  function retirementGuard(e,owner) {
+    const source=e?.source,guard=source?.guard;
+    if(e?.protocol!==1||e.owner!==owner||source?.retirement?.status!=='retired'||source.retirement.owner!==owner||
+        source.custodyTransition||source.retirementIntent||!guard)return null;
+    const marker=JSON.parse(guard.saveRaw||'null');
+    return marker?.save===null&&marker.resetReason==='logout'&&marker.saveOwner===owner&&guard.legacyRaw===null&&
+      guard.articlesRaw===null&&guard.knowledgeRaw===null ? guard : null;
+  }
   function peek({storage,owner}) {
     const key='nefroquest-owner-authority-v1:'+encodeURIComponent(JSON.stringify(owner));
     try {
@@ -137,19 +147,52 @@
       return {exists:true,save:e.save===null?null:copy(e.save)};
     } catch(error) {return {exists:true,save:null};}
   }
+  function guestHandedOff(storage) {
+    try {
+      const raw=storage.getItem('nefroquest-save-v7');
+      const owner=JSON.parse(raw)?.saveOwner;
+      if(typeof owner!=='string'||!owner)return false;
+      const read=id=>JSON.parse(storage.getItem('nefroquest-owner-authority-v1:'+encodeURIComponent(JSON.stringify(id))));
+      if(!retirementGuard(read(null),null))return false;
+      const account=read(owner),source=account?.source;
+      // Só a conta que recebeu as fontes pode retomar a transição interrompida.
+      return account?.protocol===1 && account.owner===owner && !!source &&
+        (source.guard?.saveRaw===raw || source.custodyTransition?.to?.saveRaw===raw ||
+          source.retirementIntent?.to?.saveRaw===raw);
+    } catch {return false;}
+  }
+  // A primeira conta criada sem jogo salvo ainda pode ter as fontes vazias.
+  // Nesse caso o titular só consta no registro durável, sem marcador v7.
+  function unmarkedOwner(storage) {
+    const prefix='nefroquest-owner-authority-v1:';
+    try {
+      if(storage.getItem('nefroquest-save-v7')!==null)return null;
+      let previous=null;
+      for(let i=0;i<storage.length;i++) {
+        const key=storage.key(i);
+        if(!key?.startsWith(prefix))continue;
+        const owner=JSON.parse(decodeURIComponent(key.slice(prefix.length)));
+        if(owner===null)continue;
+        const account=JSON.parse(storage.getItem(key));
+        if(!owner||typeof owner!=='string'||account?.protocol!==1||account.owner!==owner||!account.source)return false;
+        if(retirementGuard(account,owner))continue;
+        if(previous!==null)return false;
+        previous=owner;
+      }
+      return previous;
+    } catch {return false;}
+  }
   function retiredSourcesMatch({storage,owner}) {
     try {
       const key='nefroquest-owner-authority-v1:'+encodeURIComponent(JSON.stringify(owner));
-      const e=JSON.parse(storage.getItem(key)||'null'),source=e?.source,guard=source?.guard;
-      if(e?.protocol!==1||e.owner!==owner||source?.retirement?.status!=='retired'||source.retirement.owner!==owner||source.custodyTransition||!guard)return false;
-      const marker=JSON.parse(guard.saveRaw||'null');
-      if(marker?.save!==null||marker.resetReason!=='logout'||marker.saveOwner!==owner||guard.legacyRaw!==null||guard.articlesRaw!==null||guard.knowledgeRaw!==null)return false;
-      const keys=source.keys||{};
+      const e=JSON.parse(storage.getItem(key)||'null'),guard=retirementGuard(e,owner);
+      if(!guard)return false;
+      const keys=e.source.keys||{};
       return storage.getItem(keys.canonicalKey||'nefroquest-save-v7')===guard.saveRaw &&
         storage.getItem(keys.legacyKey||'nefroquest-save')===null &&
         storage.getItem(keys.articlesKey||'unlockedArticles')===null &&
         storage.getItem(keys.knowledgeKey||'nefroquest_total_accumulated_knowledge')===null;
     } catch(error) {return false;}
   }
-  return Object.freeze({create,peek,retiredSourcesMatch});
+  return Object.freeze({create,peek,retiredSourcesMatch,guestHandedOff,unmarkedOwner});
 });

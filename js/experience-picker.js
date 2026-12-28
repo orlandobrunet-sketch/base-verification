@@ -1,9 +1,10 @@
-/* O mesmo seletor abre a partir da Home e das duas entradas do aplicativo. */
+/* Primeira escolha após a entrada e troca de modo nas duas mesas. */
 (function () {
   'use strict';
   const triggers = document.querySelectorAll('[data-choose-mode]');
   if (!triggers.length || typeof window.HTMLDialogElement?.prototype.showModal !== 'function') return;
-  const inApp = !!document.getElementById('portalMain');
+  const screen = document.getElementById('welcomeScreen');
+  if (!screen) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'nqModePicker';
   dialog.setAttribute('aria-labelledby', 'nqModeTitle');
@@ -11,21 +12,18 @@
   const modes = [
     {
       id: 'journey', name: 'Modo Jogo', action: 'Jogar',
-      summary: 'Responda questões, evolua seu personagem e enfrente o chefe final.',
+      summary: 'Aprenda jogando em uma jornada épica pela nefrologia. Resolva casos e evolua seu personagem.',
       icon: 'M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5L12 2Zm0 4v10m-4-6h8',
     },
     {
-      id: 'study', name: 'Só estudo', action: 'Estudar',
-      summary: 'Pratique por tema, leia resumos e acompanhe seus acertos por área.',
+      id: 'study', name: 'Modo Estudo', action: 'Estudar',
+      summary: 'Questões comentadas por assunto, sem distrações. Analise em detalhe o que domina e como evolui.',
       icon: 'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15',
     },
   ];
 
   function panel({ id, name, action, summary, icon }) {
-    const tag = inApp ? 'button' : 'a';
-    const target = inApp ? 'type="button"' :
-      'href="/jogar/?modo=' + (id === 'study' ? 'estudo' : 'jogo') + '"';
-    return `<${tag} ${target} data-mode-option="${id}" aria-labelledby="nqMode-${id}" aria-describedby="nqModeText-${id}">
+    return `<button type="button" data-mode-option="${id}" aria-labelledby="nqMode-${id}" aria-describedby="nqModeText-${id}">
       <span class="nq-choice-art" aria-hidden="true"></span>
       <span class="nq-choice-name" id="nqMode-${id}">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg>${name}
@@ -34,7 +32,7 @@
       <span class="nq-choice-go" aria-hidden="true">${action}
         <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
       </span>
-    </${tag}>`;
+    </button>`;
   }
 
   // Somente constantes deste módulo. Nenhum dado da URL ou do usuário vira HTML.
@@ -66,30 +64,54 @@
   });
   // Um retorno pelo botão Voltar não deve reabrir a escolha anterior.
   window.addEventListener('pagehide', () => { if (dialog.open) close(); });
-  let trigger;
-  if (inApp) {
-    choices.forEach(choice => choice.addEventListener('click', () => {
-      close();
-      trigger.dispatchEvent(new CustomEvent('nq-select-mode', { bubbles: true, detail: choice.dataset.modeOption }));
-    }));
+  let offered = false;
+  let firstChoice = false;
+  function open(trigger) {
+    if (dialog.open || screen.classList.contains('hidden') || screen.inert) return;
+    firstChoice = !trigger;
+    trigger?.focus({ preventScroll: true });
+    choices.forEach((choice, i) => {
+      const current = !firstChoice && choice.dataset.modeOption === document.documentElement.dataset.experience;
+      if (firstChoice) choice.removeAttribute('aria-pressed');
+      else choice.setAttribute('aria-pressed', String(current));
+      choice.querySelector('.nq-choice-go').firstChild.textContent = current ? 'Modo atual' : modes[i].action;
+    });
+    dialog.showModal();
+    screen.dispatchEvent(new Event('nq-mode-picker-open'));
+    dialog.scrollTop = 0;
   }
+  function cancel() {
+    firstChoice = false;
+    offered = false;
+    if (dialog.open) close();
+  }
+  function offer() {
+    if (offered || !window.NQExperience?.needsChoice || dialog.open ||
+        screen.classList.contains('hidden') || screen.inert ||
+        !document.getElementById('landingScreen').classList.contains('hidden')) return;
+    if (document.querySelector('#authModal.show, #cloudProgressConflict, #nqSaveRecovery, #updatePasswordModal[aria-hidden=false], dialog[open]')) return;
+    if ([...document.querySelectorAll('.nq-overlay,[aria-modal=true]')].some(el =>
+      !el.closest('[hidden],[inert],[aria-hidden=true]') && el.getClientRects().length &&
+      getComputedStyle(el).visibility !== 'hidden')) return;
+    offered = true;
+    open();
+  }
+  window.NQModePicker = Object.freeze({ offer, cancel });
+  dialog.addEventListener('close', () => {
+    if (dialog.open || !firstChoice || screen.classList.contains('hidden')) return;
+    firstChoice = false;
+    document.getElementById(window.NQExperience?.study ? 'directStudy' : 'atriumMain')?.focus({ preventScroll: true });
+    window._maybePromptNickname?.();
+  });
+  choices.forEach(choice => choice.addEventListener('click', () => {
+    if (!dialog.open) return;
+    close();
+    screen.dispatchEvent(new CustomEvent('nq-select-mode', { bubbles: true, detail: choice.dataset.modeOption }));
+  }));
   for (const button of triggers) {
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', dialog.id);
-    if (inApp) button.disabled = false;
-    button.addEventListener('click', event => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
-      event.preventDefault();
-      if (dialog.open) return;
-      trigger = button;
-      button.focus({ preventScroll: true });
-      if (inApp) choices.forEach((choice, i) => {
-        const current = choice.dataset.modeOption === document.documentElement.dataset.experience;
-        choice.setAttribute('aria-pressed', String(current));
-        choice.querySelector('.nq-choice-go').firstChild.textContent = current ? 'Modo atual' : modes[i].action;
-      });
-      dialog.showModal();
-      dialog.scrollTop = 0;
-    });
+    button.disabled = false;
+    button.addEventListener('click', () => open(button));
   }
 })();

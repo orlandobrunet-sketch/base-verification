@@ -25,7 +25,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
 });
 
-test('Só estudo interrompe a música e a Jornada volta em silêncio até um toque', async ({ page }) => {
+test('Modo Estudo interrompe a música e a Jornada volta em silêncio até um toque', async ({ page }) => {
   await page.locator('[data-portal-route=guest]').click();
   const panel = page.locator('#welcomeSoundControls');
   const open = panel.locator('.nq-audio-button');

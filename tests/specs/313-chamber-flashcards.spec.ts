@@ -79,7 +79,7 @@ test('a conclusão abre o baralho do caso, respeita movimento reduzido e mantém
   page.on('pageerror', error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: isMobile ? 'reduce' : 'no-preference' });
   await page.addInitScript(() => Math.random = () => 0.5);
-  await page.goto(origin + '/jogar/', { waitUntil: 'load' });
+  await page.goto(origin + '/jogar/?modo=jogo', { waitUntil: 'load' });
   await page.evaluate(data => { (window as any).NQChamberClinicalReview = data; }, fixture);
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
@@ -160,7 +160,7 @@ test('conclusão em 320 px com texto ampliado acomoda título, contagem e refer�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => Math.random = () => 0.5);
-  await page.goto(origin + '/jogar/');
+  await page.goto(origin + '/jogar/?modo=jogo');
   await page.evaluate(data => { (window as any).NQChamberClinicalReview = data; }, fixture);
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
@@ -190,7 +190,7 @@ test('conclusão em 320 px com texto ampliado acomoda título, contagem e refer�
 });
 
 test('o destino final permite rever cada atendimento com foco no seletor e oculta a coleção se o catálogo faltar', async ({ page }) => {
-  await page.goto(origin + '/jogar/', { waitUntil: 'load' });
+  await page.goto(origin + '/jogar/?modo=jogo', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
   const ids = chamberCatalog.map(patient => patient.id);
   await page.evaluate(completed => {

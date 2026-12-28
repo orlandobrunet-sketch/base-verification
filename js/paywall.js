@@ -300,6 +300,7 @@
     }
 
     let _paymentPreparation = null;
+    window._paymentHasPriority = () => !!(_pendingPaymentPlan || _paymentResumeTimer || _paymentPreparation || _paymentReturnState);
     const _paymentPreparationSameOwner = attempt => authUser?.id === attempt.owner && _authSessionEpoch === attempt.epoch;
     const _paymentPreparationCurrent = attempt => _paymentPreparation === attempt &&
       attempt.preparing && !attempt.controller.signal.aborted && _paymentPreparationSameOwner(attempt) && attempt.overlay?.isConnected;
@@ -515,6 +516,7 @@
       _paymentReturnState = null;
       state.subscription?.unsubscribe();
       _writePaymentSession(_paymentReturnKey, null);
+      window.offerStudyModes?.();
     }
 
     function _cancelWaitingPaymentReturn() {

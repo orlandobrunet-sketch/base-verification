@@ -45,11 +45,13 @@ test('Paywall é diálogo com foco e Tab presos, e o Escape não abre caminho', 
   await expect(dialogo, 'o Escape fechou a barreira do paywall').toBeVisible();
 });
 
-test('Só estudo apresenta o Premium sem declarar fim da Jornada nem esgotamento de questões', async ({ page }) => {
+test('Modo Estudo apresenta o Premium sem declarar fim da Jornada nem esgotamento de questões', async ({ page }) => {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
   await page.goto('/jogar/?modo=estudo');
   await page.locator('[data-portal-route=guest]').click();
   await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-experience', 'study');
   await page.evaluate(() => {
     localStorage.setItem('nq-identity', 'combat');
     (window as any).showPaywallModal();

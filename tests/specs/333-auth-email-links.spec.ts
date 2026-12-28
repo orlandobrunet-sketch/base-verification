@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseInitialMode } from '../helpers/select-mode';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -119,9 +120,12 @@ for (const { template, action, type, expired } of [
     if (expired) {
       await expect(page.locator('#authMsg')).toContainText('expirou');
       await expect(page.locator('#welcomeScreen')).toBeHidden();
+      await expect(page.locator('#nqModePicker')).toBeHidden();
       expect(reads).toBe(0);
     } else {
       await expect(page.locator(type === 'recovery' ? '#updatePasswordModal' : '#welcomeScreen')).toBeVisible();
+      if (type === 'signup') await chooseInitialMode(page, 'journey');
+      else await expect(page.locator('#nqModePicker')).toBeHidden();
       expect(reads).toBeGreaterThan(0);
     }
   });
