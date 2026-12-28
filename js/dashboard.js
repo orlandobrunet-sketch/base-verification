@@ -262,7 +262,11 @@
   function _readStudyState() {
     // A posição salva pode ser a correção de uma questão já respondida.
     const preview = window.getStudyResumePreview?.();
-    return preview ? { resultPending: preview.final, remaining: preview.total - preview.answered } : null;
+    return preview ? {
+      resultPending: preview.final,
+      remaining: preview.total - preview.answered,
+      current: preview.current,
+    } : null;
   }
 
   /**
@@ -1855,7 +1859,7 @@
       if (_activeTab === 'library') _rememberLibraryReading(root);
       root.querySelector('.nqd-main')?.scrollTo(0, 0);
       root._studyTabEpoch = (root._studyTabEpoch || 0) + 1;
-      root._finishReviewLoad?.();
+      root._finishStudyLoad?.();
     }
     const enteringLibrary = tabId === 'library' && _activeTab !== 'library';
     _activeTab = tabId;
@@ -2634,6 +2638,7 @@
     const root = document.getElementById('nqDashboard');
     if (!root) return;
     _rememberLibraryReading(root);
+    root._finishStudyLoad?.();
     const restoreFocus = !(options && options.restoreFocus === false);
     root.removeEventListener('keydown', _handleDashboardKeydown);
     if (root._nqdResizeListener) window.removeEventListener('resize', root._nqdResizeListener);
@@ -2706,9 +2711,10 @@
 
   function _focusStudyMode() {
     const binding = window.NQPilot?.captureBinding();
+    const surface = document.getElementById('studyModePage');
     window.requestAnimationFrame(() => {
-      if (!_dashboardBindingCurrent(binding)) return;
-      document.querySelector('#studyModePage [data-action="exitStudyMode"], #studyModePage button')?.focus({ preventScroll: true });
+      if (!surface?.isConnected || !_dashboardBindingCurrent(binding)) return;
+      surface.querySelector('[data-action="exitStudyMode"], button')?.focus({ preventScroll: true });
     });
   }
 
@@ -2740,104 +2746,128 @@
     closeDashboard({ restoreFocus: false });
   }
 
-  async function _dashGoAxisWeakness() {
+  function _refreshStudyRecommendation(root) {
+    const pane = root.querySelector('#nqdPane-overview');
+    const data = _dashboardData;
+    if (!pane || !data) return;
+    data.studyState = _readStudyState();
+    data.actions = _buildActions(data);
+    const list = pane.querySelector('.nqd-next-actions-list');
+    list.innerHTML = _actionsMarkup(data.actions);
+    // Uma revisão promovida a próximo passo não deve aparecer também na agenda.
+    if (data.actions.some(action => action.kind === 'review')) {
+      pane.querySelector('.nqd-memory-section [data-action="_dashStartSRStudy"]')?.remove();
+    }
+    const copy = list.querySelector('.nqd-next-action-copy');
+    if (data.studyState) copy.querySelector('p')?.remove();
+    const notice = document.createElement('p');
+    notice.setAttribute('role', 'status');
+    copy.append(notice);
+    notice.textContent = 'A sessão mudou. Confira onde continuar.';
+    list.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  // O catálogo é compartilhado. A decisão de abrir uma sessão pertence a
+  // apenas um clique, uma aba e um perfil, inclusive após o último await.
+  async function _withStudyIntent(start, { resume = false, review = false } = {}) {
+    const root = document.getElementById('nqDashboard');
+    if (!root || root._finishStudyLoad) return;
     const binding = _dashboardBinding || window.NQPilot?.captureBinding();
+    const preview = resume && _dashboardData?.studyState;
+    const button = review ? root.querySelector('[data-action="_dashStartSRStudy"]') : null;
+    const label = button?.querySelector('span, strong');
+    const original = label?.textContent;
+    const finish = () => {
+      if (root._finishStudyLoad !== finish) return;
+      delete root._finishStudyLoad;
+      if (label) label.textContent = original;
+      button?.removeAttribute('aria-busy');
+      button?.removeAttribute('aria-disabled');
+    };
+    const current = () => {
+      if (root._finishStudyLoad !== finish || !root.isConnected ||
+          root !== document.getElementById('nqDashboard') || !_dashboardBindingCurrent(binding) ||
+          root.dataset.libraryReader !== _libraryReaderIdentity()) return false;
+      if (!resume) return true;
+      if (_activeTab !== 'overview' || !preview) return false;
+      if (preview.current()) return true;
+      _refreshStudyRecommendation(root);
+      return false;
+    };
+    root._finishStudyLoad = finish;
+    button?.setAttribute('aria-disabled', 'true');
+    button?.setAttribute('aria-busy', 'true');
+    if (label) label.textContent = 'Preparando revisão…';
+    try {
+      if (!current()) return;
+      const ready = await _ensureTopics();
+      if (current() && ready) await start();
+    } finally {
+      finish();
+    }
+  }
+
+  function _dashGoAxisWeakness() {
     const weakness = _eligibleAxisWeakness(_readAxisStats(_readDetailedStats()));
     if (!weakness) {
       if (typeof _toast === 'function') _toast('Ainda não há amostra suficiente para indicar um tema de treino.', 'info');
       return;
     }
-    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
-    if (!_selectStudyCategories([weakness.cat])) {
-      if (typeof _toast === 'function') _toast('O seletor de temas não está disponível agora.', 'error');
-      return;
-    }
-    if (typeof window.startStudyMode !== 'function') {
-      if (typeof _toast === 'function') _toast('O modo de estudo não está disponível.', 'error');
-      return;
-    }
-    _closeDashboardForStudy();
-    window.startStudyMode();
-    _focusStudyMode();
+    return _dashTrainCategories(weakness.cat);
   }
 
   const _dashGoWeakness = _dashGoAxisWeakness;
 
-  async function _dashTrainCategories(category) {
-    const binding = _dashboardBinding || window.NQPilot?.captureBinding();
-    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
-    if (!_selectStudyCategories([category])) {
-      if (typeof _toast === 'function') _toast('O seletor de temas não está disponível agora.', 'error');
-      return;
-    }
-    if (typeof window.startStudyMode !== 'function') {
-      if (typeof _toast === 'function') _toast('O modo de estudo não está disponível.', 'error');
-      return;
-    }
-    _closeDashboardForStudy();
-    window.startStudyMode();
-    _focusStudyMode();
-  }
-
-  async function _dashExploreSkills() {
-    const binding = _dashboardBinding || window.NQPilot?.captureBinding();
-    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
-    if (typeof window.showAxesSelector !== 'function') {
-      if (typeof _toast === 'function') _toast('O seletor de temas não está disponível.', 'error');
-      return;
-    }
-    _closeDashboardForStudy();
-    window.showAxesSelector();
-    window.requestAnimationFrame(() => {
-      if (!_dashboardBindingCurrent(binding)) return;
-      const selector = document.querySelector('.study-mode-popup');
-      const firstControl = selector && selector.querySelector('button, [tabindex]:not([tabindex="-1"])');
-      if (firstControl) firstControl.focus({ preventScroll: true });
+  function _dashTrainCategories(category) {
+    return _withStudyIntent(() => {
+      if (!_selectStudyCategories([category])) {
+        if (typeof _toast === 'function') _toast('O seletor de temas não está disponível agora.', 'error');
+        return;
+      }
+      if (typeof window.startStudyMode !== 'function') {
+        if (typeof _toast === 'function') _toast('O modo de estudo não está disponível.', 'error');
+        return;
+      }
+      _closeDashboardForStudy();
+      window.startStudyMode();
+      _focusStudyMode();
     });
   }
 
-  async function _dashContinueStudy() {
-    const binding = _dashboardBinding || window.NQPilot?.captureBinding();
-    if (!(await _ensureTopics()) || !_dashboardBindingCurrent(binding)) return;
-    if (typeof window.resumeSavedStudyMode === 'function' && window.resumeSavedStudyMode()) {
+  function _dashExploreSkills() {
+    return _withStudyIntent(() => {
+      if (typeof window.showAxesSelector !== 'function') {
+        if (typeof _toast === 'function') _toast('O seletor de temas não está disponível.', 'error');
+        return;
+      }
+      const binding = _dashboardBinding;
       _closeDashboardForStudy();
-      _focusStudyMode();
-      return;
-    }
-    if (typeof _toast === 'function') _toast('A sessão salva não pôde ser restaurada.', 'error');
+      window.showAxesSelector();
+      const selector = document.querySelector('.study-mode-popup');
+      window.requestAnimationFrame(() => {
+        if (!selector?.isConnected || !_dashboardBindingCurrent(binding)) return;
+        selector.querySelector('button, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+      });
+    });
   }
 
-  async function _dashStartSRStudy() {
+  function _dashContinueStudy() {
+    return _withStudyIntent(() => {
+      if (typeof window.resumeSavedStudyMode === 'function' && window.resumeSavedStudyMode()) {
+        _closeDashboardForStudy();
+        _focusStudyMode();
+        return;
+      }
+      if (typeof _toast === 'function') _toast('A sessão salva não pôde ser restaurada.', 'error');
+    }, { resume: true });
+  }
+
+  function _dashStartSRStudy() {
     if (typeof window.startScheduledSRStudyMode !== 'function') {
       if (typeof _toast === 'function') _toast('A revisão espaçada não está disponível.', 'error');
       return;
     }
-    const root = document.getElementById('nqDashboard');
-    if (!root || root._finishReviewLoad) return;
-    const binding = _dashboardBinding || window.NQPilot?.captureBinding();
-    const button = root.querySelector('[data-action="_dashStartSRStudy"]');
-    const label = button?.querySelector('span, strong');
-    const original = label?.textContent;
-    // A preparação do catálogo é compartilhada. Só a intenção deste painel
-    // pode iniciar a sessão ou restaurar o botão ao terminar.
-    const finish = () => {
-      if (root._finishReviewLoad !== finish) return;
-      delete root._finishReviewLoad;
-      if (label) label.textContent = original;
-      button?.removeAttribute('aria-busy');
-      button?.removeAttribute('aria-disabled');
-    };
-    root._finishReviewLoad = finish;
-    button?.setAttribute('aria-disabled', 'true');
-    button?.setAttribute('aria-busy', 'true');
-    if (label) label.textContent = 'Preparando revisão…';
-    try {
-      if (!(await _ensureTopics()) || !root.isConnected ||
-          root._finishReviewLoad !== finish || !_dashboardBindingCurrent(binding)) return;
-      await window.startScheduledSRStudyMode();
-    } finally {
-      finish();
-    }
+    return _withStudyIntent(() => window.startScheduledSRStudyMode(), { review: true });
   }
 
   async function _dashCopyTitle(button) {

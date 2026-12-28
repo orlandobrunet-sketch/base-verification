@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.67
-const CACHE = 'nefroquest-v18.67';
+// NefroQuest Service Worker — v18.68
+const CACHE = 'nefroquest-v18.68';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -289,10 +289,10 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
-  '/js/study-mode.js': '18.64',
+  '/js/study-mode.js': '18.68',
   '/js/game.js': '18.64',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.67',
+  '/js/auth.js': '18.68',
   '/js/portal.js': '18.61',
   '/js/atrium.js': '18.67',
   '/js/experience-picker.js': '18.60',
@@ -308,7 +308,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.61',
   '/styles/lumen/skills.css': '18.54',
-  '/js/dashboard.js': '18.65',
+  '/js/dashboard.js': '18.68',
 };
 const MEDIA_SHA256 = {
   '/assets/scenes/ritual-initiation.webp': '4ea7ae390b1744917672169d0a22aced95c365304b36d699b147666169d4ef78',
@@ -397,12 +397,12 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '80899a33f71bb80ad27dd392a69ba3b3d021cdd2e5eca89c08dc410cafc2dfac';
+const GAME_HTML_SHA256 = 'a0fb3947451c4fc0c50af98dac0f1c016fdbd28bf210bacf1b61355a9abdc787';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","667de22cfa5699d9ef2ee58f7af5e306bfbd6bf8364897db2e84f666ebf0288a"],
+  ["/offline.html","4b6c09867c3d5bafd881870deef9aeef4756bb072b72e1904c3ebd3cd138fb0f"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
   ["/data/question-revision-manifest.js?release=18.51","c4ad07810c232968f25738e555522458c41591c48b470b25e2fc0b2a53f6d37d"],
   ["/data/question-revision-history.js?release=18.51","9cde851a9dfd20239ca4702a1e37f4db8edcdea8a0fba9d762074e259f6d2c01"],

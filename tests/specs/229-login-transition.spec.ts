@@ -244,6 +244,157 @@ test('o link confirmado em outra aba encerra a espera e abre o Átrio', async ({
   expect(await page.evaluate(() => (window as any).__resends)).toBeUndefined();
 });
 
+async function answerDirectedStudy(page: Page) {
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await page.locator('#nqdPane-mapa [data-action="_dashTrainCategories"]').first().click();
+  const options = page.locator('#studyModePage .study-option-btn');
+  // A primeira sessão carrega o catálogo de questões sob demanda.
+  await options.first().waitFor({ state: 'visible' });
+  const correct = await page.evaluate(() => (0, eval)('_studyPresentations[studyModeIndex].a'));
+  await options.nth(correct === 0 ? 1 : 0).click();
+  await expect(page.locator('#studyFeedback')).toBeVisible();
+}
+
+const studySnapshot = (page: Page) => page.evaluate(() =>
+  ['nefroquest-study-state', 'nefroquest-detailed-stats'].map(key => localStorage.getItem(key)));
+
+test('confirmar a conta em outra aba encerra o estudo do visitante sem gravar outra resposta', async ({ page, context }) => {
+  await controlledAuth(page);
+  await page.goto('/jogar/?mode=study');
+  await page.evaluate(user => {
+    (window as any).__authFixture.settle(null);
+    (window as any).__signupUser = user;
+  }, session.user);
+  await page.locator('[data-portal-route=guest]').click();
+  await answerDirectedStudy(page);
+  const before = await studySnapshot(page);
+  expect(before.every(Boolean)).toBe(true);
+  await page.locator('#studyFeedback [data-action=openMentorModal]').click();
+  await page.locator('#oraclePage [data-action=closeMentorModalAndRegister]').click();
+  await page.locator('#authDisplayName').fill('Teste');
+  await page.locator('#authEmailReg').fill(session.user.email);
+  await page.locator('#authPasswordReg').fill('fixture-password');
+  await page.locator('#authPasswordConfirm').fill('fixture-password');
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authConfirmationTitle')).toBeVisible();
+
+  // O SDK distribui a confirmação às abas da mesma origem.
+  await page.evaluate(() => {
+    const channel = new BroadcastChannel('nq-auth-fixture');
+    channel.onmessage = async event => {
+      channel.close();
+      await (window as any).__authFixture.emit('SIGNED_IN', event.data);
+    };
+  });
+  const other = await context.newPage();
+  await controlledAuth(other);
+  await other.goto('/jogar/?code=simulado');
+  await other.evaluate(value => (window as any).__authFixture.settle(value), session);
+  await expect(other.locator('#directStudy')).toBeVisible();
+  await expect.poll(() => other.evaluate(() => (window as any).authUser?.id)).toBe(OWNER);
+  await other.evaluate(value => {
+    const channel = new BroadcastChannel('nq-auth-fixture');
+    channel.postMessage(value);
+    channel.close();
+  }, session);
+  await expect.poll(() => page.evaluate(() => (window as any).authUser?.id)).toBe(OWNER);
+  await other.close();
+  await page.bringToFront();
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#studyModePage, #oraclePage, #nqDashboard, .study-mode-popup, #studyRevisionHold')).toHaveCount(0);
+  await expect(page.locator('#directStudy')).toBeVisible();
+  expect(await studySnapshot(page)).toEqual(before);
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await expect(page.locator('#nqdPane-mapa')).toBeVisible();
+  await page.locator('#nqdPane-mapa [data-action="_dashTrainCategories"]').first().click();
+  await expect(page.locator('[data-study-confirm-start]')).toBeVisible();
+  expect(await studySnapshot(page)).toEqual(before);
+});
+
+test('renovar a mesma conta mantém a correção e permite avançar no estudo', async ({ page }) => {
+  await controlledAuth(page);
+  await page.goto('/jogar/?mode=study');
+  await page.evaluate(value => (window as any).__authFixture.settle(value), session);
+  await answerDirectedStudy(page);
+  const before = await studySnapshot(page);
+  for (const event of ['SIGNED_IN', 'TOKEN_REFRESHED']) {
+    await page.evaluate(({event, session}) => (window as any).__authFixture.emit(event, session), {event, session});
+    await expect(page.locator('#studyFeedback')).toBeVisible();
+    expect(await studySnapshot(page)).toEqual(before);
+  }
+  await page.locator('#studyFeedback [data-action=nextStudyQuestion]').click();
+  await expect(page.locator('#studyProgress')).toHaveText('2');
+  await page.locator('#studyModePage .study-option-btn').first().click();
+  await expect(page.locator('#studyFeedback')).toBeVisible();
+});
+
+async function openWeakPlan(page: Page, current: typeof session | null) {
+  await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(value => (window as any).__authFixture.settle(value), current);
+  await page.waitForFunction(() => performance.getEntriesByName('nq:auth-ready', 'mark').length > 0);
+  // O teclado não antecipa o carregamento do banco de questões no Portal.
+  if (!current) await page.locator('[data-portal-route=guest]').press('Enter');
+  await page.evaluate(() => {
+    localStorage.setItem('nefroquest-detailed-stats', JSON.stringify({
+      schemaVersion: 1, byCategory: { drc: { correct: 7, total: 10 } },
+    }));
+  });
+  await page.locator('[data-atrium-route=modes]').click();
+  await page.locator('#atriumModesPanel [data-mode-route=weak]').click();
+}
+
+test('Ponto Fraco fecha as estatísticas do visitante assim que a conta muda', async ({ page }) => {
+  await controlledAuth(page);
+  await openWeakPlan(page, null);
+  const plan = page.locator('#nqWeakPointPlan');
+  await plan.waitFor({state: 'visible'});
+  await expect(plan).toContainText('70% de acerto');
+  const before = await studySnapshot(page);
+  await page.evaluate(value => (window as any).__authFixture.emit('SIGNED_IN', value), session);
+  await expect(page.locator('#nqWeakPointPlan, #studyModePage, .study-mode-popup')).toHaveCount(0);
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  expect(await studySnapshot(page)).toEqual(before);
+});
+
+test('Ponto Fraco em carregamento não aparece após a troca de perfil', async ({ page }) => {
+  await controlledAuth(page);
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  let held = false;
+  await page.route('**/data/topics.js*', async route => {
+    held = true;
+    await ready;
+    await route.fallback();
+  });
+  try {
+    await openWeakPlan(page, null);
+    await expect.poll(() => held).toBe(true);
+    await expect(page.getByText('Preparando as questões do estudo…', {exact: true})).toBeVisible();
+    const before = await studySnapshot(page);
+    await page.evaluate(value => (window as any).__authFixture.emit('SIGNED_IN', value), session);
+    release();
+    await page.evaluate(() => (window as any)._loadTopics({ refsOnly: true }));
+    await expect(page.locator('#nqWeakPointPlan, #studyModePage, .study-mode-popup')).toHaveCount(0);
+    await expect(page.locator('#atriumMain')).toBeVisible();
+    expect(await studySnapshot(page)).toEqual(before);
+  } finally { release(); }
+});
+
+test('Ponto Fraco continua utilizável ao renovar a sessão do mesmo titular', async ({ page }) => {
+  await controlledAuth(page);
+  await openWeakPlan(page, session);
+  const plan = page.locator('#nqWeakPointPlan');
+  await plan.waitFor({state: 'visible'});
+  const before = await studySnapshot(page);
+  for (const event of ['SIGNED_IN', 'TOKEN_REFRESHED']) {
+    await page.evaluate(({event, session}) => (window as any).__authFixture.emit(event, session), {event, session});
+    await expect(plan).toContainText('70% de acerto');
+    expect(await studySnapshot(page)).toEqual(before);
+  }
+  await plan.getByRole('button', {name:'Começar estudo'}).click();
+  await expect(page.locator('#studyModePage .study-option-btn').first()).toBeVisible();
+});
+
 test('login pendente mantém o reenvio enquanto a verificação recarrega', async ({ page }) => {
   await registration(page);
   await page.locator('#tabEntrar').click();

@@ -2,9 +2,12 @@ import {test,expect,type Page} from '@playwright/test';
 import {injectGameState} from '../helpers/game';
 import {medirContraste} from '../helpers/contraste';
 test.use({serviceWorkers:'block',contextOptions:{reducedMotion:'reduce'}});
+test.beforeEach(async ({page}) => {
+ await page.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname)
+   ? route.continue() : route.abort());
+});
 const ranked={drc:{correct:5,total:10},lra:{correct:6,total:10},dialise:{correct:7,total:10},transplante:{correct:9,total:10}};
 async function prepare(page:Page,categories=ranked, saved?: string){
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  // Simular a entrada pelo Portal impede que a restauração inicial reabra a
  // tela de login em cima da escolha entre retomar e iniciar outra sessão.
  await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page, {}, {asGuest:true});await page.waitForLoadState('load');
@@ -41,30 +44,53 @@ test('keyboard, enlarged text and closing remain accessible',async({page})=>{
  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);expect(await page.evaluate(medirContraste,'#nqWeakPointPlan')).toEqual([]);await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(page.locator('#mainApp')).toBeVisible();
 });
 test('a changed profile cannot start the plan captured earlier',async({page})=>{
- await prepare(page);await page.evaluate(()=>(window as any).authUser={id:'different-account'});await page.getByRole('button',{name:'Começar estudo',exact:true}).click();await expect(page.locator('#studyModePage')).toHaveCount(0);await expect(page.locator('#nqWeakPointPlan')).toHaveCount(0);
+ await prepare(page);
+ const start = page.getByRole('button',{name:'Começar estudo',exact:true});
+ await expect(start).toBeVisible();
+ const removedOnChange = await start.evaluate((button: HTMLButtonElement) => {
+   (window as any).authUser = {id:'different-account'};
+   const detached = !button.isConnected;
+   button.click(); // Mesmo um evento atrasado no controle antigo não pode iniciar o estudo.
+   return detached;
+ });
+ expect(removedOnChange).toBe(true);
+ await expect(page.locator('#studyModePage, #nqWeakPointPlan, .study-mode-popup')).toHaveCount(0);
+ expect(await page.evaluate(() => localStorage.getItem('nefroquest-study-state'))).toBeNull();
 });
 
+
+async function openColdWeakRoute(page: Page, categories = ranked) {
+ // Não esperar por window.load: o teste pode estar retendo o arquivo de artigos.
+ await page.goto('/jogar/', {waitUntil:'domcontentloaded'});
+ await page.waitForFunction(() => performance.getEntriesByName('nq:auth-ready', 'mark').length > 0);
+ await page.evaluate(categories => {
+   localStorage.setItem('nefroquest-detailed-stats', JSON.stringify({schemaVersion:1, byCategory:categories}));
+   // A entrada nativa estabiliza o visitante sem o pointerdown que pré-carrega as questões.
+   (window as any).playAsGuest();
+   document.getElementById('welcomeScreen')?.classList.add('hidden');
+   (window as any).openGameModesPopup();
+ }, categories);
+ await expect(page.locator('#landingScreen')).toBeHidden();
+ await page.locator('#gameModesOverlay [data-mode-route="weak"]').click();
+}
 
 test('a first visit waits for the real question bank before presenting the plan',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));let release!:()=>void,requested=false;
  const ready=new Promise<void>(resolve=>release=resolve);
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
- await page.route('**/data/topics.js*',async route=>{requested=true;await ready;await route.continue();});
+ await page.route('**/data/topics.js*',async route=>{requested=true;await ready;await route.fallback();});
  try{
-  await page.goto('/jogar/',{waitUntil:'load'});await page.evaluate(categories=>{localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({schemaVersion:1,byCategory:categories}));document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).openGameModesPopup();},ranked);
-  await page.locator('#gameModesOverlay [data-mode-route="weak"]').click();await expect.poll(()=>requested).toBe(true);expect(errors).toEqual([]);await expect(page.locator('#nqWeakPointPlan')).toHaveCount(0);
+  await openColdWeakRoute(page);
+  await expect.poll(()=>requested).toBe(true);expect(errors).toEqual([]);await expect(page.locator('#nqWeakPointPlan')).toHaveCount(0);
   release();await expect(page.getByRole('dialog',{name:'Ponto Fraco',exact:true})).toBeVisible();await expect(page.locator('.nq-weak-plan-count')).not.toContainText(/^0 /);expect(errors).toEqual([]);
  }finally{release();}
 });
 
 async function coldRoute(page:Page,file:'topics'|'articles',categories=ranked){
  let release!:()=>void,requests=0;const ready=new Promise<void>(resolve=>release=resolve);
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
- await page.route(url=>url.pathname===`/data/${file}.js`,async route=>{requests++;await ready;await route.continue();});
- // Articles are deliberately held: their idle load can start before window.load.
- // DOMContentLoaded waits for the actual deferred app scripts without waiting for that held request.
- await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await page.evaluate(categories=>{localStorage.setItem('nefroquest-detailed-stats',JSON.stringify({schemaVersion:1,byCategory:categories}));document.getElementById('landingScreen')?.classList.add('hidden');document.getElementById('welcomeScreen')?.classList.add('hidden');(window as any).openGameModesPopup();},categories);
- await page.locator('#gameModesOverlay [data-mode-route="weak"]').click();return{release,requests:()=>requests};
+ await page.route(url=>url.pathname===`/data/${file}.js`,async route=>{requests++;await ready;await route.fallback();});
+ try { await openColdWeakRoute(page, categories); }
+ catch (error) { release(); throw error; }
+ return{release,requests:()=>requests};
 }
 for(const route of ['fallback','direct'] as const)test(`pending articles never block the ${route} route`,async({page})=>{
  const pending=await coldRoute(page,'articles',route==='fallback'?ranked:{drc:{correct:2,total:5}} as typeof ranked);
@@ -110,7 +136,6 @@ for (const route of ['direto','plano'] as const) {
 
 for (const [via, categories] of [['plano', ranked], ['atalho', {drc:{correct:2,total:5},lra:{correct:6,total:10}}]] as const) {
  test(`Ponto Fraco pelo ${via} começa com placar zerado e conserva o histórico de revisão`,async({page})=>{
-  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
   await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectGameState(page, {}, {asGuest:true});await page.waitForLoadState('load');
   await page.evaluate(()=>localStorage.setItem('nefroquest-sr-data',JSON.stringify({'q-antiga':{due:Date.now()+864e5,reps:3,stability:4,difficulty:5}})));
   const srBefore=await page.evaluate(()=>localStorage.getItem('nefroquest-sr-data'));

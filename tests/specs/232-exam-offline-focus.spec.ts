@@ -147,6 +147,59 @@ test('Offline restaura uma resposta sem mover o foco para a correção', async (
   expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBe(before);
 });
 
+test('Offline impede que a aba antiga substitua a resposta salva durante a recuperação', async ({ page, context }) => {
+  await prepare(page, true);
+  const other = await context.newPage();
+  await prepare(other, true);
+  await page.evaluate(() => localStorage.setItem('nefroquest-offline-study-state', '{"version":-1}'));
+  await Promise.all([page.reload(), other.reload()]);
+  const restart = (p: Page) => p.getByRole('button', { name: 'Iniciar nova sessão offline', exact: true });
+  await expect(restart(page)).toBeVisible();
+  await restart(other).click();
+  await other.locator('.nq-off-btn').first().click();
+  await expect(other.locator('#nqOffFeedbackArea')).toBeVisible();
+  const snapshot = () => other.evaluate(() => [
+    'nefroquest-offline-study-state', 'nefroquest-detailed-stats', 'nefroquest-mastered-ids', 'nefroquest-all-answered-qids',
+  ].map(key => localStorage.getItem(key)));
+  const saved = await snapshot();
+  expect(JSON.parse(saved[0]!).answer).toBeTruthy();
+  await restart(page).click();
+  expect(await snapshot()).toEqual(saved);
+  await expect(page.getByRole('alert')).toContainText('outra aba');
+  const reload = page.getByRole('button', { name: 'Recarregar' });
+  await focusedAndRevealed(reload);
+  await reload.click();
+  await expect(page.locator('#nqOffFeedbackArea')).toBeVisible();
+  expect(await snapshot()).toEqual(saved);
+});
+
+for (const reason of ['falha de leitura', 'sessão criada em outra aba']) test(`Offline preserva a resposta na abertura com ${reason}`, async ({ page }) => {
+  await prepare(page, true);
+  await page.locator('.nq-off-btn').first().click();
+  await expect(page.locator('#nqOffFeedbackArea')).toBeVisible();
+  const read = () => page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'));
+  const saved = await read();
+  expect(JSON.parse(saved!).answer).toBeTruthy();
+  await page.addInitScript(reason => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function(key) {
+      if (key === 'nefroquest-offline-study-state') {
+        Storage.prototype.getItem = get;
+        if (reason === 'falha de leitura') throw new Error('Leitura indisponível');
+        // A primeira leitura viu a chave vazia. Antes da próxima, a outra aba já salvou.
+        return null;
+      }
+      return get.call(this, key);
+    };
+  }, reason);
+  await page.reload();
+  await expect(page.locator('#nqOffQuestionTitle, #nqOffCard [role="alert"]')).toBeVisible();
+  expect(await read()).toBe(saved);
+  await expect(page.getByRole('alert')).toContainText(reason === 'falha de leitura' ? 'ler o estudo' : 'outra aba');
+  await expect(page.getByRole('button', { name: 'Recarregar' })).toBeVisible();
+  await expect(page.locator('.nq-off-btn')).toHaveCount(0);
+});
+
 test('Offline mantém texto longo e controles acessíveis em320px com fonte200%', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 560 });
   await prepare(page, true);

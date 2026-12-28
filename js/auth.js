@@ -89,6 +89,7 @@
       }
       if (ownerChanged) {
         window._closeAccountOnOwnerChange?.();
+        window._retireStudyOnOwnerChange?.();
         window._resetDashboardContext?.();
         window._resetAchievementContext?.();
       }

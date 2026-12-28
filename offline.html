@@ -341,8 +341,7 @@
 
     // A troca de conta limpa a chave no jogo. Uma aba offline já aberta
     // também deve retirar a resposta da tela, sem gravar sobre outra sessão.
-    function retireOfflineStudy() {
-      if (!offlineSavedRaw && !offlineSelectionRaw && !offlineRevisionHold) return;
+    function retireOfflineStudy(readFailed = false) {
       offlineConsultationOnly = true;
       offlineSavedRaw = offlineOriginalRaw = offlineSelectionRaw = null;
       offlineRevision = offlineSelection = offlineRevisionHold = null;
@@ -352,19 +351,28 @@
       currentIndex = correctCount = 0;
       correctVal.textContent = '0';
       document.querySelectorAll('.floating-text').forEach(node => node.remove());
-      cardContainer.innerHTML = '<p role="alert">A sessão de estudo mudou em outra aba. Recarregue esta página para continuar.</p><button class="btn-next" type="button">Recarregar</button>';
+      const message = readFailed ? 'Não foi possível ler o estudo salvo neste aparelho.' : 'A sessão de estudo mudou em outra aba.';
+      cardContainer.innerHTML = '<p role="alert">' + message + ' Recarregue esta página para continuar.</p><button class="btn-next" type="button">Recarregar</button>';
       cardContainer.querySelector('button').addEventListener('click', () => location.reload());
     }
+    function checkOfflineSource(expectedRaw) {
+      try {
+        if (localStorage.getItem(OFFLINE_STUDY_SAVE_KEY) === expectedRaw) return true;
+      } catch {
+        retireOfflineStudy(true);
+        return false;
+      }
+      retireOfflineStudy();
+      return false;
+    }
     window.addEventListener('storage', event => {
+      if (offlineSavedRaw === null && offlineSelectionRaw === null && !offlineRevisionHold) return;
       if (event.storageArea === localStorage && (event.key === null ||
           (event.key === OFFLINE_STUDY_SAVE_KEY && event.newValue === null))) retireOfflineStudy();
     });
     window.addEventListener('pageshow', event => {
-      if (!event.persisted || !offlineSavedRaw) return;
-      try {
-        if (localStorage.getItem(OFFLINE_STUDY_SAVE_KEY) === offlineSavedRaw) return;
-      } catch {}
-      retireOfflineStudy();
+      const expectedRaw = offlineSavedRaw ?? offlineSelectionRaw;
+      if (event.persisted && expectedRaw !== null) checkOfflineSource(expectedRaw);
     });
 
     function escapeHtml(str) {
@@ -426,10 +434,14 @@
       }
     }
 
-    function restoreOfflineSession() {
-      let raw;
-      try { raw = localStorage.getItem(OFFLINE_STUDY_SAVE_KEY); } catch (e) { return null; }
-      if (!raw) return null;
+    function restoreOfflineSession(raw) {
+      if (raw === undefined) {
+        try { raw = localStorage.getItem(OFFLINE_STUDY_SAVE_KEY); } catch { return undefined; }
+      }
+      // A autorização para recomeçar vale apenas para a cópia vista na abertura,
+      // mesmo quando o conteúdo é inválido. Só null indica ausência de sessão.
+      if (offlineSelectionRaw !== raw) { offlineSelection = null; offlineSelectionRaw = raw; }
+      if (raw === null) return null;
       try {
         const saved = JSON.parse(raw);
         if (saved.version !== 1 || !Array.isArray(saved.questionIds) || !saved.questionIds.length ||
@@ -440,7 +452,6 @@
         const byId = new Map(topics.map(q => [q.qid, q]));
         const questions = saved.questionIds.map(id => byId.get(id) || catalog?.retired?.(id, 'offline')?.author);
         if (questions.some(q => !q)) return false;
-        if (offlineSelectionRaw !== raw) { offlineSelection = null; offlineSelectionRaw = raw; }
         let resolved;
         if (catalog) {
           const binding = Object.prototype.hasOwnProperty.call(saved, 'revisionBinding') ? saved.revisionBinding : offlineSelection || undefined;
@@ -476,8 +487,11 @@
     }
 
     function startNewOfflineSession(moveFocus = false) {
-      let expectedRaw;
-      try { expectedRaw = localStorage.getItem(OFFLINE_STUDY_SAVE_KEY); } catch (_) { return false; }
+      const expectedRaw = offlineSelectionRaw;
+      if (!checkOfflineSource(expectedRaw)) {
+        if (moveFocus) focusOfflineTarget('#nqOffCard .btn-next');
+        return false;
+      }
       sessionQuestions = shuffle([...topics]);
       currentIndex = 0;
       correctCount = 0;
@@ -496,12 +510,12 @@
 
     function consultOfflineRevision(recordRevision) {
       const catalog = getOfflineRevisionCatalog();
-      if (!catalog || !offlineSelectionRaw || localStorage.getItem(OFFLINE_STUDY_SAVE_KEY) !== offlineSelectionRaw) return false;
+      if (!catalog || offlineRevisionHold?.status !== 'ambiguous' || !checkOfflineSource(offlineSelectionRaw)) return false;
       const saved = JSON.parse(offlineSelectionRaw), checked = catalog.inspect(saved.question, {profile: 'offline'});
       const chosen = checked.candidates?.find(candidate => candidate.binding.recordRevision === recordRevision);
       if (checked.status !== 'ambiguous' || !chosen) return false;
       offlineSelection = chosen.binding;
-      if (!restoreOfflineSession()) return false;
+      if (!restoreOfflineSession(offlineSelectionRaw)) return false;
       renderQuestion(true);
       return true;
     }
@@ -552,6 +566,7 @@
       }
 
       const restored = restoreOfflineSession();
+      if (restored === undefined) return retireOfflineStudy(true);
       if (restored === false) {
         const choices = offlineRevisionHold?.status === 'ambiguous' ? '<p>Escolha uma versão publicada para consulta, sem alterar respostas ou progresso.</p>' + offlineRevisionHold.candidates.map(candidate =>
           `<button class="btn-next" onclick="consultOfflineRevision('${candidate.binding.recordRevision}')">${candidate.historical ? 'Consultar versão histórica' : 'Consultar versão atual'} (${escapeHtml(candidate.release)})</button>`).join('') : '';

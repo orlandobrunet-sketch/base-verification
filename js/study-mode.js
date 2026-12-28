@@ -884,13 +884,15 @@
       const origin = _studySurfaceOrigin;
       _studySurfaceOrigin = null;
       _studyProgressBinding = null;
+      // Após a troca de conta, _stopLocalJourney já escolheu a tela de destino.
+      const restoreScreen = restoreDashboard || document.body.classList.contains('nq-studying');
       document.body.classList.remove('nq-studying');
       if (!origin) return;
       origin.elements.forEach(({ element, hidden, inert }) => {
-        element.classList.toggle('hidden', hidden);
+        if (restoreScreen) element.classList.toggle('hidden', hidden);
         element.inert = inert;
       });
-      window.scrollTo(0, origin.scroll);
+      if (restoreScreen) window.scrollTo(0, origin.scroll);
       if (restoreDashboard && origin.dashboard && typeof window.openDashboard === "function") {
         void window.openDashboard(origin.dashboard);
       } else if (restoreDashboard) {
@@ -2899,26 +2901,40 @@
     window.showRegisterFromDiagnosis = showRegisterFromDiagnosis;
     window.showLoginFromDiagnosis = showLoginFromDiagnosis;
 
-    window.NQPilot?.onContextChange(() => {
-      closeWeakPointPlan(false);
+    // O estudo anterior não pode gravar progresso nem reabrir um painel de outro perfil.
+    function _retireStudyContext() {
       resetMentorQuestion();
       _retireStudyDiagnosis();
       _diagPorSessao.clear();
       _diagUltimoPedido = null;
       studyModeActive = false;
       studyModeQuestions = [];
+      _studyPresentations = [];
+      _studyAnswers = [];
       _studyRevisions = [];
+      _studyReturnDashboard = null;
       _studyOriginalRaw = null;
       _studyConsultationOnly = false;
       _studyResumeSelections.clear();
       _studySelectionRaw = null;
       _studySavedRaw = null;
       studyModeIndex = 0;
-      studyModeCorrect = 0;
-      studyModeWrong = 0;
       _studyAxisStats = {};
       _loadingStudyNext = false;
       _studySelectedAxes.clear();
-      document.querySelectorAll('.study-mode-popup, #studyModePage, .stats-popup').forEach(element => element.remove());
+      document.querySelectorAll('.study-mode-popup, #studyModePage, #studyRevisionHold, .stats-popup').forEach(element => element.remove());
       _restoreStudyOrigin(false);
+    }
+
+    window._retireStudyOnOwnerChange = () => {
+      // O plano pode estar aberto antes de existir uma sessão de estudo.
+      closeWeakPointPlan(false);
+      if (_studyProgressBinding || _studySurfaceOrigin || _studyReturnDashboard) _retireStudyContext();
+    };
+
+    window.NQPilot?.onContextChange(() => {
+      closeWeakPointPlan(false);
+      studyModeCorrect = 0;
+      studyModeWrong = 0;
+      _retireStudyContext();
     });
