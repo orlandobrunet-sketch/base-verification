@@ -45,14 +45,22 @@ test('escolha provisória cancela sem iniciar nem alterar o save em cada disposi
 test('filme real inicia mudo; opt-in, pausa, mute e fechamento controlam o gate sem alterar preferências', async ({ page }, info) => {
   // Este contrato exige reprodução automática; movimento reduzido pede ação manual.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
+  // A demonstração de visitante começa sem vídeo. Exercite o filme com sessão local.
+  const id = '00000000-0000-4000-8000-000000000164';
+  await page.routeWebSocket('**/*', socket => socket.close());
+  await page.addInitScript(id => {
+    localStorage.setItem('sb-wviutasgroltjuyxpevc-auth-token', JSON.stringify({
+      user: { id, email: 'cinema@example.test', user_metadata: { nickname: 'Cinema' }, app_metadata: {} },
+      access_token: 'fixture', refresh_token: 'fixture', expires_at: Math.floor(Date.now() / 1000) + 3600,
+    }));
     localStorage.setItem('nefroquest-sound', 'on');
     localStorage.setItem('nefroquest-music', 'on');
     localStorage.setItem('nefroquest-sfx-vol', '0.37');
     localStorage.setItem('nefroquest-music-vol', '0.21');
     localStorage.setItem('nefroquest-audio-preferences-version', '15.91');
-  });
+  }, id);
   await setupPilotPage(page);
+  await expect.poll(() => page.evaluate(() => (window as any).authUser?.id)).toBe(id);
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
   const preferences = (await audio(page)).preferences;
   const confirmation = await choose(page);
