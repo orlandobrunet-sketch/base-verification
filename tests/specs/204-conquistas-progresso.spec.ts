@@ -69,10 +69,10 @@ test('todas as conquistas completas exibem medidor legível e contraste adequado
   expect(audit.violations).toEqual([]);
 });
 
-test('trilha com vitrine máxima deixa os cinco quadros inteiros na janela desktop de referência', async ({ page }) => {
+test('trilha com vitrine máxima de visitante deixa os cinco quadros inteiros na janela desktop de referência', async ({ page }) => {
   await page.setViewportSize({ width: 1918, height: 1074 });
   const pane = await openCollection(page, 'all');
-  const expected = await page.evaluate(() => 5 + (0, eval)('ACHIEVEMENTS_LIST.length'));
+  const expected = await page.evaluate(() => 5 + (0, eval)('ACHIEVEMENTS_LIST').filter((item: any) => item.id !== 'acid_base_master').length);
   await expect(pane.locator('.nqd-trophy-showcase li')).toHaveCount(expected);
   await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.querySelectorAll<HTMLImageElement>('.nqd-badge-path img')].map(img => img.decode())); });
   const bounds = await pane.locator('.nqd-badge-path').evaluate(el => { const r = el.getBoundingClientRect(); return { bottom: r.bottom, right: r.right, viewport: innerHeight, overflow: el.scrollWidth > el.clientWidth + 1 }; });

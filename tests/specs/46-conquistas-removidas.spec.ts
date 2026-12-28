@@ -26,9 +26,9 @@ test.use({ serviceWorkers: 'block' });
 const CHAVE = 'nefroquest-achievements';
 const REMOVIDAS = ['speed_demon', 'night_scholar', 'marathon_runner'];
 
-async function abrirCom(page: Page, conquistas: string[]) {
+async function abrirCom(page: Page, conquistas: string[], owner?: string) {
   await prepareJourneyUI(page);
-  await injectGameState(page, {}, { navigateToApp: true });
+  await injectGameState(page, {}, { navigateToApp: true, authUser: owner ? { id: owner } : undefined });
   await page.waitForLoadState('load');
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 15000 });
   await page.evaluate(({ chave, lista }) => {
@@ -100,3 +100,56 @@ test.describe('Contador de conquistas', () => {
     expect(m.obtidas, 'o contador não pode ficar abaixo do que o modal marca como obtido').toBe(m.linhasObtidas);
   });
 });
+
+test('troféu da Câmara acompanha o acesso nas duas coleções sem alterar os registros', async ({page}) => {
+  await abrirCom(page, ['century_club', 'acid_base_master', 'speed_demon'], 'chamber-fixture');
+  const snapshot = () => page.evaluate(key => localStorage.getItem(key), CHAVE);
+  const before = await snapshot();
+  const access = (allowed: boolean) => page.evaluate(allowed => {
+    (window as any).authUser = { id: 'chamber-fixture', app_metadata: { chamber_all_cases: allowed } };
+  }, allowed);
+  const row = '[data-achievement-id="acid_base_master"]';
+  expect(await medirModal(page)).toEqual({obtidas: 1, total: 11, linhasObtidas: 1, linhasTotais: 11});
+  await expect(page.locator('.nqach-card')).not.toContainText('Câmara do Equilíbrio');
+  await access(true);
+  await expect(page.locator('.achievements-popup')).toHaveCount(0);
+  expect(await medirModal(page)).toEqual({obtidas: 2, total: 12, linhasObtidas: 2, linhasTotais: 12});
+  await expect(page.locator('.nqach-card ' + row)).toHaveClass(/unlocked/);
+  await page.evaluate(() => {
+    (window as any).closeAchievementsModal();
+    return (window as any).openDashboard({ tab: 'achievements' });
+  });
+  const pane = page.locator('#nqdPane-achievements');
+  await expect(pane.locator(row)).toBeVisible();
+  await expect(pane.locator('.nqd-achievement-summary')).toHaveAttribute('aria-label', /^2 de 12/);
+  await pane.locator('[data-achievement-filter=unlocked]').click();
+  await access(false);
+  await expect(pane).toBeVisible();
+  await expect(pane.locator(row)).toHaveCount(0);
+  await expect(pane.locator('[data-trophy-item="achievement-acid_base_master"]')).toHaveCount(0);
+  await expect(pane.locator('.nqd-achievement-summary')).toHaveAttribute('aria-label', /^1 de 11/);
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(1);
+  await access(true);
+  await expect(pane.locator(row)).toBeVisible();
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(2);
+  expect(await snapshot()).toBe(before);
+});
+
+
+for (const surface of ['painel', 'modal'] as const) {
+  test('troca direta de conta fecha as conquistas mesmo com permissões iguais no ' + surface, async ({page}) => {
+    await abrirCom(page, ['century_club'], 'perfil-1');
+    const trocar = (id: string) => page.evaluate(id => {
+      (window as any).authUser = { id };
+    }, id);
+    const panel = surface === 'painel';
+    if (panel) await page.evaluate(() => (window as any).openDashboard({ tab: 'achievements' }));
+    else await medirModal(page);
+    const collection = page.locator(panel ? '#nqdPane-achievements' : '.achievements-popup');
+    await expect(collection).toBeVisible();
+    await trocar('perfil-1');
+    await expect(collection).toBeVisible();
+    await trocar('perfil-2');
+    await expect(page.locator(panel ? '#nqDashboard' : '.achievements-popup')).toHaveCount(0);
+  });
+}

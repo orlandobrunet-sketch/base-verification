@@ -80,7 +80,11 @@
         _closeNicknamePrompt();
         document.getElementById('guestHookDialog')?.remove();
       }
-      if (ownerChanged) window._closeAccountOnOwnerChange?.();
+      if (ownerChanged) {
+        window._closeAccountOnOwnerChange?.();
+        window._resetDashboardContext?.();
+        window._resetAchievementContext?.();
+      }
       if (ownerChanged) window._retireStalePaymentPreparation?.();
       if (ownerChanged) window._resetCloudSync?.();
       window._refreshChamberAccess?.(previous, user);

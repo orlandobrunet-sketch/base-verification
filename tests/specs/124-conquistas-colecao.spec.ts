@@ -36,7 +36,7 @@ async function openCollection(page: Page, correctTotal = 32, earned: 'none' | 's
 
 test('coleção começa completa, reconhece posses e mostra progresso real sem conceder conquista', async ({ page }) => {
   const pane = await openCollection(page);
-  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12);
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(11);
   await expect(pane.locator('.nqd-achievement').first()).toHaveAttribute('data-achievement-status', 'unlocked');
   await expect(pane.getByRole('button', { name: 'Todas', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(pane.locator('.nqd-achievement-summary strong')).toHaveText('2');
@@ -49,7 +49,7 @@ test('coleção começa completa, reconhece posses e mostra progresso real sem c
   await expect(pane.getByRole('button', { name: 'Objetivos', exact: true })).toHaveCount(0);
   await expect(pane.locator('.nqd-achievement-detail, details')).toHaveCount(0);
   await expect(pane.getByRole('button', { name: 'Escolher troféus', exact: true })).toHaveAttribute('aria-expanded', 'false');
-  const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').map((item: any) => ({ id: item.id, description: item.description })));
+  const requirements = await page.evaluate(() => (0, eval)('ACHIEVEMENTS_LIST').filter((item: any) => item.id !== 'acid_base_master').map((item: any) => ({ id: item.id, description: item.description })));
   for (const requirement of requirements) {
     await expect(pane.locator(`[data-achievement-id="${requirement.id}"] .nqd-achievement-copy`)).toHaveText(requirement.description);
     await expect(pane.locator(`[data-achievement-id="${requirement.id}"] .nqd-achievement-copy`)).toBeVisible();
@@ -61,7 +61,7 @@ test('coleção começa completa, reconhece posses e mostra progresso real sem c
   await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(2);
   await expect(pane.locator('#nqdAchievementFilterStatus')).toHaveText('2 conquistas exibidas.');
   await pane.getByRole('button', { name: 'Todas', exact: true }).click();
-  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12);
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(11);
   await assertStorageUnchanged();
 });
 
@@ -247,9 +247,9 @@ test('trilha completa mantém o último selo e não inventa um próximo marco', 
 
 for (const earned of ['none', 'all'] as const) test(`aquisição real e filtros com ${earned === 'none' ? 'nenhuma' : 'todas as'} conquistas`, async ({ page }) => {
   const pane = await openCollection(page, earned === 'all' ? 100 : 0, earned, false);
-  const count = earned === 'all' ? 12 : 0;
+  const count = earned === 'all' ? 11 : 0;
   await expect(pane.locator('.nqd-achievement-summary strong')).toHaveText(String(count));
-  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12);
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(11);
   expect(await pane.locator('.nqd-achievement-mark img').evaluateAll((images, acquired) => images.every(img => acquired ? getComputedStyle(img).filter === 'none' : getComputedStyle(img).filter.includes('grayscale(1)')), earned === 'all')).toBe(true);
   await expect(pane.locator('.nqd-badge-node[data-acquired="true"]')).toHaveCount(earned === 'all' ? 5 : 0);
   const spotlight = pane.locator('.nqd-achievement-spotlight');
@@ -275,7 +275,7 @@ for (const earned of ['none', 'all'] as const) test(`aquisição real e filtros 
   await expect(pane.locator('#nqdAchievementFilterEmpty')).toBeVisible({ visible: count === 0 });
   await expect(pane.locator('#nqdAchievementFilterStatus')).toHaveText(`${count} conquistas exibidas.`);
   await pane.getByRole('button', { name: 'Todas', exact: true }).click();
-  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(12);
+  await expect(pane.locator('.nqd-achievement:visible')).toHaveCount(11);
   await assertStorageUnchanged();
 });
 

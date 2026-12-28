@@ -247,3 +247,46 @@ test('uma ficha por publicação, com edição e referência original @webkit-ro
   await search.fill('Guideline on the Primary Prevention of Cardiovascular');
   await expect(page.locator('[data-library-work]:not([hidden]) [data-library-entry]:not([hidden]) h3').first()).toHaveText('Prevenção primária de doenças cardiovasculares');
 });
+
+test('busca pelas legendas da Biblioteca mantém os filtros e o bloqueio dos resumos', async ({ page }) => {
+  await guest(page, true);
+  await page.locator('#directStudy nav button:has-text("Biblioteca")').click();
+  const pane = page.locator('#nqdPane-library');
+  const search = pane.locator('#nqDashLibrarySearch');
+  await pane.locator('[data-library-filter-toggle]').click();
+  const access = pane.locator('#nqDashLibraryDiscovery');
+  await access.selectOption('locked');
+  const entries = pane.locator('[data-library-work]:not([hidden]) [data-library-entry]:not([hidden])');
+  await search.fill('ADA · Cap. 11');
+  const chapter = entries.filter({ hasText: 'Chronic Kidney Disease and Risk Management · 2027' });
+  await expect(chapter).toContainText('ADA · Cap. 11');
+  await expect(chapter.locator('[data-library-read-key]')).toBeDisabled();
+  await access.selectOption('unlocked');
+  await expect(entries).toHaveCount(0);
+  await access.selectOption('locked');
+  await search.fill('Diretriz');
+  const recommendation = entries.filter({ hasText: 'EXTRIP — Methanol Poisoning Recommendations' });
+  await expect(recommendation.locator('small')).toContainText('Diretriz');
+  await search.fill('https://doi.org/10.1056/NEJMoa2024816');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.locator('[data-library-read-key]')).toBeDisabled();
+  await expect(access).toHaveValue('locked');
+});
+
+test('o convite do Oráculo para visitante em Só estudo mantém o foco no estudo', async ({ page }) => {
+  await guest(page, true);
+  await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+  await page.locator('#nqdPane-mapa [data-action="_dashTrainCategories"]').first().click();
+  const options = page.locator('#studyModePage .study-option-btn');
+  await expect(options.first()).toBeVisible();
+  const correct = await page.evaluate(() => (0, eval)('_studyPresentations[studyModeIndex].a'));
+  await options.nth(correct === 0 ? 1 : 0).click();
+  await page.locator('#studyFeedback [data-action=openMentorModal]').click();
+  const invite = page.locator('#oraclePage .mentor-access-panel');
+  await expect(invite).toBeVisible();
+  await expect(invite).not.toContainText(/ranking|jogo|jornada/i);
+  await expect(invite.getByRole('button', {name: 'Criar conta gratuita'})).toBeVisible();
+  await expect(invite.getByRole('button', {name: 'Fazer login'})).toBeVisible();
+  await page.locator('#oraclePage .nq-oracle-back').click();
+  await expect(page.locator('#studyFeedback')).toBeVisible();
+});

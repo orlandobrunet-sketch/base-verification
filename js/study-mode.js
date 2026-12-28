@@ -2577,7 +2577,9 @@
         </div>
         ${isGuest ? `
           <div class="mentor-access-panel">
-            <p>O Oráculo dos Néfrons precisa de uma conta ativa para analisar suas dúvidas. Crie a sua gratuitamente para salvar o progresso, entrar no ranking e consultar a IA.</p>
+            <p>${window.NQExperience?.study
+              ? 'Entre na sua conta ou crie uma gratuitamente para salvar seu progresso e tirar dúvidas sobre esta questão com o Oráculo.'
+              : 'O Oráculo dos Néfrons precisa de uma conta ativa para analisar suas dúvidas. Crie a sua gratuitamente para salvar o progresso, entrar no ranking e consultar a IA.'}</p>
             <button type="button" class="btn gold" data-action="closeMentorModalAndRegister">Criar conta gratuita</button>
             <span>Já tem conta? <button type="button" class="mentor-inline-action" data-action="closeMentorModalAndLogin">Fazer login</button></span>
           </div>

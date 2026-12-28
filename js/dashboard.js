@@ -260,15 +260,9 @@
   }
 
   function _readStudyState() {
-    const study = _readJson('nefroquest-study-state', null);
-    if (!study || !Array.isArray(study.questions) || !study.questions.length) return null;
-    const savedAt = _number(study.savedAt, 0);
-    if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now()) return null;
-    const index = Math.max(0, Math.min(Math.trunc(_number(study.index, 0)), study.questions.length));
-    const last = study.questions.length - 1;
-    // Última questão já corrigida: falta só abrir o resultado, nenhuma questão.
-    const resultPending = index === last && !!study.presentations?.[last]?.answer;
-    return { ...study, index, resultPending, remaining: resultPending ? 0 : Math.max(0, study.questions.length - index) };
+    // A posição salva pode ser a correção de uma questão já respondida.
+    const preview = window.getStudyResumePreview?.();
+    return preview ? { resultPending: preview.final, remaining: preview.total - preview.answered } : null;
   }
 
   /**
@@ -1207,8 +1201,7 @@
       });
       return;
     }
-    const achievement = typeof ACHIEVEMENTS_LIST !== 'undefined'
-      ? ACHIEVEMENTS_LIST.find(item => item.id === button.dataset.achievementPreview) : null;
+    const achievement = window.getVisibleAchievements?.().find(item => item.id === button.dataset.achievementPreview);
     if (!achievement) return;
     const stored = typeof getUnlockedAchievements === 'function' ? getUnlockedAchievements() : [];
     const unlocked = Array.isArray(stored) && stored.includes(achievement.id);
@@ -1316,7 +1309,7 @@
   }
 
   function _tabAchievements(data) {
-    const achievements = typeof ACHIEVEMENTS_LIST !== 'undefined' && Array.isArray(ACHIEVEMENTS_LIST) ? ACHIEVEMENTS_LIST : [];
+    const achievements = window.getVisibleAchievements?.() || [];
     const achievementIds = new Set(achievements.map(achievement => achievement.id));
     const storedUnlockedRaw = typeof getUnlockedAchievements === 'function' ? getUnlockedAchievements() : _readArray('nefroquest-achievements');
     const storedUnlocked = storedUnlockedRaw instanceof Set ? [...storedUnlockedRaw] : (Array.isArray(storedUnlockedRaw) ? storedUnlockedRaw : []);
@@ -1657,6 +1650,7 @@
       const guideline = item.badge === 'GUIDELINE' || /kdigo/i.test(`${item.title} ${item.source}`);
       const searchableText = [
         listTitle.name, item.title,
+        listTitle.note, stateLabel,
         item.displayTitle,
         item.originalTitle,
         ...(item.publicationSearch || []),
@@ -1708,7 +1702,12 @@
   }
 
   function _tabLibrary() {
-    if (!window.NQLibraryCatalog) return '<section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden><div class="nqd-empty" role="status"><strong>Biblioteca indisponível neste momento.</strong><p>Tente abrir a biblioteca novamente em instantes.</p></div></section>';
+    const lazy = directStudy();
+    return `<section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library"${lazy ? ' data-library-state="idle"' : ''} hidden>${lazy ? '' : _libraryContents()}</section>`;
+  }
+
+  function _libraryContents() {
+    if (!window.NQLibraryCatalog) return '<div class="nqd-empty" role="status"><strong>Biblioteca indisponível neste momento.</strong><p>Tente abrir a biblioteca novamente em instantes.</p></div>';
     const library = _libraryItems();
     const study = directStudy();
     const totalUnlocked = library.discoveredWorks;
@@ -1717,7 +1716,6 @@
     const themes = [...new Set(library.items.flatMap(item => item.themes || []))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const rarities = ['comum', 'raro', 'épico', 'lendário'].filter(rarity => library.items.some(item => item.rarity === rarity));
     return `
-      <section class="nqd-pane nq-dash-pane" id="nqdPane-library" role="tabpanel" aria-labelledby="nqdTab-library" data-dash-pane="library" hidden>
         ${study ? `<header class="nqd-reading-header">
           <h1 class="nqd-title-lg">Biblioteca</h1>
           ${totalUnlocked ? `<p>${totalUnlocked} ${totalUnlocked === 1 ? 'obra liberada' : 'obras liberadas'}</p>` : ''}
@@ -1766,7 +1764,6 @@
           <div class="nqd-empty nqd-library-no-results" id="nqDashLibraryNoResults" hidden><strong>Nada encontrado nesta coleção.</strong><p>Tente outro termo, limpe o filtro ou escolha uma coleção diferente.</p></div>
         </div>
         <div class="nqd-library-suggestion" data-library-suggestion></div>
-      </section>
     `;
   }
 
@@ -1900,17 +1897,57 @@
       if (nav) setTimeout(() => _sincronizarFadeDasAbas(nav), reducedMotion ? 0 : 420);
     }
 
-    if (tabId === 'library' && (enteringLibrary || root.dataset.libraryRestored !== 'true')) {
-      root.dataset.libraryRestored = 'true';
-      const scroll = _libraryReadingContext?.scroll || 0;
-      window.requestAnimationFrame(() => {
-        if (root.isConnected && _activeTab === 'library') root.querySelector('.nqd-main').scrollTop = scroll;
-      });
-    }
     if (tabId === 'ranking' && !_rankingLoaded) _loadRanking(false);
     if (tabId !== 'ranking') root.querySelector('.nq-honor-roll')?.removeAttribute('open');
     if (tabId === 'skills') window.NQDashboardSkills.activate(root);
     window.prepareAchievementCollectionLayout?.(tabId === 'achievements' ? root.querySelector('.nqd-achievement-grid') : null);
+    if (tabId === 'library' && (enteringLibrary || root.dataset.libraryRestored !== 'true')) {
+      const pane = root.querySelector('#nqdPane-library');
+      if (pane.dataset.libraryState === 'idle') return _loadStudyLibrary(root, pane);
+      if (pane.querySelector('#nqDashLibraryList')) _restoreLibraryScroll(root);
+    }
+  }
+
+  function _restoreLibraryScroll(root) {
+    root.dataset.libraryRestored = 'true';
+    const scroll = _libraryReadingContext?.scroll || 0;
+    window.requestAnimationFrame(() => {
+      if (root.isConnected && _activeTab === 'library') root.querySelector('.nqd-main').scrollTop = scroll;
+    });
+  }
+
+  async function _loadStudyLibrary(root, pane) {
+    const binding = _dashboardBinding;
+    const current = () => {
+      if (!pane.isConnected) return false;
+      if (_dashboardBindingCurrent(binding) && root.dataset.libraryReader === _libraryReaderIdentity()) return true;
+      closeDashboard({ restoreFocus: false });
+      return false;
+    };
+    if (!current()) return;
+    if (pane.contains(document.activeElement)) root.querySelector('#nqdTab-library')?.focus({ preventScroll: true });
+    pane.dataset.libraryState = 'loading';
+    pane.innerHTML = '<div class="nqd-loading" role="status"><span class="nqd-loading-line" aria-hidden="true"></span><h2>Carregando a Biblioteca…</h2></div>';
+    try {
+      await window.carregarDadosGrimorio();
+      if (!current()) return;
+      if (!window.NQLibraryCatalog) throw new Error('Biblioteca indisponível');
+      pane.innerHTML = _libraryContents();
+      _wireLibrary(root);
+      pane.dataset.libraryState = 'ready';
+      if (_activeTab === 'library') _restoreLibraryScroll(root);
+    } catch {
+      if (!current()) return;
+      _libraryCache = null;
+      root._nqdLibraryQueryMedia?.removeEventListener?.('change', root._nqdLibraryQueryListener);
+      pane.dataset.libraryState = 'error';
+      pane.innerHTML = `<div class="nqd-error" role="alert">
+        <h2>Não foi possível carregar a Biblioteca.</h2>
+        <p>Verifique sua conexão e tente novamente.</p>
+        <button type="button" class="nqd-primary-action">Tentar novamente</button>
+      </div>`;
+      pane.querySelector('button').addEventListener('click', () => _loadStudyLibrary(root, pane), { once: true });
+    }
   }
 
   function _handleDashboardKeydown(event) {
@@ -2063,18 +2100,38 @@
     _applyLibraryView(root);
   }
 
+  function _wireAchievements(root, filter = 'all') {
+    _wireTrophyShowcase(root);
+    root.querySelectorAll('.nqd-achievement-filter').forEach(button => {
+      button.addEventListener('click', () => _setAchievementFilter(root, button.dataset.achievementFilter, true));
+    });
+    root.querySelector('#nqdAchievementCategory')?.addEventListener('change', () => _setAchievementFilter(root, root.dataset.achievementFilter || 'all', true));
+    _setAchievementFilter(root, filter, false);
+  }
+
+  // Uma renovação de sessão pode mudar o acesso enquanto outra aba do painel está aberta.
+  window.addEventListener?.('nq-chamber-access', () => {
+    const root = document.getElementById('nqDashboard');
+    const pane = root?.querySelector('#nqdPane-achievements');
+    if (!pane || !_dashboardData || !_dashboardBindingCurrent(_dashboardBinding)) return;
+    const showing = !!pane.querySelector('[data-achievement-id="acid_base_master"]');
+    if (showing === !!window.canEnterChamber?.()) return;
+    window.closeAchievementArtwork?.();
+    const restore = pane.contains(document.activeElement);
+    const category = pane.querySelector('#nqdAchievementCategory')?.value;
+    const template = document.createElement('template');
+    template.innerHTML = _tabAchievements(_dashboardData);
+    pane.replaceChildren(...template.content.firstElementChild.childNodes);
+    const select = pane.querySelector('#nqdAchievementCategory');
+    if (select && Array.from(select.options).some(option => option.value === category)) select.value = category;
+    _wireAchievements(root, root.dataset.achievementFilter);
+    if (restore) pane.querySelector('.nqd-achievement-filter.is-active')?.focus({ preventScroll: true });
+  });
+
   function _wireDashboard(root) {
-    if (root.querySelector('#nqdPane-achievements')) _wireTrophyShowcase(root);
+    if (root.querySelector('#nqdPane-achievements')) _wireAchievements(root);
     const honors = root.querySelector('[data-hardcore-honor-roll]');
     if (honors) window.mountHardcoreHonorRoll?.(honors);
-    const suggestion = document.querySelector('#bibliotecaModal .bib-suggest-section');
-    const suggestionHost = root.querySelector('[data-library-suggestion]');
-    if (suggestion && suggestionHost) {
-      _librarySuggestionHome = suggestion.parentElement;
-      suggestionHost.appendChild(suggestion);
-      const form = document.getElementById('bibSuggestForm');
-      if (form && typeof _bibSubmitSuggest === 'function') form.onsubmit = _bibSubmitSuggest;
-    }
     root.querySelectorAll('[data-dash-tab]').forEach(button => {
       button.addEventListener('click', () => _switchTab(button.dataset.dashTab, false));
     });
@@ -2089,12 +2146,6 @@
       nav.addEventListener('scrollend', sincronizar);
       sincronizar();
     }
-
-    root.querySelectorAll('.nqd-achievement-filter').forEach(button => {
-      button.addEventListener('click', () => _setAchievementFilter(root, button.dataset.achievementFilter, true));
-    });
-    root.querySelector('#nqdAchievementCategory')?.addEventListener('change', () => _setAchievementFilter(root, root.dataset.achievementFilter || 'all', true));
-    _setAchievementFilter(root, 'all', false);
 
     _tabMediaQuery = window.matchMedia('(max-width: 61.25rem)');
     const syncOrientation = () => {
@@ -2116,7 +2167,10 @@
       });
     });
     _applyMapView(root);
+    if (root.querySelector('#nqDashLibraryList')) _wireLibrary(root);
+  }
 
+  function _wireLibrary(root) {
     const librarySearch = root.querySelector('#nqDashLibrarySearch');
     if (librarySearch) {
       librarySearch.addEventListener('input', event => {
@@ -2195,6 +2249,14 @@
       _syncLibraryTools(root, 'all');
       _applyLibraryView(root);
       _restoreLibraryReading(root);
+    }
+    const suggestion = document.querySelector('#bibliotecaModal .bib-suggest-section');
+    const suggestionHost = root.querySelector('[data-library-suggestion]');
+    if (suggestion && suggestionHost) {
+      _librarySuggestionHome = suggestion.parentElement;
+      suggestionHost.appendChild(suggestion);
+      const form = document.getElementById('bibSuggestForm');
+      if (form && typeof _bibSubmitSuggest === 'function') form.onsubmit = _bibSubmitSuggest;
     }
   }
 
@@ -2513,18 +2575,20 @@
     _lockBackground(root);
     root.querySelector('[data-action="closeDashboard"]')?.focus({ preventScroll: true });
 
-    const current = () => root.isConnected && (!window.NQPilot || window.NQPilot.matchesBinding(binding));
+    const study = directStudy();
+    const current = () => root.isConnected && _dashboardBindingCurrent(binding)
+      && (!study || root.dataset.libraryReader === _libraryReaderIdentity());
     const abandonStale = () => { if (root.isConnected) closeDashboard({ restoreFocus: false }); };
 
     let topicsLoadError = false;
-    let dadosGrimorioCarregados = false;
+    let dadosGrimorioCarregados = directed || study;
     try {
-      // A seleção por área só precisa do índice. O acervo pode ficar offline.
+      // Só estudo carrega a Biblioteca na própria aba, sem bloquear as outras.
       const load = typeof window._loadTopicIndex === 'function' ? window._loadTopicIndex : window._loadTopics;
-      const library = directed ? Promise.resolve() : Promise.resolve().then(() => window.carregarDadosGrimorio?.())
+      const library = directed || study ? Promise.resolve() : Promise.resolve().then(() => window.carregarDadosGrimorio?.())
         .then(() => { dadosGrimorioCarregados = true; });
       const topicsReady = Promise.resolve().then(() => {
-        if (current() && typeof load === 'function') return load();
+        if (current() && typeof load === 'function') return study ? load({ indexOnly: true }) : load();
       }).catch(() => {
         topicsLoadError = true;
         if (current()) console.error('[NQ] Falha ao atualizar questões para o Dashboard');
@@ -2536,12 +2600,13 @@
       root.dataset.dashboardState = 'ready';
       _wireDashboard(root);
       if (!directed) root._nqsSkillsCleanup = window.NQDashboardSkills.mount(root);
-      _switchTab(_activeTab, false);
+      const tabReady = _switchTab(_activeTab, false);
       window.requestAnimationFrame(() => {
         if (!current()) return;
         const firstTab = root.querySelector('#nqdDirectedTitle') || root.querySelector('[role="tab"][aria-selected="true"]');
         if (firstTab) firstTab.focus({ preventScroll: true });
       });
+      return tabReady;
     } catch (error) {
       if (!current()) { abandonStale(); return; }
       console.error('[NQ] Falha ao montar o Dashboard', error);
@@ -2986,12 +3051,13 @@
   window._dashPreviewForm = _dashPreviewForm;
   window._dashToggleFavorite = _dashToggleFavorite;
   window.getUserTitle = getUserTitle;
-  window.NQPilot?.onContextChange(() => {
+  window._resetDashboardContext = () => {
     closeDashboard({ restoreFocus: false });
     _dashboardBinding = null;
     _dashboardData = null;
     _libraryCache = null;
     _libraryReadingContext = null;
     _rankingLoaded = false;
-  });
+  };
+  window.NQPilot?.onContextChange(window._resetDashboardContext);
 })();

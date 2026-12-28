@@ -171,3 +171,75 @@ test('falha de conexão mantém a sessão e permite tentar de novo', async ({pag
   await resume(page).click();
   await expect(page.locator('#studyOptions button').first()).toBeVisible();
 });
+
+test('Visão geral desconta a resposta atual e retoma a correção após recarregar', async ({ page }) => {
+  await page.evaluate(() => (window as any).startFreeStudyMode());
+  await page.locator('#studyOptions button').first().click();
+  const feedback = await page.locator('#studyFeedback').innerText();
+  const before = await saved(page), history = await stats(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(resume(page)).toContainText('Você respondeu 1 de 20');
+  await page.locator('#directStudy nav button:has-text("Visão geral")').click();
+  await expect(page.locator('#nqdPane-overview .nqd-next-action')).toContainText('Retomar 19 questões restantes');
+  await page.getByRole('button', { name: 'Retomar estudo' }).click();
+  await expect(page.locator('#studyFeedback')).toBeVisible();
+  expect(await page.locator('#studyFeedback').innerText()).toBe(feedback);
+  expect(await saved(page)).toBe(before);
+  expect(await stats(page)).toBe(history);
+  await page.getByRole('button', { name: 'Próxima Questão' }).click();
+  expect(await page.evaluate(() => (0, eval)('studyModeIndex'))).toBe(1);
+});
+
+test('Só estudo mantém Competências e Visão geral quando a Biblioteca falha e permite tentar de novo @webkit-rotas', async ({ page }) => {
+  await page.route('**/data/articles.js*', route => route.abort());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#directStudy').getByRole('button', { name: /Competências/ }).click();
+  await expect(page.locator('#nqdPane-skills')).toBeVisible();
+  await expect(page.locator('#nqDashLibraryList')).toHaveCount(0);
+  await page.locator('#nqdTab-library').click();
+  const library = page.locator('#nqdPane-library');
+  await expect(library.getByRole('alert')).toContainText('Não foi possível carregar a Biblioteca');
+  await page.locator('#nqdTab-overview').click();
+  await expect(page.locator('#nqdPane-overview .nqd-next-action')).toBeVisible();
+  await page.unroute('**/data/articles.js*');
+  await page.locator('#nqdTab-library').click();
+  await library.getByRole('button', { name: 'Tentar novamente' }).click();
+  const search = library.locator('#nqDashLibrarySearch');
+  await search.fill('nenhumaobraexistente');
+  await expect(library.locator('#nqDashLibraryNoResults')).toBeVisible();
+  await page.locator('#nqdTab-skills').click();
+  await page.locator('#nqdTab-library').click();
+  await expect(search).toHaveValue('nenhumaobraexistente');
+  await search.clear();
+  await expect(library.locator('[data-library-entry]:visible').first()).toBeVisible();
+});
+
+test('Biblioteca lenta permite trocar de aba e descarta a resposta se mudar o leitor', async ({ page }) => {
+  // Isole a carga do painel do download ocioso e do primeiro clique de visitante.
+  await page.addInitScript(() => { window.requestIdleCallback = () => 1; });
+  let requests = 0, release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/data/refs.js*', async route => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#directStudy nav button:has-text("Visão geral")').click();
+    await expect(page.locator('#nqdPane-overview')).toBeVisible();
+    expect(requests).toBe(0);
+    await page.locator('#nqdTab-library').click();
+    await expect(page.locator('#nqdPane-library [role=status]')).toContainText('Carregando');
+    await expect.poll(() => requests).toBe(1);
+    await page.locator('#nqdTab-skills').click();
+    await expect(page.locator('#nqdPane-skills')).toBeVisible();
+    await page.locator('#nqdTab-library').click();
+    expect(requests).toBe(1);
+    await page.evaluate(() => { (window as any).authUser = { id: 'outro-leitor' }; });
+  } finally {
+    release();
+  }
+  await expect(page.locator('#nqDashboard')).toHaveCount(0);
+  await expect(page.locator('#directStudy')).toBeVisible();
+});

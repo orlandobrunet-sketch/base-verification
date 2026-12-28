@@ -4079,10 +4079,10 @@
       // Todos os caminhos de jogo aguardam a validação integral das questões.
       return Promise.all([_loadTopicIndex(), _loadQuestionHistory()]).then(_initializeQuestionRevisionCatalog);
     }
-    function _loadTopicIndex() {
-      // A primeira carta lê refsDB: o download ocioso pode ainda estar em
-      // andamento quando a pessoa entra rapidamente na Jornada.
-      const referencesReady = carregarDadosGrimorio({refsOnly:true});
+    function _loadTopicIndex({ indexOnly = false } = {}) {
+      // Só estudo pode exibir o painel sem referências. A primeira questão
+      // ainda aguarda refsDB via _loadTopics, mesmo com o índice em memória.
+      const referencesReady = indexOnly ? Promise.resolve() : carregarDadosGrimorio({refsOnly:true});
       if (questionBank) return referencesReady;
       if (!_topicsPromise) _topicsPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
