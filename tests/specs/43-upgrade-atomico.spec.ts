@@ -156,7 +156,9 @@ test.describe('Upgrade de release não mistura versões', () => {
     // A aba antiga continua baixando arte opcional. O worker deve trocar antes
     // do último byte, sem cancelar a resposta nem recarregar essa aba.
     const outra = await context.newPage();
-    await outra.goto(new URL('/version.json', releaseServer.url).href);
+    // No Firefox, o visualizador de JSON não é uma página do aplicativo.
+    // Use um documento HTML da mesma origem, sem iniciar outra sessão.
+    await outra.goto(new URL('/privacy-policy.html', releaseServer.url).href);
     await esperarServiceWorkerControlando(outra);
     await outra.evaluate(() => {
       (window as any).__anterior = navigator.serviceWorker.controller;

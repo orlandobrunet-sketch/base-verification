@@ -32,7 +32,7 @@ test('a trilha permite rever o ato anterior e retomar o rascunho sem liberar uma
   });
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.addInitScript(() => Math.random = () => 0.5);
-  await page.goto(origin + '/jogar/', { waitUntil: 'load' });
+  await page.goto(origin + '/jogar/?modo=jogo', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
   await page.locator('[data-atrium-route="modes"]').click();
   await grantChamberFixture(page);

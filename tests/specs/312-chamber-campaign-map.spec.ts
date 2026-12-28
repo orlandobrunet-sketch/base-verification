@@ -53,7 +53,7 @@ test.beforeEach(async ({ page, context }) => {
     localStorage.setItem('nefroquest-sound', 'off');
     localStorage.setItem('nefroquest-music', 'off');
   });
-  await page.goto(origin + '/jogar/', { waitUntil: 'load' });
+  await page.goto(origin + '/jogar/?modo=jogo', { waitUntil: 'load' });
   await page.locator('[data-portal-route="guest"]').click();
   await setSession(page, { chamber_all_cases: true });
 });

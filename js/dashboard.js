@@ -2606,7 +2606,8 @@
       if (!directed) root._nqsSkillsCleanup = window.NQDashboardSkills.mount(root);
       const tabReady = _switchTab(_activeTab, false);
       window.requestAnimationFrame(() => {
-        if (!current()) return;
+        // O campo de busca já pode estar em uso quando o primeiro quadro chega.
+        if (!current() || root.contains(document.activeElement)) return;
         const firstTab = root.querySelector('#nqdDirectedTitle') || root.querySelector('[role="tab"][aria-selected="true"]');
         if (firstTab) firstTab.focus({ preventScroll: true });
       });

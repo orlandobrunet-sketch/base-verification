@@ -1,11 +1,12 @@
 import {test, expect, type Page, type TestInfo} from '@playwright/test';
 import {confirmCharacterStart} from '../helpers/cinema';
+import {chooseInitialMode} from '../helpers/select-mode';
 
 type CharacterAudit = {initialCookies: number; initialOrigins: number; pageErrors: string[];
   nonGET: string[]; nonGETResponses: string[]; webSocketAttempts: number;
   blockedExternalGET: {origin: string; resourceType: string}[]; externalScriptResponses: number};
 const audits = new WeakMap<Page, CharacterAudit>();
-test.use({serviceWorkers: 'block', contextOptions: {reducedMotion: 'reduce'}});
+test.use({serviceWorkers: 'block', contextOptions: {reducedMotion: 'reduce'}, storageState: {cookies: [], origins: []}});
 test.beforeEach(async ({page, context, baseURL}) => {
   const origin = new URL(baseURL!).origin;
   const storage = await context.storageState();
@@ -73,6 +74,7 @@ async function openChoice(page: Page) {
 async function open(page: Page) {
   await page.goto('/jogar/', {waitUntil: 'domcontentloaded'});
   await page.locator('[data-portal-route="guest"]').click();
+  await chooseInitialMode(page, 'journey');
   return openChoice(page);
 }
 const progress = (page: Page) => page.evaluate(() => Object.fromEntries([

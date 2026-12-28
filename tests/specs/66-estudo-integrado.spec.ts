@@ -2,10 +2,14 @@ import { test, expect } from '@playwright/test';
 import { selectMode } from '../helpers/select-mode';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
-test.beforeEach(async ({ page }) => {
-  await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
+test.beforeEach(async ({ page, baseURL }) => {
+  const site = new URL(baseURL!);
+  expect(['localhost', '127.0.0.1']).toContain(site.hostname);
+  await page.route('**/*', route => new URL(route.request().url()).origin === site.origin ? route.continue() : route.abort());
   await page.goto('/jogar/');
   await page.locator('[data-portal-route="guest"]').click();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
 });
 
 test('estudo integra escolha, pausa e retomada sem repetir resposta', async ({ page }) => {
@@ -45,9 +49,10 @@ test('temas cabem em 320px com texto ampliado e retornam ao Átrio', async ({ pa
   await expect(page.locator('#welcomeScreen')).toBeVisible();
 });
 
-test('Só estudo volta de Combinar áreas ao Estudo direcionado sem criar outra sessão @webkit-rotas', async ({ page }) => {
+test('Modo Estudo volta de Combinar áreas ao Estudo direcionado sem criar outra sessão @webkit-rotas', async ({ page }) => {
   await selectMode(page, 'study');
   const desk = page.locator('#directStudy');
+  await expect(desk.getByRole('heading', { name: 'Modo Estudo', exact: true })).toBeVisible();
   await desk.locator('[data-action=openDirectedStudy]').click();
   const title = page.getByRole('heading', { name: 'Estudo direcionado' });
   await expect(title).toBeVisible();

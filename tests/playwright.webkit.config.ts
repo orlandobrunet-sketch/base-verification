@@ -30,6 +30,7 @@ export default defineConfig({
       name: 'webkit-rotas',
       testMatch: [
         '**/01-landing.spec.ts',
+        '**/66-estudo-integrado.spec.ts',
         '**/136-question-revisions.spec.ts',
         '**/191-navegacao-modos.spec.ts',
         '**/246-skills-atlas.spec.ts',
@@ -37,6 +38,11 @@ export default defineConfig({
         '**/338-retomar-estudo.spec.ts',
         '**/339-escolha-de-modo.spec.ts',
         '**/340-atalhos-pwa.spec.ts',
+        '**/341-recuperacao-portal.spec.ts',
+        '**/342-escolha-apos-login.spec.ts',
+        '**/343-escolha-interrompida.spec.ts',
+        '**/344-conflito-apos-login.spec.ts',
+        '**/345-visitante-em-outra-aba.spec.ts',
       ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,
@@ -54,6 +60,7 @@ export default defineConfig({
       origins: [{
         origin: baseURL,
         localStorage: [
+          { name: 'nq-experience-v1', value: 'journey' },
           { name: 'nefroquest-sound', value: 'off' },
           { name: 'nefroquest-music', value: 'off' },
         ],

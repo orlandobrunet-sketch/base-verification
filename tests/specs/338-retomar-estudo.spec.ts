@@ -1,17 +1,17 @@
-import { selectMode } from '../helpers/select-mode';
+import { muteFirstVisit, chooseInitialMode, selectMode } from '../helpers/select-mode';
 import { test, expect, type Page } from '@playwright/test';
 
-test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+test.use({ serviceWorkers: 'block', storageState: {cookies: [], origins: []}, contextOptions: { reducedMotion: 'reduce' } });
 test.beforeEach(async ({ page, context, baseURL }) => {
+  await muteFirstVisit(context);
   const site = new URL(baseURL!);
   expect(['localhost', '127.0.0.1']).toContain(site.hostname);
   await context.route('**/*', route => new URL(route.request().url()).origin === site.origin &&
     route.request().method() === 'GET' ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/jogar/', { waitUntil: 'domcontentloaded' });
-  await selectMode(page, 'study');
   await page.locator('[data-portal-route=guest]').click();
-  await expect(page.locator('#directStudy')).toBeVisible();
+  await chooseInitialMode(page, 'study');
   await expect(page.locator('#studyDeskResume')).toBeHidden();
 });
 
@@ -38,7 +38,7 @@ async function pause(page: Page, last = false) {
   await expect(meter).toHaveJSProperty('value', last ? 2 : 1);
 }
 
-test('Só estudo retoma a questão salva pelo teclado, inclusive após recarregar @webkit-rotas', async ({page}) => {
+test('Modo Estudo retoma a questão salva pelo teclado, inclusive após recarregar @webkit-rotas', async ({page}) => {
   await pause(page);
   const before = await saved(page), history = await stats(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -95,6 +95,35 @@ test('trocar de modo durante a espera cancela a retomada e mantém a sessão', a
   await selectMode(page, 'study');
   await expect(resume(page)).toContainText('Você respondeu 1 de 2');
   expect(await saved(page)).toBe(before);
+});
+
+test('o seletor tem prioridade quando a retomada termina antes da escolha @webkit-rotas', async ({page}) => {
+  await pause(page);
+  const before = await saved(page), history = await stats(page);
+  await page.evaluate(() => {
+    const w = window as any, load = w._loadTopics;
+    w._loadTopics = () => new Promise(resolve => {
+      w._loadTopics = load;
+      w.doneLoading = resolve;
+    });
+  });
+  await resume(page).click();
+  await expect(resume(page)).toHaveAttribute('aria-busy', 'true');
+  await page.locator('#directStudy [data-choose-mode]').click();
+  const dialog = page.locator('#nqModePicker');
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => (window as any).doneLoading());
+  await expect(resume(page)).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#studyModePage')).toHaveCount(0);
+  await dialog.locator('[data-mode-option=journey]').click();
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  await selectMode(page, 'study');
+  await expect(page.locator('#directStudy [role=status]')).toBeEmpty();
+  await expect(resume(page)).toContainText('Você respondeu 1 de 2');
+  await resume(page).click();
+  await expect(page.locator('#studyOptions button').first()).toBeVisible();
+  expect(await saved(page)).toBe(before);
+  expect(await stats(page)).toBe(history);
 });
 
 test('depois de 30 dias retoma a última correção sem duplicar estatísticas @webkit-rotas', async ({page}) => {
@@ -190,7 +219,7 @@ test('Visão geral desconta a resposta atual e retoma a correção após recarre
   expect(await page.evaluate(() => (0, eval)('studyModeIndex'))).toBe(1);
 });
 
-test('Só estudo mantém Competências e Visão geral quando a Biblioteca falha e permite tentar de novo @webkit-rotas', async ({ page }) => {
+test('Modo Estudo mantém Competências e Visão geral quando a Biblioteca falha e permite tentar de novo @webkit-rotas', async ({ page }) => {
   await page.route('**/data/articles.js*', route => route.abort());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#directStudy').getByRole('button', { name: /Competências/ }).click();

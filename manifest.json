@@ -1,7 +1,7 @@
 {
   "name": "NefroQuest 2.0",
   "short_name": "NefroQuest",
-  "description": "Domine a Nefrologia através de um RPG épico de perguntas e suba de nível.",
+  "description": "Estude nefrologia com questões comentadas, revisões e resumos. Escolha o Modo Jogo para evoluir com seu personagem ou o Modo Estudo para praticar por tema.",
   "id": "/",
   "start_url": "/jogar/",
   "scope": "/",
@@ -35,19 +35,33 @@
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Batalha contra o Arqui-Nefromante"
+      "label": "Modo Jogo com a jornada da Dra. Aquaria e o progresso até o próximo nível"
+    },
+    {
+      "src": "assets/images/screenshot-estudo-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Modo Estudo com uma sessão em andamento, revisões e acesso à Biblioteca"
     },
     {
       "src": "assets/images/screenshot-desktop.png",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "NefroQuest — Modo de Estudo"
+      "label": "Modo Jogo com a escolha entre Dr. Nephros, Dra. Aquaria e Dr. Glomerulus"
+    },
+    {
+      "src": "assets/images/screenshot-estudo-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Modo Estudo com retomada de questões e gráfico de Competências por área"
     }
   ],
   "shortcuts": [
     {
-      "name": "Só estudo",
+      "name": "Modo Estudo",
       "short_name": "Estudo",
       "description": "Abrir questões, revisões e resumos sem o jogo",
       "url": "/jogar/?mode=study",

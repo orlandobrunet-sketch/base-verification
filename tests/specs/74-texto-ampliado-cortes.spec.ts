@@ -76,10 +76,15 @@ test('o instrumento enxerga um corte plantado', async ({ page }) => {
   await preparar(page, 320);
   await page.locator('[data-portal-route="guest"]').click();
   await expect(page.locator('#atriumTitle')).toBeVisible();
-  await page.evaluate(() => { const h = document.getElementById('atriumTitle')!; h.style.minWidth = '40rem'; });
-  expect((await page.evaluate(cortados)).length, 'o medidor ficou cego').toBeGreaterThan(0);
+  // O título agora cabe mesmo se a caixa for larga. Provoque o corte no
+  // próprio texto e verifique que foi ele que o medidor identificou.
+  await page.locator('#atriumTitle > span').evaluate(el => {
+    el.style.whiteSpace = 'nowrap';
+    el.style.fontSize = '10rem';
+  });
+  expect(await page.evaluate(cortados), 'o medidor ficou cego').toContainEqual(expect.stringContaining('Seu domínio'));
   await page.evaluate(() => document.getElementById('atriumTitle')!.classList.add('nqd-sr-only'));
-  expect((await page.evaluate(cortados)).length, 'a classe sem recorte real não pode esconder o corte plantado').toBeGreaterThan(0);
+  expect(await page.evaluate(cortados), 'a classe sem recorte real não pode esconder o corte plantado').toContainEqual(expect.stringContaining('Seu domínio'));
 });
 
 for (const largura of [320, 390]) {

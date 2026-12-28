@@ -130,8 +130,11 @@ test.describe('Landing comercial', () => {
   test('exibe a proposta principal e conduz ao jogo', async ({ page }) => {
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('#hero-title')).toBeVisible({ timeout: 8_000 });
-    await expect(page.getByRole('link', { name: 'Começar agora' }).first())
-      .toHaveAttribute('href', 'https://nefroquest.com/jogar/');
+    const start = page.getByRole('link', { name: 'Começar agora', exact: true });
+    await expect(start).toHaveCount(3);
+    for (const link of await start.all()) await expect(link).toHaveAttribute('href', '/jogar/');
+    await expect(page.locator('[data-cta="hero-study"]')).toHaveAttribute('href', '/jogar/');
+    await expect(page.locator('[data-cta="finale"]')).toHaveAttribute('href', '/jogar/');
     await expect(page.locator('#welcomeScreen')).toHaveCount(0);
   });
 
@@ -424,7 +427,7 @@ test.describe('Landing comercial', () => {
   test('oferece entrada direta para quem já possui conta', async ({ page }) => {
     const login = page.getByRole('link', { name: 'Entrar em uma conta existente' });
     await expect(login).toBeVisible();
-    await expect(login).toHaveAttribute('href', 'https://nefroquest.com/jogar/?auth=login');
+    await expect(login).toHaveAttribute('href', '/jogar/?auth=login');
 
     await page.setViewportSize({ width: 320, height: 700 });
     const actions = await page.locator('.nav-actions').boundingBox();
