@@ -29,3 +29,29 @@ test('cinematic movies keep native full and partial HTTP responses', async () =>
   assert.ok(response, 'ordinary game assets must retain their offline cache handler');
   assert.equal((await response).ok, true);
 });
+
+test('on-demand images stream natively while offline assets keep their cache', async () => {
+  const origin = 'https://nq.test';
+  const handlers = new Map();
+  const sandbox = {
+    self: { addEventListener: (name, handler) => handlers.set(name, handler) },
+    location: {origin}, console, URL, Request, Response,
+    caches: {match: async () => new Response('offline')},
+  };
+  vm.runInNewContext(readFileSync(new URL('../../sw.js', import.meta.url), 'utf8'), sandbox);
+  function response(path) {
+    let result;
+    handlers.get('fetch')({
+      request: new Request(origin + path),
+      respondWith(promise) { result = promise; },
+    });
+    return result;
+  }
+  for (const ext of ['webp', 'png', 'jpg', 'jpeg']) {
+    assert.equal(response('/assets/images/slow.' + ext + '?v=1'), undefined);
+  }
+  for (const path of ['/assets/scenes/ritual-initiation.webp', '/assets/sounds/boss.mp3',
+      '/assets/images/google-sans-medium.woff2', '/js/game.js', '/landing/assets/test.webp']) {
+    assert.equal(await (await response(path)).text(), 'offline', path);
+  }
+});

@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.62',
+          release: 'nefroquest@18.63',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -359,7 +359,9 @@
           if (_comparison > 0 && 'serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistration('/')
               .then(function(registration) {
-                if (registration) registration.update().catch(function() {});
+                if (registration && !registration.installing && !registration.waiting) {
+                  registration.update().catch(function() {});
+                }
               })
               .catch(function() {});
           }
@@ -372,29 +374,34 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
           .then(reg => {
-            // Ativar SW em espera imediatamente
-            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-
-            reg.addEventListener('updatefound', () => {
-              const newSW = reg.installing;
-              if (!newSW) return;
-              newSW.addEventListener('statechange', () => {
-                if (newSW.state === 'installed') {
-                  newSW.postMessage({ type: 'SKIP_WAITING' });
-                }
+            // O aviso de versão ou outra aba pode ter iniciado a instalação antes do load.
+            const activateWaiting = () => reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            const observeInstall = () => {
+              const next = reg.installing;
+              next?.addEventListener('statechange', () => {
+                if (next.state === 'installed' && next === reg.waiting) activateWaiting();
               });
-            });
+            };
+            reg.addEventListener('updatefound', observeInstall);
+            observeInstall();
+            activateWaiting();
 
-            // Verificar atualizações a cada 2 minutos (clearável; evita múltiplos por aba)
+            const checkForUpdate = () => {
+              if (!reg.installing) reg.update().catch(() => {});
+            };
+
+            // A checagem periódica ainda pode descobrir outra versão se a atual ficar em espera.
             if (!window._swUpdateInterval) {
-              window._swUpdateInterval = setInterval(() => reg.update().catch(() => {}), 2 * 60 * 1000);
+              window._swUpdateInterval = setInterval(checkForUpdate, 2 * 60 * 1000);
             }
 
             // Verificar quando aba volta ao foco (uma única vez)
             if (!window._swVisibilityBound) {
               window._swVisibilityBound = true;
               document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') reg.update().catch(() => {});
+                if (document.visibilityState !== 'visible') return;
+                if (reg.waiting) activateWaiting();
+                else checkForUpdate();
               });
             }
             // A permissão do navegador não substitui a escolha em Preferências.
@@ -413,7 +420,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.62'.split('@')[1],
+      app_version: 'nefroquest@18.63'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });

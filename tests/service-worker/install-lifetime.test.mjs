@@ -196,3 +196,94 @@ test('a release change carries over only verified game HTML with the local scrip
     assert.deepEqual(await swap(page(), page(), missing), { requests: [], saved: [] });
   }
 });
+
+test('a restarted waiting worker verifies the sealed bundle again before activation', async () => {
+  const w = worker();
+  await w.lifecycle('install');
+  const count = w.skipped();
+  const { self } = w.sandbox;
+  const waiting = {state: 'installed'};
+  self.serviceWorker = waiting;
+  self.registration = {waiting};
+  vm.runInNewContext('installOfflineReady = undefined', w.sandbox);
+  const signal = () => w.lifecycle('message', {data: {type: 'SKIP_WAITING'}});
+  await signal();
+  assert.equal(w.skipped(), count + 1);
+  self.registration.waiting = {state: 'installed'};
+  await signal();
+  self.registration.waiting = waiting;
+  const store = [...w.stores.entries()].find(([k]) => k.startsWith('nefroquest-offline-bundle-'))[1];
+  const entry = [...store.keys()].find(k => k.endsWith('/1'));
+  assert.ok(entry);
+  store.set(entry, new Response('incorrect content'));
+  await signal();
+  store.delete(entry);
+  await signal();
+  assert.equal(w.skipped(), count + 1);
+});
+
+test('optional network media share an update deadline without discarding verified local copies', async () => {
+  const w = worker();
+  const { sandbox } = w;
+  const paths = Object.keys(vm.runInNewContext('MEDIA_SHA256', sandbox)).slice(0, 8);
+  const previous = await w.open('nefroquest-v10.00');
+  const current = await w.open(vm.runInNewContext('CACHE', sandbox));
+  await previous.put(paths[0], new Response(read(paths[0])));
+  const controller = new AbortController();
+  const calls = [];
+  sandbox.AbortSignal = { timeout(ms) { assert.equal(ms, 12000); return controller.signal; } };
+  sandbox.fetch = (path, {signal}) => {
+    calls.push([path, signal]);
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  };
+  const copy = sandbox.precacheMedia(current, paths.slice());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 6);
+  assert.ok(calls.every(([,signal]) => signal === controller.signal));
+  controller.abort();
+  await copy;
+  assert.equal(calls.length, 6);
+  assert.ok(await current.match(paths[0]), 'local copy after deadline');
+  for (const path of paths.slice(1)) assert.equal(await current.match(path), undefined);
+});
+
+test('the game follows a pending install from another tab and avoids redundant requests', async () => {
+  const html = read('jogar/index.html').toString();
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .find(([, s]) => s.includes("serviceWorker.register('/sw.js'"))[1];
+  const window = new EventTarget(), document = new EventTarget(), reg = new EventTarget();
+  const messages = [];
+  let updates = 0, tick;
+  reg.update = async () => { updates++; };
+  const create = () => Object.assign(new EventTarget(), {
+    state: 'installing', postMessage: ({type}) => messages.push(type)
+  });
+  reg.installing = create();
+  vm.runInNewContext(script, {
+    window, document, navigator: {serviceWorker: {register: async () => reg}},
+    setInterval(callback) { tick = callback; return 1; },
+  });
+  window.dispatchEvent(new Event('load'));
+  await new Promise(resolve => setImmediate(resolve));
+  const installed = () => {
+    reg.waiting = reg.installing;
+    reg.installing = null;
+    reg.waiting.state = 'installed';
+    reg.waiting.dispatchEvent(new Event('statechange'));
+  };
+  tick();
+  installed();
+  document.visibilityState = 'visible';
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(updates, 0);
+  assert.deepEqual(messages, ['SKIP_WAITING', 'SKIP_WAITING']);
+  tick();
+  assert.equal(updates, 1, 'keep polling for a replacement when waiting persists');
+  reg.waiting = null;
+  tick();
+  assert.equal(updates, 2);
+  reg.installing = create();
+  reg.dispatchEvent(new Event('updatefound'));
+  installed();
+  assert.equal(messages.length, 3);
+});
