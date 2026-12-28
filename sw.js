@@ -363,7 +363,7 @@ const ASSET_SHA256 = {
   '/styles/lumen/shell.css': '4aec071a167ec716849b968c686d23a487445b312f399ded1ba0e74882743e97',
   '/styles/lumen/portal.css': '5e36261d6e570202f0367e98693a146d40ebf073c412a373f3766320106d793f',
   '/styles/lumen/atrium.css': '1fcd535fe88abc2e9299b56929b80d4b848a8a078eb996d72341e3b6ef7f5594',
-  '/styles/lumen/experience-picker.css': 'f16d1504da420e550b2c5d319e9e524b9959d0b1e537aea7ba0384e9bd1ada03',
+  '/styles/lumen/experience-picker.css': '88643249aaa5ffcd5986afe7d0893ff3ed871d82219ae4af25a9a8e7de74e90f',
   '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
   '/styles/lumen/difficulty.css': '6103ff6e11e09dd61b7698bad19c7ec7583584917234552fdf1546835e73a728',
   '/styles/lumen/dashboard.css': '5d1fdab0409c719080f3297c53088000cf7abc109fdb5b88b737c7ef04426b30',
