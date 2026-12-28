@@ -63,10 +63,11 @@ test('o aviso do Oráculo segue o diálogo do jogo e fecha pelo botão', async (
   await expect(page.locator('#oracleAnswerFirstPopup')).toHaveCount(0);
 });
 
-test('o portal mostra os três heróis e nenhum rótulo técnico', async ({ page }) => {
+test('o portal do Modo Jogo mostra os três heróis e nenhum rótulo técnico', async ({ page }) => {
   await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort());
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/jogar/', { waitUntil: 'load' });
+  await page.goto('/jogar/?modo=jogo', { waitUntil: 'load' });
+  await expect(page.locator('#portalHeroes')).toBeVisible();
   const herois = page.locator('.nql-portal__heroes img');
   await expect(herois).toHaveCount(3);
   for (let i = 0; i < 3; i++) await expect.poll(() => herois.nth(i).evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
