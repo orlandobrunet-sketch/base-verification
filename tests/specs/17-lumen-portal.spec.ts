@@ -285,8 +285,8 @@ test.describe('Página 1 — Portal de Acesso Lúmen', () => {
     expect(Math.abs((forgot?.height || 0) - (initial?.height || 0))).toBeLessThan(1);
   });
 
-  test('mantém o modo visitante e seu limite explícito', async ({ page }) => {
-    await expect(page.locator('[data-portal-route="guest"]')).toContainText('15 questões');
+  test('oferece a entrada de visitante sem texto adicional', async ({ page }) => {
+    await expect(page.locator('[data-portal-route="guest"]')).toHaveText('Experimentar sem login');
     await page.locator('[data-portal-route="guest"]').click();
     await chooseInitialMode(page, 'journey');
     await expect(page.locator('#landingScreen')).toBeHidden();

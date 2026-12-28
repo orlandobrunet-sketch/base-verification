@@ -2529,6 +2529,7 @@
     }
 
     function openMentorModal(trigger = document.activeElement) {
+      if (window.NQGuestJourney?.active) return;
       const q = _mentorCurrentQ;
       if (!_mentorContextValid(q)) { resetMentorQuestion(); return; }
       let view = document.getElementById('oraclePage');
@@ -2710,6 +2711,7 @@
     }
 
     async function _sendMentorMessage() {
+      if (window.NQGuestJourney?.active) return;
       const binding = _studyCaptureBinding();
       const contextVersion = _mentorContextVersion;
       const q = _mentorCurrentQ;

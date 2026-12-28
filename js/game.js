@@ -643,7 +643,8 @@
       clearTimeout(_cloudSyncTimer);
       clearTimeout(_cloudLoadSyncTimer);
       _autoSaveTimer = _saveTimer = _cloudSyncTimer = _cloudLoadSyncTimer = null;
-      if (document.querySelector('.panel.left.mobile-open') && typeof window.toggleDrawer === 'function') window.toggleDrawer();
+      if (document.querySelector('.panel.left.mobile-open')) document.getElementById('mobileOverlay')?.click();
+      document.getElementById('heroLoreModal')?.remove();
       if (typeof window.closeDashboard === 'function') window.closeDashboard({restoreFocus:false});
       // Bypass the Proxy: cleanup must not schedule a new autosave.
       Object.assign(_stateData, {
@@ -656,11 +657,16 @@
         gameCompleted:false, completedGame:false, bossStunActive:false,
         selectedCharacter:null, hp:0, maxHp:0,
         classBenefits:null, journeyDomain:'normal', questionOrigin:'campaign',
-        pilotLastAnswer:null, characterLastAnswer:null, questionAnswer:null, journeyAnswerOrdinal:0, pilotJourneyAccounted:false,
+        pilotLastAnswer:null, characterLastAnswer:null, questionAnswer:null, guestJourneyAnswers:0, journeyAnswerOrdinal:0, pilotJourneyAccounted:false,
         forjaPending: null, obtainedItems: [], allItemsCollectedNotified: false,
         equipment: Object.fromEntries(['helmet', 'glove', 'armor', 'weapon', 'relic', 'boot']
           .map(slot => [slot, {n:'Vazio',rar:'common',atk:0,def:0,kno:0,luck:0}]))
       });
+      if (_progressSandboxMode === 'guest') {
+        _progressSandboxMode = null;
+        delete document.body.dataset.progressSandbox;
+      }
+      window.NQGuestJourney?.retire?.();
       if (_forja) {
         _forjaLiberarDialogo();
         _forja.origem.elementos.forEach(({ el, hidden, inert }) => {
@@ -1116,7 +1122,6 @@
       stats.questionsAnsweredAllTime = (stats.questionsAnsweredAllTime || 0) + 1;
       try { nqProgressStorage().setItem(STATS_KEY, JSON.stringify(stats)); } catch(e) { _warnStorageFull(); }
       _invalidateStatsCache();
-      if (_guestMode) _guestQuestionCount++;
     }
     
     // Debounce do saveGame para evitar escritas excessivas no localStorage
@@ -1400,7 +1405,6 @@
       snapshot.current = state.current;
       const transaction = {
         snapshot, mastered: new Set(_masteredSet), articles: unlockedArticles.slice(),
-        guestQuestions: _guestQuestionCount,
         sessionErrors: typeof _sessionWrongAnswers !== 'undefined' ? _sessionWrongAnswers.length : 0,
         goldMilestoneShown: _goldMilestoneShown,
         epoch: _progressEpoch, owner:_currentSaveOwner(), normal, callbacks:[], choice, xp: 0, gold: 0, shield: false, revive: null,
@@ -1456,7 +1460,6 @@
         Object.assign(_stateData, transaction.snapshot);
         _masteredSet = transaction.mastered;
         unlockedArticles = transaction.articles;
-        _guestQuestionCount = transaction.guestQuestions;
         if (typeof _sessionWrongAnswers !== 'undefined') _sessionWrongAnswers.splice(transaction.sessionErrors);
         _goldMilestoneShown = transaction.goldMilestoneShown;
         _invalidateStatsCache();
@@ -1500,7 +1503,6 @@
         window.NQNormalProgress?.rollback();
         Object.assign(_stateData, transaction.snapshot);
         _masteredSet = transaction.mastered; unlockedArticles = transaction.articles;
-        _guestQuestionCount = transaction.guestQuestions;
         _sessionWrongAnswers.splice(transaction.sessionErrors);
         _goldMilestoneShown = transaction.goldMilestoneShown;
         _pilotAnswerTransaction = null;
@@ -1696,6 +1698,7 @@
       const presentation = _questionSaveExtras();
       if (!presentation) return false;
       Object.assign(saveData, presentation);
+      if (!owner && state.guestJourneyAnswers > 0) saveData.guestJourneyAnswers = state.guestJourneyAnswers;
       if (state.classBenefits) {
         Object.assign(saveData, {schemaVersion:9, journeyDomain:'normal', gameStarted:true,
           gameOver:!!state.gameOver, gameCompleted:!!state.gameCompleted, completedGame:!!state.completedGame,
@@ -2978,6 +2981,7 @@
       return false;
     }
     async function _syncProgressToCloud() {
+      if (window.NQGuestJourney?.active) return;
       clearTimeout(_cloudSyncTimer);
       _cloudSyncTimer = null;
       if (isCharacterPilot()) return;
@@ -3366,6 +3370,7 @@
     window._mergeCloudProgress = _mergeCloudProgress;
 
     async function _loadProgressFromCloud({ forSync = false } = {}) {
+      if (window.NQGuestJourney?.active) return;
       if (window._authLogoutPending || isCharacterPilot() || !authUser || !_supaClient || _saveCleanupBlocked ||
           _normalJourneyStaging || _pilotAnswerTransaction?.normal) return false;
       if (window.NQ_LEGACY_SAVE_PROMOTION === true) {
@@ -3527,6 +3532,8 @@
         : save.classBenefits ? JSON.parse(JSON.stringify(save.classBenefits)) : null;
       state.questionOrigin = save.questionOrigin || 'campaign';
       state.journeyAnswerOrdinal = save.journeyAnswerOrdinal || 0;
+      state.guestJourneyAnswers = Number.isSafeInteger(save.guestJourneyAnswers) && save.guestJourneyAnswers >= 0
+        ? save.guestJourneyAnswers : state.journeyAnswerOrdinal;
       state.pilotLastAnswer = save.pilotLastAnswer || null;
       state.characterLastAnswer = save.characterLastAnswer || null;
       state.questionAnswer = presentation.legacy ? legacyChoice || null : presentation.result;
@@ -4256,7 +4263,7 @@
       chestTarget: Math.floor(Math.random() * 3) + 5,
       character: null,
       journeyDomain:'normal', classBenefits:null, questionOrigin:'campaign',
-      journeyAnswerOrdinal:0, pilotLastAnswer:null, characterLastAnswer:null, questionAnswer:null, pilotJourneyAccounted:false,
+      guestJourneyAnswers:0, journeyAnswerOrdinal:0, pilotLastAnswer:null, characterLastAnswer:null, questionAnswer:null, pilotJourneyAccounted:false,
       equipment:{
         helmet:{n:"Vazio",rar:"common",atk:0,def:0,kno:0,luck:0},
         glove:{n:"Vazio",rar:"common",atk:0,def:0,kno:0,luck:0},
@@ -4315,6 +4322,7 @@
       document.body.dataset.progressSandbox = _progressSandboxMode;
       document.getElementById('progressSandboxBanner')?.remove();
 
+      if (mode === 'guest') return; // O guia tem controles de saída próprios.
       const banner = document.createElement('div');
       banner.id = 'progressSandboxBanner';
       banner.className = 'progress-sandbox-banner';
@@ -4775,8 +4783,8 @@
 
     const statTips = {
       atk: {icon:'⚔️', name:'Ataque', desc:'Aumenta pontos ganhos por acerto. Quanto maior, mais pontos por questão correta.'},
-      def: {icon:'🛡️', name:'Defesa', desc:'Chance de bloquear perda de vida ao errar. DEF × 1.4% de chance de absorver o golpe.'},
-      kno: {icon:'📚', name:'Conhecimento', desc:'Aumenta XP ganho por acerto. +1 XP extra por ponto de conhecimento.'},
+      def: {icon:'🛡️', name:'Defesa', desc:'Pode evitar a perda de uma vida e reduz os pontos perdidos ao errar.'},
+      kno: {icon:'📚', name:'Conhecimento', desc:'A cada 3 pontos de conhecimento, você ganha 1 XP base a mais por acerto.'},
       luck: {icon:'🍀', name:'Sorte', desc:'Aumenta ouro ganho e chance de itens raros na forja e drops.'}
     };
 
@@ -5087,7 +5095,7 @@
       const _qCtr = document.getElementById('questionCounterTxt');
       if (_qCtr) {
         const _proximoSelo = BADGES.find(badge => state.correctTotal < badge.required);
-        _qCtr.textContent = state.correctTotal < 100
+        _qCtr.textContent = window.NQGuestJourney?.active ? state.correctTotal + '/' + state.queue.length + ' acertos' : state.correctTotal < 100
           ? `${state.correctTotal}/100 acertos · selo aos ${_proximoSelo.required}`
           : `${state.correctTotal} acertos`;
       }
@@ -5115,7 +5123,7 @@
       if(msbStreakEl) msbStreakEl.textContent = state.streak;
       _renderSequencia();
       const msbCorrectEl = document.getElementById('msbCorrect');
-      if(msbCorrectEl) msbCorrectEl.textContent = state.correctTotal < 100 ? `${state.correctTotal}/100` : state.correctTotal;
+      if(msbCorrectEl) msbCorrectEl.textContent = window.NQGuestJourney?.active ? state.correctTotal + '/' + state.queue.length : state.correctTotal < 100 ? `${state.correctTotal}/100` : state.correctTotal;
       if(msbLivesEl) {
         const lives = Math.max(0, state.lives);
         const maxLives = effectiveMaxLives();
@@ -5488,7 +5496,7 @@
       const existing = document.getElementById('skipQuestionBtn');
       const hasRelic = state.equipment?.relic?.n === 'Relíquia do Título';
       const alreadyUsed = state.legendaryAbilityUsed?.['Relíquia do Título'];
-      if (hasRelic && !alreadyUsed) {
+      if (hasRelic && !alreadyUsed && !window.NQGuestJourney?.active) {
         if (!existing) {
           const sb = document.createElement('button');
           sb.id = 'skipQuestionBtn';
@@ -5677,7 +5685,14 @@
     window.useCurrentCampaignQuestionRevision = useCurrentCampaignQuestionRevision;
 
     function renderQuestion(){
+      if (window.NQGuestJourney?.active && !window.NQGuestJourney.canDraw()) return;
       if (_loadingNextQuestion) return;
+      // A contagem da visita independe dos bônus de classe, ausentes no Hardcore.
+      if (_guestMode && !authUser && state.gameStarted && state.answered && !_pilotRestoredQuestion &&
+          !isCharacterPilot() && !isProgressSandbox() && state.guestJourneyAnswers >= GUEST_FREE_LIMIT) {
+        _showGuestHook();
+        return;
+      }
       if (state.answered && !_pilotRestoredQuestion && _needsJourneyPremiumCheck()) {
         _showJourneyPremiumCheck();
         return;
@@ -5710,7 +5725,8 @@
       if (restoringPilot) _normalJourneyStaging = true;
       try {
       const wasAnswered = restoringPilot && state.answered;
-      const drawn = restoringPilot ? state.current : drawQuestion();
+      const drawn = restoringPilot ? state.current :
+        window.NQGuestJourney?.active ? state.queue[state.idx++] : drawQuestion();
       const q = restoringPilot ? drawn : drawn && (window.NQAnswers ? window.NQAnswers.present(drawn) : drawn);
       _pilotRestoredQuestion = false;
       state.answered = !!wasAnswered;
@@ -5746,7 +5762,7 @@
       if (window.nqMarkOnce?.('first-options')) {
         requestAnimationFrame(() => requestAnimationFrame(() => window.nqMarkOnce?.('first-question-frame')));
       }
-      if (!restoringPilot) _applyEpicLifelines(q);
+      if (!restoringPilot && !window.NQGuestJourney?.active) _applyEpicLifelines(q);
       _updateSkipButton();
       updateBossUI();
       applyBossOptionBadges();
@@ -5767,6 +5783,7 @@
         ui.dockNextBtn?.classList.remove('disabled');
       }
       _renderCampaignQuestionRevisionNotice(wasAnswered);
+      if (window.NQGuestJourney?.active) window.NQGuestJourney.question();
       // Só a jornada visível pode reposicionar a janela. O fim do baralho
       // também prepara a próxima carta enquanto outro modo está aberto.
       const campaignSurface = document.getElementById('mainApp');
@@ -5982,7 +5999,6 @@
         extraLives += checkExtraLife(false);
         const difficulty = state.difficulty;
         const announce = () => {
-          if (_guestMode && !_guestHookShown && _guestQuestionCount >= GUEST_FREE_LIMIT) _showGuestHook();
           _track('level_up', { level, difficulty });
         };
         if (_pilotAnswerTransaction) _afterCharacterCommit(announce);
@@ -6288,6 +6304,7 @@
     }
 
     function answer(i,btn){
+      if (window.NQGuestJourney?.active && !window.NQGuestJourney.playable()) return;
       if(!state.gameStarted) return;
       if(state.answered) return;
       if(!state.current) return;
@@ -6310,6 +6327,9 @@
       const timeSpent = _questionStartTime > 0 ? Math.floor((Date.now() - _questionStartTime) / 1000) : 0;
       const isCorrect = i === state.current.a;
       const recordsProgress = !isProgressSandbox();
+      if (recordsProgress && _guestMode && !authUser && !isCharacterPilot()) {
+        state.guestJourneyAnswers = (state.guestJourneyAnswers || 0) + 1;
+      }
       document.getElementById('mainApp')?.setAttribute('data-lumen-state', isCorrect ? 'mastery' : 'corruption');
       setLumenEvidenceAvailable(true);
       
@@ -6370,7 +6390,7 @@
         state.streak++;
         state.correctTotal++;
         state.chestCorrectCount = (state.chestCorrectCount || 0) + 1;
-        if (state.chestCorrectCount >= state.chestTarget) {
+        if (!window.NQGuestJourney?.active && state.chestCorrectCount >= state.chestTarget) {
           state.chestCorrectCount = 0;
           state.chestTarget = Math.floor(Math.random() * 3) + 5;
           const chestBinding = _captureChestRewardBinding();
@@ -6412,7 +6432,7 @@
             ledger.goldGranted += pilotAnswer.gold;
           }
         }
-        checkGoldMilestone(prevGold, !!lv);
+        if (!window.NQGuestJourney?.active) checkGoldMilestone(prevGold, !!lv);
         if (pilotAnswer) {
           pilotAnswer.baseXP = xp; pilotAnswer.baseGold = g;
           if (lv) checkExtraLife();
@@ -6523,7 +6543,7 @@
           }
         }
         // Sons e popup de evolução
-        if(lv) {
+        if(lv && !window.NQGuestJourney?.active) {
           playSound('levelup');
           triggerHapticFeedback('levelup');
           // Verificar se houve mudança de imagem/título
@@ -6540,7 +6560,7 @@
           triggerHapticFeedback('correct');
         }
         // Verificar narrativa a cada 5 acertos
-        checkNarrative();
+        if (!window.NQGuestJourney?.active) checkNarrative();
         // Auto-save após acerto
         saveGame();
         checkGameCompletion();
@@ -6593,6 +6613,10 @@
           legendaryBlockMsg = pilotAnswer.normal ? 'Proteção de Aquaria: perda de vida prevenida.'
             : 'Escudo do piloto: perda de vida prevenida.';
         }
+        if (!blocked && window.NQGuestJourney?.active && state.lives === 1) {
+          blocked = true;
+          legendaryBlockMsg = 'O guia protegeu sua última vida.';
+        }
         if(!blocked) state.lives--;
         state.score=Math.max(0,state.score-(28-Math.min(20,st.def)));
         if (pilotAnswer) {
@@ -6642,7 +6666,7 @@
           }
           _revealFeedback();
         }
-        renderErrorReflection(state.current.id, choiceResult.originalChoice);
+        if (recordsProgress) renderErrorReflection(state.current.id, choiceResult.originalChoice);
         log('⚠️ Você falhou nessa questão. Ajuste a estratégia e continue.');
         playSound('wrong');
         // Boss log para erro
@@ -6667,10 +6691,10 @@
         }
         saveGame();
         // Oráculo button: set journey question context for mentor, show button
-        if (typeof window.setMentorQuestion === 'function') {
+        if (!window.NQGuestJourney?.active && typeof window.setMentorQuestion === 'function') {
           window.setMentorQuestion(_mentorJourneyQuestion());
         }
-        if (ui.oraculoBtn) ui.oraculoBtn.classList.remove('hidden');
+        if (!window.NQGuestJourney?.active && ui.oraculoBtn) ui.oraculoBtn.classList.remove('hidden');
       }
 
       if (recordsProgress && !pilotAnswer) {
@@ -6738,6 +6762,7 @@
         checkAchievements();
       }
 
+      if (window.NQGuestJourney?.active) window.NQGuestJourney.answered();
       if (recordsProgress) {
         const answeredQuestion = state.current;
         const answerBinding = _captureJourneyBinding();
@@ -7234,6 +7259,7 @@
     }
 
     function buyBonusQuestion(){
+      if (window.NQGuestJourney?.active) return;
       if(state.bonusUses >= 1){ log('🚫 Você já usou sua pergunta bônus nesta jornada!'); return; }
       const cost=bonusCost();
       if(state.gold<cost||state.lives>0) return;
@@ -7431,11 +7457,14 @@
     }
 
     // Mostrar a disponibilidade não deve consumir o efeito nem alterar o equipamento.
+    const _efeitosForaDoGuia = new Set(['Relíquia do Título', 'Espada Nefroprotetora',
+      'Orbe da Cistatina', 'Amuleto do Rim Imortal', 'Ressurreição Plena']);
     function _dadosEfeitoEquipamento(nome) {
       const passivo = _PASSIVE_LEGS.has(nome);
       if ((!passivo && !_ACTIVE_LEGS.has(nome)) || !_LEG_LABELS[nome]) return null;
       const usado = !passivo && !!state.legendaryAbilityUsed?.[nome];
-      const status = usado ? 'Já usado nesta jornada' : passivo ? 'Passivo' : 'Uso único';
+      const status = window.NQGuestJourney?.active && _efeitosForaDoGuia.has(nome)
+        ? 'Só na jornada completa' : usado ? 'Já usado nesta jornada' : passivo ? 'Passivo' : 'Uso único';
       const efeito = _LEG_LABELS[nome].replace(/^\S+\s+/u, '');
       return { passivo, usado, status, efeito };
     }
@@ -7660,6 +7689,7 @@
         }, espera);
       }
       if (mostraResultado) _forjaAbrirDialogo();
+      if (window.NQGuestJourney?.active) window.NQGuestJourney.forge();
       // A martelada toca só na renderização que segue a forja.
       _forja.revelar = false;
     }
@@ -9002,6 +9032,7 @@
     }
 
     function openOraculoFromJourney(trigger) {
+      if (window.NQGuestJourney?.active) return;
       // No Confronto Final (últimas 10 questões) o Oráculo é silenciado.
       if (typeof isBossBattle === 'function' && isBossBattle()) {
         _showOracleBlockedNarrative();
@@ -9061,6 +9092,7 @@
     }
 
     function goToWelcomeFromGame() {
+      if (window.NQGuestJourney?.active) return window.NQGuestJourney.leave();
       if (isProgressSandbox()) {
         exitProgressSandbox();
         return;
@@ -9114,6 +9146,9 @@
       let drawerCloseTimer = null;
       function isMobile() { return window.innerWidth <= 768; }
       function openDrawer() {
+        // O gesto vem do documento inteiro. No Átrio e no Portal a gaveta fica
+        // oculta e, na tela larga, o herói já ocupa a coluna ao lado da questão.
+        if (!isMobile() || mainAppEl.hidden || mainAppEl.inert || mainAppEl.classList.contains('hidden')) return;
         leftPanel.inert = false;
         clearTimeout(drawerCloseTimer);
         leftPanel._drawerReturnFocus = document.activeElement;
@@ -9267,6 +9302,7 @@
           bottomDock.style.display = 'none';
           if (heroBtn) heroBtn.style.display = 'none';
           closeDrawer();
+          leftPanel.querySelector('.drawer-close-btn')?.remove();
         }
       }
       overlay.addEventListener('click', closeDrawer);
@@ -9401,7 +9437,7 @@
       }
 
       function onTouchStart(e) {
-        if (e.touches.length !== 1) return;
+        if (e.touches.length !== 1 || (window.NQGuestJourney?.active && !window.NQGuestJourney.playable())) { tracking = false; return; }
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
         tracking = true;
@@ -9410,6 +9446,7 @@
       function onTouchEnd(e) {
         if (!tracking) return;
         tracking = false;
+        if (window.NQGuestJourney?.active && !window.NQGuestJourney.playable()) return;
         var t = e.changedTouches[0];
         var dx = t.clientX - sx;
         var dy = t.clientY - sy;

@@ -49,7 +49,7 @@ function engine() {
     _captureJourneyBinding: () => ({ owner, epoch, domain: 'normal' }),
     _matchesJourneyBinding: binding => binding.owner === owner && binding.epoch === epoch && binding.domain === 'normal',
     // Keep billing out of these navigation-only fixtures via the real guest branch.
-    _guestMode: true,
+    _guestMode: true, authUser: null, GUEST_FREE_LIMIT: 20,
     _pilotRestoredQuestion: false, _normalJourneyStaging: false, _nextQuestionOrigin: null,
     _currentQuestionRevision: null, _currentQuestionRevisionOriginRaw: null,
     state: { gameStarted: true, idx: 0, answered: false, current: null, correctTotal: 0 }, refsDB: {},

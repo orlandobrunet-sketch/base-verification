@@ -2538,7 +2538,144 @@
     return openDashboard({ tab: 'mapa' });
   }
 
+  // Demonstração do visitante. O painel real lê o perfil e permite iniciar
+  // sessões. Aqui só usamos o cálculo do atlas e a apresentação dos troféus.
+  function _guestPanelData() {
+    const skills = window.getCoreSkillsStats({ byCategory: {
+      glomerular: { correct: 43, wrong: 7 },
+      'eletrólitos': { correct: 12, wrong: 5 },
+      acido_base: { correct: 5, wrong: 3 },
+      drc: { correct: 23, wrong: 7 },
+      nefrologia_geral: { correct: 14, wrong: 11 },
+      lra: { correct: 9, wrong: 11 },
+      dialise: { correct: 54, wrong: 6 },
+      transplante: { correct: 32, wrong: 8 },
+    } });
+    const correct = id => skills.find(skill => skill.id === id).correct;
+    const total = skills.reduce((sum, skill) => sum + skill.totalAnswered, 0);
+    const hits = skills.reduce((sum, skill) => sum + skill.correct, 0);
+    // A amostra de diálise é de hemodiálise. Nenhuma condição de aquisição
+    // é executada, nem mesmo para montar a lista de medalhas.
+    const awards = [
+      ['hd_master', correct('dialise'), 50],
+      ['glomerulo_sage', correct('glomerulopatias'), 40],
+      ['transplant_expert', correct('transplante'), 30],
+      ['century_club', total, 100],
+      ['nephron_guardian', 24, 100],
+      ['accuracy_master', Math.round(100 * hits / total), 90, '%'],
+    ].map(([id, value, goal, unit = '']) => ({
+      item: ACHIEVEMENTS_LIST.find(entry => entry.id === id), value, goal, unit,
+    })).filter(award => award.item);
+    return { skills, awards };
+  }
+
+  function _guestTrophies(awards) {
+    const buttons = awards.map(({ item, value, goal }) => `
+      <button type="button" data-guest-achievement="${item.id}" aria-controls="nqGuestTrophy" aria-pressed="false">
+        ${_achievementIconMarkup(item)}
+        <span>${_escape(item.name)}<small>${value >= goal ? _svg('check') + ' Obtida' : _svg('lock') + ' Em progresso'}</small></span>
+      </button>`).join('');
+    return `<div id="nqGuestTrophy" aria-live="polite" aria-atomic="true"></div>
+      <div class="nqgp-awards" role="group" aria-label="Selecionar conquista">${buttons}</div>`;
+  }
+
+  function _showGuestTrophy(dialog, award) {
+    const { item, value, goal, unit } = award;
+    dialog.querySelectorAll('[data-guest-achievement]').forEach(button =>
+      button.setAttribute('aria-pressed', String(button.dataset.guestAchievement === item.id)));
+    dialog.querySelector('#nqGuestTrophy').innerHTML = `
+      <span class="nqgp-art">${_achievementIconMarkup(item)}</span>
+      <div><small>${_achievementCategory(item.id)}</small><h2>${_escape(item.name)}</h2>
+      <p>${_escape(item.description)}</p>
+      <strong>${value >= goal ? 'Requisito cumprido' : `${value}${unit} de ${goal}${unit}`}</strong>
+      <progress aria-label="Progresso de exemplo" value="${Math.min(value, goal)}" max="${goal}"></progress></div>`;
+  }
+
+  let _guestDialog = null;
+  function _closeGuestPanel() {
+    const dialog = _guestDialog;
+    if (!dialog) return;
+    _guestDialog = null;
+    dialog._nqsSkillsCleanup?.();
+    dialog.close();
+    dialog.remove();
+  }
+
+  function _showGuestTab(dialog, tab) {
+    dialog.querySelectorAll('[data-guest-panel-tab]').forEach(button =>
+      button.setAttribute('aria-pressed', String(button.dataset.guestPanelTab === tab)));
+    dialog.querySelectorAll('[data-guest-pane]').forEach(pane => {
+      pane.hidden = pane.dataset.guestPane !== tab;
+    });
+    if (tab === 'skills') window.NQDashboardSkills.activate(dialog);
+    dialog.querySelector('.nqgp-body').scrollTop = 0;
+  }
+
+  function _openGuestPanel(tab = 'skills') {
+    if (window.NQGuestJourney?.active !== true || !window.isProgressSandbox?.() ||
+        !['skills', 'achievements'].includes(tab) || document.getElementById('nqDashboard')) return false;
+    if (_guestDialog) {
+      _showGuestTab(_guestDialog, tab);
+      return true;
+    }
+    const { skills, awards } = _guestPanelData();
+    const dialog = document.createElement('dialog');
+    dialog.id = 'nqGuestPanel';
+    dialog.dataset.nqUi = 'lumen';
+    dialog.setAttribute('aria-label', 'Painel de exemplo');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.innerHTML = `
+      <header class="nqgp-head">
+        <span>Exemplo <b data-guest-panel-level>· Nível ${_number(state.level, 1)}</b></span>
+        <div role="group" aria-label="Seções do painel">
+          <button type="button" data-guest-panel-tab="skills" aria-controls="nqGuestSkills">${_svg('skills')}Competências</button>
+          <button type="button" data-guest-panel-tab="achievements" aria-controls="nqGuestAwards">${_svg('achievements')}Conquistas</button>
+        </div>
+        <button type="button" data-guest-panel-close aria-label="Voltar à demonstração">${_svg('back')}Voltar</button>
+      </header>
+      <div class="nqgp-body">
+        <div id="nqGuestSkills" data-guest-pane="skills">
+          ${window.NQDashboardSkills.render(skills, 'hidroeletrolitico_acidobase')}
+        </div>
+        <section id="nqGuestAwards" data-guest-pane="achievements" aria-label="Conquistas de exemplo">
+          ${_guestTrophies(awards)}
+        </section>
+      </div>`;
+    // Remover as saídas para estudo antes de inserir o atlas no documento.
+    dialog.querySelectorAll('.nqs-detail-study, [data-action]').forEach(element => element.remove());
+    _showGuestTrophy(dialog, awards[0]);
+    _showGuestTab(dialog, tab);
+    dialog.querySelector('[aria-pressed="true"][data-guest-panel-tab]').autofocus = true;
+    dialog.addEventListener('keydown', event => event.stopPropagation());
+    dialog.addEventListener('cancel', event => { event.preventDefault(); _closeGuestPanel(); });
+    dialog.addEventListener('close', () => { if (_guestDialog === dialog) _closeGuestPanel(); });
+    dialog.addEventListener('click', event => {
+      event.stopPropagation();
+      if (window.NQGuestJourney?.active !== true || !window.isProgressSandbox?.() ||
+          event.target.closest('[data-guest-panel-close]')) return _closeGuestPanel();
+      const button = event.target.closest('button');
+      if (button?.dataset.guestPanelTab) _showGuestTab(dialog, button.dataset.guestPanelTab);
+      if (button?.hasAttribute('data-nqs-card') && event.detail) {
+        dialog.querySelector('[data-nqs-detail]:not([hidden])')?.scrollIntoView({ block: 'nearest' });
+      }
+      if (button?.dataset.guestAchievement) {
+        _showGuestTrophy(dialog, awards.find(({ item }) => item.id === button.dataset.guestAchievement));
+        // Ao tocar numa conquista no fim da grade, revele o seu detalhe.
+        // Quem usa o teclado mantém o foco e recebe a descrição via aria-live.
+        if (event.detail) dialog.querySelector('.nqgp-body').scrollTop = 0;
+      }
+    });
+    document.body.appendChild(dialog);
+    _guestDialog = dialog;
+    dialog._nqsSkillsCleanup = window.NQDashboardSkills.mount(dialog);
+    dialog.showModal();
+    return true;
+  }
+
+  window.NQGuestPanel = Object.freeze({ open: _openGuestPanel, close: _closeGuestPanel });
+
   async function openDashboard(options) {
+    if (window.NQGuestJourney?.active === true) return _openGuestPanel(options?.tab === 'achievements' ? 'achievements' : 'skills');
     const directed = options?.tab === 'mapa';
     const requestedTab = directed || visibleTabs().some(tab => tab.id === options?.tab) ? options.tab : 'overview';
     _injectStyles();
@@ -3083,6 +3220,7 @@
   window._dashToggleFavorite = _dashToggleFavorite;
   window.getUserTitle = getUserTitle;
   window._resetDashboardContext = () => {
+    _closeGuestPanel();
     closeDashboard({ restoreFocus: false });
     _dashboardBinding = null;
     _dashboardData = null;

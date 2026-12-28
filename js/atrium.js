@@ -272,6 +272,82 @@
     refresh();
   }
 
+  // Um convite na própria página, sem modal nem mudança automática de modo.
+  // A confirmação por e-mail pode acontecer bem depois da criação da conta.
+  function initRitualInvite(screen, journey) {
+    const anchor = journey?.querySelector('.nql-atrium__resume-shell');
+    if (!anchor) return;
+    let invitation = null;
+    let owner = null;
+    function remove() {
+      invitation?.remove();
+      invitation = owner = null;
+    }
+    function firstLogin(user) {
+      const signedIn = Date.parse(user.last_sign_in_at);
+      const joined = Date.parse(user.email_confirmed_at || user.confirmed_at || user.created_at);
+      // Sem evidência de cadastro recente, não abordar uma conta antiga.
+      return Math.abs(signedIn - joined) < 5 * 60000 &&
+        Math.abs(Date.now() - signedIn) < 24 * 60 * 60000;
+    }
+    function refresh() {
+      const user = window.authUser;
+      if (!user?.id || study || rapid || screen.dataset.journeyState === 'saved' ||
+          screen.classList.contains('hidden') || journey.hidden) return remove();
+      if (owner === user.id) return;
+      remove();
+      if (!firstLogin(user) || !hasPreference || document.hidden || screen.inert ||
+          typeof window.openRitual !== 'function' ||
+          window._paymentHasPriority?.() || document.querySelector(
+            'dialog[open], #authModal.show, #nqSaveRecovery, #cloudProgressConflict, #updatePasswordModal[aria-hidden=false]'
+          )) return;
+      const marker = 'nq-ritual-offered:' + user.id;
+      try {
+        const progress = window.nqProgressStorage?.() || localStorage;
+        if (localStorage.getItem(marker) || progress.getItem('nefroquest-ritual-done') ||
+            progress.getItem('nefroquest-recommended-difficulty')) return;
+        localStorage.setItem(marker, '1');
+      } catch { return; }
+      owner = user.id;
+      invitation = document.createElement('div');
+      invitation.setAttribute('role', 'group');
+      invitation.id = 'welcomeRitualInvite';
+      invitation.setAttribute('aria-labelledby', 'ritualInviteTitle');
+      invitation.innerHTML = `
+        <strong id="ritualInviteTitle">Qual dificuldade escolher?</strong>
+        <p>Responda a 8 questões e descubra por onde começar, sem afetar sua pontuação.</p>
+        <button type="button" class="nq-experience-link">Fazer o Ritual de iniciação
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="nq-experience-link">Agora não</button>`;
+      const start = invitation.querySelector('button');
+      invitation.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button || !invitation?.contains(button) || owner !== window.authUser?.id) return;
+        remove();
+        anchor.querySelector('[data-action="startNewFromWelcome"]').focus({ preventScroll: true });
+        if (button === start) window.openRitual();
+      });
+      anchor.after(invitation);
+    }
+    let frame;
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = null; refresh(); });
+    }
+    // O script do Ritual vem depois do Átrio na lista de scripts defer.
+    document.addEventListener('DOMContentLoaded', schedule, { once: true });
+    window.addEventListener('nq-account-changed', schedule);
+    window.addEventListener('nq-experience-change', schedule);
+    window.addEventListener('nq-progress-dialog-closed', schedule);
+    document.addEventListener('visibilitychange', schedule);
+    document.addEventListener('close', schedule, true);
+    new MutationObserver(schedule).observe(screen, {
+      attributes: true, attributeFilter: ['class', 'inert', 'data-journey-state']
+    });
+    schedule();
+  }
+
   ready(() => {
     const screen = document.getElementById('welcomeScreen');
     if (!screen || screen.dataset.nqUi !== 'lumen') return;
@@ -368,6 +444,7 @@
 
     syncScreenState();
     syncJourneyState();
+    initRitualInvite(screen, journey);
     initShowcase(screen);
     initStudyResume(screen);
   });
