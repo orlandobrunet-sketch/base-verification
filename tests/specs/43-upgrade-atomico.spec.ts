@@ -33,17 +33,21 @@ const lerArquivo = (relativo: string) => fs.readFileSync(path.join(RAIZ, relativ
 
 const test = base.extend<{ releaseServer: {
   url: string;
+  rede: (ativa: boolean) => void;
   publicar: (versaoNova: string) => void;
   imagemPendente: Promise<void>;
   liberarImagem: () => void;
 } }>({
   releaseServer: async ({}, use) => {
-    const substituicoes = new Map<string, string>();
+    // A produção usa LF, inclusive no digest do documento.
+    const substituicoes = new Map<string, string>([[HTML, lerArquivo(HTML).replace(/\r\n/g, '\n')]]);
+    let online = true;
     const origem = createLocalServer(substituicoes);
     let iniciou!: () => void, liberarImagem!: () => void;
     const imagemPendente = new Promise<void>(resolve => { iniciou = resolve; });
     const aguardar = new Promise<void>(resolve => { liberarImagem = resolve; });
     const servidor = createServer(async (req, res) => {
+      if (!online) { res.destroy(); return; }
       if (req.url !== '/assets/images/teste-lento.webp') {
         origem.emit('request', req, res);
         return;
@@ -64,6 +68,7 @@ const test = base.extend<{ releaseServer: {
       await use({
         url: `http://127.0.0.1:${endereco.port}/jogar/`,
         imagemPendente, liberarImagem,
+        rede(ativa) { online = ativa; },
         publicar(versaoNova) {
           substituicoes.set(ALVO, `${MARCA_NOVA}\n${lerArquivo(ALVO)}`);
           substituicoes.set(HTML, lerArquivo(HTML).replace(/(js\/changelog\.js\?v=)[0-9.]+/, `$1${versaoNova}`));
@@ -186,12 +191,77 @@ test.describe('Upgrade de release não mistura versões', () => {
     }
   });
 
+  test('atalhos na primeira volta sem rede mantêm a sessão e só iniciam o relógio ao tocar', async ({ page, releaseServer }) => {
+    await page.goto(releaseServer.url + '?mode=study');
+    await page.locator('[data-portal-route=guest]').click();
+    await esperarServiceWorkerControlando(page);
+    await page.locator('#directStudy [data-action=openDirectedStudy]').click();
+    await page.locator('#nqdPane-mapa [data-action="_dashTrainCategories"]').first().click();
+    await page.locator('#studyModePage .study-option-btn').first().click();
+    await expect(page.locator('#studyFeedback')).toBeVisible();
+    await page.locator('#studyModePage [data-action="exitStudyMode"]:visible').first().click();
+    await page.locator('.nqd-directed .nqd-back').click();
+    const saved = () => page.evaluate(() => ['nefroquest-study-state', 'nefroquest-detailed-stats',
+      'nefroquest-offline-study-state'].map(key => localStorage.getItem(key)));
+    const before = await saved();
+    expect(before[0]).toBeTruthy();
+    expect(before[1]).toBeTruthy();
+    expect(before[2]).toBeNull();
+    releaseServer.rede(false);
+    const entry = await page.goto(releaseServer.url + '?mode=rapidquiz');
+    expect(entry?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole('button', {name: 'Iniciar Julgamento Rápido'})).toBeVisible();
+    await expect(page.locator('#rapidQuizPage, .nq-off-btn')).toHaveCount(0);
+    expect(await saved()).toEqual(before);
+    await page.goto(releaseServer.url + '?mode=study');
+    await expect(page.locator('#studyDeskResume')).toContainText('Você respondeu 1 de');
+    await page.locator('#studyDeskResume').click();
+    await expect(page.locator('#studyProgress')).toHaveText('2');
+    expect(await saved()).toEqual(before);
+  });
+
+  test('retornos de conta não ficam no cache e a falta do HTML não inicia outro estudo', async ({ page, releaseServer }) => {
+    const url = releaseServer.url;
+    const home = new URL('/', url).href;
+    await page.goto(url);
+    await esperarServiceWorkerControlando(page);
+    await page.goto(home);
+    await page.goto(url + '?code=simulado');
+    await page.goto(home + '?payment=cancelled');
+    const source = () => page.evaluate(async ([root, game]) => {
+      const result = [];
+      for (const route of [root, game]) result.push((await caches.match(route))?.url);
+      return result;
+    }, [home, url]);
+    expect(await source()).toEqual([home, url]);
+    releaseServer.rede(false);
+    for (const route of [home + '?code=simulado', url + '?token_hash=simulado', url + '?payment=cancelled']) {
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(503);
+      expect(response?.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('main')).toContainText('Sem conexão');
+      expect(await page.content()).not.toContain('simulado');
+    }
+    await page.evaluate(async name => (await caches.open(name)).delete('/jogar/'), nomeCacheDaRelease());
+    for (const mode of ['study', 'rapidquiz']) {
+      const response = await page.goto(url + '?mode=' + mode);
+      expect(response?.status()).toBe(503);
+      await expect(page.getByRole('heading', {name:'Sem conexão'})).toBeVisible();
+      expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBeNull();
+    }
+    releaseServer.rede(true);
+    await page.getByRole('button', {name:'Tentar novamente'}).click();
+    await expect(page.locator('#nqExperienceDescription')).toContainText('Julgamento Rápido');
+    await expect.poll(source).toEqual([home, url]);
+    releaseServer.rede(false);
+    const again = await page.goto(url + '?mode=study');
+    expect(again?.ok()).toBe(true);
+    await expect(page.locator('#nqExperienceDescription')).toContainText('sem o jogo');
+    expect(await page.evaluate(() => localStorage.getItem('nefroquest-offline-study-state'))).toBeNull();
+  });
+
   test('offline, a página abre com o conjunto precacheado', async ({ page, context, releaseServer }) => {
-    // Na PRIMEIRA visita o Service Worker ainda não controla a página: aquela
-    // navegação não passa por ele e o HTML não entra no cache. Medido — foi o
-    // que derrubou a primeira versão deste cenário. Só a partir da segunda
-    // carga o app tem um conjunto offline completo, e é esse o caso real de
-    // quem volta ao app.
+    // Também cubra a visita controlada seguinte e a recarga depois dela.
     await page.goto(releaseServer.url, { waitUntil: 'load' });
     await esperarServiceWorkerControlando(page);
     const online = await page.reload({ waitUntil: 'load' });

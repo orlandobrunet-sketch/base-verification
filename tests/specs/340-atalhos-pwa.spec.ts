@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { selectMode } from '../helpers/select-mode';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -13,6 +14,31 @@ test.beforeEach(async ({ context, page, baseURL }) => {
 
 const guest = '[data-portal-route=guest]';
 const unexpected = '.study-mode-popup, #rapidQuizPage';
+
+test('Portal, Só estudo e Átrio têm um único conteúdo principal nomeado e acessível por teclado', async ({ page }) => {
+  async function checkMain(id: string, name: string) {
+    const main = page.getByRole('main');
+    await expect(main).toHaveCount(1);
+    await expect(main).toHaveAttribute('id', id);
+    await expect(main).toHaveAccessibleName(name);
+    const skip = page.getByRole('link', { name: /^Ir para (o acesso|o estudo|sua jornada)$/ });
+    await expect(skip).toHaveAttribute('href', '/jogar/#' + id);
+    await skip.focus();
+    await page.keyboard.press('Enter');
+    await expect(main).toBeFocused();
+    const report = await new AxeBuilder({ page }).withRules([
+      'landmark-main-is-top-level', 'landmark-no-duplicate-main', 'landmark-unique', 'skip-link', 'region',
+    ]).analyze();
+    expect(report.violations).toEqual([]);
+  }
+
+  await page.goto('/jogar/?modo=estudo');
+  await checkMain('portalMain', 'Estude no seu ritmo.');
+  await page.locator(guest).click();
+  await checkMain('directStudy', 'Só estudo');
+  await selectMode(page, 'journey');
+  await checkMain('atriumMain', 'Seu domínio deixa rastros.');
+});
 
 test('o primeiro acesso pelo atalho Estudo chega à mesa sem seletor atrás do Portal', async ({ page }) => {
   await page.addInitScript(() => { Reflect.deleteProperty(URLSearchParams.prototype, 'size'); });

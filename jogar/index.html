@@ -209,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.65',
+          release: 'nefroquest@18.66',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -447,7 +447,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.65'.split('@')[1],
+      app_version: 'nefroquest@18.66'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -503,10 +503,9 @@
     <span>Preparando o NefroQuest…</span>
   </div>
   <div id="landingScreen" data-nq-ui="lumen" data-lumen-state="reasoning">
-    <section class="nql-portal" aria-labelledby="portalTitle">
-      <a class="nql-skip-link" href="/jogar/#portalMain">Ir para o acesso</a>
-
+    <div class="nql-portal">
       <header class="nql-portal__topbar">
+        <a class="nql-skip-link" href="/jogar/#portalMain">Ir para o acesso</a>
         <a class="nql-brand" href="/" aria-label="NefroQuest — voltar à página inicial">Nefro<em>Quest</em></a>
         <div class="nql-portal__top-actions">
           <a class="nql-portal__back" href="/">
@@ -517,7 +516,7 @@
         </div>
       </header>
 
-      <div class="nql-portal__main" id="portalMain" role="main" tabindex="-1">
+      <div class="nql-portal__main" id="portalMain" role="main" aria-labelledby="portalTitle" tabindex="-1">
         <section class="nql-portal__story" aria-labelledby="portalTitle">
           <h1 id="portalTitle"><span>Os rins</span><em>precisam de você.</em></h1>
           <p class="nql-portal__lede" id="nqExperienceDescription">Escolha um guardião e avance no jogo respondendo questões de nefrologia.</p>
@@ -602,7 +601,7 @@
           <button type="button" class="version-label-dynamic" data-action="showChangelog" aria-label="Ver novidades da versão">v2.0</button>
         </span>
       </footer>
-    </section>
+    </div>
     <div class="landing-bg"></div>
     <div class="lnd-vignette" aria-hidden="true"></div>
     <div class="lnd-particles" aria-hidden="true">
@@ -982,10 +981,9 @@
 
   <!-- WELCOME SCREEN — Lumen Page 2 -->
   <div id="welcomeScreen" class="welcome-screen hidden" data-nq-ui="lumen" data-lumen-state="mastery" data-journey-state="fresh" aria-hidden="true">
-    <section class="nql-atrium" aria-labelledby="atriumTitle">
-      <a class="nql-skip-link" href="/jogar/#atriumMain">Ir para sua jornada</a>
-
+    <div class="nql-atrium">
       <header class="nql-atrium__topbar">
+        <a class="nql-skip-link" href="/jogar/#atriumMain">Ir para sua jornada</a>
         <a class="nql-brand" href="/" aria-label="NefroQuest — voltar à página inicial">Nefro<em>Quest</em></a>
         <div class="nql-atrium__top-actions">
           <span class="nql-atrium__edition" aria-hidden="true">ATLAS NQ · JORNADA</span>
@@ -1008,9 +1006,9 @@
         </div>
       </header>
 
-      <main class="nq-study-desk" id="directStudy" tabindex="-1" hidden>
+      <main class="nq-study-desk" id="directStudy" aria-labelledby="studyDeskTitle" tabindex="-1" hidden>
         <header>
-          <h1>Só estudo</h1>
+          <h1 id="studyDeskTitle">Só estudo</h1>
           <button class="nq-experience-link" type="button" data-choose-mode disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
           </button>
@@ -1051,7 +1049,7 @@
           </button>
         </div>
       </main>
-      <div class="nql-atrium__main" id="atriumMain" role="main" tabindex="-1">
+      <div class="nql-atrium__main" id="atriumMain" role="main" aria-labelledby="atriumTitle" tabindex="-1">
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
           <p class="nql-atrium__eyebrow">Átrio da jornada · seu ponto de retorno</p>
           <h1 id="atriumTitle"><span>Seu domínio</span> <em>deixa rastros.</em></h1>
@@ -1247,7 +1245,7 @@
         <span>Prática que se transforma em domínio clínico.</span>
         <span class="nql-atrium__footer-meta"><button type="button" data-action="showPrivacyPolicy">Privacidade</button><button type="button" id="welcomeVersionLabel" class="version-label-dynamic" data-action="showChangelog" aria-label="Ver novidades da versão">v2.0</button></span>
       </footer>
-    </section>
+    </div>
     <div class="welcome-bg" aria-hidden="true"></div>
     <div class="welcome-glow" aria-hidden="true"></div>
     <div class="welcome-particles" id="welcomeParticles" aria-hidden="true"></div>
@@ -2239,7 +2237,7 @@
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.65"></script>
   <script defer src="js/portal.js?v=18.61"></script>
-  <script defer src="js/atrium.js?v=18.65"></script>
+  <script defer src="js/atrium.js?v=18.66"></script>
   <script defer src="js/experience-picker.js?v=18.60"></script>
   <script defer src="js/paywall.js?v=18.61"></script>
   <script defer src="js/account.js?v=18.61"></script>

@@ -166,7 +166,8 @@ test('a release change carries over only verified game HTML with the local scrip
   const page = (body = html, source = url, type = 'text/html') =>
     Object.defineProperty(new Response(body, { headers: { 'content-type': type } }), 'url', { value: source });
 
-  async function swap(previous, fresh, missing) {
+  async function swap(previous, fresh, missing, tab = '/offline.html') {
+    sandbox.self.clients = {matchAll: async () => [{url: origin + tab}]};
     const requests = [], saved = [];
     sandbox.caches.keys = async () => ['nefroquest-v1.00'];
     sandbox.caches.open = async () => ({ match: async () => previous });
@@ -191,6 +192,10 @@ test('a release change carries over only verified game HTML with the local scrip
   assert.deepEqual(await swap(page('old'), page(html, url, 'text/plain')), { requests, saved: [] });
   assert.deepEqual(await swap(page('old')), { requests, saved: [] });
   assert.deepEqual(await swap(undefined, page()), { requests: [], saved: [] });
+  const entry = '/jogar/?mode=study';
+  assert.deepEqual(await swap(undefined, page(), null, entry), { requests, saved });
+  assert.deepEqual(await swap(undefined, page('old'), null, entry), { requests, saved: [] });
+  assert.deepEqual(await swap(undefined, page(), '/style.css', entry), { requests: [], saved: [] });
   for (const missing of ['/js/leaderboard.js', '/style.css']) {
     assert.ok(paths.includes(missing));
     assert.deepEqual(await swap(page(), page(), missing), { requests: [], saved: [] });
