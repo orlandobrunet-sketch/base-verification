@@ -1646,7 +1646,7 @@
           unlockHint = directStudy() ? 'Acerte uma questão que cite esta publicação para liberar o resumo.'
             : 'Acerte uma questão que cite esta publicação ou encontre-a em um baú.';
         } else if (item.kind === 'scroll' || (item.questionAccess === false && item.rarities?.length)) {
-          unlockHint = directStudy() ? 'Disponível como recompensa na Jornada.' : 'Encontre esta publicação em um baú da Jornada.';
+          unlockHint = directStudy() ? 'Resumo exclusivo do Modo Jogo.' : 'Encontre esta publicação em um baú da Jornada.';
         }
       }
       const meta = [

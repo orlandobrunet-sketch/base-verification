@@ -958,6 +958,9 @@
 
     function showAxesSelector() {
       const returnFocus = document.activeElement;
+      // Combinar áreas vem direto do painel, sem passar pelo menu de estudo.
+      const backAction = _studyReturnDashboard || _studySurfaceOrigin?.dashboard
+        ? 'closeStudySetup' : 'showTopicSelector';
       document.querySelectorAll('.study-mode-popup').forEach(el => el.remove());
       _studySelectedAxes.clear();
       NEFRO_AXES.forEach(a => _studySelectedAxes.add(a.id));
@@ -970,7 +973,7 @@
       modal.innerHTML = `
         <div class="modal-content nqs-temas">
           <header class="nqs-temas-topo">
-            <button class="btn sec" data-action="showTopicSelector">Voltar</button>
+            <button class="btn sec" data-action="${backAction}">Voltar</button>
             <div>
               <h2>Escolha os temas</h2>
               <p>20 questões serão sorteadas dos temas marcados.</p>
@@ -1233,6 +1236,7 @@
             presentations.some((entry, i) => !entry?.question || entry.id !== questions[i]))) return null;
         return {
           position: index + 1, total: questions.length,
+          answered: index + Number(!!presentations?.[index]?.answer),
           final: index === questions.length - 1 && !!presentations?.[index]?.answer,
           current() {
             try {

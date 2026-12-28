@@ -182,7 +182,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.60',
+          release: 'nefroquest@18.61',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -277,7 +277,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.60">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.61">
   <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.60">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
   <link rel="stylesheet" href="styles/lumen/difficulty.css?v=18.31">
@@ -413,7 +413,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.60'.split('@')[1],
+      app_version: 'nefroquest@18.61'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -519,7 +519,7 @@
 
           <div class="nql-portal__route-status" aria-live="polite">
             <span class="nql-portal__status-dot" aria-hidden="true"></span>
-            <span id="portalRouteStatus">Conta, progresso e revisões sincronizados</span>
+            <span id="portalRouteStatus">Entre para sincronizar seus estudos</span>
           </div>
 
           <div class="nql-portal__routes">
@@ -981,20 +981,41 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-5-5 5 5-5 5m6 5H4m5-5-5 5 5 5"/></svg>Trocar modo
           </button>
         </header>
-        <button id="studyDeskResume" class="nq-study-entry" type="button" hidden>
-          <strong>Retomar estudo</strong><span></span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-        </button>
-        <p class="nq-study-feedback" role="status"></p>
-        <button class="nq-study-entry nq-study-primary" type="button" data-action="openDirectedStudy">
-          <strong>Estudo direcionado</strong><span>Escolha uma área e responda até 20 questões.</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-        </button>
-        <nav aria-label="Meu estudo">
-          <button type="button" data-action="openDashboard"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m8 10V4m8 15v-6M2 21h20"/></svg>Visão geral</strong><span>Revisar questões e acompanhar o histórico</span></button>
-          <button type="button" data-action="openDashboard" data-args='[{"tab":"skills"}]'><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 10l-4 11H6L2 10 12 2Zm0 0v10l10-2m-4 11-6-9-6 9M2 10l10 2"/></svg>Competências</strong><span>Acertos por área e temas para praticar</span></button>
-          <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/></svg>Biblioteca</strong><span>Resumos, referências e favoritos</span></button>
-        </nav>
+        <div class="nq-study-layout">
+          <div class="nq-practice">
+            <button id="studyDeskResume" class="nq-study-entry" type="button" hidden>
+              <strong>Retomar estudo</strong><span></span>
+              <progress aria-label="Questões respondidas"></progress>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </button>
+            <p class="nq-study-feedback" role="status"></p>
+            <button class="nq-study-entry nq-study-primary" type="button" data-action="openDirectedStudy">
+              <svg class="nq-study-target" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.5"/><path d="M11 13 22 2m-4 0v4h4"/></svg>
+              <strong>Estudo direcionado</strong><span>Até 20 questões por área</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </button>
+            <nav aria-label="Meu estudo">
+              <button type="button" data-action="openDashboard">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M9 15v-4m5 4V5m5 10V8"/></svg>
+                <strong>Visão geral</strong><span>Revisões e histórico</span>
+              </button>
+              <button type="button" data-action="startExamMode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>
+                <strong>Prova simulada</strong><span>Duração e nº de questões</span>
+              </button>
+              <button type="button" data-action="openDashboard" data-args='[{"tab":"library"}]'>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/></svg>
+                <strong>Biblioteca</strong><span>Resumos e favoritos</span>
+              </button>
+            </nav>
+          </div>
+          <button type="button" class="nq-atlas-link" data-action="openDashboard" data-args='[{"tab":"skills"}]'>
+            <strong>Competências</strong>
+            <span class="nq-atlas-preview" aria-hidden="true"></span>
+            <span class="nq-atlas-summary">Acertos por área</span>
+            <span class="nq-atlas-go">Ver desempenho <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+          </button>
+        </div>
       </main>
       <div class="nql-atrium__main" id="atriumMain" role="main" tabindex="-1">
         <section class="nql-atrium__journey" aria-labelledby="atriumTitle">
@@ -2142,7 +2163,7 @@
   <script defer src="js/cloud-authority.js?v=17.90"></script>
   <script defer src="js/legacy-cloud-decision.js?v=17.37"></script>
   <script defer src="js/auxiliary-progress.js?v=17.37"></script>
-  <script defer src="js/authority-cloud-decision.js?v=18.58"></script>
+  <script defer src="js/authority-cloud-decision.js?v=18.61"></script>
   <script defer src="js/pilot.js?v=17.37"></script>
   <script defer src="js/character-benefits.js?v=16.07"></script>
   <script defer src="js/answer-presentation.js?v=18.52"></script>
@@ -2169,19 +2190,19 @@
   <script defer src="js/question-revisions.js?v=18.52"></script>
   <script defer src="js/progression.js?v=16.84"></script>
   <script defer src="js/library-catalog.js?v=18.59"></script>
-  <script defer src="js/utils.js?v=18.59"></script>
+  <script defer src="js/utils.js?v=18.61"></script>
   <script defer src="js/audio.js?v=18.57"></script>
   <script defer src="js/leaderboard.js?v=18.54"></script>
-  <script defer src="js/study-mode.js?v=18.58"></script>
-  <script defer src="js/game.js?v=18.58"></script>
+  <script defer src="js/study-mode.js?v=18.61"></script>
+  <script defer src="js/game.js?v=18.61"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
   <script defer src="js/auth.js?v=18.32"></script>
-  <script defer src="js/portal.js?v=18.05"></script>
-  <script defer src="js/atrium.js?v=18.60"></script>
+  <script defer src="js/portal.js?v=18.61"></script>
+  <script defer src="js/atrium.js?v=18.61"></script>
   <script defer src="js/experience-picker.js?v=18.60"></script>
-  <script defer src="js/paywall.js?v=18.18"></script>
-  <script defer src="js/account.js?v=18.18"></script>
+  <script defer src="js/paywall.js?v=18.61"></script>
+  <script defer src="js/account.js?v=18.61"></script>
   <script defer src="js/boss.js?v=18.08"></script>
   <script defer src="js/cinema-intro-source-config.js?v=16.39"></script>
   <script defer src="js/cinema-equipment-seals.js?v=16.43"></script>
@@ -2211,8 +2232,8 @@
   <script defer src="js/achievements.js?v=17.34"></script>
   <script defer src="js/changelog.js?v=17.88"></script>
   <script defer src="js/equipment-preview.js?v=17.87"></script>
-  <script defer src="js/dashboard-skills.js?v=18.54"></script>
-  <script defer src="js/dashboard.js?v=18.59"></script>
+  <script defer src="js/dashboard-skills.js?v=18.61"></script>
+  <script defer src="js/dashboard.js?v=18.61"></script>
 
   <!-- Single source of truth for profile popup menu items -->
   <template id="profilePopupItems">

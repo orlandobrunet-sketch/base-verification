@@ -198,7 +198,7 @@ for (const intent of ['explore', 'area'] as const) for (const scenario of scenar
         await expect(page.locator('#nqDashboard')).toHaveCount(0);
         if (intent === 'explore') {
           await expect(page.getByRole('heading', { name: 'Escolha os temas', exact: true })).toBeVisible();
-          await expect(page.locator('.study-mode-popup [data-action="showTopicSelector"]')).toBeFocused();
+          await expect(page.locator('.study-mode-popup').getByRole('button', {name: 'Voltar', exact: true})).toBeFocused();
           expect(after.selectorCount).toBe(1);
           expect(after.studyCount).toBe(0);
           expect(after.studyRaw).toBeNull();

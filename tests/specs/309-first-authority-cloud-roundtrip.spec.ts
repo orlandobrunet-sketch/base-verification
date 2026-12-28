@@ -70,8 +70,12 @@ type LegacySeed = { save: Record<string, unknown>; articles: number[]; knowledge
 
 async function device(browser: Browser, account: SharedAccount, mobile: boolean, legacySeed: LegacySeed | null = null,
   cloudReadGate: Promise<void> | null = null) {
+  // Firefox aceita toque e tela estreita, mas não a emulação isMobile do Chromium.
+  const phone = browser.browserType().name() === 'firefox'
+    ? { viewport: devices['Pixel 7'].viewport, hasTouch: true }
+    : devices['Pixel 7'];
   const context = await browser.newContext({
-    ...(mobile ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }),
+    ...(mobile ? phone : { viewport: { width: 1280, height: 800 } }),
     baseURL: origin, serviceWorkers: 'block', reducedMotion: 'reduce',
   });
   const errors: string[] = [];
@@ -231,7 +235,9 @@ test('o Átrio sem jornada não pede histórico e uma leitura interrompida pode 
   }
 });
 
-test('uma escolha local continua após recarregar e a nuvem alterada pede nova decisão', async ({browser, isMobile}) => {
+for (const returnToTab of [false, true]) test(returnToTab
+  ? 'Rever escolha aceita a jornada da nuvem no primeiro toque após voltar à aba'
+  : 'uma escolha local continua após recarregar e a nuvem alterada pede nova decisão', async ({browser, isMobile}) => {
   const account = new SharedAccount();
   const contexts: BrowserContext[] = [];
   try {
@@ -267,6 +273,7 @@ test('uma escolha local continua após recarregar e a nuvem alterada pede nova d
     const keep = dialog.getByRole('button', {name: 'Manter neste aparelho'});
     await expect(dialog).toBeVisible();
     const original = await envelope(page);
+    await expect(dialog.locator('#cloudConflictHint')).toContainText('histórico de estudo e as revisões');
     await expect(dialog.locator('#cloudLocalSave')).toContainText('104 XP');
     await keep.click();
     await expect(dialog).toHaveCount(0);
@@ -282,17 +289,33 @@ test('uma escolha local continua após recarregar e a nuvem alterada pede nova d
     expect(account.row).toEqual(before);
     await review.click();
     await expect(keep).toBeVisible();
-    await keep.click();
-    await expect(dialog).toHaveCount(0);
-    account.row.game_progress_version++;
-    await page.reload({waitUntil: 'load'});
-    await expect(dialog).toBeVisible();
-    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+    if (returnToTab) {
+      // A leitura ao voltar à aba termina antes do toque, com a mesma nuvem.
+      let releaseRead = () => {};
+      account.readGate = new Promise<void>(resolve => { releaseRead = resolve; });
+      try {
+        await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        await page.waitForFunction(() => (0, eval)('_cloudReadFlight !== null'));
+      } finally {
+        releaseRead();
+      }
+      await page.waitForFunction(() => (0, eval)('_cloudReadFlight === null'));
+      await expect(keep).toBeVisible();
+      expect(account.row).toEqual(before);
+    } else {
+      await keep.click();
+      await expect(dialog).toHaveCount(0);
+      account.row.game_progress_version++;
+      await page.reload({waitUntil: 'load'});
+      await expect(dialog).toBeVisible();
+      expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+    }
     expect(await envelope(page)).toEqual(original);
     await dialog.locator('[data-cloud-choice=remote]').click();
     await expect(dialog).toHaveCount(0);
     const adopted = await envelope(page);
     expect(adopted.save).toEqual(before.game_progress.ownerAuthority.state.save);
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
     expect(adopted.source.authoritySelections).toHaveLength(1);
     expect(JSON.stringify(adopted.source.authoritySelections)).toContain('local-309');
     expect(account.writes).toHaveLength(writes);

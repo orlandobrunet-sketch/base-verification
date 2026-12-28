@@ -33,6 +33,9 @@ async function pause(page: Page, last = false) {
   }
   await page.getByRole('button', { name: 'Pausar e voltar' }).click();
   await expect(resume(page)).toBeVisible();
+  const meter = resume(page).getByRole('progressbar', {name:'Questões respondidas'});
+  await expect(meter).toHaveJSProperty('max', 2);
+  await expect(meter).toHaveJSProperty('value', last ? 2 : 1);
 }
 
 test('Só estudo retoma a questão salva pelo teclado, inclusive após recarregar @webkit-rotas', async ({page}) => {
@@ -41,7 +44,7 @@ test('Só estudo retoma a questão salva pelo teclado, inclusive após recarrega
   await page.reload({ waitUntil: 'domcontentloaded' });
   // A entrada pode aparecer por um instante enquanto o visitante é restaurado.
   await expect(page.locator('#directStudy')).toBeVisible();
-  await expect(resume(page)).toContainText('Questão 2 de 2');
+  await expect(resume(page)).toContainText('Você respondeu 1 de 2');
   await expect(directed(page)).toBeVisible();
   await expect(page.locator('#directStudy .nq-study-primary:visible')).toHaveCount(1);
   // Uma carga lenta pode disparar pageshow depois do primeiro toque.
@@ -90,7 +93,7 @@ test('trocar de modo durante a espera cancela a retomada e mantém a sessão', a
   await expect(page.locator('#atriumMain')).toBeVisible();
   await expect(page.locator('#studyModePage')).toHaveCount(0);
   await selectMode(page, 'study');
-  await expect(resume(page)).toContainText('Questão 2 de 2');
+  await expect(resume(page)).toContainText('Você respondeu 1 de 2');
   expect(await saved(page)).toBe(before);
 });
 

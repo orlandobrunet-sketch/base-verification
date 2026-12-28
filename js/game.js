@@ -2335,8 +2335,11 @@
             try {
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
               _cloudConflict={binding,remote,authorityToken:token};
-              if (_hasChosenLocalJourney(_cloudConflict)) _offerDeferredAuthorityChoice();
-              else _showCloudProgressConflict();
+              const deferred=_hasChosenLocalJourney(_cloudConflict);
+              if (deferred) _offerDeferredAuthorityChoice();
+              // Ao voltar à aba com "Rever escolha" aberto, os botões precisam
+              // da nova leitura. A preferência só evita abrir a caixa sozinha.
+              if (!deferred || document.getElementById('cloudProgressConflict')) _showCloudProgressConflict();
             } catch(error){_cloudStatus('Conflito requer revisão · os dois progressos foram preservados');}
           }
           if (!remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQLegacyCloudDecision) {

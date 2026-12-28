@@ -16,6 +16,42 @@ async function guest(page: Page, study = false) {
   await page.locator('[data-portal-route=guest]').click();
   await page.locator(study ? '#directStudy' : '#atriumMain').waitFor();
 }
+test('a prévia usa os pontos reais do painel e mantém a amostra incompleta aberta', async ({page}) => {
+  await guest(page, true);
+  const preview = page.locator('#directStudy .nq-atlas-preview');
+  await expect(preview.locator('.nq-sector')).toHaveCount(7);
+  await expect(preview.locator('.nqs-vertex')).toHaveCount(0);
+  const populate = (count: number) => page.evaluate(count => {
+    const app = window as any;
+    const stats = app.getDetailedStats();
+    stats.byCategory = Object.fromEntries(app.getCoreSkillsStats(stats).slice(0, count).map((skill: any, i: number) =>
+      [skill.categories[0], {correct: [8,6,9,7,5,10,8][i], wrong: [2,4,1,3,5,0,2][i]}]));
+    stats.totalQuestions = count * 10;
+    app.saveDetailedStats(stats);
+    window.dispatchEvent(new StorageEvent('storage', {key: 'nefroquest-detailed-stats'}));
+  }, count);
+  await populate(2);
+  await expect(preview.locator('.nqs-vertex')).toHaveCount(0);
+  await populate(3);
+  await expect(preview.locator('.nqs-vertex')).toHaveCount(3);
+  await expect(preview.locator('.nqs-profile-line')).toHaveCount(2);
+  await expect(preview.locator('.nqs-profile-fill')).toHaveCount(0);
+  await populate(7);
+  const shape = await preview.locator('.nqs-profile-fill').getAttribute('points');
+  await page.locator('#directStudy .nq-atlas-link').click();
+  await expect(page.locator('#nqDashboard .nqs-profile-fill')).toHaveAttribute('points', shape!);
+});
+
+test('a prova abre direto e Voltar devolve o foco sem escolher um guardião @webkit-rotas', async ({page}) => {
+  await guest(page, true);
+  const exam = page.locator('#directStudy').getByRole('button', {name: /Prova simulada/});
+  await exam.press('Enter');
+  await expect(page.locator('#examPage #examQuestionCount')).toBeVisible();
+  await page.locator('#examPage').getByRole('button', {name:'Voltar'}).click();
+  await expect(exam).toBeFocused();
+  await expect(page.locator('#atriumMain')).toBeHidden();
+});
+
 test('a Home oferece as duas formas de estudar e o Átrio permite trocar @webkit-rotas', async ({page}) => {
   await page.goto('/');
   const direct = page.getByRole('link', { name: 'Só estudo', exact:true });
@@ -51,7 +87,7 @@ test('o modo é consumido uma vez e mantém os demais parâmetros', async ({ pag
 test('a escolha persiste sem eliminar a Jornada e o painel direto contém só o estudo', async ({ page }) => {
   await guest(page, true);
   await expect(page.locator('#atriumMain')).toBeHidden();
-  await page.locator('#directStudy nav button').nth(1).click();
+  await page.locator('#directStudy').getByRole('button', {name:/Competências/}).click();
   await expect(page.locator('#nqdPane-skills')).toBeVisible();
   await expect(page.locator('#nqdTab-ranking, #nqdTab-achievements, #nqdTab-mapa')).toHaveCount(0);
   await page.locator('#nqDashboard [data-action=closeDashboard]:visible').first().click();

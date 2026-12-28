@@ -94,7 +94,7 @@ test('o Grimório abre durante a preparação das questões e o estudo espera o 
   } finally {
     await page.evaluate(() => (window as any).__finishLibraryPrep());
   }
-  await expect(page.locator('.study-mode-popup [data-action="showTopicSelector"]')).toBeFocused();
+  await expect(page.locator('.study-mode-popup').getByRole('button', {name: 'Voltar', exact: true})).toBeFocused();
   expect(await page.evaluate(() => (window as any).__libraryPrepCount)).toBe(1);
   expect(await page.evaluate(() => !!(window as any).questionRevisionCatalog)).toBe(true);
 });

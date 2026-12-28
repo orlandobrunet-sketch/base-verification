@@ -41,7 +41,7 @@ test('a conta separa o essencial do opcional', async ({ page }) => {
   const grupo = conta.locator('.nqaccount-group');
   await expect(grupo).toContainText('Opcional');
   const y = async (sel: string) => (await conta.locator(sel).boundingBox())!.y;
-  expect(await y('#acctIdentity')).toBeLessThan(await y('.nqaccount-group'));
+  expect(await y('#acctEmail')).toBeLessThan(await y('.nqaccount-group'));
   expect(await y('#acctPhone')).toBeGreaterThan(await y('.nqaccount-group'));
 });
 
