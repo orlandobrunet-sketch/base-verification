@@ -209,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.74',
+          release: 'nefroquest@18.75',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -304,7 +304,7 @@
   <link rel="stylesheet" href="styles/lumen/tokens.css?v=15.77">
   <link rel="stylesheet" href="styles/lumen/shell.css?v=17.84">
   <link rel="stylesheet" href="styles/lumen/portal.css?v=18.05">
-  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.74">
+  <link rel="stylesheet" href="styles/lumen/atrium.css?v=18.75">
   <link rel="stylesheet" href="styles/lumen/experience-picker.css?v=18.70">
   <link rel="stylesheet" href="styles/lumen/guest-journey.css?v=18.72">
   <link rel="stylesheet" href="styles/lumen/game.css?v=18.08">
@@ -448,7 +448,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.74'.split('@')[1],
+      app_version: 'nefroquest@18.75'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -984,7 +984,7 @@
         <a class="nql-brand" href="/" aria-label="NefroQuest — voltar à página inicial">Nefro<em>Quest</em></a>
         <div class="nql-atrium__top-actions">
           <span class="nql-atrium__edition" aria-hidden="true">ATLAS NQ · JORNADA</span>
-          <div class="welcome-sound-controls nql-atrium__sound" id="welcomeSoundControls" aria-label="Controles de áudio">
+          <div class="welcome-sound-controls nql-atrium__sound" id="welcomeSoundControls" role="group" aria-label="Controles de áudio">
             <div class="volume-slider-container">
               <div class="sound-toggle" role="button" tabindex="0" aria-label="Ativar ou desativar música" data-action="toggleMusic"><span id="welcomeMusicIcon" aria-hidden="true">♪</span></div>
               <input type="range" class="volume-slider music-vol" min="0" max="1" step="0.05" aria-label="Volume da música">

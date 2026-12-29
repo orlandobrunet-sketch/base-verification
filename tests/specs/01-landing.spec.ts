@@ -350,6 +350,7 @@ test.describe('Landing comercial', () => {
         .toBeGreaterThan(sequence[i - 1].top);
     }
 
+    await expect(page.getByRole('group', { name: 'Sistema de evolução dos personagens' })).toHaveCount(1);
     const experience = page.locator('#classes .game-experience-card');
     await expect(experience).toHaveCount(4);
     await expect(experience.locator('h3')).toHaveText([

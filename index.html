@@ -95,7 +95,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.74',
+            release: 'nefroquest@18.75',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -116,7 +116,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.74'.split('@')[1],
+      app_version: 'nefroquest@18.75'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -864,7 +864,7 @@
         </div>
       </div>
 
-      <div class="class-evolution-summary reveal-up" style="--i:2" aria-label="Sistema de evolução dos personagens">
+      <div class="class-evolution-summary reveal-up" style="--i:2" role="group" aria-label="Sistema de evolução dos personagens">
         <span><b>10</b><small>estágios por classe</small></span>
         <i aria-hidden="true"></i>
         <span><b>30</b><small>formas de evolução</small></span>

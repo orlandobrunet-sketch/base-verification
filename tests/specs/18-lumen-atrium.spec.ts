@@ -109,6 +109,7 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
 
     await expect(page.locator('.mobile-sound-controls')).toBeHidden();
     await expect(page.locator('#welcomeSoundControls')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Controles de áudio', exact: true })).toBeVisible();
     const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
       links.map((link) => new URL((link as HTMLLinkElement).href).pathname + new URL((link as HTMLLinkElement).href).search)
     );
@@ -408,6 +409,10 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
     const shell = page.locator('.nql-atrium__resume-shell');
     const pulse = shell.locator('.wsaved-flow-pulse');
 
+    // O pageshow inicial também atualiza o placar. O token existe antes
+    // de is-rewarding entrar no próximo quadro e até o fim da animação.
+    await page.waitForLoadState('load');
+    await expect(shell).not.toHaveAttribute('data-reward-token', /.+/, { timeout: 2500 });
     await expect(shell).not.toHaveClass(/is-rewarding/, { timeout: 2500 });
     await refreshVisibleJourney(page);
     await page.waitForTimeout(100);
