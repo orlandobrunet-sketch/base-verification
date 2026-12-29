@@ -616,6 +616,7 @@ Bloqueio: **decisão do proprietário em 01/09/2026 — pagamento é a última c
 | NQ-07 | **Plano semanal de aprendizagem** — prescrição determinística, explicável e iniciável em um clique | `EM DESCOBERTA` | FSRS, competências confiáveis, tempo disponível e rotas de estudo | IA pode explicar o plano; não pode inventar prioridade, progresso ou disponibilidade |
 | NQ-08 | **Proveniência editorial no produto** — histórico de alteração, evidência, veredito, autoria e publicação | `EM DESCOBERTA` | NQ-00 e decisão Git/CI versus banco/admin | Complementar os documentos canônicos sem duplicar ou enfraquecer o gate editorial |
 | NQ-09 | **Distribuição Android PT-BR** | `BLOQUEADO` | NQ-03, NQ-05, conta Play, APK e SHA-256 | Pagamento, privacidade, suporte, assets e `assetlinks.json` verificados antes da submissão |
+| NQ-11 | **Ampliar o acervo para 100+ diretrizes e manuais de nefrologia** | `PRONTO PARA INICIAR` | Mapear lacunas por tema e conferir as edições vigentes nas fontes oficiais | Partir das 40 publicações do índice na versão 18.72 e alcançar pelo menos 100 obras distintas, com entidade responsável, ano e link oficial verificados. Excluir duplicatas, minutas e erratas da contagem. Atualizar o total da Home somente após conferir o índice publicado. |
 
 ### Ordem das páginas internas
 

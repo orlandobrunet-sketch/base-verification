@@ -200,7 +200,7 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   padding: clamp(1.5rem, 2vw, 2rem) var(--nql-atrium-rail) clamp(3rem, 6vw, 5rem) var(--nql-atrium-content-gutter);
   grid-template-columns: minmax(0, 1.16fr) minmax(21rem, .84fr);
   align-items: start;
-  gap: var(--nql-atrium-column-gap);
+  gap: 1.25rem var(--nql-atrium-column-gap);
 }
 
 #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__journey {
@@ -1177,7 +1177,6 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
 
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__main {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4rem;
   }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__journey,
   #welcomeScreen[data-nq-ui="lumen"] .nql-mastery-rail,
@@ -1185,7 +1184,14 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__resume-shell,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__saved,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__primary-actions { max-width: none !important; }
-  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes { padding-top: 2rem; border-top: 1px solid var(--nql-line-strong); }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__resume-shell { margin-top: 1.25rem; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes { padding-top: 0; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-status {
+    min-height: 0;
+    margin-top: .35rem;
+    padding: 0 0 .4rem;
+    border: 0;
+  }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes::before { display: none; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes-head h2 { max-width: none; }
 }
@@ -1194,7 +1200,11 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium::before { display: none; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__topbar { min-height: 4.25rem; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__edition { display: none; }
-  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__main { padding-top: 1.5rem; padding-inline: 1rem; gap: 3rem; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__main { padding-top: 1rem; padding-inline: 1rem; }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route {
+    min-height: 4rem !important;
+    padding-block: .5rem !important;
+  }
   /* O piso acompanha a largura (13vw): com texto normal o tamanho é o mesmo;
    * a 200%, "domínio" deixava de caber numa linha e era cortado. */
   #welcomeScreen[data-nq-ui="lumen"] #atriumTitle { font-size: clamp(min(3rem, 13vw), 17vw, 4.7rem); }
@@ -1313,10 +1323,7 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
 @container nql-atrium (max-width: 32rem) {
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__journey,
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes { grid-column: 1 / -1; }
-  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes {
-    padding-top: 2rem;
-    border-top: 1px solid var(--nql-line-strong);
-  }
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes { padding-top: 0; }
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__routes::before { display: none; }
 }
 
@@ -1702,7 +1709,8 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
   #cloudProgressConflict .cloud-copy button { min-height: 44px; }
 }
 
-/* First access is established by local history and settled authentication. */
+/* Sem jornada nem resultados, a faixa não deve ocupar espaço só para exibir zeros. */
+#welcomeScreen[data-nq-ui="lumen"][data-journey-state="fresh"] #welcomeStats[data-empty="true"],
 #welcomeScreen[data-nq-ui="lumen"][data-first-access="true"] .welcome-stats.nql-mastery-rail {
   display: none !important;
 }

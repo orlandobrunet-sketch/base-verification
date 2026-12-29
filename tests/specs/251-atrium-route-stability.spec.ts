@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const DEFAULT_STATUS = 'Explore uma rota sem perder o fio da sua jornada.';
+const DEFAULT_STATUS = 'Você pode voltar à jornada a qualquer momento.';
 const ROUTES = [
-  { route: 'modes', copy: 'Alterne entre a jornada principal, treinos, prova e desafios rápidos.' },
-  { route: 'dashboard', copy: 'Leia seus pontos fortes, lacunas e evolução por competência.' },
-  { route: 'ritual', copy: 'Responda ao ritual para receber uma dificuldade inicial recomendada.' },
-  { route: 'ranking', copy: 'Compare constância, nível e pontuação com outros exploradores.' },
-  { route: 'library', copy: 'Consulte referências e materiais para aprofundar o raciocínio clínico.' },
+  { route: 'modes', copy: 'Escolha entre treinos, simulado e desafios.' },
+  { route: 'dashboard', copy: 'Veja seu desempenho por competência.' },
+  { route: 'ritual', copy: 'Descubra seu nível com 8 questões.' },
+  { route: 'ranking', copy: 'Compare seu recorde com o de outros jogadores.' },
+  { route: 'library', copy: 'Consulte artigos, diretrizes e resumos.' },
 ];
 const CONFIGURATIONS = [
   { width: 412, font: 16 },

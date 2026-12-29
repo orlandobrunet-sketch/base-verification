@@ -110,6 +110,27 @@ async function openMode(page: Page, mode: Mode) {
   else await expect(page.locator('#examTitulo')).toBeVisible();
 }
 
+test('estudo livre mantém o alvo estável com o ponteiro na borda inferior', async ({ page }) => {
+  await openMode(page, 'study');
+  const start = page.getByRole('button', { name: 'Iniciar estudo livre', exact: true });
+  await page.mouse.move(1, 1);
+  await start.scrollIntoViewIfNeeded();
+  const box = await start.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height - .5);
+  const positions = await start.evaluate(async element => {
+    const samples = [];
+    for (let i = 0; i < 16; i++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      samples.push(element.getBoundingClientRect().top);
+    }
+    return samples;
+  });
+  expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(.1);
+  await start.click();
+  await expect(page.locator('#studyOptions button').first()).toBeVisible();
+});
+
 async function startAnswerAndPause(page: Page, mode: Mode) {
   await openMode(page, mode);
   if (mode === 'study') {

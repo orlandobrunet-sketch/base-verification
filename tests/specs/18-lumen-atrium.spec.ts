@@ -248,7 +248,7 @@ test.describe('Página 2 — Átrio da Jornada Lúmen', () => {
       const target = page.locator(`[data-atrium-route="${route}"]`);
       await target.hover();
       await expect(target).toHaveClass(/is-current/);
-      await expect(page.locator('#atriumRouteStatus')).not.toHaveText('Explore uma rota sem perder o fio da sua jornada.');
+      await expect(page.locator('#atriumRouteStatus')).not.toHaveText('Você pode voltar à jornada a qualquer momento.');
       const current = await routeList.boundingBox();
       expect(Math.abs((current?.width || 0) - (initial?.width || 0)), `${route} alterou a largura`).toBeLessThan(1);
       expect(Math.abs((current?.height || 0) - (initial?.height || 0)), `${route} alterou a altura`).toBeLessThan(1);

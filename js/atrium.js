@@ -6,14 +6,14 @@
   'use strict';
 
   const ROUTE_COPY = {
-    modes: 'Alterne entre a jornada principal, treinos, prova e desafios rápidos.',
-    dashboard: 'Leia seus pontos fortes, lacunas e evolução por competência.',
-    ritual: 'Responda ao ritual para receber uma dificuldade inicial recomendada.',
-    ranking: 'Compare constância, nível e pontuação com outros exploradores.',
-    library: 'Consulte referências e materiais para aprofundar o raciocínio clínico.'
+    modes: 'Escolha entre treinos, simulado e desafios.',
+    dashboard: 'Veja seu desempenho por competência.',
+    ritual: 'Descubra seu nível com 8 questões.',
+    ranking: 'Compare seu recorde com o de outros jogadores.',
+    library: 'Consulte artigos, diretrizes e resumos.'
   };
 
-  const DEFAULT_STATUS = 'Explore uma rota sem perder o fio da sua jornada.';
+  const DEFAULT_STATUS = 'Você pode voltar à jornada a qualquer momento.';
 
   function ready(callback) {
     if (document.readyState === 'loading') {

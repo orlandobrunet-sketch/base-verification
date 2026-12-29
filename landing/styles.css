@@ -407,10 +407,16 @@ main, .nav, .footer { position: relative; z-index: 1; }
 .film:is(.on,.leaving) .nephron-dust { animation: nephron-drift 9s ease-in-out infinite; }
 @keyframes nephron-drift { 45% { opacity: .5; } 85% { transform: translate(4px,-6px); opacity: .16; } }
 .hero.frozen .nephron-dust,.hero.frozen .film svg,.hero.frozen .spark,.hero.frozen .sigil-glow { animation-play-state: paused }
-.hero-shell { width: min(1580px,91%); margin-inline: auto; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); gap: clamp(30px,4.3vw,80px); padding: 20px 0 36px; min-height: min(860px,calc(100svh - var(--landing-nav-height,76px))); }
+.hero-shell { --hero-width: min(1580px, 91%); width: var(--hero-width); margin-inline: auto; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); gap: clamp(30px,4.3vw,80px); padding: 20px 0 36px; min-height: min(860px,calc(100svh - var(--landing-nav-height,76px))); }
 .hero-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+@media (min-width:901px) {
+  /* A borda esquerda da capa acompanha a régua de números. */
+  .hero-shell {
+    width: max(var(--hero-width), var(--shell));
+    padding-inline-start: max(0px, (var(--hero-width) - var(--shell)) / 2);
+  }
+}
 @media (min-width:1081px) {
-  .hero-copy { margin-inline-start: clamp(0px, 20vw - 13rem, 6rem) }
   /* Reserve largura para a fonte alternativa sem deslocar o néfron. */
   .hero-title, .hero-sub { margin-inline-end: max(-4vw, -4rem) }
 }
@@ -495,7 +501,7 @@ main, .nav, .footer { position: relative; z-index: 1; }
   .hero-shell { padding-block: 14px 26px; min-height: min(calc(100svh - var(--landing-nav-height,76px)),690px) } .hero-title { font-size: clamp(3.8rem,6vw,6.2rem) } .hero-sub { font-size: 1.07rem }
 }
 @media (min-width:821px) and (max-width:1040px) {
-  .hero-shell { width: 94%; gap: 22px }
+  .hero-shell { --hero-width: 94%; gap: 22px }
   .scene-eyebrow { font-size: .59rem }
   .scene-eyebrow::before { width: 13px }
   .crest-group { gap: 6px }
@@ -652,6 +658,15 @@ html:has(#nephron-viewer[open]) { overflow: hidden; }
 
 /* Proof ledger */
 .proof { position: relative; z-index: 3; width: var(--shell); margin: 0 auto; }
+/* Uniformiza só as duas margens, preservando a transparência dos números. */
+.proof::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 50vw #202d35;
+  clip-path: inset(0 -50vw);
+}
 .proof-ledger {
   display: grid;
   grid-template-columns: 1.31fr .79fr 1fr .9fr;

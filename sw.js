@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.73
-const CACHE = 'nefroquest-v18.73';
+// NefroQuest Service Worker — v18.74
+const CACHE = 'nefroquest-v18.74';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -268,14 +268,14 @@ const ASSET_VERSIONS = {
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
-  '/styles/lumen/atrium.css': '18.72',
+  '/styles/lumen/atrium.css': '18.74',
   '/styles/lumen/experience-picker.css': '18.70',
   '/styles/lumen/guest-journey.css': '18.72',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
   '/styles/lumen/dashboard.css': '18.72',
   '/styles/lumen/charselect.css': '17.85',
-  '/styles/lumen/modes.css': '17.84',
+  '/styles/lumen/modes.css': '18.74',
   '/styles/lumen/exam.css': '17.84',
   '/styles/lumen/forge.css': '17.86',
   '/styles/lumen/header.css': '17.96',
@@ -293,11 +293,11 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
   '/js/study-mode.js': '18.72',
-  '/js/game.js': '18.73',
+  '/js/game.js': '18.74',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.73',
   '/js/portal.js': '18.73',
-  '/js/atrium.js': '18.73',
+  '/js/atrium.js': '18.74',
   '/js/experience-picker.js': '18.73',
   '/js/guest-journey.js': '18.72',
   '/js/paywall.js': '18.70',
@@ -366,14 +366,14 @@ const ASSET_SHA256 = {
   '/styles/lumen/tokens.css': '4c213bfbdb39bb309bf052e7ca8ca199be1ac4841253b2566f1e9795387c5d83',
   '/styles/lumen/shell.css': '4aec071a167ec716849b968c686d23a487445b312f399ded1ba0e74882743e97',
   '/styles/lumen/portal.css': '5e36261d6e570202f0367e98693a146d40ebf073c412a373f3766320106d793f',
-  '/styles/lumen/atrium.css': 'bf10fcd877419f89b77813c3b33e5295af99d7859448906967198ded8c72dff7',
+  '/styles/lumen/atrium.css': 'ec725624d7c84d2b092889bb6dab49a78d649631252ef2e40cb390e9753f823d',
   '/styles/lumen/experience-picker.css': '88643249aaa5ffcd5986afe7d0893ff3ed871d82219ae4af25a9a8e7de74e90f',
   '/styles/lumen/guest-journey.css': 'd0dc0f1fc005bdb343ae6de47d723f8e9abedbbd872ae0ee88533f90b3ba7d39',
   '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
   '/styles/lumen/difficulty.css': '6103ff6e11e09dd61b7698bad19c7ec7583584917234552fdf1546835e73a728',
   '/styles/lumen/dashboard.css': '4afbd99cfb0fdf23ce69ba228fbdc89556807ac64026ca3dc7e7243c2c5f0249',
   '/styles/lumen/charselect.css': '4b0015e54a454cccbe6352f6d20b030a65d724171a6db150ad6c39f16e0a44f0',
-  '/styles/lumen/modes.css': 'd3b44d3d29995274d06ecf17552b5e917ee930f1a84b02ef1ec5bbeec8475805',
+  '/styles/lumen/modes.css': '5a9a2a80c4ecf500d7af9a8a5501662f4919787ffe00f58072a4fb50fbbddef1',
   '/styles/lumen/exam.css': '68012561aef0aed4a1ef286c674227e69e2b1f52a4cb87e02c70452da92f2d34',
   '/styles/lumen/forge.css': '3629421c6195f5e513f93e53d22a4a602afe6f3a4102b06b667a85792d2dece7',
   '/styles/lumen/header.css': '49cb1a8f4255c1c5b08982e2f070142e0a70991dbad47d4f626b04acc0b39e94',
@@ -390,11 +390,11 @@ const ASSET_SHA256 = {
   '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
   '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
   '/js/study-mode.js': '5e0a570c2ebd6d24f220782bf5999d3c4f12b8a41c3e9b97f2c8b1b8685b3033',
-  '/js/game.js': '8a48b0c51368b9ba74abc3365c17ce136dd46ed959cd938260eadb6e8202c5cb',
+  '/js/game.js': '36ff200e4fef453e2df950d3e8e2731cb5fb1460f99a8e519e84bdfb1e344bc6',
   '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
   '/js/auth.js': '6159879349a9440a67117bc102ec53f47d839e0919477d142d73c01384bf7241',
   '/js/portal.js': 'b2874a034e549ebb2f1bfbc3e259f1da63803a5fedeb2398525d2c6458dfecf7',
-  '/js/atrium.js': '4b82af5b692e873d22d8dc89f822c12a74abf6c44fb125d02899eebf50844dac',
+  '/js/atrium.js': '2b46d5bc838937183f73dcf26ab883d812d1a4003464e945c998d40d2b4f0e34',
   '/js/experience-picker.js': '737149911fe540996541fed4d2ac39fa22f7ed5edec70038b45a2faffe948713',
   '/js/guest-journey.js': '7c84ece8591ca035f4a12f0f486409cb123bb80283dd530e5ac820b919928272',
   '/js/paywall.js': 'cd92f4b7b53ca1db4b5c701309f3743c5dc56592d39586326b11a75f6069c902',
@@ -498,7 +498,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '7e02f23aae26abac9bae8aa4ade4a90797a23993e5a920b1de2856f050c2d7ff';
+const GAME_HTML_SHA256 = '9cce7c96b79607f3cf66c1d7a52fac751fab2ad3dee7cdc1b595dc12c6f79088';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
