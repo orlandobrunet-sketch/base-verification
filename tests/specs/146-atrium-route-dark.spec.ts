@@ -151,6 +151,8 @@ test('Saved journey has modest external breathing room without enlarging card or
  await page.evaluate(save=>localStorage.setItem('nefroquest-save',JSON.stringify(save)),saveBase({level:3,correctTotal:32,queueIds:[qid]}));
  await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>(window as any).playAsGuest());
  await expect(page.locator('#welcomeSavedInfo')).toBeVisible();
+ await expect(page.locator('#welcomeStats')).toBeVisible();
+ await expect(page.locator('#welcomeStats .ws-val')).toHaveText(['0','0','0']);
  for(const [width,height,font] of [[1280,800,16],[1920,1080,16],[2560,1440,16],[390,844,16],[390,844,32],[320,900,32]]){
   await page.setViewportSize({width,height});await page.evaluate(size=>document.documentElement.style.fontSize=size+'px',font);
    await page.evaluate(()=>document.fonts.ready);

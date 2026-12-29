@@ -1,6 +1,14 @@
 import{test,expect}from'@playwright/test';import{injectBossState}from'../helpers/game';
 test.use({serviceWorkers:'block',contextOptions: { reducedMotion:'no-preference' }});
-async function boss(page){await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());await page.goto('/jogar/',{waitUntil:'domcontentloaded'});await injectBossState(page);await page.locator('#nqStaticIntro').waitFor({state:'visible'});}
+async function boss(page) {
+  await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
+  // Como no teste 05, prepare a jornada antes de carregar o jogo. O Portal
+  // precisa reconhecer o visitante antes de exibir as ações da batalha.
+  await page.goto('/version.json');
+  await injectBossState(page, { asGuest: true, navigateToApp: true });
+  await expect(page.locator('#landingScreen')).toBeHidden();
+  await expect(page.locator('#nqStaticIntro')).toBeVisible();
+}
 test('real battle uses camera04 and battle captions, not the chamber copy',async({page})=>{
  await boss(page);await page.locator('#nqStaticIntro').click();const d=page.locator('#nqEntryCinema[open]');await expect(d).toBeVisible();await expect(d).toHaveAttribute('data-movie-key','battle');
  await expect.poll(()=>d.locator('video').evaluate((v:HTMLVideoElement)=>v.currentSrc)).toContain('NefroQuest-camera-isolada-teste-04.mp4');
