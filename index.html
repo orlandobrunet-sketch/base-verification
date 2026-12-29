@@ -95,7 +95,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function () {
           Sentry.init({
-            release: 'nefroquest@18.71',
+            release: 'nefroquest@18.72',
             environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
             tracesSampleRate: 0.05,
             beforeSend(event) {
@@ -116,7 +116,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.71'.split('@')[1],
+      app_version: 'nefroquest@18.72'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -181,7 +181,7 @@
             </a>
           </div>
           <ul class="hero-trust reveal" style="--i:5" aria-label="Condições para começar">
-            <li><span class="status-dot" aria-hidden="true"></span> 15 questões sem conta</li>
+            <li><span class="status-dot" aria-hidden="true"></span> Sem login</li>
           </ul>
         </div>
 
@@ -1033,7 +1033,7 @@
         </details>
         <details class="reveal-up" style="--i:1">
           <summary>Posso testar sem criar uma conta?<span aria-hidden="true"></span></summary>
-          <p>Sim. O modo visitante permite experimentar 15 questões antes de você decidir criar uma conta para salvar seu progresso.</p>
+          <p>Sim. O modo visitante permite experimentar a Jornada com um herói equipado ou praticar no Modo Estudo.</p>
         </details>
         <details class="reveal-up" style="--i:2">
           <summary>O que está disponível gratuitamente?<span aria-hidden="true"></span></summary>
@@ -1073,7 +1073,7 @@
           <span>Abrir o NefroQuest</span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <span class="finale-note">Experimente 15 questões sem criar uma conta.</span>
+        <span class="finale-note">Experimente sem login.</span>
       </div>
     </section>
   </main>

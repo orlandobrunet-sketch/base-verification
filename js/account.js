@@ -202,6 +202,7 @@
         let localCleaned = false;
         try {
           localStorage.removeItem(_accountKey(binding.owner));
+          localStorage.removeItem('nq-ritual-offered:' + binding.owner);
           localStorage.removeItem(_identityStorageKey(binding.owner));
           localCleaned = true;
         } catch {}

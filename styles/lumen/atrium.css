@@ -2130,6 +2130,22 @@ body.reading-mode .profile-popup .nql-reading-preview > p {
 #rapidShortcut [data-action]:hover { background: #fff1cf; }
 #rapidShortcut [data-action]:focus-visible { outline: 2px solid #f4d585; outline-offset: 3px; }
 #rapidTiming { flex-basis: 100%; }
+#welcomeRitualInvite {
+  max-width: 38rem;
+  margin-top: 1.2rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid #f0ad85;
+  color: var(--nql-text-soft);
+  font: 500 1rem/1.45 var(--nql-font-body);
+}
+#welcomeRitualInvite strong {
+  display: block;
+  color: var(--nql-text);
+  font: 600 1.4rem/1.15 var(--nql-font-display);
+}
+#welcomeRitualInvite p { margin: .25rem 0 0; text-wrap: pretty; }
+#welcomeScreen #welcomeRitualInvite button:first-of-type { margin-inline-end: 1.25rem; color: #f4b590; }
+#welcomeScreen #welcomeRitualInvite button:hover { color: #fff1cf; }
 #welcomeScreen .nq-experience-link {
   display: inline-flex;
   gap: .5rem;

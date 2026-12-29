@@ -28,6 +28,7 @@ export async function confirmCharacterStart(page: Page) {
   const expectedFilm=normal&&await desktopCinemaEligible(page)&&await page.evaluate(()=>{
     const w=window as any,id=document.querySelector('#charSelectModal.show')?.getAttribute('data-preview-character')||(0,eval)('_lastSelectedCharacter'),config=w.NQ_ENTRY_CINEMA_CONFIG,
       entry=config.entries[id];let owner=null;try{owner=(0,eval)('authUser?.id||null');}catch{}
+    if ((0,eval)('_guestMode')) return false;
     return !w.NQEntrySeen.has({owner,place:'hero',character:id,
       version:(entry.narrativeVersion||config.heroVersion)+'-story-v1',domain:'normal'});
   });

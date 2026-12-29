@@ -3,7 +3,10 @@ test('current normal character save resumes after choosing post-victory continua
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());await page.goto('/jogar/');await page.waitForFunction(()=>typeof(window as any)._confirmDiff==='function');
  // This fixture starts at the native welcome flow, after the separate access screen.
  await page.locator('[data-portal-route="guest"]').click();await page.evaluate(()=>(0,eval)('_pendingDiff="normal";_confirmDiff(false)'));await page.locator('#charSelectModal [data-arg="nephros"]').click();await page.locator('#charSelectModal [data-action="startCharacterPreview"]').click();
- const desktop=await page.evaluate(()=>matchMedia('(min-width:769px) and (hover:hover) and (pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches&&navigator.maxTouchPoints===0);if(desktop){await expect(page.locator('#nqEntryCinema[open]')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#nqEntryCinema[open]')).toHaveCount(0);}
+ // O visitante inicia sem prólogo. A Jornada normal ainda tem a cena de vitória no computador.
+ const desktop=await page.evaluate(()=>matchMedia('(min-width:769px) and (hover:hover) and (pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches&&navigator.maxTouchPoints===0);
+ await expect(page.locator('#question')).toBeVisible();
+ await expect(page.locator('#nqEntryCinema[open]')).toHaveCount(0);
  await expect(page.locator('#question')).not.toBeEmpty();await page.evaluate(()=>{const w=window as any;Object.assign(w.state,{correctTotal:99,bossIntroShown:true,battleFinalShown:true,narrativeShown:99,chestCorrectCount:0,chestTarget:999,gold:0,level:12,lives:99,maxLives:99,xp:0,xpToNext:99999});w.renderHUD();w.updateBossUI();});
  await expect(page.locator('#arquiQ9Popup')).toBeVisible();await page.locator('#arquiQ9CloseBtn').click();await expect(page.locator('#arquiQ9Popup')).toBeHidden();await page.locator('#options .option[data-idx="'+await page.evaluate(()=>(window as any).state.current.a)+'"]').click();
  if(desktop){await expect(page.locator('#nqVictoryCinema[open]')).toBeVisible();await page.locator('#nqVictoryCinema .nq-victory-cinema__skip').click();}

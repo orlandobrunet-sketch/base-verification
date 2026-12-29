@@ -287,7 +287,8 @@
         const beforeOwner = owner();
         let result;try { result = nativeStart.apply(this,arguments); } catch (error) { throw error; }
         const pending = Promise.resolve(result).then(value => {
-          if (value === true && beforeOwner === owner() && eligible() && normal()) {
+          if (value === true && beforeOwner === owner() && eligible() && normal() &&
+              !(typeof _guestMode !== 'undefined' && _guestMode)) {
             guard();
             let hero;try { hero = state.character; } catch (_) { hero = null; }
             const session=capture('hero',hero);
