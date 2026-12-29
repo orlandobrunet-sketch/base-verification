@@ -93,10 +93,16 @@
     if ([...document.querySelectorAll('.nq-overlay,[aria-modal=true]')].some(el =>
       !el.closest('[hidden],[inert],[aria-hidden=true]') && el.getClientRects().length &&
       getComputedStyle(el).visibility !== 'hidden')) return;
+    // Um aviso de progresso ou pagamento pode ter adiado a oferta nesta aba.
+    if (window.NQExperience.acceptFirstChoice()) return;
     offered = true;
     open();
   }
-  window.NQModePicker = Object.freeze({ offer, cancel });
+  window.NQModePicker = Object.freeze({
+    offer, cancel,
+    get choosingFirstMode() { return dialog.open && firstChoice; },
+    finishFirstChoice() { if (dialog.open && firstChoice) close(); },
+  });
   dialog.addEventListener('close', () => {
     if (dialog.open || !firstChoice || screen.classList.contains('hidden')) return;
     firstChoice = false;

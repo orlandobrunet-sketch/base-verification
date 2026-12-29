@@ -592,6 +592,17 @@
         // visitante já arquivado disputaria as fontes que a conta recebeu.
         // A validação da conta e a proteção na troca de titular seguem abaixo.
         const archivedGuest = current === null && preview?.exists && window.NQNormalAuthority.guestHandedOff?.(localStorage);
+        // Uma segunda notificação do SDK não é uma troca de conta. Se a
+        // primeira aba detém a escrita, renovar a sessão não exige retomá-la.
+        // Exija o mesmo titular nas fontes compartilhadas, inclusive sem save.
+        if (current && current === owner && preview?.exists && !_saveCleanupBlocked) {
+          try {
+            const raw = localStorage.getItem(CANONICAL_SAVE_KEY);
+            const activeOwner = raw === null ? window.NQNormalAuthority.unmarkedOwner(localStorage)
+              : JSON.parse(raw)?.saveOwner;
+            if (activeOwner === owner) return _prepareProgressOwner(owner);
+          } catch { return false; }
+        }
         if (preview?.exists && !archivedGuest && !await _ensureNormalAuthority()) return false;
       }
       const record=_canonicalSaveRecord();
@@ -2426,6 +2437,7 @@
         binding.progressEpoch=_progressEpoch;
         if (!_cloudBindingCurrent(binding)) return false;
         _rememberCloudProgress(binding.owner,remote,{confirmedRead:true});
+        _renderWelcomeStats();
         if (confirmedMigratedUpload) _toast('Jornada recuperada e salva na nuvem.', 'success', 6000);
         return true;
       }
@@ -3423,26 +3435,22 @@
       return flight.promise;
     }
 
-    // Atualiza o bloco de estatísticas da welcome screen com dados atuais do localStorage.
-    // Chamado após merge cloud→local para corrigir o caso em que localStorage estava vazio
-    // quando a tela foi renderizada (ex: usuário limpou dados do navegador).
+    // O Átrio pode continuar aberto na troca de conta. Substitua também os
+    // zeros, sem aproveitar o recorde do ranking nem a estatística do piloto.
+    function _renderWelcomeStats() {
+      const rail = document.getElementById('welcomeStats');
+      if (!rail) return;
+      const stats = getNormalGameStats();
+      rail.style.removeProperty('display');
+      document.getElementById('wsBestScore').textContent = stats.bestScore || 0;
+      document.getElementById('wsGamesPlayed').textContent = stats.gamesPlayed || 0;
+      document.getElementById('wsBestLevel').textContent = stats.bestLevel || 0;
+    }
+    window.addEventListener('nq-account-changed', _renderWelcomeStats);
+
     function _refreshWelcomeStats() {
       const ws = document.getElementById('welcomeScreen');
-      if (!ws || ws.classList.contains('hidden')) return;
-      const stats = getGameStats();
-      const board = boardGet();
-      const statsEl = document.getElementById('welcomeStats');
-      if (!statsEl) return;
-      if (stats.gamesPlayed > 0 || board.length > 0) {
-        statsEl.style.display = 'grid';
-        const s = document.getElementById('wsBestScore');
-        const g = document.getElementById('wsGamesPlayed');
-        const l = document.getElementById('wsBestLevel');
-        if (s) s.textContent = stats.bestScore || (board.length ? board[0].score : 0);
-        if (g) g.textContent = stats.gamesPlayed;
-        if (l) l.textContent = stats.bestLevel;
-      }
-      refreshWelcomeSave();
+      if (ws && !ws.classList.contains('hidden')) refreshWelcomeSave();
     }
 
     let _pilotRestoredQuestion = false;
@@ -3614,18 +3622,6 @@
         }
       })();
 
-      const save = loadGame();
-      const stats = getGameStats();
-      const board = boardGet();
-
-      // Show stats if player has history
-      if (stats.gamesPlayed > 0 || board.length > 0) {
-        document.getElementById('welcomeStats').style.display = 'grid';
-        document.getElementById('wsBestScore').textContent = stats.bestScore || (board.length ? board[0].score : 0);
-        document.getElementById('wsGamesPlayed').textContent = stats.gamesPlayed;
-        document.getElementById('wsBestLevel').textContent = stats.bestLevel;
-      }
-
       // Os rótulos de versão são atualizados pela política única do beacon.
       refreshWelcomeSave();
     }
@@ -3764,6 +3760,7 @@
     }
 
     function refreshWelcomeSave() {
+      _renderWelcomeStats();
       // The normal resume card always previews its own domain. This read must
       // not migrate, claim, or repair normal storage while a pilot is active.
       const save = isCharacterPilot() ? _previewNormalSave() : loadGame();

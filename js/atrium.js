@@ -34,7 +34,10 @@
   let rapid = shortcut === 'rapidquiz';
   let study = mode === 'estudo' || shortcut === 'study';
   let hasPreference = false;
+  // A sugestão do Ritual pertence à aba em que a pessoa fez a primeira escolha.
+  let choiceInOtherTab = null;
   function remember() {
+    choiceInOtherTab = null;
     hasPreference = true;
     try { localStorage.setItem(key, study ? 'study' : 'journey'); } catch { /* Somente nesta aba. */ }
   }
@@ -57,12 +60,21 @@
   } else readPreference();
   // A outra aba pode ter concluído o primeiro acesso enquanto o Portal estava aberto.
   // Leia a escolha na entrada. Nunca substitua uma decisão ou uma atividade nesta aba.
+  function acceptFirstChoice() {
+    if (!window.NQExperience.needsChoice || !readPreference()) return false;
+    if (!study) choiceInOtherTab = window.authUser?.id;
+    syncExperience();
+    return true;
+  }
   window.addEventListener('storage', event => {
-    if (event.key !== key || event.storageArea !== localStorage || !window.NQExperience.needsChoice) return;
-    if (document.getElementById('landingScreen')?.classList.contains('hidden')) return;
-    if (readPreference()) syncExperience();
+    if (event.key !== key || event.storageArea !== localStorage) return;
+    const inPortal = !document.getElementById('landingScreen')?.classList.contains('hidden');
+    const choosing = window.NQModePicker?.choosingFirstMode;
+    if (!inPortal && !choosing) return;
+    if (acceptFirstChoice() && choosing) window.NQModePicker.finishFirstChoice();
   });
   window.NQExperience = Object.freeze({
+    acceptFirstChoice,
     get study() { return study; },
     get needsChoice() { return !hasPreference && !rapid && !pendingGoogle; }
   });
@@ -286,9 +298,11 @@
     function firstLogin(user) {
       const signedIn = Date.parse(user.last_sign_in_at);
       const joined = Date.parse(user.email_confirmed_at || user.confirmed_at || user.created_at);
-      // Sem evidência de cadastro recente, não abordar uma conta antiga.
-      return Math.abs(signedIn - joined) < 5 * 60000 &&
-        Math.abs(Date.now() - signedIn) < 24 * 60 * 60000;
+      // A confirmação pode ter ocorrido em outro navegador. O primeiro dia
+      // conta a partir dela, sem renovar o convite a cada login com senha.
+      const age = Date.now() - joined;
+      return age >= -5 * 60000 && age < 24 * 60 * 60000 &&
+        signedIn >= joined - 5 * 60000 && signedIn <= Date.now() + 5 * 60000;
     }
     function refresh() {
       const user = window.authUser;
@@ -296,7 +310,7 @@
           screen.classList.contains('hidden') || journey.hidden) return remove();
       if (owner === user.id) return;
       remove();
-      if (!firstLogin(user) || !hasPreference || document.hidden || screen.inert ||
+      if (choiceInOtherTab === user.id || !firstLogin(user) || !hasPreference || document.hidden || screen.inert ||
           typeof window.openRitual !== 'function' ||
           window._paymentHasPriority?.() || document.querySelector(
             'dialog[open], #authModal.show, #nqSaveRecovery, #cloudProgressConflict, #updatePasswordModal[aria-hidden=false]'

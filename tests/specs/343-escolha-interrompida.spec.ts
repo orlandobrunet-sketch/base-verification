@@ -119,6 +119,18 @@ test('@webkit-rotas a preferência de outra aba só é aceita no Portal sem deci
   } finally { await other.close(); }
 });
 
+test('@webkit-rotas não repete a escolha feita em outra aba durante o aviso de pagamento', async ({ page, baseURL }) => {
+  await openPortal(page, baseURL!, '?payment=failed');
+  await page.evaluate(() => (window as any).resolveStartup(true));
+  const close = page.locator('[data-payment-close]');
+  await expect(close).toBeVisible();
+  // A preferência já foi gravada, mas o evento de storage pode chegar depois do clique.
+  await page.evaluate(() => localStorage.setItem('nq-experience-v1', 'study'));
+  await close.click();
+  await expect(page.locator('#directStudy')).toBeVisible();
+  await expect(page.locator('#nqModePicker')).toBeHidden();
+});
+
 test('@webkit-rotas a escolha de modo aguarda o fechamento do retorno de pagamento', async ({ page, baseURL }) => {
   await openPortal(page, baseURL!, '?payment=failed');
   await page.evaluate(() => (window as any).resolveStartup(true));

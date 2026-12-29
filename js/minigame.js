@@ -1382,8 +1382,15 @@
         }
         const veredito = pagina.querySelector('#ritualVeredito');
         veredito.insertAdjacentHTML('afterend', `<div class="nq-exam-acoes"><button type="button" class="btn gold" id="ritualNext">${step >= RITUAL_LEN ? 'Ver resultado' : 'Próxima questão'}</button></div>`);
-        pagina.querySelector('#ritualNext').addEventListener('click', nextQuestion, { once: true });
+        const next = pagina.querySelector('#ritualNext');
+        next.addEventListener('click', nextQuestion, { once: true });
         _minigameFocar(veredito);
+        // Quando só a correção cabe, revele a ação sem perder o foco nem
+        // deslocar a página se ambos já estiverem visíveis.
+        const bottom = next.getBoundingClientRect().bottom;
+        if (bottom > window.innerHeight && bottom - veredito.getBoundingClientRect().top <= window.innerHeight) {
+          next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        }
       }
 
       function recommend() {

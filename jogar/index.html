@@ -209,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.72',
+          release: 'nefroquest@18.73',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -448,7 +448,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.72'.split('@')[1],
+      app_version: 'nefroquest@18.73'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });
@@ -1982,8 +1982,8 @@
       <div id="authMsg" class="auth-msg" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
       <div id="authResendWrap" hidden>
         <div class="nql-confirmation-actions">
-          <p id="authConfirmationHelp">Se estiver no <strong>Spam</strong> ou no <strong>Lixo Eletrônico</strong>, mova a mensagem para a Caixa de Entrada.</p>
-          <button type="button" id="authConfirmationLogin" class="auth-submit-btn" data-action="switchAuthTab" data-arg="entrar">Já confirmei, entrar</button>
+          <p id="authConfirmationHelp">Se estiver no <strong>Spam</strong> ou no <strong>Lixo Eletrônico</strong>, mova para a Caixa de Entrada.</p>
+          <button type="button" id="authConfirmationLogin" class="auth-submit-btn" data-action="switchAuthTab" data-arg="entrar">Já confirmei · Entrar aqui com senha</button>
         </div>
         <button type="button" id="authResendBtn" class="auth-guest-link" data-action="authResendConfirmation">Reenviar confirmação</button>
         <button type="button" class="auth-guest-link nql-confirmation-actions" data-action="switchAuthTab" data-arg="cadastrar">Usar outro e-mail</button>
@@ -2225,13 +2225,13 @@
   <script defer src="js/audio.js?v=18.57"></script>
   <script defer src="js/leaderboard.js?v=18.54"></script>
   <script defer src="js/study-mode.js?v=18.72"></script>
-  <script defer src="js/game.js?v=18.72"></script>
+  <script defer src="js/game.js?v=18.73"></script>
   <script>window._VAPID_PUBLIC_KEY = 'BKl-90SvEmVw1JrBMBeysoczJxv3IcljGqr34lswVgVmpCtmsUD8VFrTDAQ8I_Sr997Zg1x54oBe8td6uht3ZUQ';</script>
   <script defer src="js/notifications.js?v=17.96"></script>
-  <script defer src="js/auth.js?v=18.72"></script>
-  <script defer src="js/portal.js?v=18.72"></script>
-  <script defer src="js/atrium.js?v=18.72"></script>
-  <script defer src="js/experience-picker.js?v=18.70"></script>
+  <script defer src="js/auth.js?v=18.73"></script>
+  <script defer src="js/portal.js?v=18.73"></script>
+  <script defer src="js/atrium.js?v=18.73"></script>
+  <script defer src="js/experience-picker.js?v=18.73"></script>
   <script defer src="js/paywall.js?v=18.70"></script>
   <script defer src="js/account.js?v=18.72"></script>
   <script defer src="js/boss.js?v=18.72"></script>
@@ -2244,7 +2244,7 @@
   <script defer src="js/cinema-boss-static-adapter.js?v=16.43"></script>
   <script defer src="js/exam.js?v=17.34"></script>
   <script defer src="js/admin.js?v=18.31"></script>
-  <script defer src="js/minigame.js?v=18.32"></script>
+  <script defer src="js/minigame.js?v=18.73"></script>
   <script defer src="js/cinema-intro-bridge.js?v=16.43"></script>
   <script defer src="js/cinema-victory-source-config.js?v=16.28"></script>
   <script defer src="js/cinema-victory-epilogue.js?v=17.64"></script>

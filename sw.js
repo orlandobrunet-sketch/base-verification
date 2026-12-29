@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.72
-const CACHE = 'nefroquest-v18.72';
+// NefroQuest Service Worker — v18.73
+const CACHE = 'nefroquest-v18.73';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -293,19 +293,19 @@ const ASSET_VERSIONS = {
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
   '/js/study-mode.js': '18.72',
-  '/js/game.js': '18.72',
+  '/js/game.js': '18.73',
   '/js/notifications.js': '17.96',
-  '/js/auth.js': '18.72',
-  '/js/portal.js': '18.72',
-  '/js/atrium.js': '18.72',
-  '/js/experience-picker.js': '18.70',
+  '/js/auth.js': '18.73',
+  '/js/portal.js': '18.73',
+  '/js/atrium.js': '18.73',
+  '/js/experience-picker.js': '18.73',
   '/js/guest-journey.js': '18.72',
   '/js/paywall.js': '18.70',
   '/js/account.js': '18.72',
   '/js/boss.js': '18.72',
   '/js/exam.js': '17.34',
   '/js/admin.js': '18.31',
-  '/js/minigame.js': '18.32',
+  '/js/minigame.js': '18.73',
   '/js/minigame-acidbase.js': '18.54',
   '/js/achievements.js': '18.64',
   '/js/changelog.js': '18.65',
@@ -390,19 +390,19 @@ const ASSET_SHA256 = {
   '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
   '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
   '/js/study-mode.js': '5e0a570c2ebd6d24f220782bf5999d3c4f12b8a41c3e9b97f2c8b1b8685b3033',
-  '/js/game.js': '80f73852b345a49a0900e10b1596b26310ccc7d7679f62ed88ed55c6c850fddb',
+  '/js/game.js': '8a48b0c51368b9ba74abc3365c17ce136dd46ed959cd938260eadb6e8202c5cb',
   '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
-  '/js/auth.js': '7b8d1c3abd8d0789b3c5bdb9e08d65d1f75719f8d5b83b49545cf4eca0aa289a',
-  '/js/portal.js': 'b76d389e66d177b419f4125d829dfb65936b3c2ce213ed46026525781a5eaa71',
-  '/js/atrium.js': 'f9cc9729a77ef178700a2768cd178b2b75f9d9609bda80e53c5a66fcffec130c',
-  '/js/experience-picker.js': '5d1eab917a3212c36e658b67b43906128a18a5d863f8896762cb88752d5099a4',
+  '/js/auth.js': '6159879349a9440a67117bc102ec53f47d839e0919477d142d73c01384bf7241',
+  '/js/portal.js': 'b2874a034e549ebb2f1bfbc3e259f1da63803a5fedeb2398525d2c6458dfecf7',
+  '/js/atrium.js': '4b82af5b692e873d22d8dc89f822c12a74abf6c44fb125d02899eebf50844dac',
+  '/js/experience-picker.js': '737149911fe540996541fed4d2ac39fa22f7ed5edec70038b45a2faffe948713',
   '/js/guest-journey.js': '7c84ece8591ca035f4a12f0f486409cb123bb80283dd530e5ac820b919928272',
   '/js/paywall.js': 'cd92f4b7b53ca1db4b5c701309f3743c5dc56592d39586326b11a75f6069c902',
   '/js/account.js': '0d3387471aa58cc52a1170a30218af89d36eeb7e4d263852ea53cff66a55b831',
   '/js/boss.js': '58bed61d94814b9127045c490d4a980b29783ba6282fa77295b0c29671df8c1f',
   '/js/exam.js': '5772d86445d89cbe32c80e965940df1985951907d24a691c9f435b023d2f2ccf',
   '/js/admin.js': '600c2cb8ed28355fa7974c7a00ea669f356b4f3ec356e9ed3ff685ea7bc3a5d4',
-  '/js/minigame.js': 'b8b83a8737522c99fb0cec1866aa0a7f46d13de558df05d3ce1371e75ab19ec0',
+  '/js/minigame.js': '664b9cf2175b8fea7872a95f39792933e1d98fbda1652f48c9a1e4df757beeac',
   '/js/minigame-acidbase.js': 'df820b555a0314c4a836b7a11ba891f344022e6b164593a338959e1080cb1686',
   '/js/achievements.js': '48c37ec849a3d4838965888d98aeb9e32f71fc5efb7c1b853d58f9dc60214b6e',
   '/js/changelog.js': '97ce70dec2f5cf24b6cf803acb8bfc9ef1f0f1bd69304885204d98e1a84db7bd',
@@ -498,7 +498,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '3b1c6af706606db99727587b31026783f2ca2e0f896e2d39da3ec494ed39af55';
+const GAME_HTML_SHA256 = '7e02f23aae26abac9bae8aa4ade4a90797a23993e5a920b1de2856f050c2d7ff';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início

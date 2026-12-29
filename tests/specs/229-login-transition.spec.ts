@@ -1051,6 +1051,65 @@ for (const cancel of [true, false]) {
   });
 }
 
+async function pendingPlanConfirmation(page: Page) {
+  await controlledAuth(page);
+  await page.addInitScript(() => localStorage.removeItem('nq-experience-v1'));
+  await page.goto('/jogar/');
+  await page.evaluate(user => {
+    const win = window as any;
+    win.__authFixture.settle(null);
+    win.__signupUser = user;
+    win.__checkoutVisits = [];
+    win._initPayment = (plan: string) => win.__checkoutVisits.push(plan);
+    win.showPricingModal();
+  }, session.user);
+  await page.locator('#pricingModal [data-arg="monthly"]').click();
+  await page.locator('#authDisplayName').fill('Teste');
+  await page.locator('#authEmailReg').fill(session.user.email);
+  await page.locator('#authPasswordReg').fill('fixture-password');
+  await page.locator('#authPasswordConfirm').fill('fixture-password');
+  await page.locator('#authRegBtn').click();
+  await expect(page.locator('#authConfirmationTitle')).toBeVisible();
+}
+
+for (const waitingForPassword of [false, true]) {
+  test('a confirmação em outra aba libera os modos e o Ritual sem checkout ' +
+    (waitingForPassword ? 'durante a digitação da senha' : 'na espera pelo link'), async ({ page }) => {
+    await pendingPlanConfirmation(page);
+    if (waitingForPassword) await page.locator('#authConfirmationLogin').click();
+    await page.clock.install();
+    await page.evaluate(user => {
+      const now = new Date().toISOString();
+      return (window as any).__authFixture.emit('SIGNED_IN', {
+        user: { ...user, email_confirmed_at: now, last_sign_in_at: now },
+      });
+    }, session.user);
+    await expect(page.locator('#authModal')).toBeHidden();
+    await expect(page.locator('#nqModePicker')).toBeVisible();
+    await page.locator('[data-mode-option="journey"]').click();
+    await expect(page.locator('#welcomeRitualInvite')).toBeVisible();
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => (window as any).__checkoutVisits)).toEqual([]);
+  });
+}
+
+test('entrar aqui com senha no mesmo formulário mantém a escolha do plano uma única vez', async ({ page }) => {
+  await pendingPlanConfirmation(page);
+  await expect(page.locator('#authMsg')).toContainText('continue na aba');
+  await expect(page.locator('#authConfirmationLogin')).toContainText('Entrar aqui com senha');
+  await page.locator('#authConfirmationLogin').click();
+  await expect(page.locator('#authEmail')).toHaveValue(session.user.email);
+  await expect(page.locator('#authPassword')).toHaveValue('');
+  await expect(page.locator('#authPassword')).toBeFocused();
+  await page.locator('#authPassword').fill('fixture-password');
+  await page.evaluate(value => { (window as any).__loginSession = value; }, session);
+  await page.clock.install();
+  await page.locator('#authLoginBtn').click();
+  await expect(page.locator('#authModal')).toBeHidden();
+  await page.clock.runFor(1000);
+  expect(await page.evaluate(() => (window as any).__checkoutVisits)).toEqual(['monthly']);
+});
+
 test('callback antes do módulo de pagamentos não interrompe a entrada', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

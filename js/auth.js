@@ -66,9 +66,25 @@
       if (window.__nqShortcut === 'pending-google' || window.__nqShortcut === 'rapidquiz') delete window.__nqShortcut;
       try { sessionStorage.removeItem('nq-rapid-google'); } catch {}
     }
+    // Ao confirmar o cadastro, a aba do link precisa poder abrir o progresso.
+    // A aba do formulário recebe a sessão pelo SDK, mas aguarda a pessoa voltar.
+    let _passiveSignupOwner = null;
+    function _resumeSignupTab() {
+      if (!_passiveSignupOwner || _passiveSignupOwner !== authUser?.id) return;
+      _passiveSignupOwner = null;
+      _loadProgressFromCloud().catch(() => {});
+    }
+    window.addEventListener('focus', _resumeSignupTab);
+    document.addEventListener('nq-select-mode', _resumeSignupTab);
     function _setAuthSessionUser(user, signedOut = false) {
       const previous = authUser;
       const ownerChanged = (previous?.id || null) !== (user?.id || null);
+      if (ownerChanged || signedOut) {
+        const receivedSignup = user?.id && !previous && !_guestMode && !window.NQNormalProgress &&
+          _pendingConfirmation?.field === 'authEmailReg' &&
+          user.email?.toLowerCase() === _pendingConfirmation.email.toLowerCase();
+        _passiveSignupOwner = receivedSignup ? user.id : null;
+      }
       authUser = user;
       if (user && _guestMode) {
         _guestMode = false;
@@ -84,8 +100,12 @@
         // Ao sair, abandone também o plano e a verificação que aguardava login.
         // Na entrada, o cadastro ainda pode estar aguardando a resposta do SDK.
         if (!user) closeAuthModal();
-        else if (document.getElementById('authModal')?.classList.contains('show')) _hideAuthModal();
-        else _clearPortalFields();
+        else if (document.getElementById('authModal')?.classList.contains('show')) {
+          // Só o envio deste formulário pode retomar o plano. Confirmar em
+          // outra aba, inclusive durante a digitação, libera a escolha de modo.
+          if (_planFormRevision !== _authFormRevision) window._clearPendingPlan?.();
+          _hideAuthModal();
+        } else _clearPortalFields();
         if (document.getElementById('updatePasswordModal')?.getAttribute('aria-hidden') === 'false') {
           closeUpdatePasswordModal();
         }
@@ -148,6 +168,7 @@
     let _authSessionHandler = null;
     let _authFormRevision = 0;
     let _pendingConfirmation = null;
+    let _planFormRevision = null;
     let _turnstileLoadTimer = null;
     // Capture the callback before the SDK removes it. Never echo a URL error message.
     let _expiredAuthLink = [location.search, location.hash].some(part =>
@@ -242,7 +263,7 @@
         if (authUser) _markExplicitLoginIntent(false);
         if (authUser) {
           _loadPremiumFromDB();
-          if (progressReady) _loadProgressFromCloud();
+          if (progressReady && _passiveSignupOwner !== authUser.id) _loadProgressFromCloud();
           checkFirstTimeOnboarding();
         } else {
           localStorage.removeItem(PREMIUM_KEY);
@@ -554,6 +575,11 @@
     }
     function switchAuthTab(tab) {
       const isEntrar = tab === 'entrar';
+      if (isEntrar && _pendingConfirmation?.field === 'authEmailReg') {
+        // Confirmar em outra janela não transfere a sessão nem a senha.
+        document.getElementById('authEmail').value = _pendingConfirmation.email;
+        document.getElementById('authPassword').value = '';
+      }
       document.getElementById('tabEntrar').classList.toggle('active', isEntrar);
       document.getElementById('tabCadastrar').classList.toggle('active', !isEntrar);
       document.getElementById('authFormEntrar').style.display = isEntrar ? 'block' : 'none';
@@ -806,7 +832,7 @@
         modal.setAttribute('aria-describedby', 'authMsg authConfirmationHelp');
         document.getElementById('authConfirmationEmail').textContent = email;
         document.getElementById('authConfirmation').hidden = false;
-        _setAuthMsg('Abra o link de confirmação em “' + SIGNUP_SUBJECT + '”. No site, selecione “Confirmar cadastro”.', 'success');
+        _setAuthMsg('Abra o link de confirmação em “' + SIGNUP_SUBJECT + '”. Toque em “Confirmar cadastro” e continue na aba que abrir.', 'success');
         document.getElementById('authConfirmationTitle').focus({ preventScroll: true });
         return;
       }
@@ -917,6 +943,7 @@
       const generation = _authSessionEventGeneration;
       btn.disabled = true; btn.textContent = 'Entrando...';
       const checkout = window._pendingPlanForLogin?.();
+      if (checkout) _planFormRevision = revision;
       try {
         _markExplicitLoginIntent(true);
         const { data, error } = await _supaClient.auth.signInWithPassword({
@@ -943,7 +970,10 @@
           if (!authUser) _markExplicitLoginIntent(false);
         }
       } catch { _markExplicitLoginIntent(false); if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
-      finally { btn.disabled = false; btn.textContent = 'Entrar no NefroQuest'; _cfCaptchaReset(); }
+      finally {
+        if (_planFormRevision === revision) _planFormRevision = null;
+        btn.disabled = false; btn.textContent = 'Entrar no NefroQuest'; _cfCaptchaReset();
+      }
     }
     async function authEmailRegister() {
       if (_pendingConfirmation?.field === 'authEmailReg' || !_ensureSupaClient('email')) return;
@@ -985,6 +1015,7 @@
       if (_awaitingTurnstile(captchaToken)) return;
       btn.disabled = true; btn.textContent = 'Criando conta...';
       const checkout = window._pendingPlanForLogin?.();
+      if (checkout) _planFormRevision = revision;
       try {
         const { data, error } = await _supaClient.auth.signUp({
           email, password,
@@ -1014,7 +1045,10 @@
           _setAuthMsg('Não foi possível confirmar o cadastro. Tente entrar ou redefinir sua senha.', 'error');
         }
       } catch { if (revision === _authFormRevision) _setAuthMsg('Erro de conexão. Tente novamente.', 'error'); }
-      finally { btn.disabled = false; btn.textContent = 'Criar conta gratuita'; _cfCaptchaReset(); }
+      finally {
+        if (_planFormRevision === revision) _planFormRevision = null;
+        btn.disabled = false; btn.textContent = 'Criar conta gratuita'; _cfCaptchaReset();
+      }
     }
     async function authResendConfirmation() {
       if (!_ensureSupaClient('email')) return;
