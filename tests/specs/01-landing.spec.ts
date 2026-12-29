@@ -284,9 +284,9 @@ test.describe('Landing comercial', () => {
     }
   });
 
-  test('aproxima a chamada do néfron no desktop e mantém a margem original no celular', async ({ page }) => {
+  test('alinha a chamada à borda dos números no desktop e mantém a margem original no celular', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const width of [1580, 1366, 1024, 390]) {
+    for (const width of [2560, 1920, 1710, 1580, 1366, 1280, 1081, 1024, 390]) {
       await page.setViewportSize({ width, height: 800 });
       const layout = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -295,6 +295,7 @@ test.describe('Landing comercial', () => {
         const lab = box('.hero-lab');
         return {
           inset: copy.left - shell.left,
+          ledgerOffset: copy.left - box('.proof-ledger').left,
           aligned: ['.eyebrow', '.hero-title', '.hero-sub', '.hero-actions', '.hero-trust']
             .every(selector => Math.abs(box('.hero-copy ' + selector).left - copy.left) < 1),
           gap: lab.left - copy.right,
@@ -302,9 +303,8 @@ test.describe('Landing comercial', () => {
         };
       });
       expect(layout.aligned).toBe(true);
-      if (width >= 1366) {
-        expect(layout.inset).toBeGreaterThanOrEqual(width * 0.04);
-        expect(layout.inset).toBeLessThanOrEqual(width * 0.08);
+      if (width >= 901) expect(Math.abs(layout.ledgerOffset)).toBeLessThan(1);
+      if (width >= 1081) {
         expect(layout.gap).toBeGreaterThan(30);
         expect(Math.abs(layout.right)).toBeLessThan(1);
       } else {

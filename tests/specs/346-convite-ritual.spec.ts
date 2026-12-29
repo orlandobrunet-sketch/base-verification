@@ -74,6 +74,13 @@ test('@webkit-rotas o convite é opcional, vem após a escolha e não reaparece 
   await chooseInitialMode(page, 'journey');
   const suggestion = page.locator(invite);
   await expect(suggestion).toContainText('8 questões');
+  await expect(page.locator('#welcomeStats')).toBeHidden();
+  if (await page.evaluate(() => matchMedia('(max-width: 55rem)').matches)) {
+    const gap = await suggestion.evaluate(el =>
+      document.getElementById('atriumRoutesTitle')!.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+    expect(gap).toBeGreaterThanOrEqual(12);
+    expect(gap).toBeLessThanOrEqual(28);
+  }
   await expect(page.locator('#ritualPage')).toHaveCount(0);
   await expect(page.locator('#atriumMain')).toBeFocused();
   await suggestion.getByRole('button', {name: 'Agora não'}).click();

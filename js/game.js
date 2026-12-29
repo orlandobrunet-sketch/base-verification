@@ -3442,6 +3442,7 @@
       if (!rail) return;
       const stats = getNormalGameStats();
       rail.style.removeProperty('display');
+      rail.dataset.empty = String(!stats.bestScore && !stats.gamesPlayed && !stats.bestLevel);
       document.getElementById('wsBestScore').textContent = stats.bestScore || 0;
       document.getElementById('wsGamesPlayed').textContent = stats.gamesPlayed || 0;
       document.getElementById('wsBestLevel').textContent = stats.bestLevel || 0;

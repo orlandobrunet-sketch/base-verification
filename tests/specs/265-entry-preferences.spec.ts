@@ -101,6 +101,7 @@ for (const fixture of [
   await expect(page.locator('#welcomeFirstStep')).toBeHidden();
   expect(await page.evaluate(key => localStorage.getItem(key), fixture.key)).toBe(fixture.raw);
   if (fixture.key === 'nefroquest-stats') {
+    await expect(page.locator('#welcomeStats')).toBeVisible();
     await expect(page.locator('#wsBestScore')).toHaveText('600'); await expect(page.locator('#wsGamesPlayed')).toHaveText('2');
   }
 });
