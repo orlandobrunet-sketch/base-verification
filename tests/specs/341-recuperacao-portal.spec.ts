@@ -22,9 +22,11 @@ async function portal(page: Page, initial?: string) {
     w.NQ_OWNER_CLOUD_GUARD_VERIFIED = true;
     const session = (id: string | null) => id ? { user: { id, email: 'fixture@example.test', user_metadata: {nickname: 'Teste'}, app_metadata: {} } } : null;
     let callback: any;
-    w.__signIn = (id: string) => {
+    w.__signIn = (id: string, confirmed?: string) => {
       sessionStorage.setItem('fixture-session', id);
-      return callback('SIGNED_IN', session(id));
+      const next = session(id);
+      if (confirmed && next) Object.assign(next.user, { email_confirmed_at: confirmed, last_sign_in_at: new Date().toISOString() });
+      return callback('SIGNED_IN', next);
     };
     w.supabase = { createClient: () => ({
       auth: {
@@ -115,6 +117,11 @@ test('@webkit-rotas outra aba da mesma conta entra sem assumir a jornada até a 
   await expect(other.locator('#landingScreen')).toBeHidden();
   await expect(other.locator('#directStudy')).toBeVisible();
   await expect(other.locator('.nq-toast')).toContainText('outras abas');
+  // Após o link, o SDK pode anunciar a mesma sessão de novo enquanto a
+  // primeira aba detém a única trava de escrita.
+  await other.evaluate(id => (window as any).__signIn(id), A);
+  await expect(other.locator('#directStudy')).toBeVisible();
+  expect(await other.evaluate(() => (window as any).authUser?.id)).toBe(A);
   expect(await other.evaluate(() => (window as any).NQNormalProgress?.writable)).toBeFalsy();
   expect(await snapshot(other)).toEqual(saved);
   await closeOwnerTab(page, other);
@@ -256,4 +263,41 @@ test('@webkit-rotas sem SDK o visitante usa o estudo local e não herda uma cont
   await expect(page.locator('#landingScreen')).toBeVisible();
   await expect(page.locator('#directStudy')).toBeHidden();
   expect(await snapshot(page)).toEqual(before);
+});
+
+test('@webkit-rotas a confirmação de outra conta não herda os números do Átrio nem o Ritual', async ({ page }) => {
+  await portal(page, A);
+  await expect.poll(() => page.evaluate(() => (window as any).NQNormalProgress?.envelope().owner)).toBe(A);
+  await page.evaluate(id => {
+    (window as any).NQNormalProgress.startJourney({
+      schemaVersion: 7, saveOwner: id, journeyId: 'anterior-341', character: 'nephros', difficulty: 'easy',
+      level: 1, xp: 104, xpToNext: 200, correctTotal: 3, score: 265, gold: 143, lives: 4, maxLives: 5,
+      gameStarted: true, gameOver: false, answered: false, classBenefits: null, timestamp: Date.now(),
+    });
+    localStorage.setItem('nefroquest-stats', JSON.stringify({ gamesPlayed: 46, bestScore: 13753, bestLevel: 5 }));
+    localStorage.setItem('nefroquest-ritual-done', '1');
+    localStorage.setItem('nefroquest-recommended-difficulty', 'hard');
+    localStorage.setItem('nq-ritual-offered:' + id, '1');
+  }, A);
+  await page.goto('/jogar/?modo=jogo');
+  await ready(page);
+  const stats = page.locator('#welcomeStats .ws-val');
+  await expect(stats).toHaveText(['13753', '46', '5']);
+  await expect(page.locator('#welcomeScreen')).toHaveAttribute('data-journey-state', 'saved');
+  const original = JSON.parse((await snapshot(page))[1]!);
+  // A janela que fez o cadastro pode receber o login com senha minutos depois da confirmação.
+  await page.evaluate(id => (window as any).__signIn(id, new Date(Date.now() - 15 * 60_000).toISOString()), B);
+  await expect.poll(() => page.evaluate(() => (window as any).authUser?.id)).toBe(B);
+  await expect(page.locator('#atriumMain')).toBeVisible();
+  expect(await page.evaluate(() => ['nefroquest-stats', 'nefroquest-ritual-done',
+    'nefroquest-recommended-difficulty'].map(k => localStorage.getItem(k)))).toEqual([null, null, null]);
+  await expect(stats).toHaveText(['0', '0', '0']);
+  // A saída muda a revisão e aposenta a sessão. A jornada continua vinculada a A.
+  const [, previous, current] = await snapshot(page);
+  expect(JSON.parse(previous!)).toMatchObject({ owner: A, save: original.save, receipts: original.receipts });
+  expect(JSON.parse(current!)).toMatchObject({ owner: B, save: null });
+  await expect(page.locator('#welcomeRitualInvite')).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await expect(stats).toHaveText(['0', '0', '0']);
 });

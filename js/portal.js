@@ -301,7 +301,8 @@
       var trigger = event.target.closest('[data-action="showForgotPassword"],[data-action="switchAuthTab"]');
       if (!trigger || trigger === keyboardTab) return;
       syncPanels();
-      var target = firstFieldForCurrentPanel();
+      var target = trigger.id === 'authConfirmationLogin'
+        ? document.getElementById('authPassword') : firstFieldForCurrentPanel();
       if (isVisible(target)) target.focus({ preventScroll: true });
     });
 

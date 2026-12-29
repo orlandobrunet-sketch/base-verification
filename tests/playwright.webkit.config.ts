@@ -47,6 +47,7 @@ export default defineConfig({
         '**/347-guest-panel.spec.ts',
         '**/348-jornada-guiada.spec.ts',
         '**/349-visita-interrompida.spec.ts',
+        '**/350-cadastro-ritual.spec.ts',
       ],
       grep: /@webkit-rotas\b/,
       timeout: 45_000,

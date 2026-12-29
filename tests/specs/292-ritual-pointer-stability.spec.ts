@@ -20,7 +20,7 @@ for(const width of [390,1280]){
       opts:['Technical option A','Technical option B','Technical option C','Technical option D'],
       ans:index%4,exp:'Technical feedback.',diff:'medium',cat:'geral',refs:[],
     })));
-    await page.setViewportSize({width,height:800});
+    await page.setViewportSize({width,height:width === 390 ? 600 : 640});
     await page.goto('/jogar/',{waitUntil:'domcontentloaded'});
     await injectGameState(page,{},{asGuest:true});
     await page.evaluate(()=>(window as any).openRitual());
@@ -28,8 +28,10 @@ for(const width of [390,1280]){
     await page.locator('#ritualOpts button').first().click();
     const next=page.locator('#ritualNext');
     await expect(next).toBeVisible();
+    await expect(page.locator('#ritualVeredito')).toBeFocused();
+    await expect(page.locator('#ritualVeredito')).toBeInViewport({ratio:1});
+    await expect(next).toBeInViewport({ratio:1});
     await page.mouse.move(1,1);
-    await next.scrollIntoViewIfNeeded();
     const box=await next.boundingBox();expect(box).not.toBeNull();
     await page.mouse.move(box!.x+box!.width/2,box!.y+box!.height-.5);
     const samples=await next.evaluate(async element=>{

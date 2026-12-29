@@ -10,13 +10,14 @@ async function fixture({canonicalRaw}={}){
  const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};
  const locks={async request(k,o,fn){if(held.has(k))return fn(null);held.add(k);try{return await fn({});}finally{held.delete(k);}}};
  const n=create({storage,locks,createAuthority,owner:'u',currentOwner:()=> 'u',validateSave:s=>s.character==='nephros',newJourneyId:()=> 'j'});await n.bootstrap();
- const counts={stopped:0,reloaded:0,refreshed:0};
+ const counts={stopped:0,reloaded:0,refreshed:0,statsRendered:0};
  const ctx={console,clearTimeout,Date,JSON,Map,Set,Math,Number,NQNormalProgress:n,NQCloudAuthority:cloud,NQ_OWNER_CLOUD_GUARD_VERIFIED:true,
  NQQuestionRevisions:require('../../js/question-revisions.js'),localStorage:storage,authUser:{id:'u'},state:{gameStarted:true},_progressEpoch:1,_saveTimer:null,_autoSaveTimer:null,_saveCleanupBlocked:false,
  CANONICAL_SAVE_KEY:'nefroquest-save-v7',SAVE_KEY:'nefroquest-save',MASTERED_KEY:'mastered',STATS_KEY:'stats',STATS_STORAGE_KEY:'details',
  isCharacterPilot:()=>false,_currentSaveOwner:()=> 'u',_migrateSave:copy,_isSaveTombstone:r=>r===null||r?.save===null,_canonicalSaveRecord:()=>JSON.parse(storage.getItem('nefroquest-save-v7')),
  _cloudBindingCurrent:b=>b.owner==='u'&&b.progressEpoch===ctx._progressEpoch,_cloudStatus:()=>{},_readQuestionSaveExtras:()=>({}),
  getNormalGameStats:()=>({gamesPlayed:0}),getGameStats:()=>({}),_invalidateStatsCache:()=>{},_mergeDetailedStats:(a,b)=>({...a,...b}),
+ _renderWelcomeStats(){counts.statsRendered++;},
  _stopLocalJourney(){counts.stopped++;ctx.state.gameStarted=false;ctx._progressEpoch++;},_reloadJourneyCollections(){counts.reloaded++;},refreshWelcomeSave(){counts.refreshed++;}};
  ctx.window=ctx;vm.createContext(ctx);
  for(const [start,end] of [
@@ -48,6 +49,7 @@ test('revisões empatadas convergem nos dois sentidos sem reenvios após confirm
    assert.equal(f.reconcile({ version: 5, progress: merged }), true);
    assert.equal(f.ctx._cloudFingerprint(f.build()), f.ctx._cloudCheckpoint('u').payload);
    assert.equal(f.counts.stopped, 0);
+   assert.equal(f.counts.statsRendered, 2);
   } finally { await f.n.release(); }
  }
 });
@@ -59,7 +61,7 @@ test('pre-canonical recovery keeps progress local until the protected page reloa
  context.window=context;
  vm.createContext(context);
  vm.runInContext(section('    function _canSyncLocalProgress(', '    function _writeSaveTombstone('),context);
- vm.runInContext(section('    async function _loadProgressFromCloud(', '    // Atualiza o bloco de estatísticas'),context);
+ vm.runInContext(section('    async function _loadProgressFromCloud(', '    function _renderWelcomeStats('),context);
  assert.equal(context._canSyncLocalProgress('u'),false);
  assert.equal(await context._loadProgressFromCloud(),false);
  assert.equal(await context._loadProgressFromCloud({forSync:true}),false);
@@ -185,7 +187,7 @@ test('a fresh account can upload its first journey after the empty cloud write o
    ['    function _cloudBinding()', '    function _cloudStatus('],
    ['    function _canSyncLocalProgress(', '    function _writeSaveTombstone('],
    ['    async function _readCloudProgress(', '    function _reconcileCloudProgress('],
-   ['    async function _loadProgressFromCloud(', '    // Atualiza o bloco']
+   ['    async function _loadProgressFromCloud(', '    function _renderWelcomeStats(']
   ]) vm.runInContext(section(start, end), f.ctx);
 
   assert.equal(await f.ctx._loadProgressFromCloud({forSync: true}), true);
@@ -474,7 +476,7 @@ test('real cloud loader acquires retired authority before any legacy reconcile o
   Object.assign(f.ctx,{NQ_DURABLE_PROGRESS:true,NQ_OWNER_CLOUD_GUARD_VERIFIED:false,_supaClient:{},_authSessionEpoch:1,_normalJourneyStaging:false,_pilotAnswerTransaction:null,
    async _ensureNormalAuthority(){acquired++;resumed=create({storage:f.storage,locks:{request:async(k,o,fn)=>fn({})},createAuthority,owner:'u',currentOwner:()=> 'u',validateSave:s=>s.character==='nephros',newJourneyId:()=> 'j'});await resumed.bootstrap();f.ctx.NQNormalProgress=resumed;return true;},
    async _readCloudProgress(){remoteReads++;throw Error('must not use legacy cloud');},_writeSaveTombstone(){throw Error('must not overwrite retired custody');}});
-  vm.runInContext(section('    async function _loadProgressFromCloud(', '    // Atualiza o bloco'),f.ctx);
+  vm.runInContext(section('    async function _loadProgressFromCloud(', '    function _renderWelcomeStats('),f.ctx);
   assert.equal(await f.ctx._loadProgressFromCloud(),false);assert.equal(acquired,1);assert.equal(remoteReads,0);
   assert.equal(resumed.loadSave().score,10);
   assert.equal(f.storage.getItem('nefroquest-save-v7'),resumed.envelope().source.guard.saveRaw);

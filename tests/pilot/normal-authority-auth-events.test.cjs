@@ -6,7 +6,7 @@ function fixture(){
  const initial=new Promise(resolve=>resolveInitial=resolve);
  const ctx={console,window:{NQ_DURABLE_PROGRESS:true,
   _prepareProgressOwnerAsync:owner=>new Promise(resolve=>preparations.push({owner,resolve})),_stopLocalJourney(){}},
-  authUser:null,_authSessionEpoch:0,_authSessionEventGeneration:0,_guestMode:false,
+  authUser:null,_authSessionEpoch:0,_authSessionEventGeneration:0,_guestMode:false,_passiveSignupOwner:null,
   _acceptSessionUser:()=>true,_setAuthSessionUser:user=>{ctx.authUser=user;accepted.push(user?.id??null);},
   _markExplicitLoginIntent(){},_loadPremiumFromDB(){},_loadProgressFromCloud(){cloudOwners.push(ctx.authUser?.id??null);},
   checkFirstTimeOnboarding(){},updateWelcomeUserBadge(){},_finishAuthStartup(){},_resumePaymentAfterLogin(){},
@@ -27,6 +27,17 @@ for(const order of [[0,1],[1,0]])test('latest auth event wins when prepare compl
  assert.deepEqual(f.preparations.map(x=>x.owner),['A','B']);
  const flights=[first,second];for(const index of order){f.preparations[index].resolve(true);await flights[index];}
  assert.equal(f.ctx.authUser.id,'B');assert.deepEqual(f.accepted,['B']);assert.deepEqual(f.cloudOwners,['B']);
+});
+test('repeated confirmation keeps the signup tab signed in without competing for the journey',async()=>{
+ const f=fixture();
+ f.ctx._passiveSignupOwner='A';
+ const first=f.event('A');f.preparations[0].resolve(true);await first;
+ const repeated=f.event('A');f.preparations[1].resolve(true);await repeated;
+ assert.equal(f.ctx.authUser.id,'A');
+ assert.deepEqual(f.cloudOwners,[]);
+ f.ctx._passiveSignupOwner=null;
+ const active=f.event('A');f.preparations[2].resolve(true);await active;
+ assert.deepEqual(f.cloudOwners,['A']);
 });
 test('latest signout prevents late signin preparation from reopening account',async()=>{
  const f=fixture(),a=f.event('A'),b=f.event(null);f.preparations[0].resolve(true);await a;f.preparations[1].resolve(true);await b;
