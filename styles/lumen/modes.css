@@ -256,7 +256,8 @@ dialog.nq-weak-plan[open] { display:flex; flex-direction:column; }
 #studyModePage .nq-study-feedback-actions [data-action="nextStudyQuestion"]:hover:not(:active) { transform:none; }
 /* Na borda inferior, o deslocamento de .btn:hover tira o alvo de baixo do
    ponteiro e reinicia o hover a cada quadro. Preserve a área de toque. */
-.nq-study-start-actions .btn:hover:not(:active) { transform:none; }
+.nq-study-start-actions .btn:hover:not(:active),
+.nq-study-hub .btn:hover:not(:active) { transform:none; }
 @media (prefers-reduced-motion:no-preference) {
   body.nq-studying #studyModePage:not([hidden]):not([inert]) .nq-study-feedback-card { animation:fadeIn .2s ease-out both; }
 }
