@@ -93,6 +93,27 @@ test('@webkit-rotas o convite é opcional, vem após a escolha e não reaparece 
   await expect(page.locator('#welcomeRitualBtn')).toBeVisible();
 });
 
+test('@webkit-rotas os atalhos acomodam o texto a 200% após mudanças de largura', async ({page}) => {
+  await page.goto('/jogar/');
+  await chooseInitialMode(page, 'journey');
+  await expect(page.locator(invite)).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  const routes = page.locator('#welcomeScreen .nql-atrium__route');
+  await expect(routes).toHaveCount(5);
+  for (const width of [390, 320, 375, 390, 375]) {
+    await page.setViewportSize({ width, height: 667 });
+    await settled(page);
+    await expect.poll(() => routes.evaluateAll(buttons => buttons.flatMap(button => {
+      const bounds = button.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(button.querySelector('small')!);
+      const box = text.getBoundingClientRect();
+      return box.height > 0 && box.bottom <= bounds.bottom + 1 && box.right <= bounds.right + 1 &&
+        box.left >= bounds.left - 1 && bounds.right <= innerWidth + 1 ? [] : [button.getAttribute('data-atrium-route')];
+    })), 'Descrição dentro de cada botão a ' + width + ' px').toEqual([]);
+  }
+});
+
 test('@webkit-rotas a sugestão fica fora do Modo Estudo e leva à introdução sem iniciar questões', async ({page}) => {
   await page.goto('/jogar/');
   await chooseInitialMode(page, 'study');

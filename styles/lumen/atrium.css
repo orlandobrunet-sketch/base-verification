@@ -1373,6 +1373,12 @@ body:has(#welcomeScreen[data-nq-ui="lumen"]:not(.hidden)) .mobile-hero-btn {
 /* O espaço acompanha a fonte ampliada: os rótulos do resumo
  * continuam inteiros, sem diminuir o texto nem depender da media query em px. */
 @container nql-atrium (max-width: 14rem) {
+  /* No WebKit, grades aninhadas podem manter a altura anterior quando
+     a descrição quebra em duas linhas após redimensionar a tela. */
+  #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route-list {
+    display: flex !important;
+    flex-direction: column;
+  }
   /* Texto ampliado: icone e seta deixam a segunda linha inteira para o rotulo. */
   #welcomeScreen[data-nq-ui="lumen"] .nql-atrium__route {
     grid-template-columns: minmax(0, 1fr) auto;

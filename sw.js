@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.74
-const CACHE = 'nefroquest-v18.74';
+// NefroQuest Service Worker — v18.75
+const CACHE = 'nefroquest-v18.75';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -268,7 +268,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/tokens.css': '15.77',
   '/styles/lumen/shell.css': '17.84',
   '/styles/lumen/portal.css': '18.05',
-  '/styles/lumen/atrium.css': '18.74',
+  '/styles/lumen/atrium.css': '18.75',
   '/styles/lumen/experience-picker.css': '18.70',
   '/styles/lumen/guest-journey.css': '18.72',
   '/styles/lumen/game.css': '18.08',
@@ -366,7 +366,7 @@ const ASSET_SHA256 = {
   '/styles/lumen/tokens.css': '4c213bfbdb39bb309bf052e7ca8ca199be1ac4841253b2566f1e9795387c5d83',
   '/styles/lumen/shell.css': '4aec071a167ec716849b968c686d23a487445b312f399ded1ba0e74882743e97',
   '/styles/lumen/portal.css': '5e36261d6e570202f0367e98693a146d40ebf073c412a373f3766320106d793f',
-  '/styles/lumen/atrium.css': 'ec725624d7c84d2b092889bb6dab49a78d649631252ef2e40cb390e9753f823d',
+  '/styles/lumen/atrium.css': 'accd66bab320581563194e557efdf76bc23277c2eecfaecafa61536b4b93cde2',
   '/styles/lumen/experience-picker.css': '88643249aaa5ffcd5986afe7d0893ff3ed871d82219ae4af25a9a8e7de74e90f',
   '/styles/lumen/guest-journey.css': 'd0dc0f1fc005bdb343ae6de47d723f8e9abedbbd872ae0ee88533f90b3ba7d39',
   '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
@@ -498,7 +498,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '9cce7c96b79607f3cf66c1d7a52fac751fab2ad3dee7cdc1b595dc12c6f79088';
+const GAME_HTML_SHA256 = 'e21629a9a762a8ca8a976b3ba78ac80e835d736567433dc9e5660eb941a75c5e';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
