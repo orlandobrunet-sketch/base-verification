@@ -59,7 +59,11 @@ test('active bibliographic records have useful text, HTTPS links, and complete q
   const portal = fs.readFileSync('index.html','utf8');
   assert.equal(catalog.researchArticleCount(articles, cards), batch.inventario.articles);
   assert.ok(portal.includes(batch.inventario.articles + ' artigos resumidos'));
-  assert.equal((portal.match(/data-guideline-ref="/g) || []).length, 40);
+  const guides = [...portal.matchAll(/data-guideline-ref="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(guides.length, 75);
+  assert.equal(new Set(guides).size, guides.length);
+  assert.ok(guides.every(id => Object.hasOwn(cards, id) && !catalog.isRetiredReference(id)));
+  assert.ok(portal.includes(guides.length + ' diretrizes e manuais'));
   assert.ok(portal.includes('1.000+ questões'));
   assert.ok(portal.includes('data-count="' + questions.length + '" data-suffix="+">1.000+</span>'));
   assert.ok(!portal.includes(questions.length + ' questões'));
