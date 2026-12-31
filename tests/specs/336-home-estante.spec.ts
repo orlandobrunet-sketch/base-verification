@@ -94,7 +94,13 @@ test.describe('Estante em tela larga', () => {
 
   test('End alcança a última capa e abre o índice completo', async ({page}) => {
     const link = page.locator('a[data-guideline-cover]').nth(2);
-    await link.press('End');
+    // O foco programático pode iniciar a rolagem vertical da Home no WebKit.
+    // Pressione End só quando a capa de partida já estiver visível e focada.
+    await link.scrollIntoViewIfNeeded();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ratio:.95});
+    await page.keyboard.press('End');
     const more = page.locator('.guideline-cover--more');
     await expect(more).toBeFocused();
     await expect(more).toBeInViewport({ratio:.95});
