@@ -17,7 +17,8 @@ async function answerAll(page: Page, start: string) {
   }, start);
   await page.locator('#studyOptions button').first().click();
   await page.getByRole('button', { name: 'Próxima Questão' }).click();
-  await page.locator('#studyOptions button').first().click();
+  const wrong = await page.evaluate(() => (0, eval)('_studyPresentations[studyModeIndex].a') === 0 ? 1 : 0);
+  await page.locator('#studyOptions button').nth(wrong).click();
   await expect(page.getByRole('button', { name: 'Ver Resultados' })).toBeVisible();
 }
 
@@ -28,7 +29,17 @@ for (const [label, start] of [
 ] as const) {
   test(`${label}: pausar na última correção permite voltar à explicação e abrir o resultado sem crédito duplo`, async ({ page }) => {
     await answerAll(page, start);
-    const feedback = await page.locator('#studyFeedback').innerText();
+    const feedback = page.locator('#studyFeedback');
+    const reflection = feedback.locator('.nq-study-reflection');
+    await expect(reflection).toHaveCount(1);
+    const correction = await feedback.locator('.nq-study-feedback-card').innerText();
+    const actions = await feedback.locator('.nq-study-feedback-actions').innerText();
+    await reflection.locator('summary').click();
+    await reflection.locator('[data-reason="misread"]').click();
+    await expect(reflection.locator('.err-reflect-lesson')).toBeVisible();
+    const reasons = () => page.evaluate(() => localStorage.getItem('nefroquest-error-reasons'));
+    const marked = await reasons();
+    expect(JSON.parse(marked!).counts.misread).toBe(1);
     const credited = await stats(page);
     await page.getByRole('button', { name: 'Pausar e voltar' }).click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nefroquest-study-state') || 'null'));
@@ -41,7 +52,10 @@ for (const [label, start] of [
     await page.getByRole('button', { name: 'Abrir correção e resultado' }).click();
 
     await expect(page.locator('#studyFeedback')).toBeVisible();
-    expect(await page.locator('#studyFeedback').innerText()).toBe(feedback);
+    expect(await feedback.locator('.nq-study-feedback-card').innerText()).toBe(correction);
+    expect(await feedback.locator('.nq-study-feedback-actions').innerText()).toBe(actions);
+    await expect(reflection).toHaveCount(0);
+    expect(await reasons()).toBe(marked);
     expect(await stats(page)).toBe(credited);
     await page.getByRole('button', { name: 'Ver Resultados' }).click();
     await expect(page.getByRole('heading', { name: 'Estudo concluído' })).toBeVisible();

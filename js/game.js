@@ -7010,7 +7010,7 @@
     };
 
     // Momento visual calmo (sem shake/confete): o erro é convite reflexivo.
-    function renderErrorReflection(qid, chosenIdx) {
+    function renderErrorReflection(qid, chosenIdx, study = null) {
       const wrap = document.createElement('div');
       wrap.className = 'err-reflect';
       wrap.dataset.qid = qid || '';
@@ -7020,34 +7020,68 @@
         <div class="err-reflect-title">🪞 Por que você escolheu essa? <span class="err-reflect-sub">(opcional — te ajuda a conhecer seus padrões)</span></div>
         <div class="err-reflect-chips">${Object.entries(ERROR_REASONS).map(([k, r]) =>
           `<button type="button" class="err-reflect-chip" data-action="_pickErrorReason" data-pass-this="1" data-reason="${k}">${r.chip}</button>`).join('')}</div>`;
+      if (study) {
+        wrap._studyCurrent = study.isCurrent;
+        wrap.querySelector('.err-reflect-title').textContent = 'Qual foi o motivo? Ele aparece em Competências neste aparelho.';
+        const details = document.createElement('details');
+        details.className = 'nq-study-reflection';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Refletir sobre o erro';
+        details.append(summary, wrap);
+        study.feedback.querySelector('.nq-study-feedback-actions').before(details);
+        return;
+      }
       appendQuestionReviewPanel(wrap, 'reflection', 'Refletir sobre o erro', '<path d="M9 18h6m-5 3h4M8.3 13.5a6 6 0 1 1 7.4 0c-.8.7-1.2 1.3-1.2 2.5h-5c0-1.2-.4-1.8-1.2-2.5Z"/>');
     }
 
     window._pickErrorReason = function(el) {
       const def = ERROR_REASONS[el.dataset.reason];
       const wrap = el.closest('.err-reflect');
-      if (!def || !wrap || !_matchesJourneyBinding(wrap._journeyBinding)) return;
-      if (typeof playSound === 'function') playSound('click');
-      submitErrorReason(wrap.dataset.qid, parseInt(wrap.dataset.idx, 10), el.dataset.reason);
+      if (!Object.hasOwn(ERROR_REASONS, el.dataset.reason) || !wrap?.isConnected || isProgressSandbox() ||
+          !_matchesJourneyBinding(wrap._journeyBinding) || wrap._studyCurrent?.() === false) return;
+      if (!wrap._studyCurrent && typeof playSound === 'function') playSound('click');
+      if (!submitErrorReason(wrap.dataset.qid, parseInt(wrap.dataset.idx, 10), el.dataset.reason)) {
+        const title = wrap.querySelector('.err-reflect-title');
+        title.setAttribute('role', 'alert');
+        title.textContent = 'Não foi possível salvar o motivo neste aparelho. Tente novamente.';
+        return;
+      }
       const lesson = document.createElement('div');
       lesson.className = 'err-reflect-lesson';
       lesson.innerHTML = `<strong>${def.name}.</strong> ${def.tip}`;
       wrap.querySelector('.err-reflect-chips').replaceWith(lesson);
-      if (wrap.closest('#nqlQuestionReview')) {
+      if (wrap._studyCurrent || wrap.closest('#nqlQuestionReview')) {
         lesson.tabIndex = -1;
         lesson.focus({ preventScroll: true });
       }
     };
 
-    async function submitErrorReason(qid, chosenIdx, reason) {
-      if (isProgressSandbox()) return;
+    function submitErrorReason(qid, chosenIdx, reason) {
+      if (isProgressSandbox()) return false;
       try {
-        const data = JSON.parse(nqProgressStorage().getItem('nefroquest-error-reasons') || '{"counts":{},"log":[]}');
-        data.counts[reason] = (data.counts[reason] || 0) + 1;
+        const storage = nqProgressStorage();
+        const key = 'nefroquest-error-reasons';
+        const data = JSON.parse(storage.getItem(key) ?? '{}');
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        data.counts ??= {};
+        data.log ??= [];
+        if (typeof data.counts !== 'object' || Array.isArray(data.counts) || !Array.isArray(data.log)) return false;
+        const value = data.counts[reason] ?? 0;
+        if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return false;
+        const count = Number(value);
+        if (!Number.isSafeInteger(count) || count < 0 || count === Number.MAX_SAFE_INTEGER) return false;
+        data.counts[reason] = count + 1;
         data.log.push({ qid, idx: chosenIdx, reason, ts: Date.now() });
         if (data.log.length > 300) data.log = data.log.slice(-300);
-        nqProgressStorage().setItem('nefroquest-error-reasons', JSON.stringify(data));
-      } catch (e) {}
+        const raw = JSON.stringify(data);
+        storage.setItem(key, raw);
+        if (storage.getItem(key) !== raw) return false;
+      } catch (e) { return false; }
+      void reportErrorReason(qid, chosenIdx, reason);
+      return true;
+    }
+
+    async function reportErrorReason(qid, chosenIdx, reason) {
       if (typeof _track === 'function') _track('error_reflection', { reason });
       if (isCharacterPilot()) return;
       if (typeof _supaClient !== 'undefined' && _supaClient) {

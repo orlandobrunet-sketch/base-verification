@@ -2170,6 +2170,21 @@
         </div>
       `;
 
+      // Apenas na resposta recém-gravada. Retomar uma correção não cria outra reflexão.
+      if (recordProgress && !isCorrect && !window.isProgressSandbox?.() && typeof renderErrorReflection === 'function') {
+        const binding = _studyProgressBinding, answer = _studyAnswers[studyModeIndex], saved = _studySavedRaw;
+        renderErrorReflection(_studyQuestionId(q), answer.authoredChoice, {
+          feedback,
+          isCurrent: () => {
+            if (!studyModeActive || _studyConsultationOnly || _studyProgressBinding !== binding ||
+                !_studyBindingCurrent(binding) || _studyAnswers[studyModeIndex] !== answer ||
+                _studySavedRaw !== saved) return false;
+            try { return _studyProgressStorage().getItem(STUDY_SAVE_KEY) === saved; }
+            catch { return false; }
+          }
+        });
+      }
+
       // Guardar questão atual para o mentor
       if (!revision?.historical && !_studyConsultationOnly) {
         const binding = _studyProgressBinding;

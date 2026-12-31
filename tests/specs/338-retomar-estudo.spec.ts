@@ -203,8 +203,14 @@ test('falha de conexão mantém a sessão e permite tentar de novo', async ({pag
 
 test('Visão geral desconta a resposta atual e retoma a correção após recarregar', async ({ page }) => {
   await page.evaluate(() => (window as any).startFreeStudyMode());
-  await page.locator('#studyOptions button').first().click();
-  const feedback = await page.locator('#studyFeedback').innerText();
+  await page.locator('#studyOptions button').first().waitFor();
+  const wrong = await page.evaluate(() => (0, eval)('_studyPresentations[studyModeIndex].a') === 0 ? 1 : 0);
+  await page.locator('#studyOptions button').nth(wrong).click();
+  const feedback = page.locator('#studyFeedback');
+  const reflection = feedback.locator('.nq-study-reflection');
+  await expect(reflection).toHaveCount(1);
+  const correction = await feedback.locator('.nq-study-feedback-card').innerText();
+  const actions = await feedback.locator('.nq-study-feedback-actions').innerText();
   const before = await saved(page), history = await stats(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(resume(page)).toContainText('Você respondeu 1 de 20');
@@ -212,7 +218,10 @@ test('Visão geral desconta a resposta atual e retoma a correção após recarre
   await expect(page.locator('#nqdPane-overview .nqd-next-action')).toContainText('Retomar 19 questões restantes');
   await page.getByRole('button', { name: 'Retomar estudo' }).click();
   await expect(page.locator('#studyFeedback')).toBeVisible();
-  expect(await page.locator('#studyFeedback').innerText()).toBe(feedback);
+  expect(await feedback.locator('.nq-study-feedback-card').innerText()).toBe(correction);
+  expect(await feedback.locator('.nq-study-feedback-actions').innerText()).toBe(actions);
+  await expect(reflection).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('nefroquest-error-reasons'))).toBeNull();
   expect(await saved(page)).toBe(before);
   expect(await stats(page)).toBe(history);
   await page.getByRole('button', { name: 'Próxima Questão' }).click();
