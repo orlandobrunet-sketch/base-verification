@@ -41,7 +41,9 @@ for (const largura of [320, 375, 760]) {
     }
     // E continua acompanhando a capa do centro.
     await expect(ativo).not.toHaveText(textoInicial || '');
-    await expect(ativo).toHaveText('+25 diretrizes no acervo');
+    const total = await page.locator('[data-guideline-source]').count();
+    const capas = await page.locator('a[data-guideline-cover]').count();
+    await expect(ativo).toHaveText('+' + (total - capas) + ' diretrizes no acervo');
   });
 }
 

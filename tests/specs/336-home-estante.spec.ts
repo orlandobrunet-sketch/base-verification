@@ -19,7 +19,10 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
   await expect(dialog).not.toContainText('publicações conferidas em');
   const links = dialog.locator('[data-guideline-source]:visible span');
   const editions = years(await links.allTextContents());
-  expect(editions.length).toBe(40);
+  expect(editions.length).toBe(60);
+  for (const entry of await links.evaluateAll(spans => spans.map(el => ({
+    label:el.textContent, group:el.closest('[data-guideline-group]')?.querySelector('h4')?.textContent
+  })))) expect(entry.label).toContain(entry.group);
   expect(editions).toEqual([...editions].sort((a,b) => b-a));
   await dialog.getByRole('searchbox').fill('glomerulopatias');
   const filtered = years(await links.allTextContents());
@@ -28,6 +31,13 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
   await dialog.getByRole('searchbox').fill('KDOQI 2019');
   await expect(links).toHaveCount(1);
   await expect(dialog.locator('h4:visible')).toHaveText('2019');
+  for (const [term, title] of [['potassio UKKA', 'Hipercalemia'], ['EAS EFLM', 'Urinálise'],
+    ['SBACV dialise', 'Acesso vascular'], ['APSN 2025', 'Doença renal do diabetes'],
+    ['EAU mulheres', 'Sintomas do trato urinário inferior em mulheres']]) {
+    await dialog.getByRole('searchbox').fill(term);
+    await expect(dialog.locator('[data-guideline-source]:visible')).toHaveCount(1);
+    await expect(dialog.locator('[data-guideline-source]:visible')).toContainText(title);
+  }
 });
 
 test.describe('Estante em tela larga', () => {
