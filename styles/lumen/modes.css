@@ -252,6 +252,13 @@ dialog.nq-weak-plan[open] { display:flex; flex-direction:column; }
 #studyModePage .nq-study-feedback-sources { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
 #studyModePage .nq-study-source-link { color:var(--nql-lumen); font-size:.85rem; line-height:1.5; text-decoration:underline; text-underline-offset:3px; padding:4px 0; }
 #studyModePage .nq-study-feedback-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:20px; }
+#studyModePage .nq-study-reflection { margin-top:.75rem; border-bottom:1px solid #344654; overflow-wrap:anywhere; }
+#studyModePage .nq-study-reflection summary { padding:.75rem 0; min-height:44px; color:#aee3e5; cursor:pointer; font-weight:600; }
+#studyModePage .err-reflect { margin:0; border:none; padding:0 0 1rem; background:none; }
+#studyModePage .err-reflect-title, #studyModePage .err-reflect-lesson { color:#d4dee8; font:400 1rem/1.55 var(--nql-font-body); }
+#studyModePage .err-reflect-chips { display:flex; flex-wrap:wrap; gap:.5rem; }
+#studyModePage .err-reflect-chip { min-height:44px; min-width:0; max-width:100%; padding:.55rem .8rem; text-align:left; white-space:normal; border:1px solid #526876; border-radius:6px; background:#15212e; color:#e4eef5; font:400 .95rem/1.4 var(--nql-font-body); }
+#studyModePage .err-reflect-chip:is(:hover,:focus-visible) { border-color:#aee3e5; background:#213748; }
 #studyModePage .nq-study-feedback-actions .btn { min-height:48px; padding:12px 20px; }
 #studyModePage .nq-study-feedback-actions [data-action="nextStudyQuestion"]:hover:not(:active) { transform:none; }
 /* Na borda inferior, o deslocamento de .btn:hover tira o alvo de baixo do

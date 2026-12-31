@@ -963,6 +963,17 @@
     `;
   }
 
+  function _errorHistoryMarkup(data) {
+    const wrong = data.stats?.totalWrong;
+    if (!Number.isSafeInteger(wrong) || wrong <= 0) return '';
+    const areas = data.axisStats.filter(axis => Number.isSafeInteger(axis.wrong) && axis.wrong > 0 &&
+      Number.isSafeInteger(axis.total) && axis.total >= axis.wrong)
+      .sort((a,b) => b.wrong - a.wrong).slice(0,3);
+    return `<p class="nqd-error-context"><strong>${_formatNumber(wrong)} ${wrong === 1 ? 'resposta incorreta' : 'respostas incorretas'}</strong> no histórico, incluindo repetições.</p>
+      ${areas.length ? `<ul class="nqd-error-areas" aria-label="Áreas com mais respostas incorretas">${areas.map(axis =>
+        `<li><span>${_escape(axis.label)}</span><strong>${_formatNumber(axis.wrong)} ${axis.wrong === 1 ? 'erro' : 'erros'} em ${_formatNumber(axis.total)} ${axis.total === 1 ? 'resposta' : 'respostas'}</strong></li>`).join('')}</ul>` : ''}`;
+  }
+
   function _errorPatternsMarkup() {
     const data = _readJson('nefroquest-error-reasons', { counts: {} });
     const counts = data && data.counts;
@@ -979,7 +990,7 @@
       .sort((left, right) => right.ts - left.ts);
 
     if (!rows.length) {
-      return `<p class="nqd-error-empty">${incomplete ? 'Os motivos registrados não puderam ser exibidos.' : 'Você ainda não registrou motivos de erro. Ao marcar o motivo depois de uma resposta, os padrões aparecem aqui.'}</p>`;
+      return `<p class="nqd-error-empty">${incomplete ? 'Os motivos registrados não puderam ser exibidos.' : 'Depois de errar na Jornada ou no Estudo direcionado, abra “Refletir sobre o erro”. Ao marcar o motivo, você verá a distribuição aqui neste aparelho.'}</p>`;
     }
 
     const total = rows.reduce((sum, [, count]) => sum + BigInt(count), 0n);
@@ -1003,7 +1014,7 @@
     return `
       <section class="nqd-pane nq-dash-pane" id="nqdPane-skills" role="tabpanel" aria-labelledby="nqdTab-skills" data-dash-pane="skills" hidden>
         ${window.NQDashboardSkills.render(data.coreSkills, skillId)}
-        <section class="nqd-section nqd-error-patterns"><header class="nqd-section-header"><div><h2 class="nqd-section-title">Como você erra</h2></div></header>${_errorPatternsMarkup()}</section>
+        <section class="nqd-section nqd-error-patterns"><header class="nqd-section-header"><div><h2 class="nqd-section-title">Como você erra</h2></div></header>${_errorHistoryMarkup(data)}${_errorPatternsMarkup()}</section>
       </section>
     `;
   }
