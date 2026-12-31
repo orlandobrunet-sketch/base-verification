@@ -60,7 +60,7 @@ test('active bibliographic records have useful text, HTTPS links, and complete q
   assert.equal(catalog.researchArticleCount(articles, cards), batch.inventario.articles);
   assert.ok(portal.includes(batch.inventario.articles + ' artigos resumidos'));
   const guides = [...portal.matchAll(/data-guideline-ref="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(guides.length, 60);
+  assert.equal(guides.length, 75);
   assert.equal(new Set(guides).size, guides.length);
   assert.ok(guides.every(id => Object.hasOwn(cards, id) && !catalog.isRetiredReference(id)));
   assert.ok(portal.includes(guides.length + ' diretrizes e manuais'));

@@ -19,7 +19,7 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
   await expect(dialog).not.toContainText('publicações conferidas em');
   const links = dialog.locator('[data-guideline-source]:visible span');
   const editions = years(await links.allTextContents());
-  expect(editions.length).toBe(60);
+  expect(editions.length).toBe(75);
   for (const entry of await links.evaluateAll(spans => spans.map(el => ({
     label:el.textContent, group:el.closest('[data-guideline-group]')?.querySelector('h4')?.textContent
   })))) expect(entry.label).toContain(entry.group);
@@ -33,7 +33,10 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
   await expect(dialog.locator('h4:visible')).toHaveText('2019');
   for (const [term, title] of [['potassio UKKA', 'Hipercalemia'], ['EAS EFLM', 'Urinálise'],
     ['SBACV dialise', 'Acesso vascular'], ['APSN 2025', 'Doença renal do diabetes'],
-    ['EAU mulheres', 'Sintomas do trato urinário inferior em mulheres']]) {
+    ['EAU mulheres', 'Sintomas do trato urinário inferior em mulheres'],
+    ['litio EXTRIP', 'Intoxicação por lítio'], ['IPNA SHUa', 'SHUa'],
+    ['COMDORA SBN', 'Síndrome hemolítico-urêmica'], ['SBN encaminhamento', 'transplante renal'],
+    ['PCDT adrenal', 'Insuficiência adrenal no SUS']]) {
     await dialog.getByRole('searchbox').fill(term);
     await expect(dialog.locator('[data-guideline-source]:visible')).toHaveCount(1);
     await expect(dialog.locator('[data-guideline-source]:visible')).toContainText(title);

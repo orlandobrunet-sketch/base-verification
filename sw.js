@@ -273,9 +273,9 @@ const ASSET_VERSIONS = {
   '/styles/lumen/guest-journey.css': '18.72',
   '/styles/lumen/game.css': '18.08',
   '/styles/lumen/difficulty.css': '18.31',
-  '/styles/lumen/dashboard.css': '18.77',
+  '/styles/lumen/dashboard.css': '18.78',
   '/styles/lumen/charselect.css': '17.85',
-  '/styles/lumen/modes.css': '18.77',
+  '/styles/lumen/modes.css': '18.78',
   '/styles/lumen/exam.css': '17.84',
   '/styles/lumen/forge.css': '17.86',
   '/styles/lumen/header.css': '17.96',
@@ -292,8 +292,8 @@ const ASSET_VERSIONS = {
   '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
-  '/js/study-mode.js': '18.77',
-  '/js/game.js': '18.77',
+  '/js/study-mode.js': '18.78',
+  '/js/game.js': '18.78',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.73',
   '/js/portal.js': '18.73',
@@ -312,7 +312,7 @@ const ASSET_VERSIONS = {
   '/js/equipment-preview.js': '17.87',
   '/js/dashboard-skills.js': '18.61',
   '/styles/lumen/skills.css': '18.72',
-  '/js/dashboard.js': '18.77',
+  '/js/dashboard.js': '18.78',
 };
 const ASSET_SHA256 = {
   '/js/owner-authority.js': 'd9a95faf4e7b068c5f1a7452fada63e12ac3f087d7ae8f7cb5f73a633d09c819',
@@ -498,7 +498,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '8e91c36a1f30bc71608cc3198f90c0bb6473ccda9c4769526880a2c27faef984';
+const GAME_HTML_SHA256 = 'b62d6fd3a918e1e319d1ebf25f8fdcc4597283d71563bb0fcee8baa6d1a906c8';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
