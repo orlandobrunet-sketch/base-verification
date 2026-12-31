@@ -227,6 +227,31 @@ test('a restarted waiting worker verifies the sealed bundle again before activat
   assert.equal(w.skipped(), count + 1);
 });
 
+test('first install stops waiting for optional media without losing verified files', async () => {
+  const w = worker();
+  const { sandbox } = w;
+  const paths = Object.keys(vm.runInNewContext('MEDIA_SHA256', sandbox)).slice(0, 9);
+  const current = await w.open(vm.runInNewContext('CACHE', sandbox));
+  const controller = new AbortController();
+  sandbox.AbortSignal = { timeout(ms) { assert.equal(ms, 12000); return controller.signal; } };
+  const calls = [];
+  const first = paths.at(-1);
+  sandbox.fetch = async (path, {signal}) => {
+    calls.push(signal);
+    if (path === first) return new Response(read(path));
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  };
+  const copy = sandbox.precacheMedia(current, paths.slice(), undefined);
+  await new Promise(resolve => setImmediate(resolve));
+  const initial = calls.slice();
+  controller.abort();
+  await copy;
+  assert.ok(initial.length >= 6 && initial.every(signal => signal === controller.signal));
+  assert.equal(calls.length, initial.length);
+  assert.ok(await current.match(first));
+  for (const path of paths.slice(0, -1)) assert.equal(await current.match(path), undefined);
+});
+
 test('optional network media share an update deadline without discarding verified local copies', async () => {
   const w = worker();
   const { sandbox } = w;
