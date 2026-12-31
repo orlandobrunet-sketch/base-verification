@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.75
-const CACHE = 'nefroquest-v18.75';
+// NefroQuest Service Worker — v18.76
+const CACHE = 'nefroquest-v18.76';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -498,7 +498,7 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = 'e21629a9a762a8ca8a976b3ba78ac80e835d736567433dc9e5660eb941a75c5e';
+const GAME_HTML_SHA256 = '87850be929afe372c16146c993457976e885ce4dabbcb644554f782d32e2f0ca';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
@@ -866,9 +866,9 @@ async function precacheApplication(cache, paths, previous) {
 }
 
 async function precacheMedia(cache, paths, previous) {
-  // Em atualizações, uma mídia opcional ausente não deve prender a instalação.
+  // Uma mídia opcional lenta não deve prender a instalação, mesmo no primeiro acesso.
   // O prazo é só para a rede. Continue verificando as cópias locais mesmo depois dele.
-  const signal = previous ? AbortSignal.timeout?.(12000) : undefined;
+  const signal = AbortSignal.timeout?.(12000);
   // Limita a memória usada por clone(), verificação e gravação simultâneas.
   async function copyNext() {
     while (paths.length) {
