@@ -19,7 +19,7 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
   await expect(dialog).not.toContainText('publicações conferidas em');
   const links = dialog.locator('[data-guideline-source]:visible span');
   const editions = years(await links.allTextContents());
-  expect(editions.length).toBe(75);
+  expect(editions.length).toBe(103);
   for (const entry of await links.evaluateAll(spans => spans.map(el => ({
     label:el.textContent, group:el.closest('[data-guideline-group]')?.querySelector('h4')?.textContent
   })))) expect(entry.label).toContain(entry.group);
@@ -36,7 +36,12 @@ test('as edições e as capas seguem do ano mais recente ao mais antigo, inclusi
     ['EAU mulheres', 'Sintomas do trato urinário inferior em mulheres'],
     ['litio EXTRIP', 'Intoxicação por lítio'], ['IPNA SHUa', 'SHUa'],
     ['COMDORA SBN', 'Síndrome hemolítico-urêmica'], ['SBN encaminhamento', 'transplante renal'],
-    ['PCDT adrenal', 'Insuficiência adrenal no SUS']]) {
+    ['PCDT adrenal', 'Insuficiência adrenal no SUS'],
+    ['PCDT DRC', 'progressão da DRC'], ['PCDT imunossupressao', 'Imunossupressão'],
+    ['IPNA SSNS', 'sensível a corticoides'], ['IPNA SRNS', 'resistente a corticoides'],
+    ['TTS CMV', 'Citomegalovírus'], ['TTS BK', 'Poliomavírus BK'],
+    ['ERKNet displasia', 'Displasia renal'], ['NICE NG107', 'Terapia renal substitutiva'],
+    ['ITU cateter NG113', 'associada a cateter'], ['KDIGO gitelman', 'Gitelman']]) {
     await dialog.getByRole('searchbox').fill(term);
     await expect(dialog.locator('[data-guideline-source]:visible')).toHaveCount(1);
     await expect(dialog.locator('[data-guideline-source]:visible')).toContainText(title);

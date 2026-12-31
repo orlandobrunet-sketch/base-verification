@@ -60,9 +60,21 @@ test('active bibliographic records have useful text, HTTPS links, and complete q
   assert.equal(catalog.researchArticleCount(articles, cards), batch.inventario.articles);
   assert.ok(portal.includes(batch.inventario.articles + ' artigos resumidos'));
   const guides = [...portal.matchAll(/data-guideline-ref="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(guides.length, 75);
+  assert.equal(guides.length, 103);
   assert.equal(new Set(guides).size, guides.length);
-  assert.ok(guides.every(id => Object.hasOwn(cards, id) && !catalog.isRetiredReference(id)));
+  // O índice público também aponta para diretrizes sem ficha comentada no Grimório.
+  const external = require('../../docs/editorial/diretrizes-publicas.json');
+  const internal = guides.filter(id => !id.startsWith('public:'));
+  assert.equal(internal.length, 81);
+  assert.ok(internal.every(id => Object.hasOwn(cards, id) && !catalog.isRetiredReference(id)));
+  assert.deepEqual(guides.filter(id => id.startsWith('public:')).sort(), Object.keys(external).sort());
+  const urls = [...portal.matchAll(/<a data-guideline-source [^>]*href="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(urls).size, guides.length);
+  for (const [key, record] of Object.entries(external)) {
+    assert.ok(!Object.hasOwn(cards, key));
+    assert.equal(new URL(record.url).protocol, 'https:');
+    assert.ok(urls.includes(record.url), key);
+  }
   assert.ok(portal.includes(guides.length + ' diretrizes e manuais'));
   assert.ok(portal.includes('1.000+ questões'));
   assert.ok(portal.includes('data-count="' + questions.length + '" data-suffix="+">1.000+</span>'));

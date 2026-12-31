@@ -51,14 +51,23 @@ test('o índice conta publicações únicas e liga cada capa a uma fonte do acer
   const sources = index.locator('[data-guideline-source]');
   const rows = await sources.evaluateAll(links => links.map(link => ({
     key: link.closest('li')!.dataset.guidelineRef!,
+    label: link.textContent!.split('↗')[0].trim(),
     url: link.getAttribute('href')!,
   })));
   const urls = new Set(rows.map(row => row.url));
   expect(urls.size).toBe(rows.length);
   expect(new Set(rows.map(row => row.key)).size).toBe(rows.length);
-  for (const {key, url} of rows) {
-    expect((data as any).refs[key], key).toBeTruthy();
-    expect(catalogue.isRetiredReference(key), key).toBeFalsy();
+  const external = JSON.parse(read('docs/editorial/diretrizes-publicas.json'));
+  expect(rows.filter(row => row.key.startsWith('public:')).map(row => row.key).sort()).toEqual(Object.keys(external).sort());
+  for (const {key, url, label} of rows) {
+    if (key.startsWith('public:')) {
+      const record = external[key];
+      expect(url, key).toBe(record.url);
+      expect(label, key).toBe(record.organization + ' · ' + record.year + ' ' + record.title);
+    } else {
+      expect((data as any).refs[key], key).toBeTruthy();
+      expect(catalogue.isRetiredReference(key), key).toBeFalsy();
+    }
     expect(new URL(url).protocol).toBe('https:');
   }
   const covers = await page.locator('a[data-guideline-cover]').evaluateAll(items => items.map(item => item.getAttribute('href')!));
