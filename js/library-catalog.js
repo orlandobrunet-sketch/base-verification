@@ -1199,6 +1199,20 @@
     reason: 'A identificação desta referência não pôde ser confirmada. O registro anterior foi preservado no histórico; o resumo foi retirado.'
   })]);
   const isRetiredReference = key => RETIRED_REFERENCES.some(item => item.id === key);
+  // A ficha pode ser de uma resposta histórica. Não buscar a edição atual pela chave.
+  function questionSource(key, card) {
+    if (!card || isRetiredReference(key)) return null;
+    if (typeof card.url === 'string' && /^https:\/\//i.test(card.url)) {
+      try {
+        const url = new URL(card.url);
+        if (!url.username && !url.password) return { href: url.href, title: 'Abrir publicação' };
+      } catch { /* Ficha sem endereço válido. */ }
+    }
+    return card.label ? {
+      href: 'https://scholar.google.com/scholar?q=' + encodeURIComponent(card.label),
+      title: 'Buscar no Google Acadêmico'
+    } : null;
+  }
   function historicalReferenceItems(options = {}) {
     const owned = new Set(options.unlockedRefs || []), favorites = new Set(options.favorites || []);
     return RETIRED_REFERENCES.filter(item => owned.has(item.id) || favorites.has(item.id)).map(item => ({
@@ -1753,7 +1767,7 @@
     return next;
   }
 
-  const api = Object.freeze({ relatedSources, researchArticleCount, articleCanonicalIndex, articleAliases, articleUnlocked, availableArticleIndices,
+  const api = Object.freeze({ questionSource, relatedSources, researchArticleCount, articleCanonicalIndex, articleAliases, articleUnlocked, availableArticleIndices,
     articleCount, unlockedArticleCount, libraryAliases, canonicalLibraryKey, favoriteFor, toggleFavorite,
     collapseLibraryItems, workKey, groupLibraryItems, publicationItems, togglePublicationFavorite, works: WORKS, isRetiredReference, historicalReferenceItems, retiredReferences: RETIRED_REFERENCES });
   root.NQLibraryCatalog = api;

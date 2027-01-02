@@ -212,10 +212,18 @@ test('async and sync published catalogs retain every current and historical valu
     historicalProfiles++;
   }
   assert.equal(authors.length, 1035); assert.equal(currentProfiles, 4140);
-  assert.equal(history.length, 731); assert.equal(historicalProfiles, 2924);
+  assert.equal(history.length, 784); assert.equal(historicalProfiles, 3136);
   // Freeze the existing cohorts and the exact pre-studies identities changed by the studies batch.
   assert.equal(builder.digest(history.slice(0, 513)), 'sha256:94ca1d13e80d5912382633018f9e78befa2e0ff6b0c489f0d67df4dc7f048fdb');
-  const studies = history.slice(513);
+  const studies = history.slice(513, 731);
+  assert.equal(builder.digest(history.slice(0, 731)), 'sha256:a533247f6f8189ff1feb4c23dfdace5513be413d86119adba22e35f7709dbd8a');
+  const cohort = history.slice(731);
+  assert.equal(builder.digest(cohort), 'sha256:e950b2b00e31450b2831d7a689a59e0b8812914f72a96cb79938ea3598de4b0a');
+  assert.equal(new Set(cohort.map(r => r.qid)).size, 53);
+  for (const row of cohort) {
+    assert.equal(row.release, '18.51');
+    assert.notEqual(manifest.current[row.qid].recordRevision, row.recordRevision);
+  }
   assert.equal(builder.digest(studies.map(({qid, recordRevision, sourceRevisions}) =>
     ({qid, recordRevision, sourceRevisions}))), 'sha256:570d222b5c13618d7c09de814dfd27fc8530ab6f53ce77a4b1a94a5d8cfce023');
   assert.equal(studies.filter(row => row.release === '18.16').length, 218);
@@ -223,7 +231,7 @@ test('async and sync published catalogs retain every current and historical valu
   assert.equal(new Set(studies.map(row => row.qid)).size, 218);
   const changedAuthors = [];
   for (const row of studies) {
-    const current = manifest.current[row.qid];
+    const current = cohort.find(revision => revision.qid === row.qid) || manifest.current[row.qid];
     assert.notEqual(current.recordRevision, row.recordRevision);
     if (current.authorRevision !== row.authorRevision) changedAuthors.push(row.qid);
     for (const profile of ['main', 'exam', 'study', 'offline']) {
@@ -241,7 +249,7 @@ test('async and sync published catalogs retain every current and historical valu
     }
   }
   assert.deepEqual(changedAuthors.sort(), ['2777c29d', '69e7d3e2', '98ef1092']);
-  assert.equal(Object.keys(references).length, 631);
+  assert.equal(Object.keys(references).length, 638);
   assert.deepEqual(history.filter(archived => archived.release === '17.25').map(archived => archived.qid).sort(),
     ['b35be598', 'e0853fac', 'ebea50d5']);
 });

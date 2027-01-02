@@ -96,6 +96,24 @@ function harness(owner = null) {
   };
 }
 
+test('idle initialization cannot schedule a write into a subsequently restored campaign', () => {
+  const h = harness();
+  h.run(`state.gameStarted = false; state.character = null; state.current = null;`);
+  assert.equal(h.pending(), 0);
+  h.run(`_normalJourneyStaging = true;
+    try {
+      state.current = {id:'technical-autosave'};
+      state.character = 'nephros';
+      state.gameStarted = true;
+    } finally { _normalJourneyStaging = false; }`);
+  h.advanceTo(800);
+  assert.equal(h.writes.length, 0);
+  h.run('state.score = 123');
+  h.advanceTo(1600);
+  assert.equal(h.commits().length, 1);
+  assert.equal(h.saved().score, 123);
+});
+
 test('legacy automatic save waits for both 500ms and 300ms boundaries before writing', () => {
   const h = harness();
   h.run('state.score = 123;');

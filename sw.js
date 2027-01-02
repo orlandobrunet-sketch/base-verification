@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.79
-const CACHE = 'nefroquest-v18.79';
+// NefroQuest Service Worker — v18.80
+const CACHE = 'nefroquest-v18.80';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -255,12 +255,12 @@ const ASSET_VERSIONS = {
   '/styles/lumen/cinemaframe.css': '16.28',
   '/styles/lumen/cinemalayout.css': '16.43',
   '/styles/lumen/cinemavictory.css': '16.28',
-  '/data/refs.js': '18.51',
+  '/data/refs.js': '18.80',
   '/data/articles.js': '18.51',
-  '/data/topics.js': '18.51',
-  '/data/question-revision-manifest.js': '18.51',
+  '/data/topics.js': '18.80',
+  '/data/question-revision-manifest.js': '18.80',
   '/data/question-source-positions.js': '18.51',
-  '/data/question-revision-history.js': '18.51',
+  '/data/question-revision-history.js': '18.80',
   '/js/question-revisions.js': '18.65',
   '/data/rapid-quiz.js': '18.51',
   '/data/competencies.js': '18.51',
@@ -285,15 +285,15 @@ const ASSET_VERSIONS = {
   '/styles/lumen/ranking.css': '18.54',
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '18.34',
-  '/js/library-catalog.js': '18.59',
-  '/js/utils.js': '18.72',
+  '/js/library-catalog.js': '18.80',
+  '/js/utils.js': '18.80',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
-  '/js/study-mode.js': '18.77',
-  '/js/game.js': '18.77',
+  '/js/study-mode.js': '18.80',
+  '/js/game.js': '18.80',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.73',
   '/js/portal.js': '18.73',
@@ -357,7 +357,7 @@ const ASSET_SHA256 = {
   '/styles/lumen/cinemaframe.css': 'b1811e13473139a77ed11605ed50f7079843b750210cd6d5d852efe34948ad9d',
   '/styles/lumen/cinemalayout.css': '8cb0f9d8c77cde964ed07f5d84578c4892529d3b9953dd88b94b0bf02849ef04',
   '/styles/lumen/cinemavictory.css': '7facf90d52a9e1a8c1c24846902ac03d1c79a93efcc5703b97770a3493a45d77',
-  '/data/refs.js': 'eb9f7f229807b0cfa0908199289c85b97f204dbae9f401b0b1874ef823c5694b',
+  '/data/refs.js': 'e5e9c374856ee6ea4858620452aef786fe21f276c3cb6677956a350c9f9da875',
   '/data/articles.js': 'fac6bea162f62de6b7ae7e35650e5e5d60fc5f2e022e9de5c0fc038015e761cf',
   '/data/question-source-positions.js': '0497808008e7118e1913ba0805fa5b32b0e7cb4e15ceb969bced4f39fff8ac2d',
   '/data/rapid-quiz.js': '93bf905c3a15e7ff8c35ec3d8199cefeea0b369c9b0a974e5941ef4b7f043034',
@@ -383,14 +383,14 @@ const ASSET_SHA256 = {
   '/styles/lumen/ranking.css': '383d8fd8db2f98258a3dbde91c0019aa73b50a5be190e23b1ead980e53ee280c',
   '/styles/lumen/achievements.css': '667c83fa9ed33b4863844ad83be75e9589cd6fa4a992d91fefb21d12048349f8',
   '/styles/lumen/oracle.css': '2d65c7b99dfc7ec9ff004506a58feae2576ea85cabed45b30c405994df50b8aa',
-  '/js/library-catalog.js': 'fc0ad80daf0ecc2ecc33dbe1a002574a3de728102e5fdead39f1149363f001d6',
-  '/js/utils.js': '350acb72c4b4ec42f1461a2cb4e09f5552f511bc602dbc92991c8a8f58befcec',
+  '/js/library-catalog.js': '5198067a216717554f4d0a115cd5b6ebc7ee2ac171daf35f51e08302f82eff77',
+  '/js/utils.js': '2d51823f62ae47b29d569267d6bff46daa90f9d6be68f4bd7306938d8bf1e43b',
   '/js/pilot.js': '03ca2a1ecdd9d9121048782d2f837dbf19ee5dbbb189cb44f5a540c5c1cef385',
   '/js/character-benefits.js': '96448f50cf6c392ca5fe95ffc6335af20f2bbf140ebd5b247a790c74d7db29cf',
   '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
   '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
-  '/js/study-mode.js': 'a108409e818a18f9078e3cd3e368594d9c039fa7eab3c0655a234a6ff534a243',
-  '/js/game.js': '8f0635f0ca73eff3d5bfd5ac39d5681d2387ec02a6dd9a98db4285d67eb32d3a',
+  '/js/study-mode.js': '7c55462bf89e37b0f1577e31ce0417b67934bd64e3cadf34ebca6869eeff03dc',
+  '/js/game.js': '18bbb79e9645e95c50153f6cc5c71260d7142e6965f70e0a7daa6fdd35a81567',
   '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
   '/js/auth.js': '6159879349a9440a67117bc102ec53f47d839e0919477d142d73c01384bf7241',
   '/js/portal.js': 'b2874a034e549ebb2f1bfbc3e259f1da63803a5fedeb2398525d2c6458dfecf7',
@@ -498,17 +498,17 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '44186824185307eb4a9b87b879b098f1f670ff9cc6ba35e184493eae3eeb1630';
+const GAME_HTML_SHA256 = '2db56ab66e468456a2ec1b217962d0d93bde3ac056450d3667a80ea6aaf717a9';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","4b6c09867c3d5bafd881870deef9aeef4756bb072b72e1904c3ebd3cd138fb0f"],
+  ["/offline.html","19c397e85ec02f0ce34ad05b583a0a7842ea5ee133183209e0815bb0273873c7"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
-  ["/data/question-revision-manifest.js?release=18.51","c4ad07810c232968f25738e555522458c41591c48b470b25e2fc0b2a53f6d37d"],
-  ["/data/question-revision-history.js?release=18.51","9cde851a9dfd20239ca4702a1e37f4db8edcdea8a0fba9d762074e259f6d2c01"],
+  ["/data/question-revision-manifest.js?release=18.80","b49e729507b498c6a44276a50b9b2a27452fdc54716f7fb08356ff58c8494138"],
+  ["/data/question-revision-history.js?release=18.80","8cf16553e4a824ee6e5540517dbab9ecf8d9c1a8230e43f84f72e16ec8cde6a4"],
   ["/js/question-revisions.js?v=18.65","430afe5a9ebd2ec7e84ccbb9ff8189c9bd9f88eb52c91f90b61a2bbd29af3a17"],
-  ["/data/topics.js?release=18.51","c456399801cfba9968c6f7c3440090895d4f699be755548c50ae1cb905ef8853"],
+  ["/data/topics.js?release=18.80","e563457eb2666a5fd31fc50e784ffacc1b00cb7143074cdeaac8d62543767dc3"],
 ];
 // bump-release:offline-integrity:fim
 
