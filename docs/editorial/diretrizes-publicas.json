@@ -1,0 +1,134 @@
+{
+  "public:ipna_srns": {
+    "organization": "IPNA",
+    "year": 2020,
+    "title": "Síndrome nefrótica resistente a corticoides em crianças",
+    "url": "https://theipna.org/wp-content/uploads/2022/02/IPNA_SRNS_English.pdf"
+  },
+  "public:ipna_ssns": {
+    "organization": "IPNA",
+    "year": 2023,
+    "title": "Síndrome nefrótica sensível a corticoides em crianças",
+    "url": "https://theipna.org/wp-content/uploads/2023/01/IPNA.GL_.SSNS_.PedNeph22.pdf"
+  },
+  "public:ipna_iga": {
+    "organization": "IPNA",
+    "year": 2025,
+    "title": "Nefropatia por IgA e nefrite da vasculite por IgA em crianças",
+    "url": "https://link.springer.com/article/10.1007/s00467-024-06502-6"
+  },
+  "public:erknet_cistinuria": {
+    "organization": "ERKNet / eUROGEN",
+    "year": 2021,
+    "title": "Cistinúria",
+    "url": "https://www.erknet.org/fileadmin/Guidelines/Servais_et_al.__2020__CPR_Cystinuria.pdf"
+  },
+  "public:erknet_atr": {
+    "organization": "ERKNet / ESPN",
+    "year": 2021,
+    "title": "Acidose tubular renal distal",
+    "url": "https://www.erknet.org/fileadmin/Guidelines/Trepiccione_et_al.__2021__CPR_dRTA.pdf"
+  },
+  "public:erknet_hiperoxaluria": {
+    "organization": "ERKNet / OxalEurope",
+    "year": 2023,
+    "title": "Hiperoxalúria primária",
+    "url": "https://www.erknet.org/guidelines-pathways/metabolic-stone-disorders/hyperoxaluria"
+  },
+  "public:erknet_dent": {
+    "organization": "ERKNet / ESPN",
+    "year": 2025,
+    "title": "Doença de Dent",
+    "url": "https://www.erknet.org/fileadmin/Guidelines/Bokenkamp_et_al.__2025__Dent_Disease_CPR.pdf"
+  },
+  "public:erknet_congenita": {
+    "organization": "ERKNet / ESPN",
+    "year": 2021,
+    "title": "Síndrome nefrótica congênita",
+    "url": "https://www.erknet.org/fileadmin/Guidelines/Boyer_et_al.__2021__CNS_management.pdf"
+  },
+  "public:ukka_pa_dialise": {
+    "organization": "UKKA",
+    "year": 2025,
+    "title": "Pressão arterial em diálise",
+    "url": "https://guidelines.ukkidney.org/management-of-blood-pressure/"
+  },
+  "public:pcdt_drc": {
+    "organization": "Ministério da Saúde",
+    "year": 2025,
+    "title": "Estratégias para reduzir a progressão da DRC no SUS",
+    "url": "https://www.gov.br/saude/pt-br/assuntos/pcdt/e/estrategias-para-atenuar-a-progressao-da-doenca-renal-cronica/view"
+  },
+  "public:pcdt_imunossupressao": {
+    "organization": "Ministério da Saúde",
+    "year": 2022,
+    "title": "Imunossupressão no transplante renal no SUS",
+    "url": "https://www.gov.br/saude/pt-br/assuntos/pcdt/i/imunossupressao-no-transplante-renal/view"
+  },
+  "public:nice_ng133": {
+    "organization": "NICE NG133",
+    "year": 2023,
+    "title": "Hipertensão na gestação",
+    "url": "https://www.nice.org.uk/guidance/ng133"
+  },
+  "public:nice_ng107": {
+    "organization": "NICE NG107",
+    "year": 2018,
+    "title": "Terapia renal substitutiva e manejo conservador",
+    "url": "https://www.nice.org.uk/guidance/ng107"
+  },
+  "public:nice_ng132": {
+    "organization": "NICE NG132",
+    "year": 2019,
+    "title": "Hiperparatireoidismo primário",
+    "url": "https://www.nice.org.uk/guidance/ng132"
+  },
+  "public:nice_ng148": {
+    "organization": "NICE NG148",
+    "year": 2024,
+    "title": "Prevenção, detecção e manejo da lesão renal aguda",
+    "url": "https://www.nice.org.uk/guidance/ng148"
+  },
+  "public:nice_ng224": {
+    "organization": "NICE NG224",
+    "year": 2022,
+    "title": "Infecção urinária em menores de 16 anos",
+    "url": "https://www.nice.org.uk/guidance/ng224"
+  },
+  "public:nice_ng203": {
+    "organization": "NICE NG203",
+    "year": 2021,
+    "title": "Avaliação e manejo da doença renal crônica",
+    "url": "https://www.nice.org.uk/guidance/ng203"
+  },
+  "public:nice_ng118": {
+    "organization": "NICE NG118",
+    "year": 2019,
+    "title": "Cálculos renais e ureterais",
+    "url": "https://www.nice.org.uk/guidance/ng118"
+  },
+  "public:nice_ng112": {
+    "organization": "NICE NG112",
+    "year": 2024,
+    "title": "Antimicrobianos na infecção urinária recorrente",
+    "url": "https://www.nice.org.uk/guidance/ng112"
+  },
+  "public:nice_ng111": {
+    "organization": "NICE NG111",
+    "year": 2018,
+    "title": "Antimicrobianos na pielonefrite aguda",
+    "url": "https://www.nice.org.uk/guidance/ng111"
+  },
+  "public:nice_ng109": {
+    "organization": "NICE NG109",
+    "year": 2018,
+    "title": "Antimicrobianos na infecção urinária baixa",
+    "url": "https://www.nice.org.uk/guidance/ng109"
+  },
+  "public:nice_ng113": {
+    "organization": "NICE NG113",
+    "year": 2018,
+    "title": "Antimicrobianos na infecção urinária associada a cateter",
+    "url": "https://www.nice.org.uk/guidance/ng113"
+  }
+}
