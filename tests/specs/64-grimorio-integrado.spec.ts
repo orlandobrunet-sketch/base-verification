@@ -52,8 +52,8 @@ test('visitante mantém bloqueios; visão administrativa não grava descobertas'
   await expect(page.locator('[data-library-item]')).toHaveCount(779);
   await expect(page.locator('[data-library-item]:visible')).toHaveCount(779);
   await expect(page.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
-  // 150 registros de fontes em 146 obras, mais duas obras só de artigos.
-  await expect(page.locator('[data-library-item] [data-library-guideline="true"]')).toHaveCount(148);
+  // 151 registros de fontes em 147 obras, mais duas obras só de artigos.
+  await expect(page.locator('[data-library-item] [data-library-guideline="true"]')).toHaveCount(149);
   expect(await page.evaluate(() => [localStorage.getItem('unlockedArticles'), localStorage.getItem('nq-unlocked-refs')])).toEqual(before);
 });
 
