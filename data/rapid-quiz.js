@@ -664,12 +664,18 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "RAVE trial: rituximabe não inferior à ciclofosfamida na indução de remissão em vasculite ANCA, com menos toxicidade."
   },
   {
-    "qid": "b7822cab",
+    "qid": "34ec6bf1",
     "cat": "glomerular",
     "diff": "medium",
-    "q": "Na síndrome nefrótica da criança, a lesão histológica mais comum é a glomeruloesclerose focal e segmentar (GESF).",
-    "ans": false,
-    "exp": "DLM representa ~80% das síndromes nefróticas em crianças < 10 anos — corticossensível em ~90% dos casos."
+    "q": "Em crianças com síndrome nefrótica corticoide-sensível submetidas a biópsia, a doença de lesões mínimas é mais comum que a GESF.",
+    "ans": true,
+    "exp": "A doença de lesões mínimas predomina nesse grupo. A glomeruloesclerose segmentar e focal (GESF) é menos frequente. Na apresentação típica com resposta ao corticoide, a biópsia não é rotineira.",
+    "sources": [
+      {
+        "label": "IPNA · Síndrome nefrótica corticoide-sensível",
+        "url": "https://theipna.org/wp-content/uploads/2023/01/IPNA.GL_.SSNS_.PedNeph22.pdf"
+      }
+    ]
   },
   {
     "qid": "bc1b7ae8",
@@ -856,12 +862,18 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Mg²⁺ bloqueia canais de Ca²⁺ e receptores NMDA — tratamento: gluconato de Ca²⁺ IV + diálise em casos graves."
   },
   {
-    "qid": "cc756ce3",
+    "qid": "2d8187cf",
     "cat": "transplante",
     "diff": "medium",
-    "q": "O padrão de imunossupressão de manutenção pós-transplante renal é ciclosporina + azatioprina + prednisona.",
-    "ans": false,
-    "exp": "Tripla terapia de manutenção — tacrolimus em baixas doses (nível alvo < 5 ng/mL após 1 ano) reduz nefrotoxicidade a longo prazo."
+    "q": "No transplante renal, o protocolo do SUS orienta individualizar a imunossupressão de manutenção conforme o risco imunológico.",
+    "ans": true,
+    "exp": "O risco de rejeição influencia a escolha e a exposição aos imunossupressores. Com tacrolimo e micofenolato, por exemplo, reduzir demais o tacrolimo pode aumentar esse risco. O tempo desde o transplante, isoladamente, não define a meta.",
+    "sources": [
+      {
+        "label": "Ministério da Saúde · PCDT, seção 7.2",
+        "url": "https://www.gov.br/saude/pt-br/assuntos/pcdt/i/imunossupressao-no-transplante-renal/view"
+      }
+    ]
   },
   {
     "qid": "d80a44a9",
@@ -1320,12 +1332,18 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "IECA é o tratamento de escolha — melhora a sobrevida mesmo em diálise; não aguardar melhora da PA para iniciar."
   },
   {
-    "qid": "d1ecb68e",
+    "qid": "bf21ae93",
     "cat": "glomerular",
     "diff": "medium",
-    "q": "Na pré-eclâmpsia, o diagnóstico requer PA ≥ 140/90 mmHg após 20 semanas e proteinúria ≥ 300 mg/24h.",
-    "ans": true,
-    "exp": "Ou na ausência de proteinúria: trombocitopenia, disfunção hepática, IRA, edema pulmonar ou sintomas visuais/cerebrais."
+    "q": "Na pré-eclâmpsia, a proteinúria é indispensável para o diagnóstico mesmo quando há disfunção de órgão materno.",
+    "ans": false,
+    "exp": "Segundo o NICE, hipertensão nova após 20 semanas com disfunção materna compatível, como lesão renal aguda, pode caracterizar pré-eclâmpsia mesmo sem proteinúria. Disfunção uteroplacentária também pode preencher o critério.",
+    "sources": [
+      {
+        "label": "NICE · NG133",
+        "url": "https://www.nice.org.uk/guidance/ng133"
+      }
+    ]
   },
   {
     "qid": "5eca8345",
@@ -1480,12 +1498,18 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "MMF causa malformações fetais (lábio leporino, microtia) — trocar por azatioprina pelo menos 6 semanas antes de engravidar."
   },
   {
-    "qid": "fd396bdb",
+    "qid": "de10d9a3",
     "cat": "dialise",
     "diff": "medium",
-    "q": "A pressão arterial alvo em pacientes em hemodiálise pré-diálise é geralmente < 140/90 mmHg.",
-    "ans": true,
-    "exp": "PA medida antes da sessão de HD — difícil controlar pela sobrecarga hídrica interdialítica; controle de volemia é tão importante quanto os anti-hipertensivos."
+    "q": "A UKKA recomenda pressão sistólica pré-diálise abaixo de 140 mmHg como alvo geral na hemodiálise com medida não padronizada na unidade.",
+    "ans": false,
+    "exp": "Nesse contexto, a UKKA sugere 140 a 165 mmHg antes da sessão. Idade, comorbidades e episódios de hipotensão intradialítica orientam a individualização. A faixa não se aplica à pressão medida em casa.",
+    "sources": [
+      {
+        "label": "UKKA · Pressão em diálise",
+        "url": "https://guidelines.ukkidney.org/management-of-blood-pressure/"
+      }
+    ]
   },
   {
     "qid": "ddfe568f",
@@ -1552,12 +1576,22 @@ const RAPID_QUIZ_QUESTIONS = [
     "exp": "Sem biópsia não é possível diferenciar IgAN de GESF precoce, GN C3 ou outras — proteinúria > 1 g/g ou TFG em queda são indicações de biópsia."
   },
   {
-    "qid": "ddf7a158",
-    "cat": "glomerular",
+    "qid": "6bcfa52e",
+    "cat": "infeccao",
     "diff": "medium",
-    "q": "Infecção urinária de repetição em mulheres jovens sem anomalia estrutural deve ser investigada com uroculturas de acompanhamento.",
-    "ans": true,
-    "exp": "Profilaxia antibiótica (nitrofurantoína, trimetoprim) ou profilaxia pós-coital podem ser necessárias — não há indicação rotineira de imagem sem fator complicador."
+    "q": "Mulher não gestante com cistite recorrente não complicada, agora assintomática após o tratamento, precisa de urocultura de controle de rotina.",
+    "ans": false,
+    "exp": "Sem sintomas, não se recomenda cultura para comprovar a cura. Se os sintomas persistirem ou voltarem, colha urocultura com teste de sensibilidade. Prevenir novos episódios é outra decisão.",
+    "sources": [
+      {
+        "label": "EAU · Seguimento da cistite",
+        "url": "https://uroweb.org/guidelines/urological-infections/chapter/the-guideline"
+      },
+      {
+        "label": "NICE · Prevenção de recorrências",
+        "url": "https://www.nice.org.uk/guidance/ng112"
+      }
+    ]
   },
   {
     "qid": "c7903358",
@@ -2285,7 +2319,17 @@ const RAPID_QUIZ_QUESTIONS = [
     "diff": "medium",
     "q": "Intoxicação por salicilato pode se beneficiar de alcalinização urinária; casos graves podem exigir hemodiálise.",
     "ans": true,
-    "exp": "pH urinário > 7,5 ↑ ionização do salicilato no túbulo → menor reabsorção → maior excreção renal; HD indicada em intoxicação grave (AAS > 100 mg/dL) ou falência orgânica."
+    "exp": "Com função renal preservada, alcalinizar a urina favorece a excreção de salicilato. Alteração do estado mental ou hipoxemia nova que exige oxigênio já indicam tratamento extracorpóreo, mesmo abaixo de 100 mg/dL. Prefere-se hemodiálise intermitente.",
+    "sources": [
+      {
+        "label": "ACMT · Alcalinização",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4371029/"
+      },
+      {
+        "label": "EXTRIP · Salicilatos",
+        "url": "https://www.extrip-workgroup.org/salicylates"
+      }
+    ]
   },
   {
     "qid": "bb6c8673",

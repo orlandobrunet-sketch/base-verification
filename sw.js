@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.81
-const CACHE = 'nefroquest-v18.81';
+// NefroQuest Service Worker — v18.82
+const CACHE = 'nefroquest-v18.82';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -258,14 +258,14 @@ const ASSET_VERSIONS = {
   '/styles/lumen/cinemaframe.css': '16.28',
   '/styles/lumen/cinemalayout.css': '16.43',
   '/styles/lumen/cinemavictory.css': '16.28',
-  '/data/refs.js': '18.80',
+  '/data/refs.js': '18.82',
   '/data/articles.js': '18.51',
-  '/data/topics.js': '18.80',
-  '/data/question-revision-manifest.js': '18.80',
+  '/data/topics.js': '18.82',
+  '/data/question-revision-manifest.js': '18.82',
   '/data/question-source-positions.js': '18.51',
-  '/data/question-revision-history.js': '18.80',
+  '/data/question-revision-history.js': '18.82',
   '/js/question-revisions.js': '18.65',
-  '/data/rapid-quiz.js': '18.51',
+  '/data/rapid-quiz.js': '18.82',
   '/data/competencies.js': '18.51',
   '/style.css': '18.59',
   '/styles/lumen/tokens.css': '15.77',
@@ -274,7 +274,7 @@ const ASSET_VERSIONS = {
   '/styles/lumen/atrium.css': '18.75',
   '/styles/lumen/experience-picker.css': '18.70',
   '/styles/lumen/guest-journey.css': '18.72',
-  '/styles/lumen/game.css': '18.08',
+  '/styles/lumen/game.css': '18.82',
   '/styles/lumen/difficulty.css': '18.31',
   '/styles/lumen/dashboard.css': '18.77',
   '/styles/lumen/charselect.css': '17.85',
@@ -289,14 +289,14 @@ const ASSET_VERSIONS = {
   '/styles/lumen/achievements.css': '17.84',
   '/styles/lumen/oracle.css': '18.34',
   '/js/library-catalog.js': '18.80',
-  '/js/utils.js': '18.80',
+  '/js/utils.js': '18.82',
   '/js/pilot.js': '17.37',
   '/js/character-benefits.js': '16.07',
   '/js/answer-presentation.js': '18.52',
   '/js/audio.js': '18.57',
   '/js/leaderboard.js': '18.54',
   '/js/study-mode.js': '18.80',
-  '/js/game.js': '18.80',
+  '/js/game.js': '18.82',
   '/js/notifications.js': '17.96',
   '/js/auth.js': '18.73',
   '/js/portal.js': '18.73',
@@ -308,7 +308,7 @@ const ASSET_VERSIONS = {
   '/js/boss.js': '18.72',
   '/js/exam.js': '17.34',
   '/js/admin.js': '18.31',
-  '/js/minigame.js': '18.73',
+  '/js/minigame.js': '18.82',
   '/js/minigame-acidbase.js': '18.54',
   '/js/achievements.js': '18.64',
   '/js/changelog.js': '18.65',
@@ -360,10 +360,10 @@ const ASSET_SHA256 = {
   '/styles/lumen/cinemaframe.css': 'b1811e13473139a77ed11605ed50f7079843b750210cd6d5d852efe34948ad9d',
   '/styles/lumen/cinemalayout.css': '8cb0f9d8c77cde964ed07f5d84578c4892529d3b9953dd88b94b0bf02849ef04',
   '/styles/lumen/cinemavictory.css': '7facf90d52a9e1a8c1c24846902ac03d1c79a93efcc5703b97770a3493a45d77',
-  '/data/refs.js': 'e5e9c374856ee6ea4858620452aef786fe21f276c3cb6677956a350c9f9da875',
+  '/data/refs.js': '6a6113503c802ba7fb057a77ec3b4097680ea2dd685ad68c0be3b72783621690',
   '/data/articles.js': 'fac6bea162f62de6b7ae7e35650e5e5d60fc5f2e022e9de5c0fc038015e761cf',
   '/data/question-source-positions.js': '0497808008e7118e1913ba0805fa5b32b0e7cb4e15ceb969bced4f39fff8ac2d',
-  '/data/rapid-quiz.js': '93bf905c3a15e7ff8c35ec3d8199cefeea0b369c9b0a974e5941ef4b7f043034',
+  '/data/rapid-quiz.js': 'f6cd3833a0fdaa46a35aeb45a5395e14b38226f5de4dfd1c79ea5a5d46671618',
   '/data/competencies.js': '4f43e0a7a3487a4c2f398869d53ec75467d1076936d00f3b1b10b031ca5b7671',
   '/style.css': 'cfeb2c194b39c23b362ce82757e548e9fca034e8982fcdf056b6da5f045133f0',
   '/styles/lumen/tokens.css': '4c213bfbdb39bb309bf052e7ca8ca199be1ac4841253b2566f1e9795387c5d83',
@@ -372,7 +372,7 @@ const ASSET_SHA256 = {
   '/styles/lumen/atrium.css': 'accd66bab320581563194e557efdf76bc23277c2eecfaecafa61536b4b93cde2',
   '/styles/lumen/experience-picker.css': '88643249aaa5ffcd5986afe7d0893ff3ed871d82219ae4af25a9a8e7de74e90f',
   '/styles/lumen/guest-journey.css': 'd0dc0f1fc005bdb343ae6de47d723f8e9abedbbd872ae0ee88533f90b3ba7d39',
-  '/styles/lumen/game.css': 'bcc023b81df33d380db0998d18e7816c0eab527abf8f508e4741794ec6761dff',
+  '/styles/lumen/game.css': '74307ce1c95e144604e86fed2066f20c61d85c452884cf4f95aa8acaf897d7a9',
   '/styles/lumen/difficulty.css': '6103ff6e11e09dd61b7698bad19c7ec7583584917234552fdf1546835e73a728',
   '/styles/lumen/dashboard.css': '4acc2d9b89d9b58d1d25be952bf41ebf10ae3231a66c70774ec9feb6aeb3e770',
   '/styles/lumen/charselect.css': '4b0015e54a454cccbe6352f6d20b030a65d724171a6db150ad6c39f16e0a44f0',
@@ -387,13 +387,13 @@ const ASSET_SHA256 = {
   '/styles/lumen/achievements.css': '667c83fa9ed33b4863844ad83be75e9589cd6fa4a992d91fefb21d12048349f8',
   '/styles/lumen/oracle.css': '2d65c7b99dfc7ec9ff004506a58feae2576ea85cabed45b30c405994df50b8aa',
   '/js/library-catalog.js': '5198067a216717554f4d0a115cd5b6ebc7ee2ac171daf35f51e08302f82eff77',
-  '/js/utils.js': '2d51823f62ae47b29d569267d6bff46daa90f9d6be68f4bd7306938d8bf1e43b',
+  '/js/utils.js': 'bcd104fc1994379f22147516676e12867dd364000270e994676280b0e6db6967',
   '/js/pilot.js': '03ca2a1ecdd9d9121048782d2f837dbf19ee5dbbb189cb44f5a540c5c1cef385',
   '/js/character-benefits.js': '96448f50cf6c392ca5fe95ffc6335af20f2bbf140ebd5b247a790c74d7db29cf',
   '/js/audio.js': 'c9f80d286cc5186fcc327c6d73578c40c9257ed38960fbbe6d87f1c8648d17c6',
   '/js/leaderboard.js': 'c5cf3a86390ad24d297c28107af75e38c6edd305987befa425288f4b158b2eac',
   '/js/study-mode.js': '7c55462bf89e37b0f1577e31ce0417b67934bd64e3cadf34ebca6869eeff03dc',
-  '/js/game.js': '18bbb79e9645e95c50153f6cc5c71260d7142e6965f70e0a7daa6fdd35a81567',
+  '/js/game.js': '7ac7aba3b083aa52c4734939072282cb3429c323ba5b50eb5067aa94ad7eaef9',
   '/js/notifications.js': 'cc6aa25b1078e6c0d16dbfb577b3c0722ee88dfac3d15efe9110a55861432b26',
   '/js/auth.js': '6159879349a9440a67117bc102ec53f47d839e0919477d142d73c01384bf7241',
   '/js/portal.js': 'b2874a034e549ebb2f1bfbc3e259f1da63803a5fedeb2398525d2c6458dfecf7',
@@ -405,7 +405,7 @@ const ASSET_SHA256 = {
   '/js/boss.js': '58bed61d94814b9127045c490d4a980b29783ba6282fa77295b0c29671df8c1f',
   '/js/exam.js': '5772d86445d89cbe32c80e965940df1985951907d24a691c9f435b023d2f2ccf',
   '/js/admin.js': '600c2cb8ed28355fa7974c7a00ea669f356b4f3ec356e9ed3ff685ea7bc3a5d4',
-  '/js/minigame.js': '664b9cf2175b8fea7872a95f39792933e1d98fbda1652f48c9a1e4df757beeac',
+  '/js/minigame.js': '030c27c8299fefd5f455d0276df11dd3b1224cbf8572e6986baea050ffd91fab',
   '/js/minigame-acidbase.js': 'df820b555a0314c4a836b7a11ba891f344022e6b164593a338959e1080cb1686',
   '/js/achievements.js': '48c37ec849a3d4838965888d98aeb9e32f71fc5efb7c1b853d58f9dc60214b6e',
   '/js/changelog.js': '97ce70dec2f5cf24b6cf803acb8bfc9ef1f0f1bd69304885204d98e1a84db7bd',
@@ -501,17 +501,17 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '0dd405f978b55680825f6f3db55d37af868c7a89a2f2218e196c9f1396735d29';
+const GAME_HTML_SHA256 = '58f7e06a6b77a026f172d4e4f7e80ecdedeb3baa5699f7afd79779791ac2f880';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","7d859b60b787873c2d1689a47416f3d0a9796a451c681723e8b45014ab5f0016"],
+  ["/offline.html","ec4a3a0da593c6d3a156842305ce440cc5ec4c1da703151c84e669db7f691962"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
-  ["/data/question-revision-manifest.js?release=18.80","b49e729507b498c6a44276a50b9b2a27452fdc54716f7fb08356ff58c8494138"],
-  ["/data/question-revision-history.js?release=18.80","8cf16553e4a824ee6e5540517dbab9ecf8d9c1a8230e43f84f72e16ec8cde6a4"],
+  ["/data/question-revision-manifest.js?release=18.82","1f5596fb70de9b0f8923738fa6213c95b1ce1d94e127817141986647141416a4"],
+  ["/data/question-revision-history.js?release=18.82","078f4187d2ac778bfb38fd0b6fc8468f5e4504fa8d90ca3be642e556d72ac429"],
   ["/js/question-revisions.js?v=18.65","430afe5a9ebd2ec7e84ccbb9ff8189c9bd9f88eb52c91f90b61a2bbd29af3a17"],
-  ["/data/topics.js?release=18.80","e563457eb2666a5fd31fc50e784ffacc1b00cb7143074cdeaac8d62543767dc3"],
+  ["/data/topics.js?release=18.82","e08b531a681b8f81bad3cd0399142e5e2a34615bf7e1ef77fc3c1457af721087"],
 ];
 // bump-release:offline-integrity:fim
 

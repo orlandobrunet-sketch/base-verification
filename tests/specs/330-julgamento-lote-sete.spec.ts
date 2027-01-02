@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { injectGameState } from '../helpers/game';
 
 /**
- * Lote editorial do Julgamento Rápido (7 itens revistos, 7 aplicados).
+ * Julgamento Rápido · sete itens do lote original e seis da revisão de diretrizes.
  *
  * Para cada item aplicado, as duas respostas mostram o veredito certo e a
  * explicação nova; a resposta grava no ID vigente; e o que já estava gravado
@@ -20,7 +20,45 @@ const APLICADOS = [
   { qid: '22d75b6e', ans: true, trecho: 'ciclofosfamida com glicocorticoides no estrato de risco muito alto' },
   { qid: '5f4a6dc2', ans: true, trecho: 'o padrão típico é medular' },
 ];
-const APOSENTADOS = ['15c924e7', '81866867', 'ef2eedd3', '303a368c', 'a9c90711'];
+const DIRETRIZES = [
+  {
+    "qid": "de10d9a3",
+    "ans": false,
+    "trecho": "Nesse contexto, a UKKA suger",
+    "fontes": 1
+  },
+  {
+    "qid": "bf21ae93",
+    "ans": false,
+    "trecho": "Segundo o NICE, hipertensão ",
+    "fontes": 1
+  },
+  {
+    "qid": "6bcfa52e",
+    "ans": false,
+    "trecho": "Sem sintomas, não se recomen",
+    "fontes": 2
+  },
+  {
+    "qid": "2d8187cf",
+    "ans": true,
+    "trecho": "O risco de rejeição influenc",
+    "fontes": 1
+  },
+  {
+    "qid": "34ec6bf1",
+    "ans": true,
+    "trecho": "A doença de lesões mínimas p",
+    "fontes": 1
+  },
+  {
+    "qid": "5a2cc330",
+    "ans": true,
+    "trecho": "Com função renal preservada,",
+    "fontes": 2
+  }
+];
+const APOSENTADOS = ['fd396bdb', 'd1ecb68e', 'ddf7a158', 'cc756ce3', 'b7822cab', '15c924e7', '81866867', 'ef2eedd3', '303a368c', 'a9c90711'];
 
 async function abrirCom(page: Page, qid: string) {
   await page.route('**/*', r => new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort());
@@ -51,13 +89,13 @@ test('o banco vigente tem 350 afirmações únicas e os IDs aposentados saíram'
   expect(banco).toHaveLength(350);
   expect(new Set(banco).size).toBe(350);
   for (const id of APOSENTADOS) expect(banco, id).not.toContain(id);
-  for (const id of APLICADOS.map(a => a.qid)) expect(banco, id).toContain(id);
+  for (const id of [...APLICADOS, ...DIRETRIZES].map(a => a.qid)) expect(banco, id).toContain(id);
 });
 
-// b8dca2f4 tem a maior explicação do banco e 5501ebd0 o maior enunciado.
+// Enunciados e explicações longas, com e sem links de referência.
 // O rótulo do cabeçalho é o mesmo para qualquer afirmação; a CI 1184 mostrou que
 // ele estourava a 320 px também com questões intactas da main.
-for (const qid of ['b8dca2f4', '5501ebd0']) {
+for (const qid of ['b8dca2f4', '5501ebd0', '5a2cc330', '6bcfa52e']) {
   for (const largura of [320, 390]) {
     test(`${qid} cabe em ${largura}px com texto a 200%`, async ({ page }, info) => {
       test.skip(info.project.name !== 'chromium', 'A medição fixa a própria viewport.');
@@ -88,20 +126,21 @@ for (const qid of ['b8dca2f4', '5501ebd0']) {
       });
       await info.attach(`${qid}-${largura}`, { body: await page.screenshot({ fullPage: true, animations: 'disabled' }), contentType: 'image/png' });
       expect(fora, 'texto cortado ou fora da caixa').toEqual([]);
-      for (const b of await page.locator('#rapidQuizPage button').all()) {
+      for (const b of await page.locator('#rapidQuizPage button, #mgFeedback a').all()) {
         expect((await b.boundingBox())!.height, 'alvo de toque').toBeGreaterThanOrEqual(44);
       }
     });
   }
 }
 
-for (const item of APLICADOS) {
+for (const item of [...APLICADOS, ...DIRETRIZES]) {
   for (const escolha of [true, false]) {
     test(`${item.qid}: responder ${escolha ? 'V' : 'F'} mostra o veredito e a explicação nova`, async ({ page }) => {
       await abrirCom(page, item.qid);
       const ids: string[] = await page.evaluate(q => (window as any).nqGetCompIds(q), item.qid);
       const antes = await page.evaluate(() => (window as any).nqGetCompStats());
 
+      await expect(page.locator('#mgFeedback a')).toHaveCount(0);
       await page.locator(escolha ? '#mgTrue' : '#mgFalse').click();
       const acertou = escolha === item.ans;
       const verdade = `A afirmação é ${item.ans ? 'verdadeira' : 'falsa'}.`;
@@ -110,6 +149,14 @@ for (const item of APLICADOS) {
       await expect(page.locator(item.ans ? '#mgTrue' : '#mgFalse').locator('.nq-exam-marca'))
         .toHaveText(acertou ? 'Sua escolha — correta' : 'Resposta correta');
 
+      const links = page.locator('#mgFeedback a');
+      const numero = DIRETRIZES.find(entry => entry.qid === item.qid)?.fontes || 0;
+      await expect(links).toHaveCount(numero);
+      for (const link of await links.all()) {
+        await expect(link).toHaveAttribute('href', /^https:\/\//);
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        await expect(link).toHaveAttribute('target', '_blank');
+      }
       const depois = await page.evaluate(() => (window as any).nqGetCompStats());
       // Só as competências do ID vigente mudam, uma tentativa cada.
       expect(ids.length).toBeGreaterThan(0);

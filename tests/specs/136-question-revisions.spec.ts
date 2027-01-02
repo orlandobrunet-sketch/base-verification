@@ -608,10 +608,10 @@ test('actual published archive retains every prior cohort alongside the eight 17
   const guidelines1880 = ["erknet_atr_2021","erknet_cistinuria_2021","erknet_hiperoxaluria_2023","nice_ng118_2019","nice_ng148_2024","nice_ng203_2021","sapphire_aki_2013"];
   expect(report.referenceIds.filter((id: string) => guidelines1880.includes(id))).toEqual(guidelines1880);
   const legacyReferenceIds = report.referenceIds.filter((id: string) =>
-    !guidelines1880.includes(id) &&
+    id !== 'ukka_bp_dialysis_2025' && !guidelines1880.includes(id) &&
     !chamberReferenceIds.includes(id) && !continuationReferenceIds.includes(id) && !latestReferenceIds.includes(id) && !editorial1728ReferenceIds.includes(id) &&
     !hematuriaReferenceIds.includes(id) && !extendedReferenceIds.includes(id));
-  expect(report.archiveCount).toBe(784);
+  expect(report.archiveCount).toBe(786);
   expect(report.originalCount).toBe(16);
   expect(report.additionCount).toBe(110);
   expect(report.continuationCount).toBe(43);
@@ -627,9 +627,9 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(report.additionDigest).toBe('sha256:64a0ffb3ff1571071826a052c4953e465a263d52d446297f1f725f6ceb0ea705');
   expect(chamberReferenceIds).toHaveLength(14);
   expect(continuationReferenceIds).toHaveLength(4);
-  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length + hematuriaReferenceIds.length + extendedReferenceIds.length + guidelines1880.length);
+  expect(report.referenceCount).toBe(354 + chamberReferenceIds.length + 4 - 1 + 2 + editorial1728ReferenceIds.length - editorial1728RetiredReferenceIds.length + hematuriaReferenceIds.length + extendedReferenceIds.length + guidelines1880.length + 1);
   expect(report.referenceIds.filter((id: string) => extendedReferenceIds.includes(id))).toEqual(extendedReferenceIds);
-  expect(report.referenceCount).toBe(638);
+  expect(report.referenceCount).toBe(639);
   expect(report.referenceIds.filter((id: string) => hematuriaReferenceIds.includes(id))).toEqual(hematuriaReferenceIds);
   expect(report.referenceIds.filter((id: string) => latestReferenceIds.includes(id))).toEqual(latestReferenceIds);
   expect(report.referenceIds.filter((id: string) => continuationReferenceIds.includes(id))).toEqual(continuationReferenceIds);
@@ -649,7 +649,13 @@ test('actual published archive retains every prior cohort alongside the eight 17
   expect(createHash('sha256').update(JSON.stringify(publishedLegacyIds)).digest('hex'))
     .toBe('c35ba55bca3cec0ca1c51f2efffaee27ad86e8eaae1fa894030a38035ef99e56');
   expect(report.originalQids).toEqual([...priorQids, ...addedQids, ...referenceOnlyQids].sort());
-  expect(report.rows).toHaveLength(3136);
+  expect(report.rows).toHaveLength(3144);
+  expect(report.referenceIds).toContain('ukka_bp_dialysis_2025');
+  const dialysisRows = report.rows.filter((row: any) => row.release === '18.80');
+  expect(dialysisRows).toHaveLength(8);
+  for (const row of dialysisRows) expect(row).toMatchObject({status: 'known', historical: true,
+    sourceExact: true, authorExact: true, cardsExact: true, bindingExact: true, currentSeparate: true,
+    policy: {material: true, pending: 'update-required', answered: 'historical'}});
   const guidelinesRows = report.rows.filter((row: any) => row.release === '18.51');
   expect(guidelinesRows).toHaveLength(212);
   expect(new Set(guidelinesRows.map((row: any) => row.qid)).size).toBe(53);

@@ -1,0 +1,76 @@
+{
+  "batch": "DIRETRIZES-2027-01-02-1882",
+  "change_type": "medical_editorial",
+  "expected_version": "18.82",
+  "integration_base": "62dacc1d687eab840267b83400aa0d38f4c90a07",
+  "allowed_files": [
+    "data/question-revision-history.js",
+    "data/question-revision-manifest.js",
+    "data/rapid-quiz.js",
+    "data/refs.js",
+    "data/topics.js",
+    "docs/ROADMAP.md",
+    "docs/editorial/diretrizes-publicas.json",
+    "docs/editorial/review-batches/DIRETRIZES-2027-01-02-1882.json",
+    "docs/editorial/reviews/DIRETRIZES-2027-01-02-1882.json",
+    "docs/editorial/reviews/DIRETRIZES-2027-01-02-1882.md",
+    "index.html",
+    "jogar/index.html",
+    "js/game.js",
+    "js/minigame.js",
+    "js/utils.js",
+    "offline.html",
+    "styles/lumen/game.css",
+    "sw.js",
+    "tests/answers/catalog-construction-cache.test.cjs",
+    "tests/answers/estudos-2026.test.cjs",
+    "tests/answers/guidelines-1882.test.cjs",
+    "tests/answers/library-catalog.test.cjs",
+    "tests/specs/136-question-revisions.spec.ts",
+    "tests/specs/140-dashboard-clarity.spec.ts",
+    "tests/specs/214-grimorio-refino.spec.ts",
+    "tests/specs/215-grimorio-acesso.spec.ts",
+    "tests/specs/241-grimorio-header.spec.ts",
+    "tests/specs/257-medical-continuation-history.spec.ts",
+    "tests/specs/306-library-catalog.spec.ts",
+    "tests/specs/330-julgamento-lote-sete.spec.ts",
+    "tests/specs/57-grimorio-legado-carga.spec.ts",
+    "tests/specs/64-grimorio-integrado.spec.ts",
+    "version.json"
+  ],
+  "questions": {
+    "4b27ea54": {
+      "action": "refs_only",
+      "preserve_fsrs": true,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:d2ce4ff495d69d4c55f128a51c6ac7d0c3d3c06b5b61420bbe291c2cd4061ec8",
+      "antes": "sha256:d203de36fdf7b1f2284f89fc82fd8ca818cbdce26045e20f61444791c940a36e",
+      "op": "Escolher o resfriamento individualizado",
+      "score": 19
+    },
+    "236ed8f1": {
+      "action": "refs_only",
+      "preserve_fsrs": true,
+      "evidencia": "VERIFICADA",
+      "pendencia": "NENHUMA",
+      "veredito": "aprovada",
+      "publicacao": "LIBERADA",
+      "revisao_registro": "sha256:b725506cf98054a3dd73ffcc5833272c2d4257a61a9d196ee1be527e2a1212f9",
+      "antes": "sha256:b018a526a030b54376884fa2c5eca9aa18c34bf7fb3abc0dde260ddf3db9dee7",
+      "op": "Reavaliar volume e duração da sessão",
+      "score": 19
+    }
+  },
+  "expected_question_delta": 0,
+  "refs_policy": "declared",
+  "references": {
+    "ukka_bp_dialysis_2025": "add"
+  },
+  "external_review": {
+    "greptile": "unavailable",
+    "fallback_reviewer": "/root/revisao_independente_1882"
+  }
+}
