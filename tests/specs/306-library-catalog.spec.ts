@@ -401,9 +401,9 @@ test('three grouped publications carry over historical favorites to the accessib
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(778);
-  await expect(page.locator('[data-library-entry]')).toHaveCount(778);
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(778);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(779);
+  await expect(page.locator('[data-library-entry]')).toHaveCount(779);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(779);
 
   const reader = page.locator('.bib-resumo-modal');
   for (const pair of pairs) {

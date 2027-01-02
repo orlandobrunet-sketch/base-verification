@@ -421,6 +421,18 @@
           fb.classList.add(isCorrect ? 'nq-exam-acertou' : 'nq-exam-errou');
           fb.innerHTML = `<p class="nq-exam-veredito">${veredito}</p><p>${escapeHtml(q.exp || '')}</p>`;
         }
+        if (fb && Array.isArray(q.sources)) {
+          for (const card of q.sources) {
+            const source = window.NQLibraryCatalog?.questionSource?.('', card);
+            if (!source || !card.label) continue;
+            const link = document.createElement('a');
+            link.href = source.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = card.label + ' ↗';
+            fb.append(link);
+          }
+        }
         currentIdx++;
         const ultimo = currentIdx >= pool.length;
         botaoSair?.insertAdjacentHTML('beforebegin',

@@ -57,11 +57,11 @@ async function conferirCatalogoRecuperado(page: Page) {
   await expect(discovery).toHaveValue('all');
   await expect(pane.locator('[data-library-item]:visible')).toHaveCount(0);
   const locked = pane.locator('[data-library-entry]:visible');
-  await expect(locked).toHaveCount(778);
-  await expect(pane.locator('[data-library-entry]')).toHaveCount(778);
-  await expect(pane.locator('[data-library-work]:visible')).toHaveCount(778);
+  await expect(locked).toHaveCount(779);
+  await expect(pane.locator('[data-library-entry]')).toHaveCount(779);
+  await expect(pane.locator('[data-library-work]:visible')).toHaveCount(779);
   await expect(locked.first().locator('h3')).toBeVisible();
-  await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(778);
+  await expect(locked.getByRole('button', { name: 'Resumo bloqueado', exact: true })).toHaveCount(779);
   await expect(locked.locator('button:enabled, .nqd-library-impact')).toHaveCount(0);
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), keys)).toEqual(before);
 }

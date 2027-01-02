@@ -1,0 +1,74 @@
+{
+  "fd396bdb": {
+    "before": {
+      "qid": "fd396bdb",
+      "cat": "dialise",
+      "diff": "medium",
+      "q": "A pressão arterial alvo em pacientes em hemodiálise pré-diálise é geralmente < 140/90 mmHg.",
+      "ans": true,
+      "exp": "PA medida antes da sessão de HD — difícil controlar pela sobrecarga hídrica interdialítica; controle de volemia é tão importante quanto os anti-hipertensivos."
+    },
+    "after": "de10d9a3",
+    "digest": "sha256:d496546371fceee837612935476b701c9984b570c52fdcbe4b2fda964506229d"
+  },
+  "d1ecb68e": {
+    "before": {
+      "qid": "d1ecb68e",
+      "cat": "glomerular",
+      "diff": "medium",
+      "q": "Na pré-eclâmpsia, o diagnóstico requer PA ≥ 140/90 mmHg após 20 semanas e proteinúria ≥ 300 mg/24h.",
+      "ans": true,
+      "exp": "Ou na ausência de proteinúria: trombocitopenia, disfunção hepática, IRA, edema pulmonar ou sintomas visuais/cerebrais."
+    },
+    "after": "bf21ae93",
+    "digest": "sha256:107462da37142c3536debf0cc2073f05cda2749464234675caadc1eb289d4f35"
+  },
+  "ddf7a158": {
+    "before": {
+      "qid": "ddf7a158",
+      "cat": "glomerular",
+      "diff": "medium",
+      "q": "Infecção urinária de repetição em mulheres jovens sem anomalia estrutural deve ser investigada com uroculturas de acompanhamento.",
+      "ans": true,
+      "exp": "Profilaxia antibiótica (nitrofurantoína, trimetoprim) ou profilaxia pós-coital podem ser necessárias — não há indicação rotineira de imagem sem fator complicador."
+    },
+    "after": "6bcfa52e",
+    "digest": "sha256:2e366f7acccbb4f29648af0f50de9efedfece058e7ea6afe0a8b156a890f89e4"
+  },
+  "cc756ce3": {
+    "before": {
+      "qid": "cc756ce3",
+      "cat": "transplante",
+      "diff": "medium",
+      "q": "O padrão de imunossupressão de manutenção pós-transplante renal é ciclosporina + azatioprina + prednisona.",
+      "ans": false,
+      "exp": "Tripla terapia de manutenção — tacrolimus em baixas doses (nível alvo < 5 ng/mL após 1 ano) reduz nefrotoxicidade a longo prazo."
+    },
+    "after": "2d8187cf",
+    "digest": "sha256:df567a59e93737eca6e63245dc9ee9f135f40a2f3fedeed0609d8031fc5a4b58"
+  },
+  "b7822cab": {
+    "before": {
+      "qid": "b7822cab",
+      "cat": "glomerular",
+      "diff": "medium",
+      "q": "Na síndrome nefrótica da criança, a lesão histológica mais comum é a glomeruloesclerose focal e segmentar (GESF).",
+      "ans": false,
+      "exp": "DLM representa ~80% das síndromes nefróticas em crianças < 10 anos — corticossensível em ~90% dos casos."
+    },
+    "after": "34ec6bf1",
+    "digest": "sha256:f16e8a7d93d1f764656454b77e5aa2bc9eeddf9175b9a97138e77b1e8cc7d7ae"
+  },
+  "5a2cc330": {
+    "before": {
+      "qid": "5a2cc330",
+      "cat": "dialise",
+      "diff": "medium",
+      "q": "Intoxicação por salicilato pode se beneficiar de alcalinização urinária; casos graves podem exigir hemodiálise.",
+      "ans": true,
+      "exp": "pH urinário > 7,5 ↑ ionização do salicilato no túbulo → menor reabsorção → maior excreção renal; HD indicada em intoxicação grave (AAS > 100 mg/dL) ou falência orgânica."
+    },
+    "after": "5a2cc330",
+    "digest": "sha256:d4e51e457bb610d0fbe183cfc45105084af0f7ff6074f91b24c9b86b23d89c41"
+  }
+}

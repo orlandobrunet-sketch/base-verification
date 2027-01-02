@@ -2713,6 +2713,7 @@ body:not(.boss-battle-mode):not(.arqui-nefromante-final) #mainApp[data-nq-ui="lu
 @keyframes nqscroll-raridade { from { opacity: 0; scale: 1.8; } }
 
 /* Pedra do Julgamento: cenário, contagem forte e duas escolhas grandes. */
+#rapidQuizPage #mgFeedback a { display: flex; width: fit-content; max-width: 100%; min-height: 44px; align-items: center; color: #b1e3e8; font-weight: 600; text-underline-offset: .2em; overflow-wrap: anywhere; }
 #rapidQuizPage {
   background: linear-gradient(rgba(4, 8, 15, .58), rgba(4, 8, 15, .86)), url("../../assets/bg-hall.jpg") center / cover fixed;
 }

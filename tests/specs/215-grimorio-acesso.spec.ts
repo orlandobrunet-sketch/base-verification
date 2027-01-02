@@ -22,7 +22,7 @@ const openLibrary = async (page: Page) => {
   if (await filters.getAttribute('aria-expanded') === 'false') await filters.click();
 };
 const visibleEntries = (page: Page) => page.locator('[data-library-entry]:visible');
-const CATALOG_WORKS = 778;
+const CATALOG_WORKS = 779;
 const ledger = (page: Page) => page.evaluate(() => Object.fromEntries(
   ['nq-unlocked-refs', 'unlockedArticles', 'nq-bib-favorites', 'nefroquest-achievements', 'nefroquest-badge-history']
     .map(key => [key, localStorage.getItem(key)])));

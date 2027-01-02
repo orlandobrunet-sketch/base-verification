@@ -223,10 +223,10 @@ test('one work retains distinct clinical payloads, locks and favorites independe
 test('verified work map groups the current catalog while preserving every nonidentical variant and access state', () => {
   const raw = contents(), before = JSON.stringify(raw);
   const collapsed = catalog.collapseLibraryItems(raw, { articles, favorites: [] });
-  assert.equal(raw.length, 1101);
-  assert.equal(collapsed.length, 1099);
+  assert.equal(raw.length, 1102);
+  assert.equal(collapsed.length, 1100);
   assert.equal(catalog.works.length, 315);
-  assert.equal(catalog.groupLibraryItems(collapsed).length, 778);
+  assert.equal(catalog.groupLibraryItems(collapsed).length, 779);
   for (const item of collapsed) {
     const original = raw.find(old => old.key === item.key);
     for (const field of ['summary', 'conclusion', 'impact', 'curiosity']) assert.equal(item[field], original[field]);
@@ -247,7 +247,7 @@ test('each verified publication yields one card, one favorite and only readable 
   const before = JSON.stringify(collapsed);
   const works = catalog.groupLibraryItems(collapsed);
   const cards = catalog.publicationItems(collapsed);
-  assert.equal(cards.length, 778);
+  assert.equal(cards.length, 779);
   assert.equal(new Set(cards.map(item => item.workKey)).size, cards.length);
   for (const [i, card] of cards.entries()) {
     const work = works[i];

@@ -4097,7 +4097,7 @@
       if (!_requiresQuestionRevisionCatalog() || Array.isArray(window.NQQuestionRevisionHistory)) return Promise.resolve();
       if (_historyPromise) return _historyPromise;
       const script = document.createElement('script');
-      script.src = 'data/question-revision-history.js?release=18.80';
+      script.src = 'data/question-revision-history.js?release=18.82';
       _historyPromise = new Promise((resolve, reject) => {
         const fail = () => {
           script.remove();
@@ -4154,7 +4154,7 @@
         const s = document.createElement('script');
         // The older worker canonicalizes only ?v=; ?release= also bypasses its
         // unversioned data cache during the first visit after an update.
-        s.src = 'data/topics.js?release=18.80';
+        s.src = 'data/topics.js?release=18.82';
         s.onload  = () => {
           questionBank = buildDeck();
           // E1/IRT: expõe o banco para o calculateUserTheta (utils.js está fora
