@@ -54,11 +54,19 @@ test('source titles keep a separate arrow and the question has no loose cycle ma
   await page.locator('#options .option').nth(correct).click();
   // Render real, unchanged reference records through the production renderer.
   await page.evaluate(() => (window as any).renderRefs(['ispd_peritonitis_guideline', 'gitelman_kdigo_2017']));
-  for (const link of await page.locator('#refs .ref-title').all()) {
+  const links = page.locator('#refs .ref-title');
+  const expected = [
+    'https://pubmed.ncbi.nlm.nih.gov/35264029/',
+    'https://discovery.ucl.ac.uk/id/eprint/1534450/'
+  ];
+  await expect(links).toHaveCount(expected.length);
+  for (const [index, link] of (await links.all()).entries()) {
     await expect(link.locator('.ref-title-arrow')).toHaveAttribute('aria-hidden', 'true');
     const text = (await link.locator('.ref-title-label').textContent())!;
     await expect(link).toHaveAccessibleName(text);
-    expect(new URL((await link.getAttribute('href'))!).searchParams.get('q')).toBe(text);
+    await expect(link).toHaveAttribute('href', expected[index]);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     const label = (await link.locator('.ref-title-label').boundingBox())!;
     const arrow = (await link.locator('.ref-title-arrow').boundingBox())!;
     expect(arrow.x - label.x - label.width).toBeGreaterThanOrEqual(5);

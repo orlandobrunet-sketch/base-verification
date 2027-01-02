@@ -27,6 +27,7 @@
     "tests/answers/residencia-2026.test.cjs",
     "tests/progression/save-debounce.test.cjs",
     "tests/specs/136-question-revisions.spec.ts",
+    "tests/specs/139-journey-motion-ref-spacing.spec.ts",
     "tests/specs/140-dashboard-clarity.spec.ts",
     "tests/specs/214-grimorio-refino.spec.ts",
     "tests/specs/215-grimorio-acesso.spec.ts",
