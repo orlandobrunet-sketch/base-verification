@@ -237,9 +237,7 @@ test('o Átrio sem jornada não pede histórico e uma leitura interrompida pode 
   }
 });
 
-for (const returnToTab of [false, true]) test(returnToTab
-  ? 'Rever escolha aceita a jornada da nuvem no primeiro toque após voltar à aba'
-  : 'uma escolha local continua após recarregar e a nuvem alterada pede nova decisão', async ({browser, isMobile}) => {
+test('uma jornada independente é arquivada e o login continua na conta sem caixa de escolha', async ({browser, isMobile}) => {
   const account = new SharedAccount();
   const contexts: BrowserContext[] = [];
   try {
@@ -271,55 +269,29 @@ for (const returnToTab of [false, true]) test(returnToTab
     contexts.push(local.context);
     const {page} = local;
     const dialog = page.locator('#cloudProgressConflict');
-    const status = page.locator('#cloudSyncStatus');
-    const keep = dialog.getByRole('button', {name: 'Manter neste aparelho'});
-    await expect(dialog).toBeVisible();
-    const original = await envelope(page);
-    await expect(dialog.locator('#cloudConflictHint')).toContainText('histórico de estudo e as revisões');
-    await expect(dialog.locator('#cloudLocalSave')).toContainText('104 XP');
-    await keep.click();
+    await expect.poll(async () => (await envelope(page)).save?.correctTotal).toBe(1);
     await expect(dialog).toHaveCount(0);
-    await expect(status).toContainText('sincronização pausada');
+    await expect(page.locator('#legacyTabRecoveryArchives')).toBeVisible();
     const key = 'nefroquest-active-journey-v1:' + OWNER;
-    expect(await page.evaluate(k => localStorage.getItem(k), key)).toMatch(/^sha256:[a-f0-9]{64}$/);
-    await page.reload({waitUntil: 'load'});
-    await expect(page.locator('#welcomeScreen')).toBeVisible();
-    const review = status.getByRole('button', {name: 'Rever escolha'});
-    await expect(review).toBeVisible();
-    await expect(dialog).toHaveCount(0);
-    expect(await envelope(page)).toEqual(original);
-    expect(account.row).toEqual(before);
-    await review.click();
-    await expect(keep).toBeVisible();
-    if (returnToTab) {
-      // A leitura ao voltar à aba termina antes do toque, com a mesma nuvem.
-      let releaseRead = () => {};
-      account.readGate = new Promise<void>(resolve => { releaseRead = resolve; });
-      try {
-        await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
-        await page.waitForFunction(() => (0, eval)('_cloudReadFlight !== null'));
-      } finally {
-        releaseRead();
-      }
-      await page.waitForFunction(() => (0, eval)('_cloudReadFlight === null'));
-      await expect(keep).toBeVisible();
-      expect(account.row).toEqual(before);
-    } else {
-      await keep.click();
-      await expect(dialog).toHaveCount(0);
-      account.row.game_progress_version++;
-      await page.reload({waitUntil: 'load'});
-      await expect(dialog).toBeVisible();
-      expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
-    }
-    expect(await envelope(page)).toEqual(original);
-    await dialog.locator('[data-cloud-choice=remote]').click();
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(() => (0, eval)('_cloudReadFlight === null'));
     await expect(dialog).toHaveCount(0);
     const adopted = await envelope(page);
     expect(adopted.save).toEqual(before.game_progress.ownerAuthority.state.save);
     expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
     expect(adopted.source.authoritySelections).toHaveLength(1);
     expect(JSON.stringify(adopted.source.authoritySelections)).toContain('local-309');
+    await page.locator('#legacyTabRecoveryArchives').click();
+    await page.locator('.archive-entry').first().click();
+    await page.getByRole('button',{name:'Confirmar restauração deste arquivo'}).click();
+    await expect(dialog).toBeVisible();
+    await dialog.locator('[data-cloud-choice="local"]').click();
+    await expect(dialog).toHaveCount(0);
+    expect((await envelope(page)).save).toMatchObject({journeyId:'local-309',xp:104,correctTotal:3});
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(() => (0, eval)('_cloudReadFlight === null'));
+    await expect(dialog).toHaveCount(0);
+    expect((await envelope(page)).save).toMatchObject({journeyId:'local-309',xp:104,correctTotal:3});
     expect(account.writes).toHaveLength(writes);
     expect(account.row.game_progress).toEqual(before.game_progress);
     expect(local.errors).toEqual([]);
@@ -653,5 +625,61 @@ for (const remoteVersion of [1, 2]) test(`a primeira migração de uma jornada a
     releaseRead();
     releaseMobileRead();
     await Promise.all(contexts.map(context => context.close()));
+  }
+});
+
+test('vários avanços seguidos nos dois sentidos mantêm uma jornada sem perguntar', async ({browser,isMobile}) => {
+  const account = new SharedAccount();
+  const contexts: BrowserContext[] = [];
+  try {
+    const first = await device(browser, account, isMobile);
+    contexts.push(first.context);
+    await first.page.clock.fastForward(2200);
+    await expect.poll(() => !!account.emptyResponse).toBe(true);
+    account.emptyResponse!();
+    await first.page.waitForFunction(() => (0,eval)('_cloudWriteFlight === null'));
+    await startNormalCharacter(first.page,'nephros','easy');
+    await answerThroughUI(first.page);
+    await waitForScheduledSync(first.page);
+    await expect.poll(() => account.row.game_progress?.ownerAuthority.state.save?.correctTotal).toBe(1);
+    const second = await device(browser,account,!isMobile);
+    contexts.push(second.context);
+    let total = 1;
+    for (const [sender,receiver] of [[second,first],[first,second]]) {
+      const milestone = sender.page.locator('#goldMilestonePopup .nqgold-primary');
+      await sender.page.addLocatorHandler(milestone, () => milestone.click());
+      const start = account.row.game_progress_version;
+      if (sender === second) await sender.page.locator('#welcomeContinueBtn').click();
+      await expect(sender.page.locator('#mainApp')).toBeVisible();
+      await sender.page.waitForFunction(() => (0,eval)('!!state.current && !_continueGamePending'));
+      for(let i=0;i<2;i++){
+        await readBeforeAnswer(sender.page,account);
+        await answerThroughUI(sender.page);
+        await waitForScheduledSync(sender.page);
+        total++;
+        await expect.poll(() => account.row.game_progress.ownerAuthority.state.save.correctTotal).toBe(total);
+        await sender.page.waitForFunction(() => (0,eval)('_cloudWriteFlight === null'));
+      }
+      expect(account.row.game_progress_version).toBeGreaterThanOrEqual(start+4);
+      if (total < 5) await sender.page.locator('[data-action="goToWelcomeFromGame"]:visible').first().click();
+      const snapshot = copy(account.row);
+      await receiver.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect.poll(async () => (await envelope(receiver.page)).save?.correctTotal).toBe(total);
+      if (receiver === first) {
+        await expect(receiver.page.locator('#mainApp')).toBeVisible();
+        await receiver.page.waitForFunction(() => (0,eval)('state.correctTotal === 3 && !!state.current && !_continueGamePending'));
+        expect(await receiver.page.evaluate(() => (0,eval)('state.current.id'))).toBe(snapshot.game_progress.ownerAuthority.state.save.currentQuestionId);
+      }
+      const after = await envelope(receiver.page);
+      expect(after.save).toEqual(snapshot.game_progress.ownerAuthority.state.save);
+      expect(after.receipts).toEqual(snapshot.game_progress.ownerAuthority.state.receipts);
+      expect(after.source.authoritySelections || []).toHaveLength(0);
+      await expect(receiver.page.locator('#cloudProgressConflict')).toHaveCount(0);
+      expect(account.row).toEqual(snapshot);
+      expect(receiver.errors).toEqual([]);
+    }
+  } finally {
+    account.emptyResponse?.();
+    await Promise.allSettled(contexts.map(c => c.close()));
   }
 });

@@ -401,9 +401,9 @@ test('three grouped publications carry over historical favorites to the accessib
   await seed(page, ['aurora_study', 'acid_base_achanti_2023'], [54], pairs.map(pair => pair.locked));
   await library(page);
   const before = await ledger(page);
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(779);
-  await expect(page.locator('[data-library-entry]')).toHaveCount(779);
-  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(779);
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(778);
+  await expect(page.locator('[data-library-entry]')).toHaveCount(778);
+  await expect(page.locator('[data-library-entry]:visible')).toHaveCount(778);
 
   const reader = page.locator('.bib-resumo-modal');
   for (const pair of pairs) {
@@ -817,4 +817,22 @@ test('current answer retains its published discovery while the library module is
   await expect(page.locator('#options .option')).toHaveCount(4);
   await expect(page.locator('#options .option').first()).toBeEnabled();
   await expect(page.locator('#refs')).toContainText('Fontes indisponíveis neste momento');
+});
+
+test('ADA 13 só aparece uma vez com a edição anterior no leitor', async ({page}) => {
+  await seed(page,['ada_idosos_2026','ada_older_adults_2027'],[],['ada_idosos_2026']);
+  await library(page);
+  const before = await ledger(page);
+  const card = page.locator('[data-library-entry]:visible').filter({has:page.getByRole('heading',{name:/^Older Adults · 202[67]$/})});
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText('2027');
+  await expect(card.locator('[data-library-key]')).toHaveAttribute('aria-pressed','true');
+  await card.locator('[data-library-read-key]').click();
+  const reader=page.locator('.bib-resumo-modal');
+  await expect(reader).toContainText(references.ada_older_adults_2027.resumo);
+  await reader.getByText('Edição anterior · 2026',{exact:true}).click();
+  await expect(reader.locator('details[open]')).toContainText(references.ada_idosos_2026.resumo);
+  await expect(reader.getByRole('link',{name:'Abrir edição de 2026'})).toHaveAttribute('href',references.ada_idosos_2026.url);
+  await page.keyboard.press('Escape');
+  expect(await ledger(page)).toEqual(before);
 });

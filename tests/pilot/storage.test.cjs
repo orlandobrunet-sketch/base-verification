@@ -93,6 +93,7 @@ function installResumeEngine(f, onStop) {
 }
 function installContinueEngine(f, {loadTopics = async () => {}, restore = true} = {}) {
   const ctx = f.ctx, calls = [], timers = [], frames = [];
+  ctx._cloudReadFlight = null;
   const title = {textContent: 'Original title'}, detail = {textContent: 'Original detail'};
   const classes = new Set(), attributes = new Map();
   const button = {disabled: false, isConnected: true, focused: 0,
