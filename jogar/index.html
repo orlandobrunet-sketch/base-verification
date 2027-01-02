@@ -136,10 +136,10 @@
   <link rel="canonical" href="https://nefroquest.com/jogar/">
   <title>NefroQuest: Ascension</title>
   <!-- Favicons -->
-  <link rel="icon" type="image/svg+xml" href="/landing/assets/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="/landing/assets/favicon-32x32.png">
-  <link rel="icon" type="image/x-icon" sizes="32x32" href="/landing/assets/favicon-q.ico?v=15.91">
-  <link rel="apple-touch-icon" sizes="192x192" href="/landing/assets/favicon-192x192.png">
+  <link rel="icon" type="image/x-icon" href="/landing/assets/nq.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/landing/assets/nq-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/landing/assets/nq-32.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="/landing/assets/nq-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0a0e1a">
   <!-- iOS PWA -->
@@ -155,7 +155,7 @@
   <meta property="og:url" content="https://nefroquest.com">
   <meta property="og:title" content="NefroQuest 2.0 — Domine a Nefrologia">
   <meta property="og:description" content="Estude nefrologia com 1.000+ questões de múltipla escolha. Evolua com seu personagem no Modo Jogo ou pratique por tema no Modo Estudo.">
-  <meta property="og:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
+  <meta property="og:image" content="https://nefroquest.com/landing/assets/nq-192.png">
   <meta property="og:image:width" content="192">
   <meta property="og:image:height" content="192">
   <meta property="og:locale" content="pt_BR">
@@ -163,7 +163,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NefroQuest 2.0">
   <meta name="twitter:description" content="Estude nefrologia com 1.000+ questões de múltipla escolha. Evolua com seu personagem no Modo Jogo ou pratique por tema no Modo Estudo.">
-  <meta name="twitter:image" content="https://nefroquest.com/landing/assets/favicon-192x192.png">
+  <meta name="twitter:image" content="https://nefroquest.com/landing/assets/nq-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Philosopher:wght@400;700&family=MedievalSharp&display=swap">
@@ -209,7 +209,7 @@
         if (typeof Sentry === 'undefined') return;
         Sentry.onLoad(function() {
         Sentry.init({
-          release: 'nefroquest@18.80',
+          release: 'nefroquest@18.81',
           environment: location.hostname === 'nefroquest.com' ? 'production' : 'development',
           tracesSampleRate: 0.1,
           // Ruído de extensão de navegador / proxy / cache stale servindo HTML
@@ -448,7 +448,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-0TS171XV3K', {
-      app_version: 'nefroquest@18.80'.split('@')[1],
+      app_version: 'nefroquest@18.81'.split('@')[1],
       page_location: location.origin + location.pathname,
       page_referrer: (function () { try { return new URL(document.referrer).origin; } catch { return ''; } })()
     });

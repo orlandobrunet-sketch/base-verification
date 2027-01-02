@@ -1,5 +1,5 @@
-// NefroQuest Service Worker — v18.80
-const CACHE = 'nefroquest-v18.80';
+// NefroQuest Service Worker — v18.81
+const CACHE = 'nefroquest-v18.81';
 
 // A confirmação é uma página sem dados de usuário. Faça a primeira abertura
 // sem rede mostrar a ação pendente, mesmo se ela nunca foi visitada.
@@ -125,8 +125,11 @@ const STATIC_ASSETS = [
   '/manifest.json',
   '/favicon.ico',
   '/favicon.png',
-  '/landing/assets/favicon-q.ico',
-  '/landing/assets/favicon.svg',
+  '/landing/assets/nq.ico',
+  '/landing/assets/nq-16.png',
+  '/landing/assets/nq-32.png',
+  '/landing/assets/nq-192.png',
+  '/landing/assets/nq-512.png',
   '/landing/assets/favicon-32x32.png',
   '/landing/assets/favicon-192x192.png',
   '/data/refs.js',
@@ -498,12 +501,12 @@ const MEDIA_SHA256 = {
   '/assets/badges/badge5-384.webp': '1bc4846b4ed69f85f45acb15edfce3ab02951f2f9ebcdbc7e549d7927bd73378',
   '/assets/images/grimoire-banner-1711.webp': 'f7f97379245f5eacb2f2104b94c4f60e6ab62c81d099738666b4f814678b54e2',
 };
-const GAME_HTML_SHA256 = '2db56ab66e468456a2ec1b217962d0d93bde3ac056450d3667a80ea6aaf717a9';
+const GAME_HTML_SHA256 = '0dd405f978b55680825f6f3db55d37af868c7a89a2f2218e196c9f1396735d29';
 // bump-release:asset-versions:fim
 
 // bump-release:offline-integrity:início
 const OFFLINE_FILES = [
-  ["/offline.html","19c397e85ec02f0ce34ad05b583a0a7842ea5ee133183209e0815bb0273873c7"],
+  ["/offline.html","7d859b60b787873c2d1689a47416f3d0a9796a451c681723e8b45014ab5f0016"],
   ["/js/answer-presentation.js?v=18.52","ae76b037b02d7977172a866f9e1dc7d8a21c66221a69cbbdb0cf2676f3ad8881"],
   ["/data/question-revision-manifest.js?release=18.80","b49e729507b498c6a44276a50b9b2a27452fdc54716f7fb08356ff58c8494138"],
   ["/data/question-revision-history.js?release=18.80","8cf16553e4a824ee6e5540517dbab9ecf8d9c1a8230e43f84f72e16ec8cde6a4"],
