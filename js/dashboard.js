@@ -1550,7 +1550,7 @@
     if (catalogue) items.push(...catalogue.historicalReferenceItems({ unlockedRefs: storedRefs, favorites }));
     const articleData = typeof nefroArticles !== 'undefined' && Array.isArray(nefroArticles) ? nefroArticles : [];
     const contents = catalogue ? catalogue.collapseLibraryItems(items, { articles: articleData, favorites }) : items;
-    const works = catalogue ? catalogue.publicationItems(contents) : contents;
+    const works = catalogue ? catalogue.readingList(contents) : contents;
     _libraryCache = { items: works, favorites, unlockedRefs, unlockedArticles, discoveredRefs, discoveredArticles, totalRefs, totalArticles, adminView,
       totalWorks: works.filter(item => !item.retired).length,
       discoveredWorks: works.filter(item => !item.retired && item.discovered).length,
@@ -1658,7 +1658,7 @@
         }
       }
       const meta = [
-        listTitle.note, item.source,
+        listTitle.note, item.source, item.previousEdition ? '2026 no resumo' : item.editionNotice,
         item.year && listTitle.edition !== String(item.year) ? String(item.year) : '',
       ].filter(Boolean);
       const accentStyle = item.badgeColor ? ` style="--library-accent:${item.badgeColor}"` : '';
@@ -3075,7 +3075,7 @@
     _showResumoModal({
       label: item.displayTitle || item.title, originalTitle: item.originalTitle,
       autores: item.authors || item.bibliographicAuthors, jornal: item.source, ano: item.year,
-      resumo: item.summary, conclusao: item.conclusion, notes: item.notes,
+      resumo: item.summary, conclusao: item.conclusion, notes: item.notes, previousEdition: item.previousEdition,
       curiosidade: item.curiosity, impacto: item.impact,
       badge: item.badge, tipo: item.type, rarity: directStudy() ? '' : item.rarity, badgeColor: item.badgeColor,
     }, element);

@@ -650,7 +650,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
       const contents = window.NQLibraryCatalog.collapseLibraryItems(deduped, {
         articles: _bibArticleData(), favorites: _getBibFavorites()
       });
-      return window.NQLibraryCatalog.publicationItems(contents).sort(byAccessAndTitle);
+      return window.NQLibraryCatalog.readingList(contents).sort(byAccessAndTitle);
     }
 
     /* O acervo vem de refs.js e articles.js, carregados sob demanda. Sem eles,
@@ -794,6 +794,7 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
   </div>
   ${authors ? `<div class="bib-card-authors">${escapeHtml(authors)}</div>` : ''}
   ${metaParts.length ? `<div class="bib-card-meta">${metaParts.map(p => `<span>${p}</span>`).join('')}</div>` : ''}
+  ${it.editionNotice ? `<div class="bib-card-meta">${escapeHtml(it.editionNotice)}</div>` : ''}
   ${(it.publicationLinks || catalogue?.relatedSources?.(it) || []).map(link => `<div class="bib-card-meta"><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a></div>`).join('')}
   ${it.impacto ? `<div class="bib-card-impacto">${escapeHtml(it.impacto)}</div>` : ''}
   <div class="bib-card-actions">
@@ -924,6 +925,11 @@ function nqDialogo(raiz, { painel = null, visivel = el => el.isConnected, origem
               ${it.autores || it.jornal ? `<p class="nqreader-reference">${it.autores ? escapeHtml(it.autores) : ''}${it.autores && it.jornal ? '<br>' : ''}${it.jornal ? '<em>' + escapeHtml(it.jornal) + '</em>' : ''}</p>` : ''}
             </header>
             <div class="nqreader-sections">${bodyHtml}</div>
+            ${it.previousEdition ? `<details class="nqreader-notes"><summary>Edição anterior · 2026</summary>
+              <p>Registro histórico · <cite>${escapeHtml(it.previousEdition.title)}</cite></p>
+              ${it.previousEdition.paragraphs.map(note => `<p>${escapeHtml(note)}</p>`).join('')}
+              ${it.previousEdition.url ? `<a href="${escapeHtml(it.previousEdition.url)}" target="_blank" rel="noopener noreferrer">Abrir edição de 2026 ↗</a>` : ''}
+            </details>` : ''}
             ${it.notes?.length ? `<details class="nqreader-notes"><summary>Mais sobre a publicação</summary>${it.notes.map(note => `<p>${escapeHtml(note)}</p>`).join('')}</details>` : ''}
           </div>
           <footer class="nqnarr-footer">

@@ -15,7 +15,7 @@ const bank = Array.from({ length: 120 }, (_, i) => ({
 
 test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] }, contextOptions: { reducedMotion: 'reduce' } });
 
-test('@webkit-rotas visitante → login → manter 104 XP → recarregar → rever e usar 63 XP sem somar as jornadas', async ({ page, context, baseURL }) => {
+test('@webkit-rotas visitante → login → arquivar os 104 XP e retomar automaticamente os 63 XP sem somar as jornadas', async ({ page, context, baseURL }) => {
   const { hostname, origin } = new URL(baseURL!);
   test.skip(!['localhost', '127.0.0.1'].includes(hostname), 'Teste de conta somente em servidor local.');
   await muteFirstVisit(context);
@@ -99,7 +99,7 @@ test('@webkit-rotas visitante → login → manter 104 XP → recarregar → rev
   await chooseInitialMode(page, 'journey');
   await startNormalCharacter(page, 'nephros', 'easy');
   await answerTechnical(page, true, true);
-  const active = () => page.evaluate(() => (window as any).NQNormalProgress.exportCloud().state);
+  const active = () => page.evaluate(() => (window as any).NQNormalProgress?.exportCloud().state);
   await expect.poll(active).toMatchObject({ owner: null, save: { correctTotal: 1 } });
   const visitor = await active();
   expect(reads).toBe(0);
@@ -112,41 +112,14 @@ test('@webkit-rotas visitante → login → manter 104 XP → recarregar → rev
   await page.locator('#authPassword').fill('senha-gestao-local');
   await page.locator('#authLoginBtn').click();
   const conflict = page.locator('#cloudProgressConflict');
-  const checkCopies = async () => {
-    await expect(conflict).toBeVisible();
-    await expect(page.locator('#nqModePicker')).toBeHidden();
-    await expect(page.locator('#authModal')).toBeHidden();
-    await expect(conflict.locator('#cloudLocalSave')).toContainText('3 acertos · 104 XP');
-    await expect(conflict.locator('#cloudLocalSave')).toContainText('4 vidas · 143 de ouro');
-    await expect(conflict.locator('#cloudRemoteSave')).toContainText('2 acertos · 63 XP');
-    await expect(conflict.locator('#cloudRemoteSave')).toContainText('2 vidas · 88 de ouro');
-  };
-  await checkCopies();
+  await expect.poll(active).toEqual(remote.state);
+  await expect(conflict).toHaveCount(0);
   const archivedGuest = () => page.evaluate(key => localStorage.getItem(key), guestKey);
   const guest = await archivedGuest();
   expect(JSON.parse(guest!)).toMatchObject({ ...beforeLogin, source: { retirement: { status: 'retired' } } });
-  expect(await active()).toEqual(local.state);
-  await conflict.getByRole('button', { name: 'Manter neste aparelho' }).click();
-  await expect(conflict).toHaveCount(0);
-  const savedChoice = () => page.evaluate(key => localStorage.getItem(key), preference);
-  const chosen = await savedChoice();
-  expect(chosen).toMatch(/^sha256:[a-f0-9]{64}$/);
-  const beforeReload = reads;
-  await page.reload();
-  const review = page.locator('#cloudSyncStatus').getByRole('button', { name: 'Rever escolha' });
-  await expect(review).toBeVisible();
-  expect(reads).toBeGreaterThan(beforeReload);
-  await expect(conflict).toHaveCount(0);
-  await expect(page.locator('#nqModePicker')).toBeHidden();
-  expect(await savedChoice()).toBe(chosen);
-  expect(await active()).toEqual(local.state);
-  expect(await archivedGuest()).toBe(guest);
-  await review.click();
-  await checkCopies();
-  await conflict.locator('[data-cloud-choice=remote]').click();
-  await expect(conflict).toHaveCount(0);
-  expect(await savedChoice()).toBeNull();
-  expect(await active()).toEqual(remote.state);
+  expect(await page.evaluate(key => localStorage.getItem(key), preference)).toBeNull();
+  await expect(page.locator('#authModal')).toBeHidden();
+  if (await page.locator('#nqModePicker').isVisible()) await chooseInitialMode(page,'journey');
   const archives = await page.evaluate(() => (window as any).NQNormalProgress.envelope().source.authoritySelections);
   expect(archives).toHaveLength(1);
   expect(archives[0].local).toEqual(local.state);

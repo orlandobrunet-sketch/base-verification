@@ -2357,6 +2357,58 @@
       _authorityCloudDeferred.set(owner,previous);
       return true;
     }
+    // A versão é a da linha autenticada da conta. Relógios dos aparelhos,
+    // pontos e XP não estabelecem a ordem entre duas jornadas.
+    function _resumeAccountJourney(binding, remote, authority, checkpoint) {
+      const normal = window.NQNormalProgress;
+      const payload = remote.progress.ownerAuthority;
+      const local = authority.load(), next = payload?.state;
+      if (!_cloudBindingCurrent(binding) || !normal.writable || normal.inTransaction ||
+          window.NQ_OWNER_CLOUD_GUARD_VERIFIED !== true || !window.NQAuxiliaryProgress?.project ||
+          _continueGamePending || _normalJourneyStaging || _pilotAnswerTransaction || _loadingNextQuestion || _forja ||
+          local.source.cloudSyncHold || local.source.legacySelection?.intent ||
+          !Number.isSafeInteger(remote.version) || remote.version < 1 || (checkpoint && remote.version <= checkpoint.version) ||
+          payload?.format !== 'nq-owner-authority-v1' || next?.owner !== binding.owner || next.protocol !== 1 ||
+          !next.save?.journeyId || next.save.saveOwner !== binding.owner || next.save.journeyDomain === 'pilot' ||
+          !Object.hasOwn(characters,next.save.character) || ![7,9].includes(next.save.schemaVersion) ||
+          !Number.isSafeInteger(next.resetEpoch) || next.resetEpoch < 0 ||
+          (next.resetEpoch > 0 && (next.tombstone?.reason !== 'journey' || next.tombstone.epoch !== next.resetEpoch)) ||
+          !Array.isArray(next.receipts) || !next.collections || !_readQuestionSaveExtras(next.save) ||
+          next.save.forjaPending || local.save?.forjaPending || !_validCloudPresentation(next.save) ||
+          remote.progress.save || (local.save ? !local.save.journeyId : local.tombstone?.reason !== 'empty') ||
+          document.getElementById('cloudProgressConflict')) return false;
+      const project = window.NQAuxiliaryProgress.project;
+      // Não confundir uma falha parcial de persistência com duas jornadas.
+      project(remote.progress);
+      if (checkpoint?.authorityBase === authority.fingerprint() && next.save.journeyId === local.save?.journeyId &&
+          local.resetEpoch === next.resetEpoch && payload.transitionPath === undefined) {
+        if (!authority.catchUpJourney(payload,checkpoint,remote.version,_validCloudPresentation)) return false;
+        _stopLocalJourney();
+        binding.progressEpoch = _progressEpoch;
+        _reloadJourneyCollections();
+        refreshWelcomeSave();
+        if (!_mergeCloudProgress(remote.progress,{remoteVersion:remote.version})) return null;
+      } else {
+        // Duas partidas independentes. Arquivar integralmente a cópia
+        // local antes da troca, inclusive baús e revisões.
+        if (!authority.validAccountBranch(payload)) return false;
+        if (next.save.journeyId === local.save?.journeyId && (next.resetEpoch !== local.resetEpoch ||
+            next.save.character !== local.save.character || next.save.difficulty !== local.save.difficulty)) return false;
+        const archived = _buildCloudProgress({forLocalArchive:true});
+        const token = window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:archived});
+        window.NQAuthorityCloudDecision.choose(authority,token,'remote',remote,{project});
+        _stopLocalJourney();
+        binding.progressEpoch = _progressEpoch;
+        _reloadJourneyCollections();
+        refreshWelcomeSave();
+      }
+      _forgetLocalJourney(binding.owner);
+      _rememberCloudProgress(binding.owner,remote,{confirmedRead:true});
+      _invalidateStatsCache();
+      _renderWelcomeStats();
+      binding.adoptedFreshCloud = true;
+      return true;
+    }
     function _reconcileCloudProgress(binding, remote, preferLocal = false) {
       if (!_cloudBindingCurrent(binding)) return false;
       if ((_saveTimer || _autoSaveTimer) && state.gameStarted) {
@@ -2403,14 +2455,27 @@
           }
           if (remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQAuthorityCloudDecision) {
             try {
+              if (!preferLocal && authority.load().source.cloudSyncHold?.reason !== 'restored-archive') {
+                if (!_cloudBindingCurrent(binding) || (binding.localAtRead && binding.localAtRead !== authority.fingerprint()) ||
+                    (binding.auxiliaryAtRead && binding.auxiliaryAtRead !== authority.auxiliaryFingerprint())) {
+                  _cloudStatus('Sincronização pendente · progressos preservados');
+                  return false;
+                }
+                const resumed = _resumeAccountJourney(binding,remote,authority,checkpoint);
+                if (resumed !== false) return resumed === true;
+              }
               const token=window.NQAuthorityCloudDecision.prepare(authority,remote,{localProgress:_buildCloudProgress({forLocalArchive:true})});
               _cloudConflict={binding,remote,authorityToken:token};
-              const deferred=_hasChosenLocalJourney(_cloudConflict);
-              if (deferred) _offerDeferredAuthorityChoice();
-              // Ao voltar à aba com "Rever escolha" aberto, os botões precisam
-              // da nova leitura. A preferência só evita abrir a caixa sozinha.
-              if (!deferred || document.getElementById('cloudProgressConflict')) _showCloudProgressConflict();
-            } catch(error){_cloudStatus('Conflito requer revisão · os dois progressos foram preservados');}
+              const restored = authority.load().source.cloudSyncHold?.reason === 'restored-archive';
+              const deferred = _hasChosenLocalJourney(_cloudConflict);
+              // Um arquivo restaurado manualmente continua sob controle do usuário.
+              // Em uma leitura incerta, conservar ambas as cópias sem interromper o jogo.
+              if ((restored && !deferred) || document.getElementById('cloudProgressConflict')) _showCloudProgressConflict();
+              else _offerDeferredAuthorityChoice(deferred ? undefined : 'Sincronização pendente · cópias preservadas');
+            } catch(error){
+              if (!window.NQNormalProgress.writable) _stopLocalJourney();
+              _cloudStatus('Sincronização pendente · progressos preservados');
+            }
           }
           if (!remote.progress.ownerAuthority && window.NQ_OWNER_CLOUD_GUARD_VERIFIED===true && window.NQLegacyCloudDecision) {
             try {
@@ -2429,7 +2494,22 @@
                 return {save,collections:{articles,knowledge:authority.load().collections.knowledge},
                   knowledgePolicy:'O histórico de conhecimento deste aparelho será preservado: a nuvem antiga não armazenava esse total.'};
               }});
-              _cloudConflict={binding,remote,legacyToken:token};_showCloudProgressConflict();
+              _cloudConflict={binding,remote,legacyToken:token};
+              if (authority.load().save || remote.progress.save) {
+                const pending = _cloudConflict;
+                _cloudStatus('Migração pendente · cópias preservadas');
+                const status = document.getElementById('cloudSyncStatus');
+                if (status) {
+                  const review = document.createElement('button');
+                  review.type = 'button';
+                  review.className = 'btn sec';
+                  review.textContent = 'Ver detalhes';
+                  review.onclick = () => {
+                    if (_cloudConflict === pending && _cloudBindingCurrent(binding)) _showCloudProgressConflict();
+                  };
+                  status.appendChild(review);
+                }
+              } else _showCloudProgressConflict();
             } catch(error){_cloudStatus('Migração requer revisão dos dados · originais preservados');}
           }
           return false;
@@ -2897,7 +2977,7 @@
       if (!_canSyncLocalProgress(authUser.id)) return;
       if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
       _cloudStatus('Salvo neste aparelho · sincronização pendente');
-      _cloudSyncTimer = setTimeout(_syncProgressToCloud, 10000);
+      _cloudSyncTimer = setTimeout(_syncProgressToCloud, 1500);
     }
 
     function _buildCloudProgress() {
@@ -3409,11 +3489,27 @@
       _cloudReadFlight = flight;
       _cloudStatus('Conferindo progresso…');
       flight.promise = (async () => {
+        const authority = window.NQNormalProgress?.authority;
+        const baseline = authority?.fingerprint();
+        const auxiliary = authority?.auxiliaryFingerprint?.();
         const remote = await _readCloudProgress(binding);
-        if (!_cloudBindingCurrent(binding) || !_reconcileCloudProgress(binding, remote)) return false;
-        const after = _canonicalSaveRecord();
+        if (!_cloudBindingCurrent(binding)) return false;
+        const wasPlaying = !forSync && authority && state.gameStarted && !_progressSandboxMode &&
+          !_continueGamePending && document.getElementById('mainApp')?.classList.contains('hidden') === false;
+        binding.localAtRead = baseline;
+        binding.auxiliaryAtRead = auxiliary;
+        if (!_reconcileCloudProgress(binding, remote)) return false;
+        const after = wasPlaying ? authority.load().save : _canonicalSaveRecord();
         if (!window.NQNormalProgress && after?.save === null && after.resetReason === 'logout' && !remote.progress.save?.character) {
           _writeSaveTombstone('empty', binding.owner);
+        }
+        if (wasPlaying && after?.character && !state.gameStarted && !document.hidden &&
+            _cloudBindingCurrent(binding) && !after.gameCompleted && !after.completedGame &&
+            !after.gameOver && after.lives > 0 && !document.getElementById('cloudProgressConflict')) {
+          // A leitura terminou. Retomar a pergunta não deve esperar a própria promessa.
+          if (_cloudReadFlight === flight) _cloudReadFlight = null;
+          await continueGame();
+          if (!_cloudBindingCurrent(binding)) return false;
         }
         if (!forSync && !binding.adoptedFreshCloud) {
           clearTimeout(_cloudLoadSyncTimer);
@@ -3872,6 +3968,18 @@
     let _continueGamePending = false;
     let _continueGameCleanup = null;
     async function continueGame(pilotResume = false) {
+      // Uma leitura iniciada no login ou ao voltar à aba pode trocar o save.
+      // Aguardar antes de capturar a jornada que o botão vai retomar.
+      if (pilotResume !== true && _cloudReadFlight && _cloudBindingCurrent(_cloudReadFlight.binding)) {
+        const owner = authUser.id, epoch = _authSessionEpoch;
+        const read = _cloudReadFlight.promise;
+        let timer;
+        try {
+          await Promise.race([read, new Promise(resolve => {timer=setTimeout(resolve,4000);})]);
+        } finally { clearTimeout(timer); }
+        if (owner !== authUser?.id || epoch !== _authSessionEpoch || window._authLogoutPending ||
+            document.getElementById('cloudProgressConflict') || document.getElementById('welcomeScreen')?.classList.contains('hidden')) return false;
+      }
       if (_continueGamePending) return false;
       if (pilotResume !== true && isCharacterPilot() && !leavePilotGame()) return false;
 

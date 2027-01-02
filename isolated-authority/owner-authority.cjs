@@ -558,6 +558,70 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
    if(['gameOver','gameCompleted','completedGame'].some(key=>before.save[key]&&!after.save[key]))fail();
   }
  }
+ // O arquivo deve conter uma cópia completa, nunca a sobreposição de
+ // campos remotos incompletos sobre a jornada local.
+ function validAccountBranch(payload){
+  const remote=payload?.state;
+  if(!owner||payload?.format!=='nq-owner-authority-v1'||!object(remote)||remote.owner!==owner||
+     stable(snapshot(remote))!==stable(remote)||!remote.save?.journeyId)return false;
+  validateStep(remote,remote);
+  if(payload.base===null)return payload.transitionPath===undefined;
+  if(typeof payload.base!=='string')return false;
+  let previous;
+  try{previous=JSON.parse(payload.base);}catch{return false;}
+  if(!object(previous)||stable(snapshot(previous))!==payload.base)return false;
+  validateStep(previous,previous);
+  const path=payload.transitionPath===undefined?[remote]:payload.transitionPath;
+  if(!Array.isArray(path)||!path.length||path.length>129||stable(path[path.length-1])!==stable(remote))return false;
+  for(const next of path){
+   if(!object(next)||stable(snapshot(next))!==stable(next))return false;
+   validateStep(previous,next);
+   previous=next;
+  }
+  return true;
+ }
+ // O servidor serializa as revisões por conta. Se o aparelho ficou para
+ // trás, valide o último envio e o avanço desde a cópia já confirmada.
+ // Esta via não decide entre ramos nem atravessa reinícios.
+ function catchUpJourney(payload,checkpoint,version,validatePresentation){
+  const current=checkedCurrent(),local=current.value,remote=payload?.state;
+  if(!owner||!Number.isSafeInteger(checkpoint?.version)||checkpoint.version<1||
+     !Number.isSafeInteger(version)||version<=checkpoint.version+1||
+     checkpoint.authorityBase!==stable(snapshot(local))||local.source.cloudSyncHold||
+     local.source.legacySelection?.intent||local.source.migratedFirstUpload||
+     payload?.format!=='nq-owner-authority-v1'||typeof payload.base!=='string'||payload.transitionPath!==undefined||
+     !local.save?.journeyId||local.resetEpoch<1||local.tombstone?.reason!=='journey'||
+     local.tombstone.epoch!==local.resetEpoch||typeof validatePresentation!=='function')return false;
+  let prior;
+  try{prior=JSON.parse(payload.base);}catch{return false;}
+  if(!object(prior)||stable(snapshot(prior))!==payload.base||!object(remote)||stable(snapshot(remote))!==stable(remote))return false;
+  for(const step of [local,prior,remote]){
+   const save=step.save;
+   if(step.resetEpoch!==local.resetEpoch||!save||!!save.classBenefits!==!!local.save.classBenefits||save.forjaPending||save.journeyDomain==='pilot'||
+      save.schemaVersion!==local.save.schemaVersion||![7,9].includes(save.schemaVersion)||
+      !validatePresentation(clone(save)))return false;
+  }
+  for(const [before,after] of [[local,prior],[prior,remote]]){
+   validateStep(before,after);
+   const a=before.save,b=after.save;
+   for(const field of ['correctTotal','level','journeyAnswerOrdinal','chestsOpened']){
+    if(a[field]===undefined&&b[field]===undefined)continue;
+    if(!Number.isSafeInteger(b[field])||b[field]<(a[field]??0))return false;
+   }
+   if(!Number.isFinite(b.xp)||b.xp<0||(a.level===b.level&&b.xp<a.xp)||
+      ['gameOver','gameCompleted','completedGame'].some(key=>a[key]&&!b[key]))return false;
+   if(a.classBenefits){
+    const start=a.classBenefits,end=b.classBenefits;
+    if(!end||start.creditedEvents.some((event,i)=>event!==end.creditedEvents[i]))return false;
+    const answers=end.windowAnswers-start.windowAnswers;
+    const xp=end.xpGranted-start.xpGranted,gold=end.goldGranted-start.goldGranted;
+    if(answers<0||xp<0||xp>answers||gold<0||gold>2*answers||
+       (start.shieldSpent&&!end.shieldSpent)||(!answers&&start.shieldSpent!==end.shieldSpent))return false;
+   }
+  }
+  replace({...clone(local),...snapshot(remote)},current);
+  return true;
+ }
  function importCloud(payload,catchUp=null){
   const current=checkedCurrent(),local=current.value;
   if(!object(payload)||payload.format!=='nq-owner-authority-v1'||!object(payload.state))throw error('CLOUD_FORMAT','Unsupported cloud format');
@@ -578,6 +642,6 @@ function createAuthority({storage,locks,currentOwner,validateSave,owner,identity
   }else validateStep(local,remote);
   return replace(draft,current);
  }
- return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,prepareMigratedJourneyUpload,freezeMigratedFirstUpload,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,adoptFreshCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
+ return Object.freeze({key,acquire,release,load,migrate,initialize,commit,resetProgress,retireLegacySources,resumeLegacySources,startJourney,prepareMigratedJourneyUpload,freezeMigratedFirstUpload,archiveLegacySelection,installLegacySelection,fingerprint,exportCloud,importCloud,validAccountBranch,catchUpJourney,adoptFreshCloud,acknowledgeCloud,selectRemoteBranch,resumeAuxiliaryProjection,restoreArchivedBranch,auxiliaryFingerprint,get writable(){if(!held||paused||!sameOwner()||watchedSource?.auxiliaryProjection)return false;try{if(watchedSource)checkSources(watchedSource);return true;}catch(_){return false;}}});
 }
 module.exports={createAuthority};

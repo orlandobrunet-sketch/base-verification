@@ -1752,6 +1752,36 @@
       return item;
     });
   }
+  // A edição é uma unidade bibliográfica e de acesso. Só a lista de leitura
+  // agrupa capítulos cuja sucessão foi verificada, nunca pelo título abreviado.
+  function readingList(contents) {
+    const works = publicationItems(contents);
+    const current = works.find(v => v.workKey === 'work:res03_ada_older_adults_2027');
+    const prior = works.find(v => v.workKey === 'work:res1005_ada_idosos_2026');
+    if (!current || !prior) return works;
+    const [primary, other] = !current.unlocked && prior.unlocked ? [prior, current] : [current, prior];
+    const entry = {
+      ...primary,
+      favorite: primary.favorite || other.favorite,
+      favoriteKeys: [...new Set([primary, other].flatMap(v => v.favoriteKeys || v.aliases || [itemKey(v)]))],
+      discovered: primary.discovered || other.discovered,
+      themes: [...new Set([...(primary.themes || []), ...(other.themes || [])])],
+      publicationSearch: [...(primary.publicationSearch || []), ...(other.publicationSearch || []),
+        ...(other.aliasTitles || []), other.displayTitle, other._catalogueYear, other.year].filter(Boolean),
+    };
+    if (primary === prior) entry.editionNotice = 'Edição anterior · 2027 ainda bloqueada';
+    else if (prior.unlocked) {
+      entry.previousEdition = {
+        title: prior.originalTitle || prior._catalogueTitle || prior.title || prior.label,
+        url: prior.publicationUrl || prior.url,
+        paragraphs: [...new Set([prior.summary || prior.resumo, prior.conclusion || prior.conclusao,
+          prior.impact || prior.impacto, prior.curiosity || prior.curiosidade, ...(prior.notes || [])].filter(Boolean))],
+      };
+      entry.editionNotice = 'Edição de 2026 disponível no resumo';
+    }
+    return works.filter(v => v !== other).map(v => v === primary ? entry : v);
+  }
+
   function normalizeParagraph(text) {
     return String(text || '').normalize('NFC').trim().replace(/\s+/g, ' ');
   }
@@ -1769,7 +1799,7 @@
 
   const api = Object.freeze({ questionSource, relatedSources, researchArticleCount, articleCanonicalIndex, articleAliases, articleUnlocked, availableArticleIndices,
     articleCount, unlockedArticleCount, libraryAliases, canonicalLibraryKey, favoriteFor, toggleFavorite,
-    collapseLibraryItems, workKey, groupLibraryItems, publicationItems, togglePublicationFavorite, works: WORKS, isRetiredReference, historicalReferenceItems, retiredReferences: RETIRED_REFERENCES });
+    collapseLibraryItems, workKey, groupLibraryItems, publicationItems, readingList, togglePublicationFavorite, works: WORKS, isRetiredReference, historicalReferenceItems, retiredReferences: RETIRED_REFERENCES });
   root.NQLibraryCatalog = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

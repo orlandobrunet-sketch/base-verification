@@ -426,3 +426,28 @@ test('no Grimório sem Painel, só o pergaminho liberado tem link HTTPS para o a
     assert.equal(entry().url, '');
   }
 });
+
+test('ADA 13 tem uma linha, favoritos preservados e leituras independentes por edição', () => {
+  const current = 'ada_older_adults_2027', previous = 'ada_idosos_2026';
+  for (const access of [[],[current],[previous],[current,previous]]) {
+    const raw = contents().map(v => ({...v, unlocked:access.includes(v.key), discovered:access.includes(v.key)}));
+    const collapsed = catalog.collapseLibraryItems(raw,{articles,favorites:['__art_383']});
+    const list = catalog.readingList(collapsed);
+    assert.equal(list.length,778);
+    const entries = list.filter(v=>[current,previous].includes(v.key));
+    assert.equal(entries.length,1);
+    const [item] = entries;
+    assert.equal(item.key,access.length===1 && access[0]===previous ? previous : current);
+    assert.equal(item.favorite,true);
+    assert.equal(item.discovered,!!access.length);
+    assert.equal(item.unlocked,!!access.length);
+    assert.equal(!!item.previousEdition,access.length===2);
+    assert.deepEqual([...catalog.togglePublicationFavorite(item,new Set(['__art_383','other']),articles)],['other']);
+    if (item.previousEdition) {
+      assert.equal(item.previousEdition.url,refs[previous].url);
+      assert.ok(item.previousEdition.paragraphs.includes(refs[previous].resumo));
+      assert.ok(!item.notes?.includes(refs[previous].resumo));
+      assert.ok(item.publicationSearch.join(' ').includes('2026'));
+    }
+  }
+});

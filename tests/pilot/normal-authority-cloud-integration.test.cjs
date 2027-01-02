@@ -90,12 +90,18 @@ test('real game divergent legacy first migration is refused without effects',asy
 test('real game offers a legacy cloud journey on a cold page before the library has loaded', async () => {
  const f = await fixture();
  try {
-  let shown = 0;
-  Object.assign(f.ctx, {NQLegacyCloudDecision: require('../../js/legacy-cloud-decision.js'),
+  let shown = 0, review;
+  const status = {appendChild(button){review=button;}};
+  Object.assign(f.ctx, {document:{getElementById:id=>id==='cloudSyncStatus'?status:null, createElement:()=>({})},
+   NQLegacyCloudDecision: require('../../js/legacy-cloud-decision.js'),
    _cloudConflict: null, _showCloudProgressConflict() { shown++; }});
   const save = {...f.initial, journeyId: 'existing-cloud-journey', score: 29};
   const before = [...f.map];
   assert.equal(f.reconcile({version: 4, progress: {save, unlockedArticles: [3, 12]}}), false);
+  assert.equal(shown, 0, 'legacy data must not interrupt the running journey');
+  assert.equal(review.textContent,'Ver detalhes');
+  assert.deepEqual([...f.map],before);
+  review.onclick();
   assert.equal(shown, 1, 'valid saved discovery indices do not depend on a loaded library');
   const token = f.ctx._cloudConflict.legacyToken;
   assert.equal(token.remote.save.journeyId, save.journeyId);
@@ -674,4 +680,61 @@ test('multi-epoch remote and transition-with-reward fail before stats, collectio
    assert.deepEqual([...f.map],before,scenario);assert.equal(f.counts.stopped,0);
   }finally{await f.n.release();}
  }
+});
+
+test('catch-up across multiple writes requires one unchanged journey and preserves its receipts',async()=>{
+ for(const [label,change] of [
+  ['valid',()=>{}],
+  ['stale version',({row})=>{row.version=7;}],
+  ['wrong owner',({remote})=>{remote.owner='other';}],
+  ['other journey',({remote})=>{remote.save.journeyId='other';}],
+  ['changed hero',({remote})=>{remote.save.character='other';}],
+  ['missing receipt',({remote})=>{remote.receipts=[];}],
+  ['altered reward',({prior})=>{prior.receipts[0].reward.points++;}],
+  ['rollback',({remote})=>{remote.save.correctTotal=0;}],
+  ['reset',({remote})=>{remote.resetEpoch++;}],
+  ['forge',({prior})=>{prior.save.forjaPending={id:1};}],
+  ['invalid benefit',({prior})=>{prior.save.classBenefits={creditedEvents:['invalid']};}],
+  ['question',({remote})=>{remote.save.currentQuestionId='bad';}],
+  ['local change',({f})=>{f.n.save({...f.n.loadSave(),score:90});}],
+  ['invalid parent',({prior})=>{prior.owner='stale';}],
+  ['unexpected state',({remote})=>{remote.source={};}]
+ ]){
+  const pair=await atriumPair(),{f,row,remote,prior}=pair;
+  try{
+   row.version=12;
+   const checkpoint=f.ctx._cloudCheckpoint('u');
+   change(pair);
+   row.progress.ownerAuthority.base=cloud.fingerprint(prior);
+   const before=[...f.map];
+   let applied;
+   try{applied=f.n.authority.catchUpJourney(row.progress.ownerAuthority,checkpoint,row.version,f.ctx._validCloudPresentation);}
+   catch(e){assert.match(e.code||'',/^(CLOUD_OWNER|CLOUD_CONFLICT|CLOUD_STALE|INVALID)$/);applied=false;}
+   assert.equal(applied,label==='valid',label);
+   if(applied)assert.deepEqual(f.n.authority.exportCloud().state,remote);
+   else assert.deepEqual([...f.map],before,label);
+  }finally{await f.n.release();}
+ }
+});
+
+test('a full alternative account branch must validate before any archive or adoption',async()=>{
+ const {f,row}=await atriumPair();
+ try{
+  const check=payload=>f.n.authority.validAccountBranch(payload);
+  const before=[...f.map],payload=row.progress.ownerAuthority;
+  assert.equal(check(payload),true);
+  assert.equal(check({...payload,base:null}),true);
+  for(const change of [
+   p=>{delete p.state.collections;},p=>{p.state.source={};},p=>{p.state.owner='wrong';},
+   p=>{p.base='{}';},p=>{p.transitionPath=[];},p=>{p.transitionPath=[JSON.parse(p.base)];},
+   p=>{p.state.receipts=[];},p=>{p.state.save.journeyId='swapped';}
+  ]){
+   const bad=copy(payload);
+   change(bad);
+   let accepted;
+   try{accepted=check(bad);}catch{accepted=false;}
+   assert.equal(accepted,false);
+  }
+  assert.deepEqual([...f.map],before);
+ }finally{await f.n.release();}
 });

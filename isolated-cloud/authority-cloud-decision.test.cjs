@@ -168,13 +168,13 @@ test('reset/logout clears deferred session choices so another account never inhe
  ctx._resetCloudSync();a.equal(ctx._authorityCloudDeferred.size,0,'repeat logout/reset is harmless');
 });
 
-test('real host multi-epoch divergence opens a fresh choice using local-only archive, never a forced upload base',async()=>{
+test('real host leaves unverified multi-epoch divergence pending without forcing an upload or interrupting the journey',async()=>{
  const fs=require('node:fs'),vm=require('node:vm'),cloud=require('../js/cloud-authority.js'),source=fs.readFileSync(require.resolve('../js/game.js'),'utf8');
  const f=await fixture();try{
   f.authority.startJourney({saveOwner:'u',journeyId:'next-1',score:0},{discardPending:true});
   f.authority.startJourney({saveOwner:'u',journeyId:'next-2',score:0});
-  let shown=0;
-  const ctx={console,clearTimeout,Date,JSON,Map,Set,_saveTimer:null,_autoSaveTimer:null,state:{gameStarted:false},_progressEpoch:1,_cloudConflict:null,
+  let shown=0,review=null;
+  const ctx={document:{getElementById:()=>null},_offerDeferredAuthorityChoice(message){review=message;},console,clearTimeout,Date,JSON,Map,Set,_saveTimer:null,_autoSaveTimer:null,state:{gameStarted:false},_progressEpoch:1,_cloudConflict:null,
    _authorityCloudDeferred:new Map(),NQNormalProgress:{authority:f.authority,exportCloud:o=>f.authority.exportCloud(o)},NQCloudAuthority:cloud,NQAuthorityCloudDecision:decisions,NQAuxiliaryProgress:auxiliary,NQ_OWNER_CLOUD_GUARD_VERIFIED:true,
    localStorage:{getItem:()=>null},MASTERED_KEY:'mastered',STATS_STORAGE_KEY:'stats',CANONICAL_SAVE_KEY:'save',SAVE_KEY:'old-save',
    getNormalGameStats:()=>({gamesPlayed:4}),_isSaveTombstone:()=>true,_currentSaveOwner:()=> 'u',
@@ -188,7 +188,7 @@ test('real host multi-epoch divergence opens a fresh choice using local-only arc
   vm.runInContext(source.slice(source.indexOf('    function _buildCloudProgress()'),source.indexOf('    async function _commitCloudProgress(')),ctx);
   vm.runInContext(source.slice(source.indexOf('    function _reconcileCloudProgress('),source.indexOf('    function _closeCloudProgressConflict(')),ctx);
   const before=[...f.map];a.equal(ctx._reconcileCloudProgress({owner:'u'},f.remote),false);
-  a.equal(shown,1);a.equal(ctx._cloudConflict.authorityToken.local.resetEpoch,2);a.deepEqual([...f.map],before);
+  a.equal(shown,0);a.match(review,/cópias preservadas/);a.equal(ctx._cloudConflict.authorityToken.local.resetEpoch,2);a.deepEqual([...f.map],before);
   a.equal(ctx._buildCloudProgress({forLocalArchive:true}).ownerAuthority.base,null);
   a.throws(()=>ctx._buildCloudProgress(),'ordinary upload must not replace its ancestor to force a conflict through');
  }finally{await f.authority.release();}
