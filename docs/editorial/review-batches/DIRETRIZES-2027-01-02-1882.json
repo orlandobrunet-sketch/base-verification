@@ -2,7 +2,7 @@
   "batch": "DIRETRIZES-2027-01-02-1882",
   "change_type": "medical_editorial",
   "expected_version": "18.82",
-  "integration_base": "abd99668c5c277578caa7c5e809b70b233079f43",
+  "integration_base": "62dacc1d687eab840267b83400aa0d38f4c90a07",
   "allowed_files": [
     "data/question-revision-history.js",
     "data/question-revision-manifest.js",
@@ -70,7 +70,7 @@
     "ukka_bp_dialysis_2025": "add"
   },
   "external_review": {
-    "greptile": "required",
-    "fallback_reviewer": null
+    "greptile": "unavailable",
+    "fallback_reviewer": "/root/revisao_independente_1882"
   }
 }
