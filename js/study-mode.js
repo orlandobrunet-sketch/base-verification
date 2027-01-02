@@ -2151,6 +2151,12 @@
 
       // Mostrar feedback
       const feedback = document.getElementById('studyFeedback');
+      const sources = (q.refs || []).map(key => {
+        const card = referenceCards[key];
+        const source = window.NQLibraryCatalog?.questionSource?.(key, card);
+        if (!source) return window.NQLibraryCatalog || !card?.label ? '' : `<span class="nq-study-source-link">${escapeHtml(card.label)}</span>`;
+        return `<a href="${escapeHtml(source.href)}" title="${escapeHtml(source.title)}" target="_blank" rel="noopener noreferrer" class="nq-study-source-link">🔗 ${escapeHtml(card.label)}</a>`;
+      }).join('');
       feedback.style.display = 'block';
       feedback.innerHTML = `
         <section class="nq-study-feedback-card ${isCorrect ? 'is-correct' : 'is-wrong'}">
@@ -2160,7 +2166,7 @@
           <div class="nq-study-feedback-copy">
             ${escapeHtml(presentation.e || 'A resposta correta é a alternativa ' + String.fromCharCode(65 + presentation.a) + '.')}
           </div>
-          ${(q.refs||[]).length ? `<div class="nq-study-feedback-sources">${(q.refs||[]).map(k => referenceCards[k] ? `<a href="https://scholar.google.com/scholar?q=${encodeURIComponent(referenceCards[k].label)}" target="_blank" rel="noopener" class="nq-study-source-link">🔗 ${escapeHtml(referenceCards[k].label)}</a>` : '').filter(Boolean).join('')}</div>` : ''}
+          ${sources ? `<div class="nq-study-feedback-sources">${sources}</div>` : ''}
         </section>
         <div class="nq-study-feedback-actions">
           ${mentorBtnInner}

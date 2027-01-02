@@ -47,13 +47,13 @@ test('visitante mantém bloqueios; visão administrativa não grava descobertas'
   await page.keyboard.press('Escape');
   await page.evaluate(() => { (window as any).isAdminUser = () => true; void (window as any).openBibliotecaModal(); });
   await expect(page.locator('#nqdPane-library')).toBeVisible();
-  await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 0/771');
-  await expect(page.locator('[data-library-work]:visible')).toHaveCount(771);
-  await expect(page.locator('[data-library-item]')).toHaveCount(771);
-  await expect(page.locator('[data-library-item]:visible')).toHaveCount(771);
+  await expect(page.locator('.nqd-library-summary')).toHaveText('Obras com conteúdo descoberto: 0/778');
+  await expect(page.locator('[data-library-work]:visible')).toHaveCount(778);
+  await expect(page.locator('[data-library-item]')).toHaveCount(778);
+  await expect(page.locator('[data-library-item]:visible')).toHaveCount(778);
   await expect(page.locator('#nqDashLibraryFilter option[value="guideline"]')).toHaveCount(0);
-  // 144 registros de fontes em 140 obras, mais duas obras só de artigos.
-  await expect(page.locator('[data-library-item] [data-library-guideline="true"]')).toHaveCount(142);
+  // 150 registros de fontes em 146 obras, mais duas obras só de artigos.
+  await expect(page.locator('[data-library-item] [data-library-guideline="true"]')).toHaveCount(148);
   expect(await page.evaluate(() => [localStorage.getItem('unlockedArticles'), localStorage.getItem('nq-unlocked-refs')])).toEqual(before);
 });
 

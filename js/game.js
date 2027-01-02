@@ -4097,7 +4097,7 @@
       if (!_requiresQuestionRevisionCatalog() || Array.isArray(window.NQQuestionRevisionHistory)) return Promise.resolve();
       if (_historyPromise) return _historyPromise;
       const script = document.createElement('script');
-      script.src = 'data/question-revision-history.js?release=18.51';
+      script.src = 'data/question-revision-history.js?release=18.80';
       _historyPromise = new Promise((resolve, reject) => {
         const fail = () => {
           script.remove();
@@ -4154,7 +4154,7 @@
         const s = document.createElement('script');
         // The older worker canonicalizes only ?v=; ?release= also bypasses its
         // unversioned data cache during the first visit after an update.
-        s.src = 'data/topics.js?release=18.51';
+        s.src = 'data/topics.js?release=18.80';
         s.onload  = () => {
           questionBank = buildDeck();
           // E1/IRT: expõe o banco para o calculateUserTheta (utils.js está fora
@@ -4289,7 +4289,8 @@
         if (key === 'gameStarted' && value === true) _jornadaJaContabilizada = false;
         target[key] = value;
         _invalidateStatsCache();
-        if (!_progressSandboxMode && !_normalJourneyStaging && !_pilotAnswerTransaction?.normal) {
+        // A inicialização do Átrio não pode agendar uma gravação na jornada que for retomada depois.
+        if (target.gameStarted && !_progressSandboxMode && !_normalJourneyStaging && !_pilotAnswerTransaction?.normal) {
           clearTimeout(_autoSaveTimer);
           _autoSaveTimer = setTimeout(_runProxyAutosave, 500);
         }
@@ -5359,13 +5360,14 @@
         const impactoClass = (ref.impacto && (ref.impacto.includes('↓') || ref.impacto.includes('superior') || ref.impacto.includes('reduz'))) ? 'green' :
                              (ref.impacto && (ref.impacto.includes('não') || ref.impacto.includes('n\u00e3o'))) ? 'amber' : '';
         const copyText = [ref.label, ref.journal, ref.ano].filter(Boolean).join('. ');
-        const scholarUrl = `https://scholar.google.com/scholar?q=${encodeURIComponent(ref.label)}`;
+        const source = window.NQLibraryCatalog.questionSource?.(key, ref);
         const rar = _refRarity(ref.badge);
         return `
           <div class="ref-card" data-ref-rarity="${rar.id}" style="--ref-accent:${accent};--ref-accent-texto:${_acentoLegivel(accent)}">
             <div class="ref-card-top">
               <span class="ref-icon">${ref.icon || '📄'}</span>
-              <a class="ref-title" href="${scholarUrl}" target="_blank" rel="noopener noreferrer" title="Buscar no Google Scholar" style="color:inherit;text-decoration:none;"><span class="ref-title-label">${escapeHtml(ref.label)}</span><span class="ref-title-arrow" aria-hidden="true">↗</span></a>
+              ${source ? `<a class="ref-title" href="${escapeHtml(source.href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(source.title)}" style="color:inherit;text-decoration:none;"><span class="ref-title-label">${escapeHtml(ref.label)}</span><span class="ref-title-arrow" aria-hidden="true">↗</span></a>`
+                : `<span class="ref-title">${escapeHtml(ref.label)}</span>`}
               <span class="ref-rarity" style="color:${rar.color};background:${rar.bg};border:1px solid ${rar.border};">${rar.label}</span>
               <span class="ref-badge" style="background:${_fundoDeCracha(accent)}">${escapeHtml(ref.badge || 'REF')}</span>
             </div>

@@ -17,24 +17,6 @@
     "title": "Nefropatia por IgA e nefrite da vasculite por IgA em crianças",
     "url": "https://link.springer.com/article/10.1007/s00467-024-06502-6"
   },
-  "public:erknet_cistinuria": {
-    "organization": "ERKNet / eUROGEN",
-    "year": 2021,
-    "title": "Cistinúria",
-    "url": "https://www.erknet.org/fileadmin/Guidelines/Servais_et_al.__2020__CPR_Cystinuria.pdf"
-  },
-  "public:erknet_atr": {
-    "organization": "ERKNet / ESPN",
-    "year": 2021,
-    "title": "Acidose tubular renal distal",
-    "url": "https://www.erknet.org/fileadmin/Guidelines/Trepiccione_et_al.__2021__CPR_dRTA.pdf"
-  },
-  "public:erknet_hiperoxaluria": {
-    "organization": "ERKNet / OxalEurope",
-    "year": 2023,
-    "title": "Hiperoxalúria primária",
-    "url": "https://www.erknet.org/guidelines-pathways/metabolic-stone-disorders/hyperoxaluria"
-  },
   "public:erknet_dent": {
     "organization": "ERKNet / ESPN",
     "year": 2025,
@@ -83,29 +65,11 @@
     "title": "Hiperparatireoidismo primário",
     "url": "https://www.nice.org.uk/guidance/ng132"
   },
-  "public:nice_ng148": {
-    "organization": "NICE NG148",
-    "year": 2024,
-    "title": "Prevenção, detecção e manejo da lesão renal aguda",
-    "url": "https://www.nice.org.uk/guidance/ng148"
-  },
   "public:nice_ng224": {
     "organization": "NICE NG224",
     "year": 2022,
     "title": "Infecção urinária em menores de 16 anos",
     "url": "https://www.nice.org.uk/guidance/ng224"
-  },
-  "public:nice_ng203": {
-    "organization": "NICE NG203",
-    "year": 2021,
-    "title": "Avaliação e manejo da doença renal crônica",
-    "url": "https://www.nice.org.uk/guidance/ng203"
-  },
-  "public:nice_ng118": {
-    "organization": "NICE NG118",
-    "year": 2019,
-    "title": "Cálculos renais e ureterais",
-    "url": "https://www.nice.org.uk/guidance/ng118"
   },
   "public:nice_ng112": {
     "organization": "NICE NG112",

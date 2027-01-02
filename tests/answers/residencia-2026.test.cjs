@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../../tools/build-question-revision-manifest.cjs');
 const manifest = require('../../docs/editorial/review-batches/RESIDENCIA-ESTUDOS-2026-12.json');
+const historyByRecord = new Map(require('../../data/question-revision-history.js').map(r => [r.recordRevision, r.author]));
 const batch = {
   ...manifest.residencia,
   questions: Object.fromEntries(Object.entries(manifest.questions).filter(([, q]) => Object.hasOwn(q, 'lote'))),
@@ -56,7 +57,12 @@ for (const group of groups) {
       assert.equal(new Set(q.opts).size, 4);
       assert.ok(q.q.includes(' · ' + String(review.numero).padStart(2, '0') + ' (adaptada)'));
       assert.ok(q.exp.trim() && q.refs.length);
-      assert.deepEqual(Array.from(q.refs), review.refs);
+      // Match the original references to the exact signed-off edition, even after a guideline update.
+      const reviewed = historyByRecord.get(review.revisao_registro) || q;
+      assert.equal(reviewed.qid, id);
+      assert.deepEqual(Array.from(reviewed.refs), review.refs);
+      assert.equal(reviewed.ans, q.ans);
+      assert.equal(reviewed.opts[reviewed.ans], q.opts[q.ans]);
       if (group.id === 'A20') {
         assert.equal(q.cat, 'transplante');
         assert.ok(q.q.includes('A20 · '));

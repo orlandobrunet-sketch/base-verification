@@ -65,7 +65,7 @@ test('active bibliographic records have useful text, HTTPS links, and complete q
   // O índice público também aponta para diretrizes sem ficha comentada no Grimório.
   const external = require('../../docs/editorial/diretrizes-publicas.json');
   const internal = guides.filter(id => !id.startsWith('public:'));
-  assert.equal(internal.length, 81);
+  assert.equal(internal.length, 87);
   assert.ok(internal.every(id => Object.hasOwn(cards, id) && !catalog.isRetiredReference(id)));
   assert.deepEqual(guides.filter(id => id.startsWith('public:')).sort(), Object.keys(external).sort());
   const urls = [...portal.matchAll(/<a data-guideline-source [^>]*href="([^"]+)"/g)].map(m => m[1]);
